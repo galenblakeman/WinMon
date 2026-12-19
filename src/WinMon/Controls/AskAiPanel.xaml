@@ -1,6 +1,7 @@
 <UserControl x:Class="WinMon.Controls.AskAiPanel"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ai="clr-namespace:WinMon.Ai"
     xmlns:resources="clr-namespace:WinMon.Resources"
     xmlns:local="clr-namespace:WinMon.Controls">
     <Border Background="{DynamicResource PanelSurface}" Padding="12">
@@ -29,12 +30,6 @@
                                FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
                                Margin="0,0,8,0" TextWrapping="WrapWithOverflow" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
-                <WrapPanel x:Name="AutoSendStatus" Visibility="Collapsed" Margin="0,6,0,0">
-                    <TextBlock x:Name="AutoSendProvider" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"
-                               AutomationProperties.LiveSetting="Polite" Margin="0,0,6,0" />
-                    <Button x:Name="RevokeAutoSend" Content="{Binding [AiAutoSendRevoke], Source={x:Static resources:Strings.Text}}"
-                            Click="OnRevokeAutoSend" Padding="6,4" />
-                </WrapPanel>
             </StackPanel>
             <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
@@ -143,10 +138,6 @@
                         <ScrollViewer MaxHeight="148" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <TextBlock x:Name="ReadingValues" TextWrapping="Wrap" />
                         </ScrollViewer>
-                        <CheckBox x:Name="AutoSendReadings" Margin="0,6,0,0" Visibility="Collapsed"
-                                  AutomationProperties.Name="{Binding Text, ElementName=AutoSendOption}">
-                            <TextBlock x:Name="AutoSendOption" TextWrapping="Wrap" />
-                        </CheckBox>
                         <WrapPanel x:Name="ReviewActions" Margin="0,5,0,0">
                             <Button x:Name="ApproveReadings" Content="{Binding [AiSendData], Source={x:Static resources:Strings.Text}}"
                                     local:ButtonIcon.Data="{x:Static local:ButtonIcon.Send}"
@@ -201,29 +192,48 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <CheckBox x:Name="AllowData" Style="{StaticResource PinnedOnlySwitch}" Click="OnAllowData"
-                              HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,6,0"
-                              AutomationProperties.Name="{Binding [AiAllowData], Source={x:Static resources:Strings.Text}}"
-                              AutomationProperties.HelpText="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}"
-                              ToolTip="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}">
-                        <TextBlock TextWrapping="Wrap">
-                            <Run Text="{Binding [AiAllowData], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
-                            <InlineUIContainer>
-                                <TextBlock Margin="4,0,0,0" Foreground="{DynamicResource Muted}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="{Binding [SettingsOff], Source={x:Static resources:Strings.Text}}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsChecked, ElementName=AllowData}" Value="True">
-                                                    <Setter Property="Text" Value="{Binding [SettingsOn], Source={x:Static resources:Strings.Text}}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </InlineUIContainer>
-                        </TextBlock>
-                    </CheckBox>
+                    <Button x:Name="DataModeButton" Click="OnOpenDataMode"
+                            VerticalAlignment="Center" Margin="0,0,6,0" Padding="6,4"
+                            AutomationProperties.Name="{Binding Text, ElementName=DataModeLabel}"
+                            AutomationProperties.HelpText="{Binding [AiDataAccessHelp], Source={x:Static resources:Strings.Text}}">
+                        <DockPanel>
+                            <Path DockPanel.Dock="Right" VerticalAlignment="Center" Margin="6,0,0,0"
+                                  Data="{x:Static local:ButtonIcon.ChevronDown}" Stroke="{DynamicResource Text}"
+                                  Width="16" Height="16" StrokeThickness="1.5" />
+                            <TextBlock x:Name="DataModeLabel" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="ModeBorder" Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                        CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="ModeBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="ModeBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        <Setter TargetName="ModeBorder" Property="BorderThickness" Value="2" />
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="ModeBorder" Property="Opacity" Value="0.45" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="DataModeMenu" Placement="Top">
+                                <MenuItem x:Name="DataModeProvider" IsEnabled="False" />
+                                <MenuItem x:Name="DataModeOff" Header="{Binding [SettingsOff], Source={x:Static resources:Strings.Text}}"
+                                          Tag="{x:Static ai:AiDataMode.Off}" Click="OnDataModeSelected" />
+                                <MenuItem x:Name="DataModeReview" Tag="{x:Static ai:AiDataMode.Review}" Click="OnDataModeSelected" />
+                                <MenuItem x:Name="DataModeAuto" Header="{Binding [AiDataModeAuto], Source={x:Static resources:Strings.Text}}"
+                                          Tag="{x:Static ai:AiDataMode.AutoApprove}" Click="OnDataModeSelected" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <Button x:Name="Stop" Content="{Binding [AiStop], Source={x:Static resources:Strings.Text}}"
                                 local:ButtonIcon.Data="{x:Static local:ButtonIcon.Stop}"

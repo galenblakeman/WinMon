@@ -2811,18 +2811,17 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · 사용률이 가장 높은 엔진</value></data>
   <data name="AiReadingsUnavailable" xml:space="preserve"><value>최근 WinMon 측정값이 없습니다.</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>AI에게 묻기 패널 너비 조절</value></data>
-  <data name="AiAllowData" xml:space="preserve"><value>WinMon 데이터 허용</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>사용된 WinMon 데이터</value></data>
   <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · 총 {2} 중 {1} 여유 · {3} 사용</value></data>
   <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>읽을 수 있는 모든 고정 드라이브의 사용률이 {0} 미만입니다.</value></data>
   <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>거의 가득 참 ({0} 이상 사용)</value></data>
-  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>디스크 공간을 확인하려면 WinMon 데이터 허용을 켜세요.</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>디스크 공간을 확인하려면 WinMon 데이터 메뉴에서 측정값을 사용하도록 설정하세요.</value></data>
   <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>로컬 고정 드라이브의 용량을 확인할 수 없습니다.</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>로컬 포트 {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>이 포트에서 프로세스에 연결된 로컬 엔드포인트를 찾지 못했습니다.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>확인된 소유자 {1}개 중 {0}개를 표시합니다.</value></data>
-  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>로컬 포트를 조회하려면 WinMon 데이터 허용을 켜세요.</value></data>
-  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>실시간 프로세스 세부 정보를 보려면 WinMon 데이터 허용을 켜세요.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>로컬 포트를 조회하려면 WinMon 데이터 메뉴에서 측정값을 사용하도록 설정하세요.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>실시간 프로세스 세부 정보를 보려면 WinMon 데이터 메뉴에서 측정값을 사용하도록 설정하세요.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>확인된 소유자가 하나인 로컬 포트를 먼저 조회한 다음 해당 PID에 대해 질문하세요.</value></data>
   <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0}은 이제 다른 프로세스에 속합니다.</value></data>
   <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon이 최신 샘플에서 PID {0}의 원래 프로세스를 찾지 못했습니다.</value></data>
@@ -2909,7 +2908,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiSlowdownContributor" xml:space="preserve"><value>피크에서 가장 높은 관측값을 보인 프로세스: {0} · {1}</value></data>
   <data name="AiExplainSpike" xml:space="preserve"><value>스파이크 설명</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>선택한 스파이크 전후의 기록된 측정값을 설명해 주세요.</value></data>
-  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>WinMon 데이터 허용을 켠 뒤 스파이크 설명을 다시 선택하세요.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>WinMon 데이터 메뉴에서 측정값을 사용하도록 설정한 뒤 스파이크 설명을 다시 선택하세요.</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>최근 프로브 · {0} – {1} · 시도 {2}회</value></data>
   <data name="TourMenu" xml:space="preserve"><value>기능 둘러보기</value></data>
   <data name="TourBasics" xml:space="preserve"><value>기본부터 시작</value></data>
@@ -2957,8 +2956,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="TourStartPlayback" xml:space="preserve"><value>둘러보기 재생</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>둘러보기 일시 중지</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>둘러보기 계속</value></data>
-  <data name="AiAutoSendOption" xml:space="preserve"><value>이 채팅에서 기본 시스템 측정값을 {0}에 자동으로 보내기</value></data>
-  <data name="AiAutoSendOn" xml:space="preserve"><value>자동 전송 켜짐 · {0}</value></data>
-  <data name="AiAutoSendRevoke" xml:space="preserve"><value>끄기</value></data>
   <data name="AiAutoSendEvidence" xml:space="preserve"><value>{0}에 전송하도록 자동 승인됨</value></data>
+  <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon 데이터 · {0}</value></data>
+  <data name="AiDataModeReview" xml:space="preserve"><value>매번 검토</value></data>
+  <data name="AiDataModeAuto" xml:space="preserve"><value>자동 승인</value></data>
+  <data name="AiDataModeOnDevice" xml:space="preserve"><value>이 기기에서만</value></data>
+  <data name="AiDataModeAutoHelp" xml:space="preserve"><value>상세 데이터를 포함한 WinMon 측정값을 {0}에 자동으로 보냅니다.</value></data>
 </root>

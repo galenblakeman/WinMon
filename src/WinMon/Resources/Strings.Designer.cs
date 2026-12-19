@@ -22,13 +22,9 @@ public static partial class Strings
     public static string AdditionalCPUSpecificationsUnavailableFromWindows => Get(nameof(AdditionalCPUSpecificationsUnavailableFromWindows));
     public static string AiAddress => Get(nameof(AiAddress));
     public static string AiAddressInvalid => Get(nameof(AiAddressInvalid));
-    public static string AiAllowData => Get(nameof(AiAllowData));
     public static string AiAppCrashes => Get(nameof(AiAppCrashes));
     public static string AiAppUsage => Get(nameof(AiAppUsage));
     public static string AiAutoSendEvidence => Get(nameof(AiAutoSendEvidence));
-    public static string AiAutoSendOn => Get(nameof(AiAutoSendOn));
-    public static string AiAutoSendOption => Get(nameof(AiAutoSendOption));
-    public static string AiAutoSendRevoke => Get(nameof(AiAutoSendRevoke));
     public static string AiCaptureCurrent => Get(nameof(AiCaptureCurrent));
     public static string AiCaptureDraftTitle => Get(nameof(AiCaptureDraftTitle));
     public static string AiCaptureDuration => Get(nameof(AiCaptureDuration));
@@ -64,6 +60,11 @@ public static partial class Strings
     public static string AiCrashUnavailable => Get(nameof(AiCrashUnavailable));
     public static string AiCrashWindow => Get(nameof(AiCrashWindow));
     public static string AiDataAccessHelp => Get(nameof(AiDataAccessHelp));
+    public static string AiDataModeAuto => Get(nameof(AiDataModeAuto));
+    public static string AiDataModeAutoHelp => Get(nameof(AiDataModeAutoHelp));
+    public static string AiDataModeLabel => Get(nameof(AiDataModeLabel));
+    public static string AiDataModeOnDevice => Get(nameof(AiDataModeOnDevice));
+    public static string AiDataModeReview => Get(nameof(AiDataModeReview));
     public static string AiDataUsed => Get(nameof(AiDataUsed));
     public static string AiDeleteChat => Get(nameof(AiDeleteChat));
     public static string AiDeleteChatConfirm => Get(nameof(AiDeleteChatConfirm));

@@ -2811,18 +2811,17 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · Najbardziej obciążony silnik</value></data>
   <data name="AiReadingsUnavailable" xml:space="preserve"><value>Brak aktualnych odczytów WinMon.</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Zmień szerokość panelu Zapytaj AI</value></data>
-  <data name="AiAllowData" xml:space="preserve"><value>Zezwól na dane WinMon</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>Użyte dane WinMon</value></data>
   <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · wolne {1} z {2} · zajęte {3}</value></data>
   <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>Zajętość wszystkich dostępnych dysków stałych jest mniejsza niż {0}.</value></data>
   <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Prawie pełny (zajęte co najmniej {0})</value></data>
-  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Włącz zezwolenie na dane WinMon, aby sprawdzić miejsce na dysku.</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Włącz odczyty w menu „Dane WinMon”, aby sprawdzić miejsce na dysku.</value></data>
   <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>Brak odczytów pojemności lokalnych dysków stałych.</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>Port lokalny {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Nie zaobserwowano lokalnego punktu końcowego przypisanego do procesu na tym porcie.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Wyświetlono {0} z {1} zaobserwowanych właścicieli.</value></data>
-  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Włącz zezwolenie na dane WinMon, aby sprawdzić porty lokalne.</value></data>
-  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Włącz zezwolenie na dane WinMon, aby zobaczyć aktualne szczegóły procesu.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Włącz odczyty w menu „Dane WinMon”, aby sprawdzić porty lokalne.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Włącz odczyty w menu „Dane WinMon”, aby zobaczyć aktualne szczegóły procesu.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Najpierw sprawdź lokalny port z jednym zweryfikowanym właścicielem, a następnie zapytaj o jego PID.</value></data>
   <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} należy teraz do innego procesu.</value></data>
   <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon nie znalazł pierwotnego procesu o PID {0} w najnowszej próbce.</value></data>
@@ -2909,7 +2908,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSlowdownContributor" xml:space="preserve"><value>Proces z najwyższym odczytem w szczycie: {0} · {1}</value></data>
   <data name="AiExplainSpike" xml:space="preserve"><value>Wyjaśnij skok</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Wyjaśnij, co pokazują odczyty zarejestrowane wokół wybranego skoku.</value></data>
-  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Włącz Zezwalaj na dane WinMon i ponownie wybierz Wyjaśnij skok.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Włącz odczyty w menu „Dane WinMon” i ponownie wybierz Wyjaśnij skok.</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Ostatnie próby · {0} – {1} · {2} prób</value></data>
   <data name="TourMenu" xml:space="preserve"><value>Interaktywny przewodnik</value></data>
   <data name="TourBasics" xml:space="preserve"><value>Zacznij od podstaw</value></data>
@@ -2957,8 +2956,10 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Odtwórz przewodnik</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Wstrzymaj przewodnik</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Wznów przewodnik</value></data>
-  <data name="AiAutoSendOption" xml:space="preserve"><value>Wysyłaj podstawowe odczyty systemowe automatycznie do {0} w tym czacie</value></data>
-  <data name="AiAutoSendOn" xml:space="preserve"><value>Wysyłanie automatyczne włączone · {0}</value></data>
-  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Wyłącz</value></data>
   <data name="AiAutoSendEvidence" xml:space="preserve"><value>Zatwierdzono automatycznie dla {0}</value></data>
+  <data name="AiDataModeLabel" xml:space="preserve"><value>Dane WinMon · {0}</value></data>
+  <data name="AiDataModeReview" xml:space="preserve"><value>Sprawdzaj za każdym razem</value></data>
+  <data name="AiDataModeAuto" xml:space="preserve"><value>Zatwierdzaj automatycznie</value></data>
+  <data name="AiDataModeOnDevice" xml:space="preserve"><value>Na tym urządzeniu</value></data>
+  <data name="AiDataModeAutoHelp" xml:space="preserve"><value>Wysyłaj automatycznie odczyty WinMon, w tym szczegółowe dane, do {0}.</value></data>
 </root>

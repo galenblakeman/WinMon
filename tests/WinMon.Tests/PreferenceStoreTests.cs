@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Ai;
 using WinMon.Preferences;
 
 namespace WinMon.Tests;
@@ -36,21 +37,31 @@ public sealed class PreferenceStoreTests
     }
 
     [Test]
-    public async Task WinMonDataAccessDefaultsOffAndRemembersTheChoice()
+    public async Task WinMonDataModesDefaultOffMigrateLegacyConsentAndPersistPerProvider()
     {
         Directory.CreateDirectory(testDirectory);
         var store = new PreferenceStore(settingsPath);
         var initial = await store.LoadAsync();
-        Assert.That(initial.AllowWinMonData, Is.False);
+        Assert.That(initial.DataMode, Is.EqualTo(AiDataMode.Off));
 
         await store.SaveAsync(initial with { AllowWinMonData = true });
         var enabled = await new PreferenceStore(settingsPath).LoadAsync();
-        Assert.That(enabled.AllowWinMonData, Is.True);
+        var openAi = enabled.Ai with { Provider = AiProvider.OpenAi };
+        var claude = enabled.Ai with { Provider = AiProvider.Claude };
+        enabled = enabled with { Ai = openAi };
+        Assert.That(enabled.DataMode, Is.EqualTo(AiDataMode.Review));
+        var optedIn = enabled.WithAiDataMode(AiDataMode.AutoApprove);
+        var switched = SettingsWindow.ApplySettings(optedIn, new MonitorPreferences { Ai = claude });
+        Assert.That(switched.DataMode, Is.EqualTo(AiDataMode.Review));
 
-        var settings = SettingsWindow.ApplySettings(enabled, new MonitorPreferences());
-        Assert.That(settings.AllowWinMonData, Is.True);
-        await store.SaveAsync(settings with { AllowWinMonData = false });
-        Assert.That((await new PreferenceStore(settingsPath).LoadAsync()).AllowWinMonData, Is.False);
+        await store.SaveAsync(switched.WithAiDataMode(AiDataMode.Off));
+        var restored = await new PreferenceStore(settingsPath).LoadAsync();
+        Assert.That(restored.DataMode, Is.EqualTo(AiDataMode.Off));
+        Assert.That((restored with { Ai = openAi }).DataMode, Is.EqualTo(AiDataMode.AutoApprove));
+        Assert.That((restored with { Ai = initial.Ai }).DataMode, Is.EqualTo(AiDataMode.Review));
+
+        await File.WriteAllTextAsync(settingsPath, """{"AllowWinMonData":true,"Ai":{"Provider":"OpenAi"},"AiDataSharing":{"OpenAi":"Unknown"}}""");
+        Assert.That((await store.LoadAsync()).DataMode, Is.EqualTo(AiDataMode.Off));
     }
 
     [Test]

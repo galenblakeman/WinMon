@@ -31,7 +31,6 @@ public partial class MainWindow
     private Task<bool> _aiHistoryWrite = Task.FromResult(true);
     private Guid _aiChatId;
     private AiProvider? _aiLastProvider;
-    private AiProvider? _aiAutoSendProvider;
     private CancellationTokenSource? _aiRequest;
     private AskAiPanel? _askAiPanel;
     private AiSendReview? _aiReview;
@@ -73,13 +72,8 @@ public partial class MainWindow
                 UpdateAskAi();
             };
             panel.AskRequested += async prompt => await AskAiAsync(prompt);
-            panel.DataAccessChanged += allow =>
-            {
-                _preferences = _preferences with { AllowWinMonData = allow };
-                if (!allow) StopAiAutoSend();
-            };
-            panel.SendApprovalRequested += (approved, autoSend) => _aiSendApproval?.TrySetResult((approved, autoSend));
-            panel.AutoSendRevoked += StopAiAutoSend;
+            panel.DataModeChanged += SetAskAiDataMode;
+            panel.SendApprovalRequested += approved => _aiSendApproval?.TrySetResult((approved, false));
             _askAiPanel = panel;
             AskAiContent.Content = panel;
         }
@@ -98,7 +92,7 @@ public partial class MainWindow
         if (_flightRecorder is { IsVisible: true } recorder) recorder.WindowState = WindowState.Minimized;
         Activate();
         OpenAskAi();
-        if (!_preferences.AllowWinMonData)
+        if (_preferences.DataMode == AiDataMode.Off)
         {
             _aiStatus = Strings.AiExplainSpikeNeedsData;
             UpdateAskAi();
@@ -180,18 +174,47 @@ public partial class MainWindow
         SetCompactMeterLayout(false);
     }
 
-    private void StopAiAutoSend()
+    private void SetAskAiDataMode(AiDataMode mode)
     {
-        _aiAutoSendProvider = null;
-        _aiRequest?.Cancel();
-        UpdateAskAi();
+        var previous = _preferences.DataMode;
+        if (IsClosing || previous == mode ||
+            !_preferences.Ai.Enabled || mode == AiDataMode.AutoApprove && !_preferences.Ai.IsCloud)
+            return;
+
+        _preferences = _preferences.WithAiDataMode(mode);
+        UpdateAskAiDataMode(previous);
+        if (!_diagnosticMode) _settingsWriteTask = SaveAskAiDataModeAsync(_settingsWriteTask);
     }
 
-    private void ResetAskAiPreferences(AiPreferences previous)
+    private async Task SaveAskAiDataModeAsync(Task previousWrite)
     {
-        if (!_preferences.Ai.Enabled || _preferences.Ai.Provider != previous.Provider ||
-            _preferences.Ai.ActiveCredentialId != previous.ActiveCredentialId)
-            _aiAutoSendProvider = null;
+        // Serialize with Settings and capture-rule saves, whose failures are handled by their callers.
+        await previousWrite.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext |
+                                           ConfigureAwaitOptions.SuppressThrowing);
+        try
+        {
+            await _preferenceStore.SaveAsync(WithoutTourPreview(_preferences), CancellationToken.None);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning("Ask AI could not save its data mode: {0}", error.GetType().Name);
+            _aiStatus = Strings.SettingsCouldNotBeSavedCheckAccessToYourLocal;
+            UpdateAskAi();
+        }
+    }
+
+    private void UpdateAskAiDataMode(AiDataMode previous)
+    {
+        var mode = _preferences.DataMode;
+        if (mode == AiDataMode.Off || previous == AiDataMode.AutoApprove && mode == AiDataMode.Review)
+            _aiRequest?.Cancel();
+        if (mode == AiDataMode.AutoApprove && _aiReview?.IsSnapshot == true)
+            _aiSendApproval?.TrySetResult((true, true));
+        _askAiPanel?.UpdateDataMode(_preferences.Ai, mode);
+    }
+
+    private void ResetAskAiPreferences()
+    {
         _aiRequest?.Cancel();
         _aiReview = null;
         _aiStatus = "";
@@ -228,7 +251,6 @@ public partial class MainWindow
         _aiRequest?.Cancel();
         _aiChatId = chat?.Id ?? Guid.Empty;
         _aiLastProvider = chat?.Provider;
-        _aiAutoSendProvider = null;
         _aiConversation = chat?.Messages.Select(message => message.Restore()).ToArray() ?? [];
         _aiConversationVersion++;
         _aiReview = null;
@@ -244,21 +266,15 @@ public partial class MainWindow
     {
         if (!IsClosing)
             _askAiPanel?.Update(new AiPanelState(_preferences.Ai, messages ?? _aiConversation, pending, _aiStatus,
-                _aiRequest is not null, _preferences.AllowWinMonData, _aiReview, CaptureDraftReview(),
-                CanAutoSendAiReadings(_preferences.Ai)));
+                _aiRequest is not null, _preferences.DataMode, _aiReview, CaptureDraftReview()));
     }
-
-    private bool CanAutoSendAiReadings(AiPreferences preferences) =>
-        _preferences.AllowWinMonData && preferences.IsCloud && _aiAutoSendProvider == preferences.Provider;
 
     private async Task<bool> ApproveAiContextAsync(AiPreferences preferences, string context,
         AiSkillRequest[] selections, AiMessage[] turn, CancellationTokenSource request, AiRequestBudget operation)
     {
         if (!preferences.IsCloud) return false;
         operation.Token.ThrowIfCancellationRequested();
-        if (CanAutoSendAiReadings(preferences) && selections.All(selection =>
-                selection.Sources is AiDataSources.CurrentReadings or AiDataSources.SystemHealth))
-            return true;
+        if (_preferences.DataMode == AiDataMode.AutoApprove) return true;
         var sources = selections.Length == 1 ? selections[0].Sources : AiDataSources.None;
         var title = Strings.Format(sources switch
         {
@@ -271,12 +287,8 @@ public partial class MainWindow
             AiDataSources.SystemHealth => Strings.AiReviewSystemHealth,
             _ => Strings.AiReviewData
         }, preferences.CloudProviderName);
-        var option = CanAutoSendAiReadings(preferences) ? null :
-            Strings.Format(Strings.AiAutoSendOption, preferences.CloudProviderName);
-        if (await ApproveAiSendAsync(new(title, context, Strings.AiSendData, Strings.AiSnapshotReuseNotice, option),
-                turn, request, operation) && option is not null && _preferences.AllowWinMonData)
-            _aiAutoSendProvider = preferences.Provider;
-        return false;
+        return await ApproveAiSendAsync(new(title, context, Strings.AiSendData, Strings.AiSnapshotReuseNotice, IsSnapshot: true),
+            turn, request, operation);
     }
 
     private async Task<bool> ApproveAiSendAsync(AiSendReview review, AiMessage[] turn,
@@ -318,14 +330,15 @@ public partial class MainWindow
             await DraftCaptureRuleAsync(prompt, client, readKey);
             return;
         }
-        var offered = _preferences.AllowWinMonData
+        var allowData = _preferences.DataMode != AiDataMode.Off;
+        var offered = allowData
             ? AiDataSources.Both | AiDataSources.HardwareInfo | AiDataSources.NetworkTraffic | AiDataSources.History |
               AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
               AiDataSources.NetworkReliability | AiDataSources.Slowdown | AiDataSources.DiskCapacity |
               AiDataSources.MemoryPressure | AiDataSources.GpuMemory
             : AiDataSources.None;
-        if (CanAutoSendAiReadings(preferences)) offered |= AiDataSources.CurrentReadings;
-        var prior = AiConversationContext.Select(_aiConversation, _preferences.AllowWinMonData);
+        if (_preferences.DataMode == AiDataMode.AutoApprove) offered |= AiDataSources.CurrentReadings;
+        var prior = AiConversationContext.Select(_aiConversation, allowData);
         var confirmedQuestion = offered == AiDataSources.None ? null :
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var dataQuestion = confirmedQuestion ?? prompt;
@@ -336,10 +349,6 @@ public partial class MainWindow
         var performanceOverview = AiDataIntent.IsPerformanceOverview(dataQuestion);
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
             ? [new(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(dataQuestion);
-        if (offered.HasFlag(AiDataSources.CurrentReadings) && direct.All(selection =>
-                selection.Sources == AiDataSources.SystemHealth || selection.CanUseAggregateReadings))
-            direct = direct.Select(selection => selection.Sources == AiDataSources.LivePerformance
-                ? selection with { Sources = AiDataSources.CurrentReadings } : selection).ToArray();
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
         using var operation = new AiRequestBudget(request.Token, requestClock ?? TimeProvider.System);
         _aiRequest = request;
@@ -366,7 +375,7 @@ public partial class MainWindow
         {
             if (portLookup is not null || diskCapacity || portProcessDetails || application is not null)
             {
-                if (!_preferences.AllowWinMonData)
+                if (_preferences.DataMode == AiDataMode.Off)
                 {
                     _aiStatus = portProcessDetails || application is not null ? Strings.AiPortProcessNeedsData :
                         diskCapacity ? Strings.AiDiskCapacityNeedsData : Strings.AiPortLookupNeedsData;
@@ -418,7 +427,9 @@ public partial class MainWindow
                 return;
             }
             operation.Start();
-            if (preferences.IsCloud && AiConversationContext.NeedsApproval(prior, _aiLastProvider, preferences.Provider))
+            if (preferences.IsCloud &&
+                (_aiLastProvider != preferences.Provider || _preferences.DataMode != AiDataMode.AutoApprove) &&
+                AiConversationContext.NeedsApproval(prior, _aiLastProvider, preferences.Provider))
             {
                 var priorChat = string.Join("\n\n", outbound.SkipLast(1).Select(message =>
                     $"{(message.Role == "user" ? Strings.AiYou : message.Origin?.Provider ?? Strings.AskAi)}\n{message.Content}"));
@@ -574,7 +585,7 @@ public partial class MainWindow
                 DateTimeOffset now, TimeZoneInfo zone)
             {
                 operation.Token.ThrowIfCancellationRequested();
-                if (!_preferences.AllowWinMonData || offered == AiDataSources.None) return null;
+                if (_preferences.DataMode == AiDataMode.Off || offered == AiDataSources.None) return null;
                 if (selection.Sources == AiDataSources.HardwareInfo)
                     return RecordSnapshot(await AiHardwareSkill.ReadAsync(operation.Token, readHardware));
                 if (selection.Sources == AiDataSources.DiskCapacity)

@@ -14,74 +14,73 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [TestCase("turn off")]
-    [TestCase("new chat")]
-    [TestCase("provider switch")]
-    [TestCase("data toggle")]
-    public void AskAiAutoSendUsesAggregateReadingsOnlyAndResets(string reset)
+    [Test]
+    public void AskAiAutoApproveSendsDetailedReadingsAndKeepsTheModeForEachProvider()
     {
-        using var ui = new UpdateUi(_directory, diagnostic: true);
+        using var ui = new UpdateUi(_directory);
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
-        const string question = "How busy is my PC right now?";
         const string process = "PrivateProcessFixture";
-        var initial = Ask(question, includeProcess: false);
-        Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
-        Assert.That(panel.AutoSendReadings.IsChecked, Is.False);
-        Assert.That(handler.Payloads, Is.Empty);
-        panel.AutoSendReadings.IsChecked = true;
-        panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(initial);
+        const string question = "Show top processes by CPU.";
 
-        FinishWindowCheck(Ask(question));
-        Assert.That(panel.AutoSendStatus.Visibility, Is.EqualTo(Visibility.Visible));
-        Assert.That(handler.Payloads, Has.Count.EqualTo(2));
-        Assert.That(handler.Payloads[^1], Does.Contain("47.3%").And.Not.Contain(process));
+        var pending = Ask();
+        Assert.That(panel.DataModeReview.IsChecked, Is.True);
+        Assert.That(panel.ReadingValues.Text, Does.Contain(process));
+        Assert.That(handler.Payloads, Is.Empty);
+        panel.DataModeAuto.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        FinishWindowCheck(pending);
+        Assert.That(panel.DataModeAuto.IsChecked, Is.True);
+        Assert.That(handler.Payloads.Single(), Does.Contain(process));
         var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
         Assert.That(transcript[^1].AutoApproval, Is.EqualTo(Strings.Format(Strings.AiAutoSendEvidence, "OpenAI")));
 
-        var detailed = Ask("Show top processes by CPU.");
+        panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        FinishWindowCheck(Ask());
+        Assert.That(handler.Payloads, Has.Count.EqualTo(2));
+        Assert.That(handler.Payloads[^1], Does.Contain(process));
+
+        var openAi = window.Preferences.Ai;
+        window.Preferences = window.Preferences with { Ai = openAi with { Provider = AiProvider.Claude } };
+        Assert.That(panel.DataModeReview.IsChecked, Is.True);
+        panel.DataModeAuto.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        var transfer = Ask();
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
-        Assert.That(panel.ReadingValues.Text, Does.Contain(process));
+        Assert.That(panel.ApproveReadings.Content, Is.EqualTo(Strings.AiSendChat));
         Assert.That(handler.Payloads, Has.Count.EqualTo(2));
         panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(detailed);
+        FinishWindowCheck(transfer);
+        panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        window.Preferences = window.Preferences with { Ai = openAi };
+        Assert.That(panel.DataModeAuto.IsChecked, Is.True);
+        window.Preferences = window.Preferences with { Ai = openAi with { Provider = AiProvider.Claude } };
+        Assert.That(panel.DataModeOff.IsChecked, Is.True);
+        window.Preferences = window.Preferences with { Ai = openAi };
 
-        switch (reset)
-        {
-            case "turn off":
-                panel.RevokeAutoSend.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                break;
-            case "new chat":
-                panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                break;
-            case "provider switch":
-                var original = window.Preferences.Ai;
-                window.Preferences = window.Preferences with { Ai = original with { Provider = AiProvider.Claude } };
-                window.Preferences = window.Preferences with { Ai = original };
-                break;
-            case "data toggle":
-                panel.AllowData.IsChecked = false;
-                panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                panel.AllowData.IsChecked = true;
-                panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                break;
-        }
+        FinishWindowCheck((Task)ui.Field("_settingsWriteTask").GetValue(window)!);
+        var read = window.Store.LoadAsync();
+        FinishWindowCheck(read);
+        var saved = read.GetAwaiter().GetResult();
+        Assert.That(saved.AiDataSharing?.For(AiProvider.OpenAi), Is.EqualTo(AiDataMode.AutoApprove));
+        Assert.That(saved.AiDataSharing?.For(AiProvider.Claude), Is.EqualTo(AiDataMode.Off));
 
-        var afterReset = Ask(question);
-        Assert.That(panel.AutoSendStatus.Visibility, Is.EqualTo(Visibility.Collapsed));
+        panel.DataModeReview.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        var reviewed = Ask();
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
-        Assert.That(panel.AutoSendReadings.IsChecked, Is.False);
         Assert.That(handler.Payloads, Has.Count.EqualTo(2));
-        panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(afterReset);
+        panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        FinishWindowCheck(reviewed);
+        Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Collapsed));
 
-        Task Ask(string prompt, bool includeProcess = true) => window.AskAiAsync(prompt, client, _ => "fixture-key", () =>
+        FinishWindowCheck(Ask());
+        Assert.That(handler.Payloads[^1], Does.Not.Contain(process).And.Not.Contain("read_winmon_data"));
+        FinishWindowCheck((Task)ui.Field("_settingsWriteTask").GetValue(window)!);
+
+        Task Ask() => window.AskAiAsync(question, client, _ => "fixture-key", () =>
             new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 47.3,
-                includeProcess ? [new ProcessUsage(13, 1, process, 20)] : [], 0) { IntervalSeconds = 1 });
+                [new ProcessUsage(13, 1, process, 20)], 0) { IntervalSeconds = 1 });
     }
 
     [TestCase(true)]
@@ -202,8 +201,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             case "decline": control = panel.DeclineReadings; break;
             case "close": control = panel.CloseChat; break;
             default:
-                panel.AllowData.IsChecked = false;
-                panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 FinishWindowCheck(pending);
                 AssertCanceled();
                 return;

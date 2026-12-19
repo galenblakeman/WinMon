@@ -17,12 +17,11 @@ internal sealed record AiChatLine(string Speaker, string Text, string? WinMonDat
 {
     public bool HasEvidence => WinMonData is not null || EarlierSnapshots is { Length: > 0 };
 }
-internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null, string? AutoSendOption = null);
+internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null, bool IsSnapshot = false);
 internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Title, string Current, string Notice,
     bool NeedsPreferences, bool Saving);
 internal sealed record AiPanelState(AiPreferences Preferences, IReadOnlyList<AiMessage> Messages,
-    string PendingReply, string Status, bool Busy, bool AllowWinMonData, AiSendReview? Review, AiCaptureReview? Draft = null,
-    bool AutoSend = false);
+    string PendingReply, string Status, bool Busy, AiDataMode DataMode, AiSendReview? Review, AiCaptureReview? Draft = null);
 
 public partial class AskAiPanel : UserControl
 {
@@ -30,7 +29,6 @@ public partial class AskAiPanel : UserControl
     private readonly DispatcherTimer _copyFeedbackTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private Button? _copiedButton;
     private AiCaptureDraft? _shownDraft;
-    private AiSendReview? _shownReview;
     internal Action<string> WriteClipboard { get; set; } =
         text => Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, text), true);
     internal event Action? CloseRequested;
@@ -38,9 +36,8 @@ public partial class AskAiPanel : UserControl
     internal event Action? HistoryRequested;
     internal event Action? StopRequested;
     internal event Action<string>? AskRequested;
-    internal event Action<bool>? DataAccessChanged;
-    internal event Action<bool, bool>? SendApprovalRequested;
-    internal event Action? AutoSendRevoked;
+    internal event Action<AiDataMode>? DataModeChanged;
+    internal event Action<bool>? SendApprovalRequested;
     internal event Action<AiCaptureDraft>? EnableDraftRequested;
     internal event Action? DiscardDraftRequested;
     internal event Action<string>? DraftValidationFailed;
@@ -89,10 +86,7 @@ public partial class AskAiPanel : UserControl
         Prompt.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
         NewChat.IsEnabled = preferences.Enabled && state.Draft?.Saving != true;
         ChatHistory.IsEnabled = preferences.Enabled && !state.Busy && state.Draft?.Saving != true;
-        AllowData.IsChecked = state.AllowWinMonData;
-        AllowData.IsEnabled = preferences.Enabled;
-        AutoSendStatus.Visibility = state.AutoSend ? Visibility.Visible : Visibility.Collapsed;
-        AutoSendProvider.Text = state.AutoSend ? Strings.Format(Strings.AiAutoSendOn, preferences.CloudProviderName) : "";
+        UpdateDataMode(preferences, state.DataMode);
         UpdateDataReview(state);
         UpdateCaptureDraft(state.Draft);
         if (state.Busy || state.Messages.Count > 0) Scroll.ScrollToEnd();
@@ -154,11 +148,6 @@ public partial class AskAiPanel : UserControl
 
     private void UpdateDataReview(AiPanelState state)
     {
-        if (!ReferenceEquals(_shownReview, state.Review))
-        {
-            _shownReview = state.Review;
-            AutoSendReadings.IsChecked = false;
-        }
         var reviewing = state.Review is not null;
         ReadingPreview.Visibility = reviewing ? Visibility.Visible : Visibility.Collapsed;
         ReadingValues.Text = state.Review?.Text ?? "";
@@ -166,8 +155,37 @@ public partial class AskAiPanel : UserControl
         ReviewNotice.Text = state.Review?.Notice ?? "";
         ReviewNotice.Visibility = state.Review?.Notice is null ? Visibility.Collapsed : Visibility.Visible;
         ApproveReadings.Content = state.Review?.Action ?? Strings.AiSendData;
-        AutoSendReadings.Visibility = state.Review?.AutoSendOption is null ? Visibility.Collapsed : Visibility.Visible;
-        AutoSendOption.Text = state.Review?.AutoSendOption ?? "";
+    }
+
+    internal void UpdateDataMode(AiPreferences preferences, AiDataMode mode)
+    {
+        DataModeButton.IsEnabled = preferences.Enabled;
+        var review = preferences.IsCloud ? Strings.AiDataModeReview : Strings.AiDataModeOnDevice;
+        var label = mode switch
+        {
+            AiDataMode.AutoApprove => Strings.AiDataModeAuto,
+            AiDataMode.Review => review,
+            _ => Strings.SettingsOff
+        };
+        DataModeLabel.Text = Strings.Format(Strings.AiDataModeLabel, label);
+        DataModeProvider.Header = preferences.ProviderName;
+        DataModeReview.Header = review;
+        DataModeAuto.Visibility = preferences.IsCloud ? Visibility.Visible : Visibility.Collapsed;
+        DataModeAuto.ToolTip = preferences.IsCloud ? Strings.Format(Strings.AiDataModeAutoHelp, preferences.CloudProviderName) : null;
+        DataModeOff.IsChecked = mode == AiDataMode.Off;
+        DataModeReview.IsChecked = mode == AiDataMode.Review;
+        DataModeAuto.IsChecked = mode == AiDataMode.AutoApprove;
+    }
+
+    private void OnOpenDataMode(object sender, RoutedEventArgs args)
+    {
+        DataModeMenu.PlacementTarget = DataModeButton;
+        DataModeMenu.IsOpen = true;
+    }
+
+    private void OnDataModeSelected(object sender, RoutedEventArgs args)
+    {
+        if (sender is MenuItem { Tag: AiDataMode mode }) DataModeChanged?.Invoke(mode);
     }
 
     internal void ClearPrompt() => Prompt.Clear();
@@ -177,11 +195,8 @@ public partial class AskAiPanel : UserControl
     private void OnChatHistory(object sender, RoutedEventArgs args) => HistoryRequested?.Invoke();
     private void OnStop(object sender, RoutedEventArgs args) => StopRequested?.Invoke();
     private void OnAsk(object sender, RoutedEventArgs args) => Submit();
-    private void OnAllowData(object sender, RoutedEventArgs args) => DataAccessChanged?.Invoke(AllowData.IsChecked == true);
-    private void OnApproveReadings(object sender, RoutedEventArgs args) =>
-        SendApprovalRequested?.Invoke(true, AutoSendReadings.IsChecked == true);
-    private void OnDeclineReadings(object sender, RoutedEventArgs args) => SendApprovalRequested?.Invoke(false, false);
-    private void OnRevokeAutoSend(object sender, RoutedEventArgs args) => AutoSendRevoked?.Invoke();
+    private void OnApproveReadings(object sender, RoutedEventArgs args) => SendApprovalRequested?.Invoke(true);
+    private void OnDeclineReadings(object sender, RoutedEventArgs args) => SendApprovalRequested?.Invoke(false);
 
     private void OnCopyMessage(object sender, RoutedEventArgs args)
     {

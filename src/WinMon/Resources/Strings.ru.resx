@@ -2811,18 +2811,17 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · Самый загруженный движок</value></data>
   <data name="AiReadingsUnavailable" xml:space="preserve"><value>Свежих показаний WinMon нет.</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Изменить ширину панели «Спросить ИИ»</value></data>
-  <data name="AiAllowData" xml:space="preserve"><value>Разрешить данные WinMon</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>Использованные данные WinMon</value></data>
   <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · свободно {1} из {2} · занято {3}</value></data>
   <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>На всех доступных стационарных дисках занято менее {0}.</value></data>
   <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Почти заполнен (занято {0} или более)</value></data>
-  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Включите доступ к данным WinMon, чтобы проверить место на диске.</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы проверить место на диске.</value></data>
   <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>Нет данных о ёмкости локальных стационарных дисков.</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>Локальный порт {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Для этого порта не обнаружена локальная конечная точка, связанная с процессом.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Показано {0} из {1} обнаруженных владельцев.</value></data>
-  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Включите доступ к данным WinMon, чтобы проверять локальные порты.</value></data>
-  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Включите доступ к данным WinMon, чтобы просмотреть текущие сведения о процессе.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы проверять локальные порты.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы просмотреть текущие сведения о процессе.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Сначала найдите локальный порт с одним подтверждённым владельцем, затем спросите об этом PID.</value></data>
   <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} теперь принадлежит другому процессу.</value></data>
   <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon не нашёл исходный процесс с PID {0} в последней выборке.</value></data>
@@ -2909,7 +2908,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSlowdownContributor" xml:space="preserve"><value>Процесс с наибольшим показателем в момент пика: {0} · {1}</value></data>
   <data name="AiExplainSpike" xml:space="preserve"><value>Объяснить всплеск</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Объясни, что показывают записи вблизи выбранного всплеска.</value></data>
-  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Разрешите доступ к данным WinMon и снова выберите «Объяснить всплеск».</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon» и снова выберите «Объяснить всплеск».</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Недавние пробы · {0} – {1} · {2} попыток</value></data>
   <data name="TourMenu" xml:space="preserve"><value>Экскурсия с подсказками</value></data>
   <data name="TourBasics" xml:space="preserve"><value>Начать с основ</value></data>
@@ -2957,8 +2956,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="TourStartPlayback" xml:space="preserve"><value>Воспроизвести экскурсию</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Приостановить экскурсию</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Продолжить экскурсию</value></data>
-  <data name="AiAutoSendOption" xml:space="preserve"><value>Автоматически отправлять основные показатели системы в {0} в этом чате</value></data>
-  <data name="AiAutoSendOn" xml:space="preserve"><value>Автоотправка включена · {0}</value></data>
-  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Выключить</value></data>
   <data name="AiAutoSendEvidence" xml:space="preserve"><value>Отправка в {0} одобрена автоматически</value></data>
+  <data name="AiDataModeLabel" xml:space="preserve"><value>Данные WinMon · {0}</value></data>
+  <data name="AiDataModeReview" xml:space="preserve"><value>Проверять каждый раз</value></data>
+  <data name="AiDataModeAuto" xml:space="preserve"><value>Одобрять автоматически</value></data>
+  <data name="AiDataModeOnDevice" xml:space="preserve"><value>На устройстве</value></data>
+  <data name="AiDataModeAutoHelp" xml:space="preserve"><value>Автоматически отправлять показатели WinMon, включая подробные данные, в {0}.</value></data>
 </root>

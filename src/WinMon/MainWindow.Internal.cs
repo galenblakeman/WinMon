@@ -195,8 +195,8 @@ public partial class MainWindow
         {
             var previous = _preferences;
             _preferences = value;
-            if (!value.AllowWinMonData && previous.AllowWinMonData) StopAiAutoSend();
-            if (value.Ai != previous.Ai) ResetAskAiPreferences(previous.Ai);
+            if (value.Ai != previous.Ai) ResetAskAiPreferences();
+            else if (value.DataMode != previous.DataMode) UpdateAskAiDataMode(previous.DataMode);
             if (!Equals(ActivityTopSelector.SelectedValue, value.TopProcessCount))
                 ApplyActivityTopCount(value.TopProcessCount);
         }

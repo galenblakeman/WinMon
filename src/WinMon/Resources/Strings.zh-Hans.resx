@@ -2811,18 +2811,17 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · 最繁忙的引擎</value></data>
   <data name="AiReadingsUnavailable" xml:space="preserve"><value>没有可用的最新 WinMon 读数。</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>调整 AI 问答面板宽度</value></data>
-  <data name="AiAllowData" xml:space="preserve"><value>允许访问 WinMon 数据</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>使用的 WinMon 数据</value></data>
   <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · 总容量 {2}，剩余 {1} · 已使用 {3}</value></data>
   <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>所有可读取的固定驱动器使用率均低于 {0}。</value></data>
   <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>即将用满（使用率达到或超过 {0}）</value></data>
-  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>开启“允许使用 WinMon 数据”以检查磁盘空间。</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>在“WinMon 数据”菜单中启用读数以检查磁盘空间。</value></data>
   <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>无法读取本地固定驱动器的容量。</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>本地端口 {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>未在此端口上观察到归属于进程的本地终结点。</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>显示已观察到的 {1} 个所有者中的 {0} 个。</value></data>
-  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>开启“允许使用 WinMon 数据”以查询本地端口。</value></data>
-  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>开启“允许使用 WinMon 数据”以查看实时进程详情。</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>在“WinMon 数据”菜单中启用读数以查询本地端口。</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>在“WinMon 数据”菜单中启用读数以查看实时进程详情。</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>请先查询具有唯一已验证所有者的本地端口，然后再询问该 PID。</value></data>
   <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} 现在属于其他进程。</value></data>
   <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon 未在最新采样中找到 PID 为 {0} 的原进程。</value></data>
@@ -2909,7 +2908,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSlowdownContributor" xml:space="preserve"><value>峰值时观测值最高的进程：{0} · {1}</value></data>
   <data name="AiExplainSpike" xml:space="preserve"><value>解释峰值</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>请解释选定峰值前后的记录读数。</value></data>
-  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>请开启“允许使用 WinMon 数据”，然后再次选择“解释峰值”。</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>请在“WinMon 数据”菜单中启用读数，然后再次选择“解释峰值”。</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>近期探测 · {0} – {1} · {2} 次尝试</value></data>
   <data name="TourMenu" xml:space="preserve"><value>功能导览</value></data>
   <data name="TourBasics" xml:space="preserve"><value>从基础开始</value></data>
@@ -2957,8 +2956,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="TourStartPlayback" xml:space="preserve"><value>播放导览</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>暂停导览</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>继续导览</value></data>
-  <data name="AiAutoSendOption" xml:space="preserve"><value>在此聊天中自动将基本系统读数发送给 {0}</value></data>
-  <data name="AiAutoSendOn" xml:space="preserve"><value>自动发送已开启 · {0}</value></data>
-  <data name="AiAutoSendRevoke" xml:space="preserve"><value>关闭</value></data>
   <data name="AiAutoSendEvidence" xml:space="preserve"><value>已自动批准发送给 {0}</value></data>
+  <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon 数据 · {0}</value></data>
+  <data name="AiDataModeReview" xml:space="preserve"><value>每次审核</value></data>
+  <data name="AiDataModeAuto" xml:space="preserve"><value>自动批准</value></data>
+  <data name="AiDataModeOnDevice" xml:space="preserve"><value>仅本机</value></data>
+  <data name="AiDataModeAutoHelp" xml:space="preserve"><value>自动向 {0} 发送 WinMon 读数，包括详细数据。</value></data>
 </root>

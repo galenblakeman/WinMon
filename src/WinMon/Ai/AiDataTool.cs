@@ -16,8 +16,7 @@ internal enum AiDataSources
 internal enum AiSkillMetric { Cpu, Memory, Io, Gpu, NetworkRate, NetworkTotal }
 internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
-    AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
-    bool CanUseAggregateReadings = false);
+    AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null);
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null);

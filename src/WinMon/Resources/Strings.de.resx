@@ -2823,18 +2823,17 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · Stärkst ausgelastete Engine</value></data>
   <data name="AiReadingsUnavailable" xml:space="preserve"><value>Es sind keine aktuellen WinMon-Messwerte verfügbar.</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>Breite des Ask-AI-Bereichs ändern</value></data>
-  <data name="AiAllowData" xml:space="preserve"><value>WinMon-Daten erlauben</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>Verwendete WinMon-Daten</value></data>
   <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · {1} von {2} frei · {3} belegt</value></data>
   <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>Bei allen lesbaren Festlaufwerken sind weniger als {0} belegt.</value></data>
   <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>Fast voll (mindestens {0} belegt)</value></data>
-  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Aktivieren Sie „WinMon-Daten zulassen“, um den Speicherplatz zu prüfen.</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um den Speicherplatz zu prüfen.</value></data>
   <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>Für lokale Festlaufwerke sind keine Kapazitätsdaten verfügbar.</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>Lokaler Port {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Für diesen Port wurde kein lokaler Endpunkt mit zugeordnetem Prozess erfasst.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>{0} von {1} erfassten Zuordnungen werden angezeigt.</value></data>
-  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Aktivieren Sie „WinMon-Daten zulassen“, um lokale Ports abzufragen.</value></data>
-  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Aktivieren Sie „WinMon-Daten zulassen“, um aktuelle Prozessdetails anzuzeigen.</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um lokale Ports abzufragen.</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um aktuelle Prozessdetails anzuzeigen.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Ermitteln Sie zuerst einen lokalen Port mit einem eindeutig bestätigten Prozess und fragen Sie dann nach dessen PID.</value></data>
   <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} gehört jetzt zu einem anderen Prozess.</value></data>
   <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon konnte den ursprünglichen Prozess mit PID {0} in der letzten Stichprobe nicht finden.</value></data>
@@ -2921,7 +2920,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiSlowdownContributor" xml:space="preserve"><value>Führender beobachteter Prozess an der Spitze: {0} · {1}</value></data>
   <data name="AiExplainSpike" xml:space="preserve"><value>Spitze erklären</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Erkläre, was die aufgezeichneten Messwerte um die gewählte Spitze zeigen.</value></data>
-  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Aktiviere „WinMon-Daten zulassen“ und wähle erneut „Spitze erklären“.</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“ und wähle erneut „Spitze erklären“.</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Aktuelle Prüfungen · {0} – {1} · {2} Versuche</value></data>
   <data name="TourMenu" xml:space="preserve"><value>Geführte Tour</value></data>
   <data name="TourBasics" xml:space="preserve"><value>Mit den Grundlagen beginnen</value></data>
@@ -2969,8 +2968,10 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="TourStartPlayback" xml:space="preserve"><value>Tour abspielen</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>Tour pausieren</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>Tour fortsetzen</value></data>
-  <data name="AiAutoSendOption" xml:space="preserve"><value>Einfache Systemmesswerte in diesem Chat automatisch an {0} senden</value></data>
-  <data name="AiAutoSendOn" xml:space="preserve"><value>Automatisches Senden aktiv · {0}</value></data>
-  <data name="AiAutoSendRevoke" xml:space="preserve"><value>Ausschalten</value></data>
   <data name="AiAutoSendEvidence" xml:space="preserve"><value>Automatisch für {0} freigegeben</value></data>
+  <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon-Daten · {0}</value></data>
+  <data name="AiDataModeReview" xml:space="preserve"><value>Jedes Mal prüfen</value></data>
+  <data name="AiDataModeAuto" xml:space="preserve"><value>Automatisch freigeben</value></data>
+  <data name="AiDataModeOnDevice" xml:space="preserve"><value>Auf diesem Gerät</value></data>
+  <data name="AiDataModeAutoHelp" xml:space="preserve"><value>WinMon-Messwerte einschließlich detaillierter Daten automatisch an {0} senden.</value></data>
 </root>

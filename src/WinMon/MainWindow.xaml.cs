@@ -967,7 +967,7 @@ public partial class MainWindow
     private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
         SettingsSection? section = null, CaptureRuleSetting? captureDraft = null)
     {
-        if (IsClosing || !SettingsMenuItem.IsEnabled) return;
+        if (IsClosing || !SettingsMenuItem.IsEnabled || !_settingsWriteTask.IsCompleted) return;
         FinishGuidedTour();
         try
         {
@@ -1118,7 +1118,7 @@ public partial class MainWindow
         var wasKeepingResourceTrends = _preferences.KeepResourceTrends;
         _preferences =
             PreferenceStore.Validate(SettingsWindow.ApplySettings(_preferences, result, resetChartPreferences));
-        if (_preferences.Ai != oldAi) ResetAskAiPreferences(oldAi);
+        if (_preferences.Ai != oldAi) ResetAskAiPreferences();
         if (wasKeepingResourceTrends != _preferences.KeepResourceTrends) _resourceTrends.BreakContinuity();
         RefreshResourceTrends();
         if (!_preferences.KeepHistoryAcrossRestarts)

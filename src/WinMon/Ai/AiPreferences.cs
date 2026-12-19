@@ -2,6 +2,39 @@ namespace WinMon.Ai;
 
 public enum AiProvider { Ollama, LmStudio, OpenAi, Claude }
 
+public enum AiDataMode { Off, Review, AutoApprove }
+
+public sealed record AiDataSharingPreferences(AiDataMode Ollama, AiDataMode LmStudio, AiDataMode OpenAi, AiDataMode Claude)
+{
+    internal AiDataMode For(AiProvider provider)
+    {
+        var mode = provider switch
+        {
+            AiProvider.Ollama => Ollama,
+            AiProvider.LmStudio => LmStudio,
+            AiProvider.OpenAi => OpenAi,
+            AiProvider.Claude => Claude,
+            _ => AiDataMode.Off
+        };
+        return mode switch
+        {
+            AiDataMode.Review => AiDataMode.Review,
+            AiDataMode.AutoApprove when provider is AiProvider.OpenAi or AiProvider.Claude => AiDataMode.AutoApprove,
+            AiDataMode.AutoApprove => AiDataMode.Review,
+            _ => AiDataMode.Off
+        };
+    }
+
+    internal AiDataSharingPreferences With(AiProvider provider, AiDataMode mode) => provider switch
+    {
+        AiProvider.Ollama => this with { Ollama = mode },
+        AiProvider.LmStudio => this with { LmStudio = mode },
+        AiProvider.OpenAi => this with { OpenAi = mode },
+        AiProvider.Claude => this with { Claude = mode },
+        _ => this
+    };
+}
+
 public sealed record AiPreferences
 {
     public bool Enabled { get; init; }

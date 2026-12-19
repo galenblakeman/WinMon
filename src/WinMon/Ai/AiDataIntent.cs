@@ -20,8 +20,7 @@ internal static partial class AiDataIntent
                 return [new(AiDataSources.History, Period: AiUsagePeriod.Last24Hours),
                     new(AiDataSources.AppUsage, Period: AiUsagePeriod.Last24Hours), new(AiDataSources.AppCrashes)];
             if (period == AiUsagePeriod.Session)
-                return [new(AiDataSources.LivePerformance, CanUseAggregateReadings: !AppOrProcessDetail().IsMatch(parts[0])),
-                    new(AiDataSources.SystemHealth)];
+                return [new(AiDataSources.LivePerformance), new(AiDataSources.SystemHealth)];
         }
         if (parts.Length > AiDataTool.MaxCalls) return [];
         var requests = parts.Select(Identify).ToArray();
@@ -106,9 +105,7 @@ internal static partial class AiDataIntent
                     (UsageTotals().IsMatch(question) || ranked && (!live || period != AiUsagePeriod.Session));
         var sources = (live ? AiDataSources.LivePerformance : AiDataSources.None) |
                       (usage ? AiDataSources.AppUsage : AiDataSources.None);
-        return new AiSkillRequest(sources, metric, usage ? period : AiUsagePeriod.Session,
-            CanUseAggregateReadings: sources == AiDataSources.LivePerformance && !ranked && !AppOrProcessDetail().IsMatch(question) &&
-                                     !AiQuestionRange.MentionsTime(question));
+        return new AiSkillRequest(sources, metric, usage ? period : AiUsagePeriod.Session);
     }
 
     private static string? TryHistoryQuestion(string question)
@@ -154,9 +151,6 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:tell me about|what is|what['’]s)\s+my\s+|(?:show(?: me)?|check|report|summari[sz]e|analy[sz]e)\s+(?:(?:my|the|current|live)\s+)*)(?:process(?:es)?['’]?(?:\s+(?:cpu|gpu|memory|ram|disk|i/o))?\s+usage|usage\s+(?:by|of|for)\s+(?:my\s+)?process(?:es)?)\b", IgnoreCase)]
     private static partial Regex ProcessUsageQuestion();
-
-    [GeneratedRegex(@"\b(?:apps?|applications?|process(?:es)?|programs?|services?|tasks?|executables?|per[- ]app)\b", IgnoreCase)]
-    private static partial Regex AppOrProcessDetail();
 
     [GeneratedRegex(@"^\s*(?:proceed|go ahead|yes(?:,? please)?)\s*[.!]?\s*$", IgnoreCase)]
     private static partial Regex UsageConfirmation();

@@ -2811,18 +2811,17 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiReadingsGpuEngine" xml:space="preserve"><value>GPU · 最も使用率の高いエンジン</value></data>
   <data name="AiReadingsUnavailable" xml:space="preserve"><value>現在の WinMon 測定値はありません。</value></data>
   <data name="ResizeAskAiPanel" xml:space="preserve"><value>AI に質問パネルの幅を調整</value></data>
-  <data name="AiAllowData" xml:space="preserve"><value>WinMon データを許可</value></data>
   <data name="AiDataUsed" xml:space="preserve"><value>使用した WinMon データ</value></data>
   <data name="AiDiskCapacityRow" xml:space="preserve"><value>{0} · {2} のうち {1} が空き · {3} 使用済み</value></data>
   <data name="AiDiskCapacityBelowThreshold" xml:space="preserve"><value>読み取り可能な固定ドライブの使用率はすべて {0} 未満です。</value></data>
   <data name="AiDiskCapacityNearFull" xml:space="preserve"><value>空き容量が少ない（使用率 {0} 以上）</value></data>
-  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>ディスク容量を確認するには、WinMon データの使用を許可してください。</value></data>
+  <data name="AiDiskCapacityNeedsData" xml:space="preserve"><value>ディスク容量を確認するには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
   <data name="AiDiskCapacityUnavailable" xml:space="preserve"><value>ローカル固定ドライブの容量を取得できませんでした。</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>ローカル ポート {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>このポートでは、プロセスに属するローカル エンドポイントは確認されませんでした。</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>確認された {1} 件のうち {0} 件を表示しています。</value></data>
-  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>ローカル ポートを調べるには、WinMon データの使用を許可してください。</value></data>
-  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>現在のプロセスの詳細を表示するには、WinMon データの使用を許可してください。</value></data>
+  <data name="AiPortLookupNeedsData" xml:space="preserve"><value>ローカル ポートを調べるには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
+  <data name="AiPortProcessNeedsData" xml:space="preserve"><value>現在のプロセスの詳細を表示するには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>まず所有プロセスを 1 つに特定できるローカル ポートを検索し、その PID について質問してください。</value></data>
   <data name="AiPortProcessChanged" xml:space="preserve"><value>PID {0} は現在、別のプロセスに割り当てられています。</value></data>
   <data name="AiPortProcessNotObserved" xml:space="preserve"><value>WinMon の最新の測定結果に、PID {0} の元のプロセスが見つかりませんでした。</value></data>
@@ -2909,7 +2908,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSlowdownContributor" xml:space="preserve"><value>ピーク時の観測で最大のプロセス: {0} · {1}</value></data>
   <data name="AiExplainSpike" xml:space="preserve"><value>スパイクを調べる</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>選択したスパイク前後の記録から分かることを説明してください。</value></data>
-  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>「WinMon データを許可」をオンにして、「スパイクを調べる」を再度選択してください。</value></data>
+  <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>「WinMon データ」で測定値の利用を有効にして、「スパイクを調べる」を再度選択してください。</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>最近のプローブ · {0} – {1} · 試行 {2} 回</value></data>
   <data name="TourMenu" xml:space="preserve"><value>ガイド付きツアー</value></data>
   <data name="TourBasics" xml:space="preserve"><value>基本から始める</value></data>
@@ -2957,8 +2956,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="TourStartPlayback" xml:space="preserve"><value>ガイドを再生</value></data>
   <data name="TourPausePlayback" xml:space="preserve"><value>ガイドを一時停止</value></data>
   <data name="TourResumePlayback" xml:space="preserve"><value>ガイドを再開</value></data>
-  <data name="AiAutoSendOption" xml:space="preserve"><value>このチャットで基本的なシステム測定値を {0} に自動送信する</value></data>
-  <data name="AiAutoSendOn" xml:space="preserve"><value>自動送信オン · {0}</value></data>
-  <data name="AiAutoSendRevoke" xml:space="preserve"><value>オフにする</value></data>
   <data name="AiAutoSendEvidence" xml:space="preserve"><value>{0} への送信を自動承認</value></data>
+  <data name="AiDataModeLabel" xml:space="preserve"><value>WinMon データ · {0}</value></data>
+  <data name="AiDataModeReview" xml:space="preserve"><value>毎回確認</value></data>
+  <data name="AiDataModeAuto" xml:space="preserve"><value>自動承認</value></data>
+  <data name="AiDataModeOnDevice" xml:space="preserve"><value>デバイス上のみ</value></data>
+  <data name="AiDataModeAutoHelp" xml:space="preserve"><value>詳細データを含む WinMon の測定値を {0} に自動送信します。</value></data>
 </root>

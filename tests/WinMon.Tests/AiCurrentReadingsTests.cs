@@ -108,8 +108,8 @@ public sealed class AiCurrentReadingsTests
             .And.Not.Contain("EndsAtCutoff").And.Not.Contain("CrossesCutoff").And.Not.Contain("AfterRequest"));
     }
 
-    [TestCase("How busy is my PC right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session, true)]
-    [TestCase("What percent of my CPU is in use right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session, true)]
+    [TestCase("How busy is my PC right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("What percent of my CPU is in use right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What’s using the most CPU right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What’s using the most memory right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Memory, (int)AiUsagePeriod.Session)]
     [TestCase("Which processes are using the most memory?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Memory, (int)AiUsagePeriod.Session)]
@@ -136,11 +136,9 @@ public sealed class AiCurrentReadingsTests
     [TestCase("How much RAM is installed?", (int)AiDataSources.HardwareInfo, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What is computer hardware?", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("Summarize the current tab.", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
-    public void DirectQuestionsSelectTheNamedSkillAndScope(string question, int sources, int metric, int period,
-        bool canUseAggregate = false) =>
+    public void DirectQuestionsSelectTheNamedSkillAndScope(string question, int sources, int metric, int period) =>
         Assert.That(AiDataIntent.Identify(question), Is.EqualTo(
-            new AiSkillRequest((AiDataSources)sources, (AiSkillMetric)metric, (AiUsagePeriod)period,
-                CanUseAggregateReadings: canUseAggregate)));
+            new AiSkillRequest((AiDataSources)sources, (AiSkillMetric)metric, (AiUsagePeriod)period)));
 
     [Test]
     public void SnapshotPreservesPartialReadingsAndRejectsStaleOrEmptySamples()

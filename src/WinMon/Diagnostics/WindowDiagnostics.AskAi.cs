@@ -393,12 +393,12 @@ internal sealed partial class WindowDiagnostics
                 () => throw new InvalidOperationException("The disabled toggle allowed a direct read."))
                 .WaitAsync(timeout.Token);
             if (handler.Payloads.Single().Contains("read_winmon_data", StringComparison.Ordinal) ||
-                panel.AllowData.IsChecked == true)
-                throw new InvalidOperationException("The disabled toggle exposed WinMon data capabilities.");
+                !panel.DataModeOff.IsChecked)
+                throw new InvalidOperationException("Off exposed WinMon data capabilities.");
 
             SetAccess(true);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (!window.Preferences.AllowWinMonData || panel.AllowData.IsChecked != true)
+            if (window.Preferences.DataMode != AiDataMode.Review || !panel.DataModeReview.IsChecked)
                 throw new InvalidOperationException("New chat lost the remembered data choice.");
 
             const string question = "Can you assess the workload on this machine?";
@@ -647,13 +647,6 @@ internal sealed partial class WindowDiagnostics
                 healthPreview.Contains("private-sensor-id", StringComparison.Ordinal))
                 throw new InvalidOperationException("Ask AI did not review the disk latency and CPU temperature snapshot.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-system-health-review.png"), 1, timeout.Token);
-            panel.AutoSendReadings.IsChecked = true;
-            var reviewTheme = window.Preferences.Theme;
-            window.Preferences = window.Preferences with { Theme = "Dark" };
-            window.ApplyTheme();
-            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-send-checked-dark.png"), 1, timeout.Token);
-            window.Preferences = window.Preferences with { Theme = reviewTheme };
-            window.ApplyTheme();
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await healthRequest.WaitAsync(timeout.Token);
             using var healthSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
@@ -662,8 +655,15 @@ internal sealed partial class WindowDiagnostics
                     .EndsWith(healthPreview, StringComparison.Ordinal))
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed health snapshot.");
 
+            panel.DataModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (!panel.DataModeMenu.IsOpen || !panel.DataModeReview.IsChecked)
+                throw new InvalidOperationException("Ask AI did not open the footer data menu with Review selected.");
+            await CaptureGalleryVisualAsync(panel.DataModeMenu, Path.Combine(output, "ask-ai-data-mode-menu.png"), 1, timeout.Token);
+            panel.DataModeAuto.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            panel.DataModeMenu.IsOpen = false;
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             using var autoHandler = new AskAiDataHandler(reply, toolChunk:
-                """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"current","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"current_readings\"}"}}]}}]}""");
+                """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"current","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"live_performance\"}"}}]}}]}""");
             using var autoHttp = new HttpClient(autoHandler);
             await window.AskAiAsync("How does it look now?", new AiClient(autoHttp, autoHttp), _ => "demo-key",
                 () => new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 53.7,
@@ -671,11 +671,12 @@ internal sealed partial class WindowDiagnostics
                 .WaitAsync(timeout.Token);
             if (autoHandler.Payloads.Count != 2 ||
                 !autoHandler.Payloads[^1].Contains("53.7%", StringComparison.Ordinal) ||
-                autoHandler.Payloads[^1].Contains("PrivateAutoSendFixture", StringComparison.Ordinal) ||
-                panel.AutoSendStatus.Visibility != Visibility.Visible)
-                throw new InvalidOperationException("Ask AI did not auto-send only aggregate readings for the follow-up.");
-            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-send.png"), 1, timeout.Token);
+                !autoHandler.Payloads[^1].Contains("PrivateAutoSendFixture", StringComparison.Ordinal) ||
+                !panel.DataModeAuto.IsChecked || panel.ReadingPreview.IsVisible)
+                throw new InvalidOperationException("Ask AI did not automatically approve detailed readings in the new chat.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-approve.png"), 1, timeout.Token);
 
+            SetAccess(true);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             payloadCount = handler.Payloads.Count;
             var serviceHost = new ProcessUsage(123, 1, "svchost.exe", 14.5);
@@ -787,8 +788,7 @@ internal sealed partial class WindowDiagnostics
 
         void SetAccess(bool allow)
         {
-            panel.AllowData.IsChecked = allow;
-            panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            (allow ? panel.DataModeReview : panel.DataModeOff).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         }
 
         Task AskForData(string question) => window.AskAiAsync(question, client, _ => "demo-key", () =>
@@ -924,8 +924,7 @@ internal sealed partial class WindowDiagnostics
             if (!cloudHandler.Payloads[2].Contains(freshFixture, StringComparison.Ordinal))
                 throw new InvalidOperationException("The approved fresh snapshot was not included in the request.");
 
-            panel.AllowData.IsChecked = false;
-            panel.AllowData.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await window.AskAiAsync("A question with data access off", cloud, _ => "demo-key").WaitAsync(token);
             if (cloudHandler.Payloads[3].Contains(snapshotFixture, StringComparison.Ordinal) ||
                 cloudHandler.Payloads[3].Contains(freshFixture, StringComparison.Ordinal) ||

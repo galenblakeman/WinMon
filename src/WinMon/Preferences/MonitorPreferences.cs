@@ -335,6 +335,18 @@ public sealed record MonitorPreferences
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool AllowWinMonData { get; init; }
+
+    public AiDataSharingPreferences? AiDataSharing { get; init; }
+
+    internal AiDataMode DataMode => AiDataSharing?.For(Ai.Provider) ??
+        (AllowWinMonData ? AiDataMode.Review : AiDataMode.Off);
+
+    internal MonitorPreferences WithAiDataMode(AiDataMode mode)
+    {
+        var initial = AllowWinMonData ? AiDataMode.Review : AiDataMode.Off;
+        var sharing = AiDataSharing ?? new AiDataSharingPreferences(initial, initial, initial, initial);
+        return this with { AiDataSharing = sharing.With(Ai.Provider, mode) };
+    }
 }
 
 /// <summary>Automatic capture rules, cooldown, reports folder and notifications.</summary>
