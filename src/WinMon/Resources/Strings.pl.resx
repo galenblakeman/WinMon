@@ -2875,4 +2875,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>Jaki okres mam sprawdzić pod kątem awarii aplikacji? Wybierz dzisiaj, wczoraj, datę (RRRR-MM-DD) lub ostatnie 24 godziny.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>Jaki okres ruchu sieciowego mam sprawdzić? Dla sum bajtów wybierz ostatnie 1–30 minut lub okres od rozpoczęcia monitorowania.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Wcześniejsza migawka · {0}</value></data>
+  <data name="AiDeleteChat" xml:space="preserve"><value>Usuń czat</value></data>
+  <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Usunąć ten czat i jego migawki WinMon?</value></data>
+  <data name="AiChatRetention" xml:space="preserve"><value>WinMon przechowuje {0} ostatnio zaktualizowanych czatów.</value></data>
 </root>

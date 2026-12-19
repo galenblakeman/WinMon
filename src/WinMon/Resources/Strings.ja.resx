@@ -2875,4 +2875,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>どの期間のクラッシュを確認しますか？今日、昨日、日付（YYYY-MM-DD）、または過去24時間を指定してください。</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>どのネットワーク期間を確認しますか？バイト数の合計には過去1～30分、または監視開始からの期間を指定してください。</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>以前のスナップショット · {0}</value></data>
+  <data name="AiDeleteChat" xml:space="preserve"><value>チャットを削除</value></data>
+  <data name="AiDeleteChatConfirm" xml:space="preserve"><value>このチャットと WinMon スナップショットを削除しますか？</value></data>
+  <data name="AiChatRetention" xml:space="preserve"><value>WinMon は最近更新されたチャットを {0} 件保存します。</value></data>
 </root>

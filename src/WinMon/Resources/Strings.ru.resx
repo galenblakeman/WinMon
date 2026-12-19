@@ -2875,4 +2875,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>За какой период проверить сбои приложений? Выберите сегодня, вчера, дату (ГГГГ-ММ-ДД) или последние 24 часа.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>За какой период проверить сетевой трафик? Для подсчёта байтов выберите последние 1–30 минут или период с начала мониторинга.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Предыдущий снимок · {0}</value></data>
+  <data name="AiDeleteChat" xml:space="preserve"><value>Удалить чат</value></data>
+  <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Удалить этот чат и его снимки WinMon?</value></data>
+  <data name="AiChatRetention" xml:space="preserve"><value>WinMon хранит {0} последних обновлённых чатов.</value></data>
 </root>

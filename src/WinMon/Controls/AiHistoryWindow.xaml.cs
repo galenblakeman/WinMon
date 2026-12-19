@@ -10,17 +10,20 @@ public partial class AiHistoryWindow : Window
 {
     private readonly AiChatHistory _history;
     private readonly Action _onCleared;
-    private bool _clearing;
+    private readonly Action<Guid> _onDeleted;
+    private bool _changing;
     internal AiSavedChat? SelectedChat { get; private set; }
 
-    internal AiHistoryWindow(AiChatHistory history, Action onCleared)
+    internal AiHistoryWindow(AiChatHistory history, Action onCleared, Action<Guid> onDeleted)
     {
         InitializeComponent();
         WindowTheme.Attach(this);
         _history = history;
         _onCleared = onCleared;
+        _onDeleted = onDeleted;
+        Retention.Text = Strings.Format(Strings.AiChatRetention, AiChatHistory.MaxSavedChats);
         Loaded += async (_, _) => await LoadAsync();
-        Closing += (_, args) => args.Cancel = _clearing;
+        Closing += (_, args) => args.Cancel = _changing;
     }
 
     private async Task LoadAsync()
@@ -47,16 +50,38 @@ public partial class AiHistoryWindow : Window
 
     private void OnChatClick(object sender, MouseButtonEventArgs args)
     {
-        if (args.OriginalSource is DependencyObject element &&
-            ItemsControl.ContainerFromElement(Chats, element) is ListBoxItem { DataContext: AiHistoryRow row })
-            OpenChat(row);
+        if (sender is FrameworkElement { DataContext: AiHistoryRow row }) OpenChat(row);
     }
 
-    private void OnChatKeyDown(object sender, KeyEventArgs args)
+    private async void OnChatKeyDown(object sender, KeyEventArgs args)
     {
-        if (args.Key != Key.Enter || Chats.SelectedItem is not AiHistoryRow row) return;
-        args.Handled = true;
-        OpenChat(row);
+        if (args.OriginalSource is Button || Chats.SelectedItem is not AiHistoryRow row) return;
+        switch (args.Key)
+        {
+            case Key.Enter:
+                args.Handled = true;
+                OpenChat(row);
+                break;
+            case Key.Delete:
+                args.Handled = true;
+                await ConfirmDeleteAsync(row);
+                break;
+        }
+    }
+
+    private async void OnDeleteChat(object sender, RoutedEventArgs args)
+    {
+        if (sender is Button { DataContext: AiHistoryRow row }) await ConfirmDeleteAsync(row);
+    }
+
+    private Task ConfirmDeleteAsync(AiHistoryRow row)
+    {
+        if (_changing) return Task.CompletedTask;
+        Chats.SelectedItem = row;
+        if (!MessageDialog.Confirm(this, Strings.AiDeleteChatConfirm, Title, Strings.AiDeleteChat))
+            return Task.CompletedTask;
+        var index = Chats.SelectedIndex;
+        return ChangeHistoryAsync(() => _history.DeleteAsync(row.Chat.Id), () => _onDeleted(row.Chat.Id), index);
     }
 
     internal void OpenChat(AiHistoryRow row)
@@ -68,29 +93,40 @@ public partial class AiHistoryWindow : Window
     private async void OnClear(object sender, RoutedEventArgs args)
     {
         if (!MessageDialog.Confirm(this, Strings.AiClearHistoryConfirm, Title, Strings.AiClearHistory)) return;
-        await ClearAsync();
+        await ChangeHistoryAsync(async () =>
+        {
+            await _history.ClearAsync();
+            return [];
+        }, _onCleared);
     }
 
-    internal async Task ClearAsync()
+    private async Task ChangeHistoryAsync(Func<Task<AiSavedChat[]>> change, Action completed, int? selection = null)
     {
-        _clearing = true;
+        _changing = true;
+        var canClear = ClearHistory.IsEnabled;
         Chats.IsEnabled = ClearHistory.IsEnabled = CloseHistory.IsEnabled = false;
         try
         {
-            await _history.ClearAsync();
-            _onCleared();
-            ShowChats([]);
+            var chats = await change();
+            completed();
+            ShowChats(chats);
+            if (selection is { } index && chats.Length > 0)
+            {
+                Chats.SelectedIndex = Math.Clamp(index, 0, chats.Length - 1);
+                Chats.ScrollIntoView(Chats.SelectedItem);
+            }
         }
         catch (Exception error) when (AiChatHistory.IsStorageError(error))
         {
             MessageDialog.ShowNotice(this, Strings.AiHistoryWriteFailed, Title);
-            ClearHistory.IsEnabled = true;
+            ClearHistory.IsEnabled = canClear;
         }
         finally
         {
-            _clearing = false;
+            _changing = false;
             Chats.IsEnabled = CloseHistory.IsEnabled = true;
             if (Chats.Items.Count == 0) CloseHistory.Focus();
+            else Chats.Focus();
         }
     }
 }

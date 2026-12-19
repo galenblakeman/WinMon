@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Ai;
@@ -729,6 +730,7 @@ internal sealed partial class WindowDiagnostics
             if (!localHandler.Payloads[1].Contains(snapshotFixture, StringComparison.Ordinal))
                 throw new InvalidOperationException("The local follow-up did not receive the earlier hardware snapshot.");
             Click(panel.NewChat);
+            Guid restoredChatId = default;
             var restore = window.Dispatcher.InvokeAsync(async () =>
             {
                 var history = Application.Current.Windows.OfType<AiHistoryWindow>().Single();
@@ -736,7 +738,9 @@ internal sealed partial class WindowDiagnostics
                 {
                     await WaitAsync(() => history.Chats.Items.Count > 0);
                     await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history.png"), 1, token);
-                    history.OpenChat((AiHistoryRow)history.Chats.Items[0]);
+                    var latest = (AiHistoryRow)history.Chats.Items[0];
+                    restoredChatId = latest.Chat.Id;
+                    history.OpenChat(latest);
                 }
                 finally
                 {
@@ -822,20 +826,51 @@ internal sealed partial class WindowDiagnostics
                 cloudHandler.Payloads[3].Contains("Cloud history response", StringComparison.Ordinal))
                 throw new InvalidOperationException("Disabling WinMon data allowed a snapshot or a dependent answer to be sent.");
 
+            const string preservedQuestion = "Preserved chat fixture";
+            var storedHistory = new AiChatHistory(window.Store.AiHistoryPath);
+            await storedHistory.SaveAsync(new(Guid.NewGuid(), DateTimeOffset.UtcNow, AiProvider.Ollama,
+                [new("user", preservedQuestion, null, null), new("assistant", "Preserved reply", null, null)]));
             var clear = window.Dispatcher.InvokeAsync(async () =>
             {
                 var history = Application.Current.Windows.OfType<AiHistoryWindow>().Single();
                 try
                 {
                     await WaitAsync(() => history.Chats.Items.Count > 0);
-                    var confirm = window.Dispatcher.InvokeAsync(() =>
+                    var rows = history.Chats.Items.OfType<AiHistoryRow>().ToArray();
+                    if (!rows.Any(savedRow => savedRow.Question == preservedQuestion))
+                        throw new InvalidOperationException("The second saved chat was unavailable in history.");
+                    var active = rows.Single(savedRow => savedRow.Chat.Id == restoredChatId);
+                    history.Chats.ScrollIntoView(active);
+                    history.UpdateLayout();
+                    await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-delete.png"), 1, token);
+                    var row = (ListBoxItem)history.Chats.ItemContainerGenerator.ContainerFromItem(active);
+                    var delete = FindDeleteButton(row) ?? throw new InvalidOperationException("The chat row has no delete button.");
+
+                    var declinedDelete = Confirm(false);
+                    Click(delete);
+                    await declinedDelete.Task.WaitAsync(token);
+                    if (history.Chats.Items.Count != rows.Length || !panel.Transcript.HasItems)
+                        throw new InvalidOperationException("Declining chat deletion changed saved or open chats.");
+
+                    var confirmedDelete = Confirm(true);
+                    Click(delete);
+                    await confirmedDelete.Task.WaitAsync(token);
+                    await WaitAsync(() => history.Chats.Items.Count < rows.Length && history.Chats.IsEnabled);
+                    var remaining = history.Chats.Items.OfType<AiHistoryRow>().Select(savedRow => savedRow.Chat.Id);
+                    if (panel.Transcript.HasItems ||
+                        !remaining.SequenceEqual(rows.Where(savedRow => savedRow.Chat.Id != restoredChatId).Select(savedRow => savedRow.Chat.Id)))
+                        throw new InvalidOperationException("Chat deletion did not reset the open chat and preserve the other chats.");
+
+                    var confirmClear = Confirm(true);
+                    Click(history.ClearHistory);
+                    await confirmClear.Task.WaitAsync(token);
+                    await WaitAsync(() => history.Chats.Items.Count == 0 && history.Chats.IsEnabled);
+
+                    System.Windows.Threading.DispatcherOperation Confirm(bool accepted) => window.Dispatcher.InvokeAsync(() =>
                     {
                         Application.Current.Windows.OfType<MessageDialog>().Single(dialog => dialog.Owner == history)
-                            .DialogResult = true;
+                            .DialogResult = accepted;
                     });
-                    Click(history.ClearHistory);
-                    await confirm.Task.WaitAsync(token);
-                    await WaitAsync(() => history.Chats.Items.Count == 0);
                 }
                 finally
                 {
@@ -855,6 +890,15 @@ internal sealed partial class WindowDiagnostics
         Task AskCloud() => window.AskAiAsync(panel.Prompt.Text, cloud, _ => "demo-key");
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
+
+        static Button? FindDeleteButton(DependencyObject element)
+        {
+            if (element is Button { Name: "DeleteChat" } button) return button;
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(element); index++)
+                if (FindDeleteButton(VisualTreeHelper.GetChild(element, index)) is { } found)
+                    return found;
+            return null;
+        }
 
         async Task WaitAsync(Func<bool> ready)
         {

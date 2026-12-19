@@ -2887,4 +2887,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>Quelle période dois-je vérifier pour les plantages ? Choisissez aujourd’hui, hier, une date (AAAA-MM-JJ) ou les dernières 24 heures.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>Quelle période réseau dois-je consulter ? Pour les totaux en octets, choisissez les 1 à 30 dernières minutes ou la période depuis le début de la surveillance.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Relevé précédent · {0}</value></data>
+  <data name="AiDeleteChat" xml:space="preserve"><value>Supprimer la conversation</value></data>
+  <data name="AiDeleteChatConfirm" xml:space="preserve"><value>Supprimer cette conversation et ses relevés WinMon ?</value></data>
+  <data name="AiChatRetention" xml:space="preserve"><value>WinMon conserve les {0} conversations mises à jour le plus récemment.</value></data>
 </root>

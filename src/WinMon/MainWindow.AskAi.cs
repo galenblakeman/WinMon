@@ -180,7 +180,10 @@ public partial class MainWindow
     private void ShowAskAiHistory()
     {
         if (_aiHistory is null || _aiRequest is not null || IsClosing) return;
-        var history = new AiHistoryWindow(_aiHistory, ResetAskAiChat) { Owner = this };
+        var history = new AiHistoryWindow(_aiHistory, ResetAskAiChat, chatId =>
+        {
+            if (_aiChatId == chatId) ResetAskAiChat();
+        }) { Owner = this };
         if (history.ShowDialog() == true) SelectAskAiChat(history.SelectedChat);
         _askAiPanel?.FocusPrompt();
     }

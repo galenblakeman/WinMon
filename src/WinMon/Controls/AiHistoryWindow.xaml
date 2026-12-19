@@ -11,24 +11,32 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <ListBox x:Name="Chats" Style="{StaticResource SettingsNavigation}"
                  ItemContainerStyle="{StaticResource SettingsNavItem}"
                  AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
-                 PreviewMouseLeftButtonUp="OnChatClick" PreviewKeyDown="OnChatKeyDown">
+                 PreviewKeyDown="OnChatKeyDown">
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <StackPanel>
-                        <TextBlock Text="{Binding Question}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis"
-                                   Foreground="{DynamicResource Muted}" />
-                    </StackPanel>
+                    <DockPanel>
+                        <Button x:Name="DeleteChat" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="8,2"
+                                VerticalAlignment="Center" Cursor="Arrow"
+                                Content="{Binding [AiDeleteChat], Source={x:Static resources:Strings.Text}}" Click="OnDeleteChat" />
+                        <StackPanel Background="Transparent" PreviewMouseLeftButtonUp="OnChatClick">
+                            <TextBlock Text="{Binding Question}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Muted}" />
+                        </StackPanel>
+                    </DockPanel>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
         <TextBlock x:Name="Status" Margin="12" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
                    AutomationProperties.LiveSetting="Polite" IsHitTestVisible="False" />
-        <DockPanel Grid.Row="1" Margin="0,12,0,0" LastChildFill="False">
+        <TextBlock x:Name="Retention" Grid.Row="1" Margin="0,8,0,0"
+                   TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
+        <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
             <Button x:Name="ClearHistory" DockPanel.Dock="Left" IsEnabled="False"
                     Content="{Binding [AiClearHistory], Source={x:Static resources:Strings.Text}}"
                     local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClear" />

@@ -21,44 +21,75 @@ internal sealed record AiSavedChat(Guid Id, DateTimeOffset Updated, AiProvider P
 
 internal sealed class AiChatHistory(string path)
 {
+    internal const int MaxSavedChats = 100;
+
     private readonly object _gate = new();
     private string TemporaryPath => path + ".tmp";
 
     internal Task<AiSavedChat[]> ReadAsync() => Task.Run(() =>
     {
-        lock (_gate) return Read().OrderByDescending(chat => chat.Updated).ToArray();
+        lock (_gate)
+        {
+            var chats = Read();
+            var recent = KeepRecent(chats);
+            if (recent.Length != chats.Length) Write(recent);
+            return recent;
+        }
     });
 
     internal Task SaveAsync(AiSavedChat chat) => Task.Run(() =>
     {
         lock (_gate)
         {
-            var chats = Read().Where(saved => saved.Id != chat.Id).Append(chat).ToArray();
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            try
-            {
-                using (var stream = File.Create(TemporaryPath))
-                {
-                    JsonSerializer.Serialize(stream, chats);
-                    stream.Flush(flushToDisk: true);
-                }
-                File.Move(TemporaryPath, path, overwrite: true);
-            }
-            finally
-            {
-                File.Delete(TemporaryPath);
-            }
+            var chats = Read().Where(saved => saved.Id != chat.Id).Prepend(chat);
+            Write(KeepRecent(chats));
+        }
+    });
+
+    internal Task<AiSavedChat[]> DeleteAsync(Guid chatId) => Task.Run(() =>
+    {
+        lock (_gate)
+        {
+            var chats = Read();
+            var remaining = KeepRecent(chats.Where(chat => chat.Id != chatId));
+            if (remaining.Length == chats.Length) return remaining;
+            if (remaining.Length == 0) Clear();
+            else Write(remaining);
+            return remaining;
         }
     });
 
     internal Task ClearAsync() => Task.Run(() =>
     {
-        lock (_gate)
-        {
-            DeleteIfPresent(TemporaryPath);
-            DeleteIfPresent(path);
-        }
+        lock (_gate) Clear();
     });
+
+    private void Clear()
+    {
+        DeleteIfPresent(TemporaryPath);
+        DeleteIfPresent(path);
+    }
+
+    private static AiSavedChat[] KeepRecent(IEnumerable<AiSavedChat> chats) =>
+        chats.OrderByDescending(chat => chat.Updated).Take(MaxSavedChats).ToArray();
+
+    private void Write(AiSavedChat[] chats)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        try
+        {
+            using (var stream = File.Create(TemporaryPath))
+            {
+                JsonSerializer.Serialize(stream, chats);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(TemporaryPath, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(TemporaryPath);
+        }
+    }
 
     private AiSavedChat[] Read()
     {

@@ -2887,4 +2887,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>¿Qué período debo consultar para los bloqueos? Elige hoy, ayer, una fecha (AAAA-MM-DD) o las últimas 24 horas.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>¿Qué período de red debo consultar? Para los totales de bytes, elige los últimos 1–30 minutos o desde el inicio de la supervisión.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Captura anterior · {0}</value></data>
+  <data name="AiDeleteChat" xml:space="preserve"><value>Eliminar chat</value></data>
+  <data name="AiDeleteChatConfirm" xml:space="preserve"><value>¿Eliminar este chat y sus capturas de WinMon?</value></data>
+  <data name="AiChatRetention" xml:space="preserve"><value>WinMon conserva los {0} chats actualizados más recientemente.</value></data>
 </root>

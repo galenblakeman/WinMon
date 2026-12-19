@@ -60,6 +60,78 @@ public sealed class AiChatHistoryTests
     }
 
     [Test]
+    public async Task DeleteRemovesOnlyTheSelectedChatAndItsSnapshot()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var history = new AiChatHistory(path);
+            var deleted = Chat(AiProvider.OpenAi, "Deleted question", "Deleted snapshot");
+            var kept = Chat(AiProvider.Ollama, "Kept question", "Kept snapshot");
+            await history.SaveAsync(deleted);
+            await history.SaveAsync(kept);
+
+            Assert.That((await history.DeleteAsync(deleted.Id)).Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
+            var reloaded = await new AiChatHistory(path).ReadAsync();
+            Assert.That(reloaded.Single().Messages[1].WinMonData, Is.EqualTo("Kept snapshot"));
+            Assert.That(await File.ReadAllTextAsync(path), Does.Not.Contain("Deleted snapshot"));
+
+            await history.DeleteAsync(kept.Id);
+            Assert.That(File.Exists(path), Is.False);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task SaveRetainsTheMostRecentlyUpdatedChats()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var starting = ChatsByAge(AiChatHistory.MaxSavedChats);
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(starting.Reverse()));
+            var history = new AiChatHistory(path);
+            var now = starting[^1].Updated.AddMinutes(1);
+            var continued = starting[0] with { Updated = now };
+            var added = Chat(AiProvider.Ollama, "New question") with { Updated = now.AddMinutes(1) };
+            await history.SaveAsync(continued);
+            await history.SaveAsync(added);
+
+            var saved = JsonSerializer.Deserialize<AiSavedChat[]>(await File.ReadAllTextAsync(path));
+            Assert.That(saved?.Select(chat => chat.Id), Is.EqualTo(
+                new[] { added.Id, continued.Id }.Concat(starting.Skip(2).Reverse().Select(chat => chat.Id))));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task ReadPrunesAnOversizedHistoryFromAnEarlierVersion()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var starting = ChatsByAge(AiChatHistory.MaxSavedChats + 1);
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(starting));
+            var retained = (await new AiChatHistory(path).ReadAsync()).Select(chat => chat.Id);
+            Assert.That(retained, Is.EqualTo(starting.Skip(1).Reverse().Select(chat => chat.Id)));
+            Assert.That(await File.ReadAllTextAsync(path), Does.Not.Contain(starting[0].Id.ToString()));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Test]
     public void OlderSnapshotStaysAvailableButNeedsApprovalFromEachNewDestination()
     {
         var original = new AiMessage("assistant", "Hardware reply") { WinMonData = "Example hardware" };
@@ -114,6 +186,7 @@ public sealed class AiChatHistoryTests
             File.WriteAllText(path, invalid);
             var history = new AiChatHistory(path);
             Assert.ThrowsAsync<JsonException>(() => history.SaveAsync(Chat(AiProvider.Ollama, "New question")));
+            Assert.ThrowsAsync<JsonException>(() => history.DeleteAsync(Guid.NewGuid()));
             Assert.That(File.ReadAllText(path), Is.EqualTo(invalid));
         }
         finally
@@ -121,6 +194,12 @@ public sealed class AiChatHistoryTests
             directory.Delete(recursive: true);
         }
     }
+
+    private static AiSavedChat[] ChatsByAge(int count) =>
+        Enumerable.Range(0, count).Select(index => Chat(AiProvider.Ollama, $"Question {index}") with
+        {
+            Updated = DateTimeOffset.UnixEpoch.AddMinutes(index)
+        }).ToArray();
 
     private static AiSavedChat Chat(AiProvider provider, string question, string? snapshot = null) =>
         new(Guid.NewGuid(), DateTimeOffset.UtcNow, provider,

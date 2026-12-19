@@ -38,6 +38,7 @@ public static partial class Strings
     public static string AiCaptureThreshold => Get(nameof(AiCaptureThreshold));
     public static string AiCaptureUnsupportedMetric => Get(nameof(AiCaptureUnsupportedMetric));
     public static string AiChatHistory => Get(nameof(AiChatHistory));
+    public static string AiChatRetention => Get(nameof(AiChatRetention));
     public static string AiClarifyCrashRange => Get(nameof(AiClarifyCrashRange));
     public static string AiClarifyHistoryRange => Get(nameof(AiClarifyHistoryRange));
     public static string AiClarifyNetworkRange => Get(nameof(AiClarifyNetworkRange));
@@ -57,6 +58,8 @@ public static partial class Strings
     public static string AiCrashWindow => Get(nameof(AiCrashWindow));
     public static string AiDataAccessHelp => Get(nameof(AiDataAccessHelp));
     public static string AiDataUsed => Get(nameof(AiDataUsed));
+    public static string AiDeleteChat => Get(nameof(AiDeleteChat));
+    public static string AiDeleteChatConfirm => Get(nameof(AiDeleteChatConfirm));
     public static string AiEarlierSnapshot => Get(nameof(AiEarlierSnapshot));
     public static string AiEnable => Get(nameof(AiEnable));
     public static string AiHealthAtReference => Get(nameof(AiHealthAtReference));
