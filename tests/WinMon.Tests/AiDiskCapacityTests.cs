@@ -43,7 +43,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
-        window.Preferences = window.Preferences with { AllowWinMonData = allow };
+        window.Preferences = window.Preferences.WithAiDataMode(allow ? AiDataMode.Review : AiDataMode.Off);
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 

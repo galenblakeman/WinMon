@@ -406,6 +406,9 @@ internal sealed partial class WindowDiagnostics
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
+            if (!panel.DataModeReview.IsChecked)
+                throw new InvalidOperationException("Review every time was not selected for the new cloud provider.");
+            SetAccess(false);
             window.ServicesTab.IsChecked = true;
             window.ActivitySearchBox.Text = "__winmon_no_matching_process__";
             window.Session.Usage.Add(new MonitorSample(DateTimeOffset.UtcNow, 95,

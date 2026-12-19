@@ -179,7 +179,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
-        window.Preferences = window.Preferences with { AllowWinMonData = allowData };
+        window.Preferences = window.Preferences.WithAiDataMode(allowData ? AiDataMode.Review : AiDataMode.Off);
         var full = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 32,
         [
             new ProcessUsage(1234, 10, "Dropbox", 0.3, 256 * 1024 * 1024) { ImagePath = @"C:\private\Dropbox.exe" },

@@ -90,7 +90,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
-        window.Preferences = window.Preferences with { AllowWinMonData = allowData };
+        window.Preferences = window.Preferences.WithAiDataMode(allowData ? AiDataMode.Review : AiDataMode.Off);
         using var handler = new UsageReplyHandler(unusable: true);
         using var http = new HttpClient(handler);
         const string question = "How busy is my PC right now?";

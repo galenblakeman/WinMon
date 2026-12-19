@@ -37,17 +37,24 @@ public sealed class PreferenceStoreTests
     }
 
     [Test]
-    public async Task WinMonDataModesDefaultOffMigrateLegacyConsentAndPersistPerProvider()
+    public async Task WinMonDataModesDefaultToCloudReviewAndPersistPerProvider()
     {
         Directory.CreateDirectory(testDirectory);
         var store = new PreferenceStore(settingsPath);
         var initial = await store.LoadAsync();
         Assert.That(initial.DataMode, Is.EqualTo(AiDataMode.Off));
+        var openAi = initial.Ai with { Provider = AiProvider.OpenAi };
+        var claude = initial.Ai with { Provider = AiProvider.Claude };
+        var cloudDefaults = initial with { Ai = openAi };
+        Assert.That(cloudDefaults.DataMode, Is.EqualTo(AiDataMode.Review));
+        Assert.That((initial with { Ai = claude }).DataMode, Is.EqualTo(AiDataMode.Review));
+        var openAiOff = cloudDefaults.WithAiDataMode(AiDataMode.Off);
+        Assert.That((openAiOff with { Ai = claude }).DataMode, Is.EqualTo(AiDataMode.Review));
+        Assert.That((openAiOff with { Ai = initial.Ai }).DataMode, Is.EqualTo(AiDataMode.Off));
 
         await store.SaveAsync(initial with { AllowWinMonData = true });
         var enabled = await new PreferenceStore(settingsPath).LoadAsync();
-        var openAi = enabled.Ai with { Provider = AiProvider.OpenAi };
-        var claude = enabled.Ai with { Provider = AiProvider.Claude };
+        Assert.That(enabled.DataMode, Is.EqualTo(AiDataMode.Review));
         enabled = enabled with { Ai = openAi };
         Assert.That(enabled.DataMode, Is.EqualTo(AiDataMode.Review));
         var optedIn = enabled.WithAiDataMode(AiDataMode.AutoApprove);
