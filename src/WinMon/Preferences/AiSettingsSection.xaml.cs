@@ -103,6 +103,14 @@ public partial class AiSettingsSection : UserControl
 
         LocalFields.Visibility = _draft.IsCloud ? Visibility.Collapsed : Visibility.Visible;
         CloudFields.Visibility = _draft.IsCloud ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLocalSetup(selected);
+        UpdateCloudSetup(selected);
+        Model.Text = _draft.Model;
+        ClearConnectionResult();
+    }
+
+    private void UpdateLocalSetup(AiProvider selected)
+    {
         var (runner, setupPage, setupNote) = selected switch
         {
             AiProvider.Ollama => ("Ollama", OllamaSetup, Strings.AiOllamaSetupNote),
@@ -112,6 +120,10 @@ public partial class AiSettingsSection : UserControl
         LocalSetupLink.NavigateUri = setupPage;
         LocalSetupLabel.Text = setupPage is null ? "" : Strings.Format(Strings.AiLocalSetupLink, runner);
         LocalSetupNote.Text = setupNote;
+    }
+
+    private void UpdateCloudSetup(AiProvider selected)
+    {
         var keyChange = _credentialChanges.GetValueOrDefault(selected);
         Key.Password = keyChange ?? "";
         RemoveKey.Visibility = _draft.IsCloud && _hasSavedKey(_draft) ? Visibility.Visible : Visibility.Collapsed;
@@ -125,8 +137,6 @@ public partial class AiSettingsSection : UserControl
         KeySetupLink.NavigateUri = keyPage;
         KeySetupLabel.Text = keyPage is null ? "" : Strings.Format(Strings.AiKeySetupLink, site);
         if (_draft.IsCloud) CloudNote.Text = Strings.Format(Strings.AiCloudNote, _draft.CloudProviderName);
-        Model.Text = _draft.Model;
-        ClearConnectionResult();
     }
 
     private void OnSetupNavigate(object sender, RequestNavigateEventArgs args)
@@ -166,14 +176,7 @@ public partial class AiSettingsSection : UserControl
             var key = state.IsCloud ? keyChange ?? AiCredentials.Read(state) : null;
             var models = await listModels(state, key, operation.Token);
             if (operation.IsCancellationRequested || !MatchesCurrentConnection()) return;
-            var currentModel = AiPreferences.CleanModel(Model.Text);
-            Models.ItemsSource = models;
-            Models.Visibility = models.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            if (models.Contains(currentModel)) Models.SelectedItem = currentModel;
-            else if (currentModel.Length == 0 && models.Length == 1) Models.SelectedIndex = 0;
-            Status.Text = models.Length == 0 || currentModel.Length != 0 && !models.Contains(currentModel)
-                ? Strings.AiModelProblem
-                : Strings.AiConnectionOk;
+            ApplyConnectionModels(models);
         }
         catch (Exception ex) when (AiText.IsRequestFailure(ex))
         {
@@ -187,6 +190,18 @@ public partial class AiSettingsSection : UserControl
 
         bool MatchesCurrentConnection() => state.Provider == _draft.Provider &&
             (state.IsCloud ? keyChange == SelectedKeyChange() : state.LocalAddress == Address.Text);
+    }
+
+    private void ApplyConnectionModels(string[] models)
+    {
+        var currentModel = AiPreferences.CleanModel(Model.Text);
+        Models.ItemsSource = models;
+        Models.Visibility = models.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (models.Contains(currentModel)) Models.SelectedItem = currentModel;
+        else if (currentModel.Length == 0 && models.Length == 1) Models.SelectedIndex = 0;
+        Status.Text = models.Length == 0 || currentModel.Length != 0 && !models.Contains(currentModel)
+            ? Strings.AiModelProblem
+            : Strings.AiConnectionOk;
     }
 
     private void OnModelSelected(object sender, SelectionChangedEventArgs args)

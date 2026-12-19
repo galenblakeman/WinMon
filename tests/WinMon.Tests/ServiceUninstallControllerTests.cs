@@ -9,6 +9,32 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class ServiceUninstallControllerTests
 {
+    [Test]
+    [NUnit.Framework.Category("Integration")]
+    public void MissingServiceIsAbsentUnlessAnOrphanedInstallDirectoryRemains()
+    {
+        var name = $"WinMon.UninstallTest.{Guid.NewGuid():N}";
+        var directory = Directory.CreateTempSubdirectory("WinMon.UninstallTest.");
+        var endpoint = ProtectedServiceEndpoints.Collection with
+        {
+            ServiceName = name,
+            InstallDirectoryName = Path.Combine(directory.FullName, "service")
+        };
+        try
+        {
+            Assert.That(ProtectedServiceEndpointsPresence.IsPresent(endpoint), Is.False);
+
+            Directory.CreateDirectory(endpoint.InstallDirectory);
+
+            Assert.That(ProtectedServiceEndpointsPresence.IsPresent(endpoint), Is.True);
+        }
+        finally
+        {
+            if (Directory.Exists(endpoint.InstallDirectory)) Directory.Delete(endpoint.InstallDirectory);
+            directory.Delete();
+        }
+    }
+
     [TestCase(false, "uninstall")]
     [TestCase(true, "uninstall-and-clear")]
     public async Task AllServicesUseOneApprovalAndHistoryIsDeletedOnlyByExplicitChoice(bool deleteHistory,

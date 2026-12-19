@@ -7,11 +7,11 @@ namespace WinMon.Ai;
 internal enum AiPromptField { None, RecentTime, Yesterday }
 
 internal readonly record struct AiSuggestionContext(bool HasPortOwner, bool HasEarlierReadings, int? ListenerPort,
-    string? Application = null);
+    string? Application = null, AiPromptSuggestion? Inspection = null);
 
 internal sealed record AiPromptSuggestion(string Label, string? Template = null,
     AiPromptField Field = AiPromptField.None, AiPromptSuggestion[]? Children = null,
-    string? DefaultValue = null, string? Duration = null)
+    string? DefaultValue = null, string? SecondValue = null)
 {
     internal (string Text, int Start, int Length) CreatePrompt(DateTime localNow)
     {
@@ -24,7 +24,7 @@ internal sealed record AiPromptSuggestion(string Label, string? Template = null,
         };
         return value is null
             ? (template, template.Length, 0)
-            : (string.Format(CultureInfo.InvariantCulture, template, value, Duration),
+            : (string.Format(CultureInfo.InvariantCulture, template, value, SecondValue),
                 template.IndexOf("{0}", StringComparison.Ordinal), value.Length);
     }
 }
@@ -80,7 +80,7 @@ internal static class AiPromptSuggestions
 
         return
         [
-            live[1], live[7], live[4], history[2],
+            live[1], context.Inspection ?? AiInspectSelection.Process(null), live[4], history[2],
             new(Strings.AiSuggestionsPerformance, Children: live),
             new(Strings.AiSuggestionsActivity, Children: activity),
             new(Strings.AiSuggestionsHistory, Children: history),
@@ -92,7 +92,7 @@ internal static class AiPromptSuggestions
         {
             var rule = rules.First(rule => rule.Metric == metric);
             return new(label, prompt, DefaultValue: rule.Threshold.ToString(CultureInfo.InvariantCulture),
-                Duration: rule.Seconds.ToString(CultureInfo.InvariantCulture));
+                SecondValue: rule.Seconds.ToString(CultureInfo.InvariantCulture));
         }
     }
 }

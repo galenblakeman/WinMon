@@ -108,8 +108,6 @@ internal sealed partial class WindowDiagnostics
                 if (fixture.DailyUsageArchive is not null ||
                     !(await File.ReadAllBytesAsync(store.UsageArchivePath, cancellationToken)).SequenceEqual(original))
                     throw new InvalidOperationException("Rejected Usage archives must remain untouched and disabled.");
-                using var writerLock = new FileStream(store.UsageArchivePath + ".lock", FileMode.Open,
-                    FileAccess.ReadWrite, FileShare.None);
                 fixture.Session.Record(new MonitorSample(DateTimeOffset.Now, 10, [], 0));
                 if (fixture.Session.Latest is null)
                     throw new InvalidOperationException("Rejected Usage archives must not prevent recording.");

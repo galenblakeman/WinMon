@@ -53,11 +53,7 @@ internal sealed partial class DiagnosticTools
             var text = new string(buffer, 0, Math.Min(read, 8000));
             // Validate the opened file too, in case it changed after directory discovery.
             var firstLine = text.Split(['\r', '\n'], 2)[0];
-            const string prefix = "WinMon automatic capture v1 · id ";
-            if (!firstLine.StartsWith(prefix, StringComparison.Ordinal) ||
-                !Guid.TryParseExact(firstLine[prefix.Length..], "N", out var id) ||
-                firstLine != CaptureReports.FirstLine(id))
-                return CaptureUnavailable();
+            if (CaptureReports.ParseReportId(firstLine) is null) return CaptureUnavailable();
             if (text.Length > 0 && char.IsHighSurrogate(text[^1])) text = text[..^1];
             text = string.Concat(text.Where(c => (c is '\r' or '\n' or '\t' || !char.IsControl(c)) &&
                                                  CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format));

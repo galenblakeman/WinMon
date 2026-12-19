@@ -19,13 +19,7 @@ internal sealed partial class WindowDiagnostics
         await CheckWindowPositionRecoveryAsync(output, cancellationToken);
         window.CompactMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         await CaptureAsync(Path.Combine(output, "strip-live.png"), 1, cancellationToken);
-        if (!window.CompactMode || window.FullView.Visibility != Visibility.Collapsed ||
-            window.CompactStrip.Visibility != Visibility.Visible ||
-            window.MainMenu.Visibility != Visibility.Collapsed ||
-            window.PinButton.Visibility != Visibility.Visible ||
-            Math.Abs(window.Height - MainWindow.CompactHeight) > 0.001 ||
-            window.CompactTiles[0].Readout.ValueLabel.Text != window.CpuMetric.ValueLabel.Text)
-            throw new InvalidOperationException("Compact mode did not display the native live readings.");
+        VerifyLiveCompactWindow();
         var savedSize = window.SavedFullViewSize(new Rect(window.Left, window.Top, window.Width, window.Height));
         await window.Store.SaveAsync(window.Preferences with { Width = savedSize.Width, Height = savedSize.Height },
             cancellationToken);
@@ -34,7 +28,26 @@ internal sealed partial class WindowDiagnostics
         // ReSharper disable CompareOfFloatsByEqualityOperator
         if (!saved.CompactMode || saved.Width != fullSize.Width || saved.Height != fullSize.Height)
             throw new InvalidOperationException("Compact preferences overwrote full-view dimensions.");
+        // ReSharper restore CompareOfFloatsByEqualityOperator
         window.CompactViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        VerifyRestoredFullView(fullSize);
+    }
+
+    private void VerifyLiveCompactWindow()
+    {
+        if (!window.CompactMode || window.FullView.Visibility != Visibility.Collapsed ||
+            window.CompactStrip.Visibility != Visibility.Visible ||
+            window.MainMenu.Visibility != Visibility.Collapsed ||
+            window.PinButton.Visibility != Visibility.Visible ||
+            Math.Abs(window.Height - MainWindow.CompactHeight) > 0.001 ||
+            window.CompactTiles[0].Readout.ValueLabel.Text != window.CpuMetric.ValueLabel.Text)
+            throw new InvalidOperationException("Compact mode did not display the native live readings.");
+    }
+
+    private void VerifyRestoredFullView(Size fullSize)
+    {
+        // Sizes round-trip unchanged, so exact comparison is intended.
+        // ReSharper disable CompareOfFloatsByEqualityOperator
         if (window.CompactMode || window.Width != fullSize.Width || window.Height != fullSize.Height ||
             window.FullView.Visibility != Visibility.Visible ||
             window.MainMenu.Visibility != Visibility.Visible ||
@@ -158,26 +171,31 @@ internal sealed partial class WindowDiagnostics
             };
             fixture.ApplyTheme();
             DrawCompactScenario(fixture, visual, width);
-            var memory = fixture.CompactTiles.Single(tile => tile.Source == fixture.MemoryMetric).Readout;
-            var disk = fixture.CompactTiles.Single(tile => tile.Source == fixture.DiskMetric).Readout;
-            var gpu = fixture.CompactTiles.Single(tile => tile.Source == fixture.GpuMetric).Readout;
-            var secondary = fixture.CompactTiles.Single(tile => tile.Source == fixture.SecondaryDiskMetric).Readout;
-            var network = fixture.CompactTiles.Single(tile => tile.Source == fixture.NetworkMetric).Readout;
-            var expectedDisk = TableMetricText.IoRate(200_000);
-            if (memory.ScaleLabel.Text != TableMetricText.Memory(23_056_165_683) ||
-                disk.ScaleLabel.Text != expectedDisk ||
-                !gpu.ScaleLabel.Text.Contains('%') ||
-                !secondary.ScaleLabel.Text.Contains('%') ||
-                network.ScaleLabel.Text != RateText.Short(71_640_000) ||
-                !memory.PeakIconVisible || !disk.PeakIconVisible || !gpu.PeakIconVisible || !network.PeakIconVisible ||
-                !ReferenceEquals(memory.ScaleLabel.ToolTip, fixture.MemoryMetric.ToolTip))
-                throw new InvalidOperationException("Compact native peak label did not share Full-view details.");
+            VerifyCompactPeakReadouts(fixture);
             await CaptureVisualAsync(visual,
                 Path.Combine(output, $"gauges-native-{theme.ToLowerInvariant()}-{width}.png"), 1, cancellationToken);
             if (width == 836)
                 await CaptureCompactMemoryDetailsAsync(fixture, output, theme.ToLowerInvariant(), false,
                     cancellationToken);
         }
+    }
+
+    private static void VerifyCompactPeakReadouts(MainWindow fixture)
+    {
+        var memory = fixture.CompactTiles.Single(tile => tile.Source == fixture.MemoryMetric).Readout;
+        var disk = fixture.CompactTiles.Single(tile => tile.Source == fixture.DiskMetric).Readout;
+        var gpu = fixture.CompactTiles.Single(tile => tile.Source == fixture.GpuMetric).Readout;
+        var secondary = fixture.CompactTiles.Single(tile => tile.Source == fixture.SecondaryDiskMetric).Readout;
+        var network = fixture.CompactTiles.Single(tile => tile.Source == fixture.NetworkMetric).Readout;
+        var expectedDisk = TableMetricText.IoRate(200_000);
+        if (memory.ScaleLabel.Text != TableMetricText.Memory(23_056_165_683) ||
+            disk.ScaleLabel.Text != expectedDisk ||
+            !gpu.ScaleLabel.Text.Contains('%') ||
+            !secondary.ScaleLabel.Text.Contains('%') ||
+            network.ScaleLabel.Text != RateText.Short(71_640_000) ||
+            !memory.PeakIconVisible || !disk.PeakIconVisible || !gpu.PeakIconVisible || !network.PeakIconVisible ||
+            !ReferenceEquals(memory.ScaleLabel.ToolTip, fixture.MemoryMetric.ToolTip))
+            throw new InvalidOperationException("Compact native peak label did not share Full-view details.");
     }
 
     private static async Task CaptureCompactUnavailableReadingsAsync(MainWindow fixture, FrameworkElement visual,

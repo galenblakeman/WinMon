@@ -89,6 +89,8 @@ public partial class UsageView
     private bool _refreshingArchiveCalendar;
     internal Func<DateTime> GetArchiveToday { get; set; } = () => DateTime.Today;
     internal DateTime ArchiveDate => _archiveDate ?? GetArchiveToday();
+    internal AppUsage? SelectedApp => (Rows.SelectedItem as UsageDisplayRow)?.App;
+    internal Action<ContextMenu, AppUsage>? AddAskAiMenuItems { get; set; }
 
     private void UpdateArchiveDateHost()
     {
@@ -340,30 +342,7 @@ public partial class UsageView
         _refreshingRows = true;
         try
         {
-            var sharedCount = Math.Min(_rows.Count, desired.Count);
-            var firstChanged = 0;
-            while (firstChanged < sharedCount && ReferenceEquals(_rows[firstChanged], desired[firstChanged]))
-                firstChanged++;
-
-            if (HasLargeRowChange(desired, firstChanged, sharedCount))
-            {
-                _rows = new ObservableCollection<UsageDisplayRow>(desired);
-                Rows.ItemsSource = _rows;
-            }
-            else
-            {
-                // Keep containers in place for ordinary frame updates.
-                for (var i = firstChanged; i < desired.Count; i++)
-                {
-                    if (i < _rows.Count && ReferenceEquals(_rows[i], desired[i])) continue;
-                    var from = _rows.IndexOf(desired[i]);
-                    if (from > i) _rows.Move(from, i);
-                    else _rows.Insert(i, desired[i]);
-                }
-
-                while (_rows.Count > desired.Count) _rows.RemoveAt(_rows.Count - 1);
-            }
-
+            ApplyRowOrder(desired);
             Rows.SelectedItem = selectedKey is null ? null : _rows.FirstOrDefault(row => row.Key == selectedKey);
         }
         finally
@@ -380,6 +359,32 @@ public partial class UsageView
 
         UpdateFrameControls(frame);
         UpdateActionBar();
+    }
+
+    private void ApplyRowOrder(List<UsageDisplayRow> desired)
+    {
+        var sharedCount = Math.Min(_rows.Count, desired.Count);
+        var firstChanged = 0;
+        while (firstChanged < sharedCount && ReferenceEquals(_rows[firstChanged], desired[firstChanged]))
+            firstChanged++;
+
+        if (HasLargeRowChange(desired, firstChanged, sharedCount))
+        {
+            _rows = new ObservableCollection<UsageDisplayRow>(desired);
+            Rows.ItemsSource = _rows;
+            return;
+        }
+
+        // Keep containers in place for ordinary frame updates.
+        for (var i = firstChanged; i < desired.Count; i++)
+        {
+            if (i < _rows.Count && ReferenceEquals(_rows[i], desired[i])) continue;
+            var from = _rows.IndexOf(desired[i]);
+            if (from > i) _rows.Move(from, i);
+            else _rows.Insert(i, desired[i]);
+        }
+
+        while (_rows.Count > desired.Count) _rows.RemoveAt(_rows.Count - 1);
     }
 
     private bool HasLargeRowChange(List<UsageDisplayRow> desired, int firstChanged, int sharedCount)
@@ -520,6 +525,7 @@ public partial class UsageView
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(ForegroundProperty, "Text");
         var other = app.Key == UsageLedger.OtherAppsKey;
+        if (!other) AddAskAiMenuItems?.Invoke(menu, app);
         var canShow = !other && CanShowInProcesses?.Invoke(app) == true;
         var show = Add(Strings.UsageShowInProcesses, ButtonIcon.Process, canShow,
             () => ShowInProcessesRequested?.Invoke(app));

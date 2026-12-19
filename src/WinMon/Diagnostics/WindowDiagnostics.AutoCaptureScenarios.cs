@@ -239,36 +239,7 @@ internal sealed partial class WindowDiagnostics
                     : $"settings-light-{section.ToString().ToLowerInvariant()}.png";
                 await CaptureGalleryWindowAsync(settings, Path.Combine(output, name), cancellationToken);
                 if (section == SettingsSection.AutomaticCaptures)
-                {
-                    var captures = settings.AutoCapture;
-                    captures.CaptureTabs.SelectedItem = captures.TargetsTab;
-                    settings.UpdateLayout();
-                    await CaptureGalleryWindowAsync(settings,
-                        Path.Combine(output, "settings-scoped-rules-" + theme + ".png"), cancellationToken);
-                    captures.AddRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    captures.TargetName.Text = @"C:\Tools\worker.exe";
-                    settings.UpdateLayout();
-                    if (!Equals(captures.TargetName.Foreground, captures.TargetName.FindResource("Text")))
-                        throw new InvalidOperationException(
-                            "The capture target field must use the settings text color.");
-                    await CaptureGalleryWindowAsync(settings,
-                        Path.Combine(output, "settings-scoped-editor-" + theme + ".png"), cancellationToken);
-                    captures.TargetType.SelectedIndex = 2;
-                    captures.TargetMetric.SelectedIndex = 1;
-                    captures.TargetName.Text = "router.example";
-                    settings.UpdateLayout();
-                    if (captures.ThresholdFields.Visibility != Visibility.Collapsed ||
-                        captures.DurationLabel.Text != Strings.CaptureProbeCount)
-                        throw new InvalidOperationException("The probe timeout editor must use a consecutive probe count.");
-                    await CaptureGalleryWindowAsync(settings,
-                        Path.Combine(output, "settings-probe-timeout-editor-" + theme + ".png"), cancellationToken);
-                    captures.DiscardRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    captures.CaptureTabs.SelectedItem = captures.ReportTab;
-                    settings.ScrollSettingsPageToTop();
-                    settings.UpdateLayout();
-                    await CaptureGalleryWindowAsync(settings,
-                        Path.Combine(output, "settings-capture-report-options-" + theme + ".png"), cancellationToken);
-                }
+                    await CaptureScopedRuleEditorAsync(settings, output, theme, cancellationToken);
 
                 if (section == SettingsSection.ProcessTraffic)
                 {
@@ -300,6 +271,39 @@ internal sealed partial class WindowDiagnostics
             if (networkSave is not null) await networkSave;
             settings.Close();
         }
+    }
+
+    private async Task CaptureScopedRuleEditorAsync(SettingsWindow settings, string output, string theme,
+        CancellationToken cancellationToken)
+    {
+        var captures = settings.AutoCapture;
+        captures.CaptureTabs.SelectedItem = captures.TargetsTab;
+        settings.UpdateLayout();
+        await CaptureGalleryWindowAsync(settings,
+            Path.Combine(output, "settings-scoped-rules-" + theme + ".png"), cancellationToken);
+        captures.AddRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        captures.TargetName.Text = @"C:\Tools\worker.exe";
+        settings.UpdateLayout();
+        if (!Equals(captures.TargetName.Foreground, captures.TargetName.FindResource("Text")))
+            throw new InvalidOperationException(
+                "The capture target field must use the settings text color.");
+        await CaptureGalleryWindowAsync(settings,
+            Path.Combine(output, "settings-scoped-editor-" + theme + ".png"), cancellationToken);
+        captures.TargetType.SelectedIndex = 2;
+        captures.TargetMetric.SelectedIndex = 1;
+        captures.TargetName.Text = "router.example";
+        settings.UpdateLayout();
+        if (captures.ThresholdFields.Visibility != Visibility.Collapsed ||
+            captures.DurationLabel.Text != Strings.CaptureProbeCount)
+            throw new InvalidOperationException("The probe timeout editor must use a consecutive probe count.");
+        await CaptureGalleryWindowAsync(settings,
+            Path.Combine(output, "settings-probe-timeout-editor-" + theme + ".png"), cancellationToken);
+        captures.DiscardRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        captures.CaptureTabs.SelectedItem = captures.ReportTab;
+        settings.ScrollSettingsPageToTop();
+        settings.UpdateLayout();
+        await CaptureGalleryWindowAsync(settings,
+            Path.Combine(output, "settings-capture-report-options-" + theme + ".png"), cancellationToken);
     }
 
     private async Task CaptureAutoCaptureNetworkUpdateAsync(SettingsWindow settings, string theme, string output,

@@ -44,6 +44,12 @@ internal static class AiNetworkReliability
         if (recent.Length > 0)
             lines.Add(Strings.Format(Strings.AiProbeRecentCoverage, AiSkillData.Timestamp(recent.Min(row => row.Timestamp)),
                 AiSkillData.Timestamp(recent.Max(row => row.Timestamp)), recent.Length));
+        AddTargetSummaries(lines, targets);
+        return string.Join("\n", lines);
+    }
+
+    private static void AddTargetSummaries(List<string> lines, IGrouping<string, NetworkProbeMinute>[] targets)
+    {
         const int targetLimit = 12;
         if (targets.Length > targetLimit)
             lines.Add(Strings.Format(Strings.AiProbeTargetLimit, targetLimit, targets.Length));
@@ -57,7 +63,6 @@ internal static class AiNetworkReliability
             lines.Add(Strings.Format(Strings.AiProbeSummary, index + 1, replies, target.Sum(probe => probe.Timeouts),
                 target.Sum(probe => probe.Unavailable), average, peak ?? Strings.Unavailable));
         }
-        return string.Join("\n", lines);
     }
 
     private static DateTimeOffset Minute(DateTimeOffset timestamp) =>

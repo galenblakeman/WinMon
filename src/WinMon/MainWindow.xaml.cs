@@ -97,6 +97,7 @@ public partial class MainWindow
         };
         Session.Recorded += OnSamplesRecorded;
         InitializeComponent();
+        InitializeAskAiRowMenus();
         Width = MinWidth = DashboardMinimumWidth;
         OverallGraph.IsDashboardChart = true;
         InitializeMetricDetails();
@@ -986,11 +987,8 @@ public partial class MainWindow
                 dialog.AiCredentialChanges);
             await _settingsWriteTask;
             ConfigureBackgroundTrendSource(_flightRecorder);
-            if (dialog.PerformanceRecordingRequested is { } performanceRecordingRequested &&
-                !(performanceRecordingRequested
-                    ? await _performanceRecorder.StartAsync()
-                    : await _performanceRecorder.StopAsync(PerformanceStopReason.User)) && !IsClosing)
-                MessageDialog.ShowNotice(this, Strings.PerformanceLogRequestFailed, Strings.RecordPerformanceLog);
+            if (dialog.PerformanceRecordingRequested is { } recording)
+                await ApplyPerformanceRecordingPreferenceAsync(recording);
         }
         catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
         {
@@ -1014,6 +1012,15 @@ public partial class MainWindow
                 if (_hotkey is { Current: null }) ApplyShortcut();
             }
         }
+    }
+
+    private async Task ApplyPerformanceRecordingPreferenceAsync(bool recording)
+    {
+        var applied = recording
+            ? await _performanceRecorder.StartAsync()
+            : await _performanceRecorder.StopAsync(PerformanceStopReason.User);
+        if (!applied && !IsClosing)
+            MessageDialog.ShowNotice(this, Strings.PerformanceLogRequestFailed, Strings.RecordPerformanceLog);
     }
 
     private SettingsWindow CreateSettingsDialog((bool IsService, string Target)? captureTarget,
@@ -1070,9 +1077,16 @@ public partial class MainWindow
     internal async Task ApplyPreferencesAsync(MonitorPreferences result, bool resetChartPreferences = false,
         Ai.AiCredentialChanges? aiCredentialChanges = null)
     {
+        var oldAi = _preferences.Ai;
+        var saved = await SavePreferencesAsync(result, oldAi, aiCredentialChanges);
+        await ApplySavedPreferencesAsync(saved, oldAi, resetChartPreferences);
+    }
+
+    private async Task<MonitorPreferences> SavePreferencesAsync(MonitorPreferences result, Ai.AiPreferences oldAi,
+        Ai.AiCredentialChanges? aiCredentialChanges)
+    {
         var wasEnabled = !_diagnosticMode && StartupRegistration.IsEnabled;
         var startupChanged = !_diagnosticMode && wasEnabled != result.StartWithWindows;
-        var oldAi = _preferences.Ai;
         Guid? newOpenAiCredential = null;
         Guid? newClaudeCredential = null;
         try
@@ -1113,7 +1127,12 @@ public partial class MainWindow
             Ai.AiCredentials.Delete(Ai.AiProvider.OpenAi, oldAi.CredentialId);
         if (aiCredentialChanges?.Claude is not null)
             Ai.AiCredentials.Delete(Ai.AiProvider.Claude, oldAi.ClaudeCredentialId);
+        return result;
+    }
 
+    private async Task ApplySavedPreferencesAsync(MonitorPreferences result, Ai.AiPreferences oldAi,
+        bool resetChartPreferences)
+    {
         // Choices made in the window while the file was written, such as grouping or a new pin, stay in effect.
         var wasKeepingResourceTrends = _preferences.KeepResourceTrends;
         _preferences =

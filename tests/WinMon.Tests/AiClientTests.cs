@@ -29,6 +29,8 @@ public sealed class AiClientTests
     [TestCase(null, AiEndpoint.Ollama, TestName = "OllamaDefault_FallsBackWhenUnset")]
     [TestCase("localhost:bad", AiEndpoint.Ollama, TestName = "OllamaDefault_FallsBackForMalformedAddress")]
     [TestCase("192.0.2.10:11435", AiEndpoint.Ollama, TestName = "OllamaDefault_FallsBackForRemoteAddress")]
+    [TestCase("::1", "http://[::1]:11434/v1/", TestName = "OllamaDefault_BracketsTheBareIpv6Address")]
+    [TestCase(":11435", "http://127.0.0.1:11435/v1/", TestName = "OllamaDefault_UsesLoopbackForPortOnly")]
     public void OllamaDefaultResolvesOnlyLocalAddresses(string? host, string expected) =>
         Assert.That(AiEndpoint.OllamaDefault(host), Is.EqualTo(expected));
 
@@ -220,7 +222,38 @@ public sealed class AiClientTests
         });
     }
 
-    private sealed class Reply(string content, string? retryContent = null) : HttpMessageHandler
+    [TestCase(HttpStatusCode.Unauthorized, nameof(AiFailure.Authentication))]
+    [TestCase(HttpStatusCode.Forbidden, nameof(AiFailure.Authentication))]
+    [TestCase(HttpStatusCode.TooManyRequests, nameof(AiFailure.Limit))]
+    [TestCase(HttpStatusCode.NotFound, nameof(AiFailure.Model))]
+    [TestCase(HttpStatusCode.ServiceUnavailable, nameof(AiFailure.Response))]
+    public void ConnectionTestClassifiesProviderFailuresWithoutReadingTheErrorBody(HttpStatusCode status, string failure)
+    {
+        using var handler = new Reply("provider returned a non-JSON message", status: status);
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+
+        Assert.That(async () => await client.ListModelsAsync(
+                new AiPreferences { Provider = AiProvider.Ollama }, null, CancellationToken.None),
+            Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(Enum.Parse<AiFailure>(failure)));
+    }
+
+    [TestCase(AiProvider.OpenAi)]
+    [TestCase(AiProvider.Claude)]
+    [Category("Integration")]
+    public void MissingSavedCredentialIsTreatedAsAbsent(AiProvider provider)
+    {
+        var preferences = new AiPreferences
+        {
+            Provider = provider, CredentialId = Guid.NewGuid(), ClaudeCredentialId = Guid.NewGuid()
+        };
+
+        Assert.That(AiCredentials.Read(preferences), Is.Null);
+        Assert.That(AiCredentials.HasSavedKey(preferences), Is.False);
+    }
+
+    private sealed class Reply(string content, string? retryContent = null, HttpStatusCode status = HttpStatusCode.OK)
+        : HttpMessageHandler
     {
         internal List<string> Bodies { get; } = [];
         internal string? Uri { get; private set; }
@@ -240,7 +273,7 @@ public sealed class AiClientTests
             Method = request.Method;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             if (Body is not null) Bodies.Add(Body);
-            return new HttpResponseMessage(HttpStatusCode.OK)
+            return new HttpResponseMessage(status)
                 { Content = new StringContent(Bodies.Count > 1 ? retryContent ?? content : content) };
         }
     }

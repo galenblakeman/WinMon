@@ -41,6 +41,8 @@ public partial class ServicesView
     private bool? _wideActionBar;
     private ActionSelection? _actionSelection;
     private ServiceDisplayRow? _actionRow;
+    internal ServiceDisplayRow? SelectedService => _actionRow;
+    internal Action<ContextMenu, ServiceDisplayRow>? AddAskAiMenuItems { get; set; }
     private ServiceDisplayRow? _contextRow;
 
     internal bool ActionsHidden
@@ -722,6 +724,7 @@ public partial class ServicesView
         var menu = new ContextMenu();
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(ForegroundProperty, "Text");
+        AddAskAiMenuItems?.Invoke(menu, row);
         Add(Strings.ViewServiceProcess, ButtonIcon.Process, process is not null, () =>
         {
             if (process is not null) ProcessRequested?.Invoke(process);

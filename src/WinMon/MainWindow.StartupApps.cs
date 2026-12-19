@@ -68,24 +68,29 @@ public partial class MainWindow
             do
             {
                 _startupRefreshPending = false;
-                try
-                {
-                    var inventory = await Task.Run(StartupInventoryReaderForFixture ?? StartupInventory.Read,
-                        Lifetime.Token);
-                    if (!IsClosing) StartupAppsView.Update(inventory.Entries, inventory.Complete);
-                }
-                catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
-                {
-                }
-                catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or SecurityException)
-                {
-                    if (!IsClosing) StartupAppsView.Update([], false);
-                }
+                await ReadStartupAppsAsync();
             } while (_startupRefreshPending && !IsClosing && !Lifetime.IsCancellationRequested);
         }
         finally
         {
             _startupAppsLoading = false;
+        }
+    }
+
+    private async Task ReadStartupAppsAsync()
+    {
+        try
+        {
+            var inventory = await Task.Run(StartupInventoryReaderForFixture ?? StartupInventory.Read,
+                Lifetime.Token);
+            if (!IsClosing) StartupAppsView.Update(inventory.Entries, inventory.Complete);
+        }
+        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or SecurityException)
+        {
+            if (!IsClosing) StartupAppsView.Update([], false);
         }
     }
 }

@@ -28,4 +28,6 @@ The Stress Test layout informed the standalone window and its status footer. The
 
 The provider selector offers Cloudflare alongside automatic M-Lab. The window explains how the selected provider measures throughput and labels the latency tile for that provider. The smoke run checks that switching providers clears consent, that a 1.6-second Cloudflare phase fits on a two-second axis, and that a completed request beyond ten seconds is visible. It also checks the interrupted M-Lab result and copied text. M-Lab retains usable measurements after an abrupt disconnect or transfer deadline and labels the result interrupted. A direction without usable measurements appears unavailable.
 
+The smoke sequence groups checks by provider and run state. A focused before-and-after coverage run reduced the highest CRAP score in the smoke file from 181.22 to 28.46. Both runs produced the same seven screenshots and completion report. Eight focused network-speed tests passed.
+
 Start test and Run again use the theme accent shared with the other test dialogs. After a completed run, Copy result captures the provider, server, download and upload speeds, latency and transfer total as plain text.

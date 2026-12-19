@@ -102,11 +102,23 @@ public sealed class CaptureReportsCharacterizationTests
         Assert.That(File.Exists(oldBundle), Is.False);
     }
 
-    private (string Report, string Bundle) WriteCapture(DateTimeOffset timestamp)
+    [TestCase(CaptureMetric.CommitUtilizationPercent)]
+    [TestCase(CaptureMetric.PagingReadsPerSecond)]
+    [TestCase(CaptureMetric.NetworkProbeLatency)]
+    [TestCase(CaptureMetric.NetworkProbeTimeout)]
+    public void NewCaptureMetricsCanBeListedOpenedByTimeAndPruned(CaptureMetric metric)
+    {
+        var (report, bundle) = WriteCapture(Fired, metric);
+        Assert.That(CaptureReports.Find(_folder), Is.EqualTo(new[] { report }));
+        Assert.That(CaptureReports.FindIncidentsCovering(_folder, Fired.UtcTicks), Is.EqualTo(new[] { bundle }));
+        CaptureReports.Prune(_folder, 0);
+        Assert.That(Directory.GetFiles(_folder), Is.Empty);
+    }
+
+    private (string Report, string Bundle) WriteCapture(DateTimeOffset timestamp, CaptureMetric metric = CaptureMetric.Cpu)
     {
         var id = Guid.NewGuid();
-        var report = Path.Combine(_folder, CaptureReports.FileName(timestamp, CaptureMetric.Cpu));
-        File.WriteAllText(report, CaptureReports.FirstLine(id) + Environment.NewLine);
+        var report = CaptureReports.Write(_folder, timestamp, metric, CaptureReports.FirstLine(id) + Environment.NewLine);
         var bundle = CaptureReports.IncidentPath(report, id.ToString("N"));
         File.WriteAllText(bundle, "saved incident");
         return (report, bundle);

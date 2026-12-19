@@ -20,23 +20,21 @@ internal sealed record AiSavedMessage(string Role, string Content, string? WinMo
             message.SnapshotAutoApproval);
 }
 
-internal sealed record AiSavedChat(Guid Id, DateTimeOffset Updated, AiProvider Provider, AiSavedMessage[] Messages);
+internal sealed record AiSavedChat(Guid Id, DateTimeOffset Updated, AiProvider? Provider, AiSavedMessage[] Messages);
 
 internal sealed class AiChatHistory(string path)
 {
     internal const int MaxSavedChats = 100;
 
     private readonly object _gate = new();
-    private string TemporaryPath => path + ".tmp";
+    private readonly string _folder = Path.ChangeExtension(path, null);
 
     internal Task<AiSavedChat[]> ReadAsync() => Task.Run(() =>
     {
         lock (_gate)
         {
-            var chats = Read();
-            var recent = KeepRecent(chats);
-            if (recent.Length != chats.Length) Write(recent);
-            return recent;
+            MigrateLegacyHistory();
+            return ReadRecent();
         }
     });
 
@@ -44,8 +42,9 @@ internal sealed class AiChatHistory(string path)
     {
         lock (_gate)
         {
-            var chats = Read().Where(saved => saved.Id != chat.Id).Prepend(chat);
-            Write(KeepRecent(chats));
+            MigrateLegacyHistory();
+            Write(chat);
+            Prune();
         }
     });
 
@@ -53,67 +52,105 @@ internal sealed class AiChatHistory(string path)
     {
         lock (_gate)
         {
-            var chats = Read();
-            var remaining = KeepRecent(chats.Where(chat => chat.Id != chatId));
-            if (remaining.Length == chats.Length) return remaining;
-            if (remaining.Length == 0) Clear();
-            else Write(remaining);
+            MigrateLegacyHistory();
+            var remaining = Prune().Where(file => file.Name != FileName(chatId)).Select(ReadChat).ToArray();
+            DeleteIfPresent(ChatPath(chatId) + ".tmp");
+            DeleteIfPresent(ChatPath(chatId));
             return remaining;
         }
     });
 
     internal Task ClearAsync() => Task.Run(() =>
     {
-        lock (_gate) Clear();
+        lock (_gate)
+        {
+            DeleteIfPresent(path);
+            DeleteIfPresent(path + ".tmp");
+            foreach (var file in ChatFiles(".json").Concat(ChatFiles(".json.tmp"))) file.Delete();
+        }
     });
 
-    private void Clear()
+    private static string FileName(Guid id) => id.ToString("N") + ".json";
+    private string ChatPath(Guid id) => Path.Combine(_folder, FileName(id));
+
+    private IEnumerable<FileInfo> ChatFiles(string suffix)
     {
-        DeleteIfPresent(TemporaryPath);
-        DeleteIfPresent(path);
+        var folder = new DirectoryInfo(_folder);
+        return folder.Exists
+            ? folder.EnumerateFiles("*" + suffix).Where(file =>
+                file.Name.EndsWith(suffix, StringComparison.Ordinal) &&
+                Guid.TryParseExact(file.Name.AsSpan(0, file.Name.Length - suffix.Length), "N", out _))
+            : [];
     }
 
-    private static AiSavedChat[] KeepRecent(IEnumerable<AiSavedChat> chats) =>
-        chats.OrderByDescending(chat => chat.Updated).Take(MaxSavedChats).ToArray();
-
-    private void Write(AiSavedChat[] chats)
+    // The last-write time is set from Updated when the file is committed, so saving needs only file metadata.
+    private FileInfo[] Prune()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var files = ChatFiles(".json").OrderByDescending(file => file.LastWriteTimeUtc)
+            .ThenBy(file => file.Name, StringComparer.Ordinal).ToArray();
+        foreach (var file in files.Skip(MaxSavedChats)) file.Delete();
+        return files.Take(MaxSavedChats).ToArray();
+    }
+
+    private AiSavedChat[] ReadRecent() => Prune().Select(ReadChat).ToArray();
+
+    private void Write(AiSavedChat chat)
+    {
+        var destination = ChatPath(chat.Id);
+        var temporary = destination + ".tmp";
+        Directory.CreateDirectory(_folder);
         try
         {
-            using (var stream = File.Create(TemporaryPath))
+            using (var stream = File.Create(temporary))
             {
-                JsonSerializer.Serialize(stream, chats);
+                JsonSerializer.Serialize(stream, chat);
                 stream.Flush(flushToDisk: true);
             }
-            File.Move(TemporaryPath, path, overwrite: true);
+            File.SetLastWriteTimeUtc(temporary, chat.Updated.UtcDateTime);
+            File.Move(temporary, destination, overwrite: true);
         }
         finally
         {
-            File.Delete(TemporaryPath);
+            File.Delete(temporary);
         }
     }
 
-    private AiSavedChat[] Read()
+    private static AiSavedChat ReadChat(FileInfo file)
     {
+        using var stream = file.OpenRead();
+        var chat = JsonSerializer.Deserialize<AiSavedChat>(stream);
+        return Valid(chat) && file.Name == FileName(chat.Id) ? chat : throw new JsonException();
+    }
+
+    private void MigrateLegacyHistory()
+    {
+        AiSavedChat[]? chats;
         try
         {
             using var stream = File.OpenRead(path);
-            var chats = JsonSerializer.Deserialize<AiSavedChat[]>(stream);
-            if (chats is null || chats.Any(chat => chat is null || chat.Id == Guid.Empty ||
-                    !Enum.IsDefined(chat.Provider) || chat.Messages is not { Length: >= 2 } ||
-                    chat.Messages.Length % 2 != 0 ||
-                    chat.Messages.Where((message, index) => message is null || message.Content is null ||
-                        (index % 2 == 0 && message.WinMonData is not null) ||
-                        message.Role != (index % 2 == 0 ? "user" : "assistant")).Any()))
-                throw new JsonException();
-            return chats;
+            chats = JsonSerializer.Deserialize<AiSavedChat[]>(stream);
         }
         catch (IOException error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {
-            return [];
+            return;
         }
+        if (chats is null || chats.Any(chat => !Valid(chat))) throw new JsonException();
+        foreach (var chat in chats.OrderByDescending(chat => chat.Updated).Take(MaxSavedChats))
+        {
+            if (File.Exists(ChatPath(chat.Id))) continue;
+            // Older builds also stamped the selected provider on replies assembled entirely on the PC.
+            Write(chat.Messages[^1].Origin is null ? chat with { Provider = null } : chat);
+        }
+        DeleteIfPresent(path + ".tmp");
+        File.Delete(path);
     }
+
+    private static bool Valid([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] AiSavedChat? chat) =>
+        chat is { Id: var id, Messages.Length: >= 2 } && id != Guid.Empty &&
+        (chat.Provider is null || Enum.IsDefined(chat.Provider.Value)) && chat.Messages.Length % 2 == 0 &&
+        !chat.Messages.Where((message, index) => message is null || message.Content is null ||
+            (index % 2 == 0 && message.WinMonData is not null) ||
+            message.Role != (index % 2 == 0 ? "user" : "assistant")).Any();
 
     internal static bool IsStorageError(Exception error) =>
         error is IOException or UnauthorizedAccessException or JsonException;

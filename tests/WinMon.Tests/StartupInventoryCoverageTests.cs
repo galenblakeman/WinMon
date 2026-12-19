@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Win32;
 using NUnit.Framework;
 using WinMon.Monitoring;
@@ -6,6 +7,42 @@ namespace WinMon.Tests;
 
 public sealed class StartupInventoryCoverageTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void StartupMetadataReadsTheExecutableFromACommandWithArguments(bool quoted)
+    {
+        var directory = Directory.CreateTempSubdirectory("WinMon.StartupMetadata.");
+        try
+        {
+            var source = typeof(StartupInventory).Assembly.Location;
+            var executable = Path.Combine(directory.FullName, "Startup fixture.EXE");
+            File.Copy(source, executable);
+            var command = quoted ? $"\"{executable}\" --ready" : $"{executable} --ready";
+            var entry = new StartupEntry("Startup fixture", StartupSource.UserRun, command, "Run");
+            var info = FileVersionInfo.GetVersionInfo(source);
+            var expectedName = string.IsNullOrWhiteSpace(info.FileDescription) ? info.ProductName : info.FileDescription;
+
+            var result = StartupInventory.WithMetadata(entry);
+
+            Assert.That(result.DisplayName, Is.Not.Empty);
+            Assert.That(result.DisplayName, Is.EqualTo(expectedName?.Trim()));
+            Assert.That(result.Publisher, Is.EqualTo(info.CompanyName?.Trim() ?? ""));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [TestCase("\"unfinished.exe")]
+    [TestCase("script.cmd --ready")]
+    [TestCase("\"script.cmd\" --ready")]
+    public void StartupMetadataPreservesTheEntryWhenTheCommandHasNoExecutable(string command)
+    {
+        var entry = new StartupEntry("Startup fixture", StartupSource.UserRun, command, "Run");
+        Assert.That(StartupInventory.WithMetadata(entry), Is.SameAs(entry));
+    }
+
     [TestCase("desktop.ini")]
     [TestCase("DeSkToP.InI")]
     [Category("Integration")]

@@ -88,7 +88,14 @@ internal sealed class DiskTraceLedger(uint disk, long offset, long length)
 
         _operations++;
         _bytes += bytes;
-        if (request is null || request.Write != write || request.Thread != thread || timestamp < request.Timestamp ||
+        if (request is not null)
+            RecordAttributedCompletion(request, thread, bytes, timestamp, elapsedMilliseconds, write);
+    }
+
+    private void RecordAttributedCompletion(Request request, int thread, int bytes, long timestamp,
+        double elapsedMilliseconds, bool write)
+    {
+        if (request.Write != write || request.Thread != thread || timestamp < request.Timestamp ||
             !double.IsFinite(elapsedMilliseconds) || elapsedMilliseconds < 0 ||
             Math.Abs(Stopwatch.GetElapsedTime(request.Timestamp, timestamp).TotalMilliseconds - elapsedMilliseconds) >
             2)

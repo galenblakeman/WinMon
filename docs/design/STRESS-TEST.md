@@ -37,3 +37,5 @@ Copy result captures the run outcome and elapsed time, workload and adapter, pea
 Stress telemetry reads the same total and per-processor CPU counters as live monitoring. Its sampler skips process and window enumeration because the stress window only needs CPU utilization.
 
 The stress smoke captures WPF content in Dark and Light and verifies CPU load after ramp-up, completion, and Stop. On a compatible adapter it also checks that the preview updates in GPU-only and combined runs. It checks the selected adapter's 3D counter filtered to the worker process, with a target of at least 85% utilization in at least 80% of samples after warmup.
+
+The smoke runs CPU completion, Stop, partial throughput, synthetic GPU results, and native GPU verification as separate scenarios. On the available host, the CPU and synthetic GPU checks passed and the smoke produced the same output files before and after the refactor. The highest measured CRAP fell from 1,317.63 to 110. The native GPU run, its utilization report, and its final result checks still exceed 30 because the host had no compatible adapter.

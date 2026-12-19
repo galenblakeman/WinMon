@@ -1,9 +1,11 @@
 using System.Globalization;
+using System.Net;
 using System.Net.NetworkInformation;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
 using WinMon.Resources;
+using WinMon.Monitoring;
 
 namespace WinMon.Tests;
 
@@ -120,12 +122,12 @@ public sealed class AiPromptSuggestionsTests
     public void AppSuggestionsSelectTheChosenExecutableOrTheExplorerFallback()
     {
         const string selected = "Example App.exe";
-        var context = new AiSuggestionContext(HasPortOwner: false, HasEarlierReadings: false, ListenerPort: null, Application: selected);
+        var context = new AiSuggestionContext(false, false, null, selected, AiInspectSelection.Process(selected));
         var catalog = AllPrompts(context);
         var primary = AiPromptSuggestions.Catalog(context);
         var fallback = AllPrompts();
         var (running, _, _) = Get(catalog, Strings.AiSuggestionRunningApp, selected);
-        var (primaryRunning, _, _) = Get(primary, Strings.AiSuggestionRunningApp, selected);
+        var (primaryRunning, _, _) = Get(primary, Strings.AiInspectSelection, selected);
         var (usage, _, _) = Get(catalog, Strings.AiSuggestionAppUsage, selected);
         var (crashes, _, _) = Get(catalog, Strings.AiSuggestionAppCrashes, selected);
         Assert.Multiple(() =>
@@ -138,6 +140,78 @@ public sealed class AiPromptSuggestionsTests
             Assert.That(AiDataIntent.IdentifyRequests(usage).Single().Application, Is.EqualTo(selected));
             Assert.That(AiDataIntent.IdentifyRequests(crashes).Single().Application, Is.EqualTo(selected));
         });
+    }
+
+    [Test]
+    public void InspectSelectionUsesEachTabsSupportedOverviewAndPrefillsEditableTargets()
+    {
+        var tcp = new NetworkConnection(7, 1, TransportProtocol.Tcp, new(IPAddress.Loopback, 4567));
+        var selected = new (AiPromptSuggestion Prompt, string Highlight, AiSkillRequest Request)[]
+        {
+            (AiInspectSelection.Service("wuauserv"), "wuauserv", new(AiDataSources.ServiceUsage, Application: "wuauserv")),
+            (AiInspectSelection.Service(null, 123), "123", new(AiDataSources.ServiceUsage, ServiceHostPid: 123)),
+            (AiInspectSelection.Connection("Example.exe", [tcp]), "Example.exe",
+                new(AiDataSources.NetworkTraffic, AiSkillMetric.NetworkTotal, Application: "Example.exe")),
+            (AiInspectSelection.Usage("Example.exe", new(2026, 12, 18), false), "Example.exe",
+                new(AiDataSources.AppUsage, Period: AiUsagePeriod.CalendarDate, Application: "Example.exe", UsageDate: new(2026, 12, 18))),
+            (AiInspectSelection.Usage("Example.exe", null, true), "Example.exe",
+                new(AiDataSources.AppUsage, Application: "Example.exe")),
+            (AiInspectSelection.Usage("Example.exe", null, false), "Example.exe",
+                new(AiDataSources.AppUsage, Period: AiUsagePeriod.Last24Hours, Application: "Example.exe")),
+            (AiInspectSelection.Startup("Example Helper"), "Example Helper",
+                new(AiDataSources.StartupApps, Application: "Example Helper"))
+        };
+        var overviews = new (AiPromptSuggestion Prompt, AiDataSources Source)[]
+        {
+            (AiInspectSelection.Process(null), AiDataSources.LivePerformance),
+            (AiInspectSelection.Service(null), AiDataSources.ServiceUsage),
+            (AiInspectSelection.Connection(null, null), AiDataSources.NetworkTraffic),
+            (AiInspectSelection.Usage(null, null, true), AiDataSources.AppUsage),
+            (AiInspectSelection.Usage(null, new(2026, 12, 18), false), AiDataSources.AppUsage),
+            (AiInspectSelection.Usage(null, null, false), AiDataSources.AppUsage),
+            (AiInspectSelection.Startup(null), AiDataSources.StartupApps)
+        };
+        Assert.Multiple(() =>
+        {
+            foreach (var (prompt, highlight, request) in selected)
+            {
+                var (text, start, length) = prompt.CreatePrompt(Now.DateTime);
+                Assert.That(text.Substring(start, length), Is.EqualTo(highlight), text);
+                Assert.That(AiDataIntent.IdentifyRequests(text), Is.EqualTo(new[] { request }), text);
+                Assert.That(AiQuestionRange.Resolve(request, text, Now, TimeZoneInfo.Utc), Is.Not.Null, text);
+            }
+
+            foreach (var (prompt, source) in overviews)
+            {
+                var (text, _, _) = prompt.CreatePrompt(Now.DateTime);
+                var request = AiDataIntent.IdentifyRequests(text).Single();
+                Assert.That(request.Sources, Is.EqualTo(source), text);
+                Assert.That(AiQuestionRange.Resolve(request, text, Now, TimeZoneInfo.Utc), Is.Not.Null, text);
+            }
+
+            var (ownership, portStart, portLength) = AiInspectSelection.Connection(null, [tcp, tcp]).CreatePrompt(Now.DateTime);
+            Assert.That(ownership.Substring(portStart, portLength), Is.EqualTo("4567"));
+            Assert.That(AiPortLookup.Parse(ownership), Is.EqualTo(new AiPortLookup(4567, TransportProtocol.Tcp)));
+            var udp = tcp with { Protocol = TransportProtocol.Udp };
+            var (udpOwnership, _, _) = AiInspectSelection.Connection(null, [udp]).CreatePrompt(Now.DateTime);
+            Assert.That(AiPortLookup.Parse(udpOwnership), Is.EqualTo(new AiPortLookup(4567, TransportProtocol.Udp)));
+            var (ambiguous, _, _) = AiInspectSelection.Connection(null, [tcp, udp]).CreatePrompt(Now.DateTime);
+            Assert.That(AiDataIntent.IdentifyRequests(ambiguous).Single().Sources, Is.EqualTo(AiDataSources.NetworkTraffic));
+        });
+    }
+
+    [Test]
+    public void StartupInspectionIncludesTheNamedDisabledEntryWithoutOtherEntriesOrCommandPaths()
+    {
+        StartupEntry entry = new("Example Helper", StartupSource.UserRun, @"C:\private\helper.exe", "", State: StartupState.Disabled);
+        var other = entry with { Name = "Unrelated App", State = StartupState.Enabled };
+        var data = AiStartupApps.Format(new([other, entry], true), null, Now, "Example Helper");
+
+        Assert.That(data, Does.Contain("Example Helper").And.Contain(Strings.Disabled)
+            .And.Not.Contain("Unrelated App").And.Not.Contain("private"));
+        Assert.That(AiStartupApps.InspectionName(entry with { Name = entry.Command, DisplayName = "Example Helper" }),
+            Is.EqualTo("Example Helper"));
+        Assert.That(AiStartupApps.InspectionName(entry with { Name = entry.Command }), Is.Null);
     }
 
     [Test]

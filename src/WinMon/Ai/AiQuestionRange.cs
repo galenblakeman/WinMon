@@ -42,7 +42,6 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         @"\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?|\d{1,2}:\d{2}|\b\d+\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b|\b\d{1,2}\s*(?:a|p)\.?\s*m\.?(?!\w)|(?<=[\dT])(?:Z\b|[+-]\d{2}:?\d{2}\b)", Options);
 
     internal static bool MentionsTime(string question) => OtherTime.IsMatch(question);
-
     internal static bool MentionsClockWindow(string question) => ClockWindow.IsMatch(question);
 
     internal static int? RollingHistoryMinutes(string question)
@@ -99,40 +98,58 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     internal static AiQuestionRange? Resolve(AiSkillRequest request, string prompt, DateTimeOffset now, TimeZoneInfo zone)
     {
         if (request.Sources.HasFlag(AiDataSources.AppUsage))
+            return ResolveUsageRequest(request, prompt);
+        return request.Sources switch
         {
-            var usageClauses = AiDataIntent.Split(prompt).Select(part => (Text: part, Request: AiDataIntent.Identify(part)))
-                .Where(part => part.Request.Sources.HasFlag(AiDataSources.AppUsage)).ToArray();
-            var matching = usageClauses.Where(part => part.Request.Period == request.Period &&
-                part.Request.Metric == request.Metric && part.Request.UsageDate == request.UsageDate).ToArray();
-            if (matching.Length == 1) usageClauses = matching;
-            if (usageClauses.Length > 1) return null;
-            var usageQuestion = usageClauses.Length == 1 ? usageClauses[0].Text : prompt;
-            var period = UsagePeriod(usageQuestion);
-            if (period == AiUsagePeriod.CalendarDate)
-            {
-                var date = RequestedUsageDate(usageQuestion);
-                return date == request.UsageDate || request.Period == AiUsagePeriod.Session && request.UsageDate is null
-                    ? new(UsageDate: date) : null;
-            }
-            return period == request.Period ||
-                   usageClauses.Length == 0 && period == AiUsagePeriod.Session && !UsageTime.IsMatch(usageQuestion)
-                ? new AiQuestionRange()
-                : null;
-        }
-        if (request.Sources == AiDataSources.ServiceUsage && request.Application is not null)
-            return ResolveNamedService(prompt);
-        if (request.Sources is not (AiDataSources.History or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
-            or AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.SystemHealth
-            or AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory))
-            return new AiQuestionRange();
+            AiDataSources.SystemHealth or AiDataSources.DiskCapacity or AiDataSources.MemoryPressure
+                or AiDataSources.GpuMemory => ResolveCurrentRequest(request, prompt),
+            AiDataSources.ServiceUsage when request.Application is not null => ResolveNamedService(prompt),
+            AiDataSources.History or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
+                or AiDataSources.NetworkReliability or AiDataSources.Slowdown => ResolveTimedRequest(request, prompt, now, zone),
+            _ => new AiQuestionRange()
+        };
+    }
 
-        var parts = AiDataIntent.Split(prompt);
+    private static AiQuestionRange? ResolveUsageRequest(AiSkillRequest request, string prompt)
+    {
+        var usageClauses = AiDataIntent.Split(prompt).Select(part => (Text: part, Request: AiDataIntent.Identify(part)))
+            .Where(part => part.Request.Sources.HasFlag(AiDataSources.AppUsage)).ToArray();
+        var matching = usageClauses.Where(part => part.Request.Period == request.Period &&
+            part.Request.Metric == request.Metric && part.Request.UsageDate == request.UsageDate).ToArray();
+        if (matching.Length == 1) usageClauses = matching;
+        if (usageClauses.Length > 1) return null;
+        var usageQuestion = usageClauses.Length == 1 ? usageClauses[0].Text : prompt;
+        var period = UsagePeriod(usageQuestion);
+        if (period == AiUsagePeriod.CalendarDate)
+        {
+            var date = RequestedUsageDate(usageQuestion);
+            return date == request.UsageDate || request.Period == AiUsagePeriod.Session && request.UsageDate is null
+                ? new(UsageDate: date) : null;
+        }
+        return period == request.Period ||
+               usageClauses.Length == 0 && period == AiUsagePeriod.Session && !UsageTime.IsMatch(usageQuestion)
+            ? new AiQuestionRange()
+            : null;
+    }
+
+    private static AiQuestionRange? ResolveCurrentRequest(AiSkillRequest request, string prompt) =>
+        AiDataIntent.Split(prompt).Any(part => AiDataIntent.Identify(part).Sources == request.Sources) ||
+        !MentionsTime(prompt) ? new AiQuestionRange() : null;
+
+    private static AiQuestionRange? ResolveNamedService(string prompt)
+    {
+        var clauses = AiDataIntent.Split(prompt).Where(part =>
+            AiDataIntent.Identify(part) is { Sources: AiDataSources.ServiceUsage, Application: not null }).ToArray();
+        return !MentionsTime(clauses.Length == 1 ? clauses[0] : prompt) ? new AiQuestionRange() : null;
+    }
+
+    private static AiQuestionRange? ResolveTimedRequest(AiSkillRequest request, string prompt,
+        DateTimeOffset now, TimeZoneInfo zone)
+    {
         // Prefer the clause that independently named this skill. For model-only routing, use the whole question.
-        var matches = parts.SelectMany(part => AiDataIntent.IdentifyClause(part).Select(selection => (Text: part, Request: selection)))
+        var matches = AiDataIntent.Split(prompt).SelectMany(part =>
+                AiDataIntent.IdentifyClause(part).Select(selection => (Text: part, Request: selection)))
             .Where(part => part.Request.Sources == request.Sources).ToArray();
-        if (request.Sources is AiDataSources.SystemHealth or AiDataSources.DiskCapacity or
-            AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
-            return matches.Length > 0 || !MentionsTime(prompt) ? new AiQuestionRange() : null;
         var exact = matches.Where(part => part.Request == request).ToArray();
         if (exact.Length == 1) matches = exact;
         var matchedClauses = matches.Select(match => match.Text).Distinct().ToArray();
@@ -146,13 +163,6 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             AiDataSources.Slowdown => ResolveSlowdown(question, now, zone),
             _ => ResolveNetwork(question, request.Metric)
         };
-    }
-
-    private static AiQuestionRange? ResolveNamedService(string prompt)
-    {
-        var clauses = AiDataIntent.Split(prompt).Where(part =>
-            AiDataIntent.Identify(part) is { Sources: AiDataSources.ServiceUsage, Application: not null }).ToArray();
-        return !MentionsTime(clauses.Length == 1 ? clauses[0] : prompt) ? new AiQuestionRange() : null;
     }
 
     private static AiQuestionRange? ResolveRequestedHistory(AiSkillRequest request, string question,
@@ -207,7 +217,12 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
 
         now = now.ToUniversalTime();
         if (date is null && relative.Length == 0) return new(CrashStart: now.AddHours(-24), CrashEnd: now);
+        return ResolveCrashCalendarDay(date, relative, now, zone);
+    }
 
+    private static AiQuestionRange? ResolveCrashCalendarDay(DateOnly? date, string relative, DateTimeOffset now,
+        TimeZoneInfo zone)
+    {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         if (relative == "yesterday" && today == DateOnly.MinValue) return null;
         var day = date ?? (relative == "yesterday" ? today.AddDays(-1) : today);

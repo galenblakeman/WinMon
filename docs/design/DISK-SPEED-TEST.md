@@ -19,3 +19,5 @@ Both phases start at zero elapsed time. The initial interval average is drawn fr
 The implementation keeps the approved combined chart, with theme-aware WinMon accents and dynamic axes for actual samples.
 
 Free-space queries run in the background and the window ignores replies for an old selection. The disk worker uses one overlapped Windows request at a time so Stop can request cancellation without changing queue depth.
+
+The smoke separates pass counts, chart selection, Stop, close confirmation, and scratch-file checks. The focused smoke kept the same output files and reduced the highest measured CRAP in its source file from 72.62 to 25.56.

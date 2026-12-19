@@ -92,6 +92,40 @@ public sealed class FlightRecorderEntryCharacterizationTests
     }
 
     [Test]
+    public void StartupCatchupIgnoresTheGapAndPublishesBackfillWithoutReplacingTheLiveSample()
+    {
+        var now = DateTimeOffset.Now;
+        var stamp = Stopwatch.GetTimestamp();
+        var gap = new MonitorSample(now.AddSeconds(-3), null, [], 0, false, stamp - 3 * Stopwatch.Frequency)
+            { IsGap = true };
+        var live = new MonitorSample(now, 50, [], 0, false, stamp) { IntervalSeconds = 1 };
+        var backfill = new MonitorSample(now.AddSeconds(-2), 20, [], 0, false, stamp - 2 * Stopwatch.Frequency)
+            { ResourceOnly = true, IntervalSeconds = 1 };
+        _window.Session.Record(gap);
+        _window.Session.Record(live, live);
+        _window.SelectedSample = gap;
+
+        var idle = _window.BackgroundRecentCatchupTask;
+        _window.QueueBackgroundRecentCatchupForFixture(gap);
+        Assert.That(_window.BackgroundRecentCatchupTask, Is.SameAs(idle));
+        _window.QueueBackgroundRecentCatchupForFixture(live);
+        var scheduled = _window.BackgroundRecentCatchupTask;
+        _window.Lifetime.Cancel();
+        Assert.That(scheduled, Is.Not.SameAs(idle));
+        Run(() => scheduled.WaitAsync(TimeSpan.FromSeconds(5)));
+
+        _window.PublishBackgroundRecentCatchupForFixture([backfill]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_window.SelectedSample, Is.Null);
+            Assert.That(_window.Session.History.Samples.Select(sample => sample.Timestamp),
+                Is.EqualTo(new[] { backfill.Timestamp, live.Timestamp }));
+            Assert.That(_window.Session.LatestFull, Is.SameAs(live));
+        });
+    }
+
+    [Test]
     public void StartupCatchupRenderReplacesOnlyTheObservedWarmupGap()
     {
         var now = DateTimeOffset.Now;

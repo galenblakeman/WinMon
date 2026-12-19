@@ -18,27 +18,33 @@ public partial class MainWindow
     private async Task LoadUsageArchiveAsync()
     {
         if (_diagnosticMode) return;
+        Lifetime.Token.ThrowIfCancellationRequested();
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_preferenceStore.UsageArchivePath)!);
             _usageArchiveLock = new FileStream(_preferenceStore.UsageArchivePath + ".lock", FileMode.OpenOrCreate,
                 FileAccess.ReadWrite, FileShare.None);
-            _usageArchive = await UsageArchive.LoadAsync(_preferenceStore.UsageArchivePath, Lifetime.Token);
-            await LoadRollingUsageAsync();
         }
-        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
-                                       or JsonException or
-                                       ArgumentException or TimeZoneNotFoundException or InvalidTimeZoneException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             _usageArchiveError = true;
             _usageArchiveLock?.Dispose();
             _usageArchiveLock = null;
             Trace.TraceError("Usage archive could not be loaded; existing file preserved: {0}", ex);
+            return;
         }
+
+        try
+        {
+            _usageArchive = await UsageArchive.LoadAsync(_preferenceStore.UsageArchivePath, Lifetime.Token);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
+                                       or JsonException or ArgumentException or TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            _usageArchiveError = true;
+            Trace.TraceError("Daily usage archive could not be loaded; existing file preserved: {0}", ex);
+        }
+        await LoadRollingUsageAsync();
     }
 
     private async Task LoadRollingUsageAsync()
@@ -56,8 +62,8 @@ public partial class MainWindow
 
     private void RecordDailyUsage(MonitorSample? sample)
     {
-        if (_diagnosticMode || _usageArchive is null || sample is null) return;
-        _usageArchive.Add(sample);
+        if (_diagnosticMode || _usageArchiveLock is null || sample is null) return;
+        _usageArchive?.Add(sample);
         var now = UsageArchiveClock.GetTimestamp();
         if ((_lastUsageArchiveWrite is { } last &&
              UsageArchiveClock.GetElapsedTime(last, now) < TimeSpan.FromMinutes(1)) ||
@@ -68,14 +74,14 @@ public partial class MainWindow
 
     private void CheckpointUsageArchive()
     {
-        if (_usageArchive is null || _usageArchiveLock is null) return;
+        if (_usageArchiveLock is null) return;
         if (_usageArchiveWrite.IsFaulted)
         {
             _usageArchiveError = true;
             Trace.TraceError("Usage archive checkpoint failed: {0}", _usageArchiveWrite.Exception);
         }
 
-        var state = _usageArchive.Export();
+        var state = _usageArchive?.Export();
         var rolling = CaptureRollingUsage();
         _usageArchiveWrite = Task.Run(() => SaveUsageCheckpointsAsync(state, rolling));
     }
@@ -95,9 +101,9 @@ public partial class MainWindow
 
     private Task QueueFinalUsageArchiveCheckpoint()
     {
-        if (_usageArchive is null || _usageArchiveLock is null) return Task.CompletedTask;
+        if (_usageArchiveLock is null) return Task.CompletedTask;
         var previous = _usageArchiveWrite;
-        var state = _usageArchive.Export();
+        var state = _usageArchive?.Export();
         var rolling = CaptureRollingUsage(final: true);
         _usageArchiveWrite = Task.Run(async () =>
         {
@@ -129,9 +135,21 @@ public partial class MainWindow
         return state;
     }
 
-    private async Task SaveUsageCheckpointsAsync(UsageArchiveState daily, RollingUsageArchive.State? rolling)
+    private async Task SaveUsageCheckpointsAsync(UsageArchiveState? daily, RollingUsageArchive.State? rolling)
     {
-        await UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, daily).ConfigureAwait(false);
+        try
+        {
+            if (daily is not null)
+                await UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, daily).ConfigureAwait(false);
+        }
+        finally
+        {
+            await SaveRollingUsageAsync(rolling).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SaveRollingUsageAsync(RollingUsageArchive.State? rolling)
+    {
         if (rolling is not { Minutes.Length: > 0 }) return;
         try
         {

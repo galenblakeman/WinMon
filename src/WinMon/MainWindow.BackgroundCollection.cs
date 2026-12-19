@@ -54,15 +54,18 @@ public partial class MainWindow
         Session.LiveSampleRecorded -= QueueBackgroundRecentCatchup;
         _backgroundRecentCatchup = BackgroundRecentCatchup.RunAsync(_backgroundRecentRestoreEnd, sample.Timestamp,
             ReadBackgroundRecentSamplesAsync, token => Task.Delay(BackgroundRecentCatchup.Delay, token),
-            () => !IsClosing, samples =>
-            {
-                var imported = Session.BackfillResourceHistory(samples, RestartClock.System, DateTimeOffset.Now);
-                if (imported == 0) return;
-                if (SelectedSample is not null && !Session.History.Samples.Any(s => ReferenceEquals(s, SelectedSample)))
-                    SelectedSample = null;
-                RefreshPresentation();
-                System.Diagnostics.Trace.TraceInformation("Startup.BackgroundHistoryCaughtUp samples={0}", imported);
-            }, Lifetime.Token);
+            () => !IsClosing, PublishBackgroundRecentCatchup, Lifetime.Token);
+    }
+
+    private void PublishBackgroundRecentCatchup(IReadOnlyList<MonitorSample> samples)
+    {
+        var imported = Session.BackfillResourceHistory(samples, RestartClock.System, DateTimeOffset.Now);
+        if (imported == 0) return;
+        if (SelectedSample is { } selected &&
+            !Session.History.Samples.Contains(selected, ReferenceEqualityComparer.Instance))
+            SelectedSample = null;
+        RefreshPresentation();
+        System.Diagnostics.Trace.TraceInformation("Startup.BackgroundHistoryCaughtUp samples={0}", imported);
     }
 
     private Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(CancellationToken token) =>

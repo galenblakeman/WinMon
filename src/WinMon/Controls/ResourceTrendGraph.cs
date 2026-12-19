@@ -81,11 +81,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
 
         var maximum = values.Concat(secondaryValues).Max(pair => PlotMaximum(pair.Value!));
         maximum = Math.Max(1, maximum);
-        for (var i = 0; i <= 4; i++)
-        {
-            var y = bounds.Top + bounds.Height * i / 4;
-            Label(drawing, FormatValue(maximum * (4 - i) / 4), new Point(0, Math.Max(0, y - 7)), muted);
-        }
+        DrawValueAxis(drawing, bounds, maximum, muted);
 
         var width = Math.Max(1, (int)Math.Floor(bounds.Width));
         DrawPrimarySeries(drawing, values, bounds, width, maximum, accent);
@@ -93,14 +89,25 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             DrawBinnedLine(drawing, secondaryValues, bounds, width, maximum,
                 Resource("NetworkAccent", Brushes.MediumPurple));
         if (_metric == ResourceTrendMetric.Receive) DrawProbeTimeouts(drawing, bounds);
-        if (_selected >= 0 && _selected < _buckets.Count)
-        {
-            var x = bounds.Left + Column(_buckets[_selected].StartUtc, bounds, width);
-            var selectionPen = new Pen(muted, 1) { DashStyle = DashStyles.Dash };
-            drawing.DrawLine(selectionPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
-        }
-
+        DrawSelection(drawing, bounds, width, muted);
         DrawKeyboardFocus(drawing);
+    }
+
+    private void DrawValueAxis(DrawingContext drawing, Rect bounds, double maximum, Brush muted)
+    {
+        for (var i = 0; i <= 4; i++)
+        {
+            var y = bounds.Top + bounds.Height * i / 4;
+            Label(drawing, FormatValue(maximum * (4 - i) / 4), new Point(0, Math.Max(0, y - 7)), muted);
+        }
+    }
+
+    private void DrawSelection(DrawingContext drawing, Rect bounds, int width, Brush muted)
+    {
+        if (_selected < 0 || _selected >= _buckets.Count) return;
+        var x = bounds.Left + Column(_buckets[_selected].StartUtc, bounds, width);
+        var selectionPen = new Pen(muted, 1) { DashStyle = DashStyles.Dash };
+        drawing.DrawLine(selectionPen, new Point(x, bounds.Top), new Point(x, bounds.Bottom));
     }
 
     private void DrawProbeTimeouts(DrawingContext drawing, Rect bounds)

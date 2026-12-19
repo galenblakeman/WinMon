@@ -190,25 +190,11 @@ public partial class MainWindow
         {
             if (CaptureReports.ReportId(report) != id) return;
             var path = CaptureReports.IncidentPath(report, id);
-            var metric = pending.Marker.Fired.Rule.Metric switch
-            {
-                CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory or
-                    CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond => CaptureMetric.Memory,
-                CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork or CaptureMetric.NetworkProbeLatency or
-                    CaptureMetric.NetworkProbeTimeout => CaptureMetric.Network,
-                CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
-                var resource => resource
-            };
             var fired = pending.Marker.Fired;
-            new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, metric,
-                selectedIndex)
+            new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations,
+                IncidentDefaultMetric(fired.Rule.Metric), selectedIndex)
             {
-                Trigger = new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, fired.Rule.IsProbe ? 0 : fired.Rule.Seconds,
-                    fired.Run[^1],
-                    fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name)
-                {
-                    ConsecutiveProbes = fired.Rule.IsProbe ? fired.Rule.Seconds : null
-                },
+                Trigger = DescribeIncidentTrigger(fired),
                 DiskTrace = diskTrace
             }.Save(path, false);
             // Another capture may have pruned this report while its incident was being serialized.
@@ -218,6 +204,26 @@ public partial class MainWindow
         {
             CaptureReports.Prune(pending.Folder);
         }
+    }
+
+    private static CaptureMetric IncidentDefaultMetric(CaptureMetric metric) => metric switch
+    {
+        CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory or
+            CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond => CaptureMetric.Memory,
+        CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork or CaptureMetric.NetworkProbeLatency or
+            CaptureMetric.NetworkProbeTimeout => CaptureMetric.Network,
+        CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
+        _ => metric
+    };
+
+    private static IncidentTrigger DescribeIncidentTrigger(CaptureFired fired)
+    {
+        var probes = fired.Rule.IsProbe;
+        return new IncidentTrigger(fired.Rule.Metric, fired.Rule.Threshold, probes ? 0 : fired.Rule.Seconds,
+            fired.Run[^1], fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name)
+        {
+            ConsecutiveProbes = probes ? fired.Rule.Seconds : null
+        };
     }
 
     private async Task TrackCaptureIncidentAsync(Task write)

@@ -162,22 +162,28 @@ internal static class StressWorker
             BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(16)));
         if (payload.Length == PhaseWorkBytes)
         {
-            var phases = new StressPhaseWork[3];
-            for (var index = 0; index < phases.Length; index++)
-            {
-                var offset = WorkBytes + index * 16;
-                var ticks = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(offset));
-                var pixels = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(offset + 8));
-                if (ticks < 0 || ticks > score.MeasurementTicks || pixels < 0 || (ticks == 0 && pixels > 0)) return;
-                phases[index] = new StressPhaseWork((WindowsStressPhase)index, ticks, pixels);
-            }
-            if (phases.Sum(phase => (decimal)phase.Pixels) != score.GpuPixels ||
-                phases.Sum(phase => (decimal)phase.MeasurementTicks) != score.MeasurementTicks) return;
+            if (ReadPhaseWork(payload, score) is not { } phases) return;
             var textureBytes = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(72));
             if (textureBytes is not (0 or 4 * 1024 * 1024 or 16 * 1024 * 1024 or 64 * 1024 * 1024)) return;
             score = score with { Phases = phases, TextureBytes = textureBytes };
         }
         if (score is { MeasurementTicks: > 0, CpuIterations: >= 0, GpuPixels: >= 0 }) work(score);
+    }
+
+    private static StressPhaseWork[]? ReadPhaseWork(byte[] payload, StressWork score)
+    {
+        var phases = new StressPhaseWork[3];
+        for (var index = 0; index < phases.Length; index++)
+        {
+            var offset = WorkBytes + index * 16;
+            var ticks = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(offset));
+            var pixels = BinaryPrimitives.ReadInt64LittleEndian(payload.AsSpan(offset + 8));
+            if (ticks < 0 || ticks > score.MeasurementTicks || pixels < 0 || (ticks == 0 && pixels > 0)) return null;
+            phases[index] = new StressPhaseWork((WindowsStressPhase)index, ticks, pixels);
+        }
+        if (phases.Sum(phase => (decimal)phase.Pixels) != score.GpuPixels ||
+            phases.Sum(phase => (decimal)phase.MeasurementTicks) != score.MeasurementTicks) return null;
+        return phases;
     }
 
     // A redirected pipe may still be reading when Stop is clicked. Allow job cleanup to interrupt it.
@@ -195,20 +201,8 @@ internal static class StressWorker
 
     internal static int Run(string[] arguments, TextReader? input = null, Stream? output = null)
     {
-        var workload = WindowsStressPhase.Automatic;
-        if (arguments.Length == 5)
-        {
-            if (!int.TryParse(arguments[4], NumberStyles.None, CultureInfo.InvariantCulture, out var mode) ||
-                mode < 0 || mode > (int)WindowsStressPhase.Automatic) return 87;
-            workload = (WindowsStressPhase)mode;
-            arguments = arguments[..4];
-        }
-        if (arguments is not [Argument, var workerText, var durationText, var adapterText] ||
-            !int.TryParse(workerText, NumberStyles.None, CultureInfo.InvariantCulture, out var workers) ||
-            !int.TryParse(durationText, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds))
-            return 87;
-
-        var adapter = adapterText == "-" ? null : adapterText;
+        if (ReadArguments(arguments) is not { } configuration) return 87;
+        var (workers, seconds, adapter, workload) = configuration;
         if (!ValidSettings(workers, seconds, adapter) ||
             (input is null && (!Console.IsInputRedirected || !Console.IsOutputRedirected)) ||
             (input ?? Console.In).ReadLine() != StartSignal)
@@ -230,6 +224,24 @@ internal static class StressWorker
         {
             return RunWorkload(workers, seconds, graphics, output, workload);
         }
+    }
+
+    private static (int Workers, int Seconds, string? Adapter, WindowsStressPhase Workload)? ReadArguments(string[] arguments)
+    {
+        var workload = WindowsStressPhase.Automatic;
+        if (arguments.Length == 5)
+        {
+            if (!int.TryParse(arguments[4], NumberStyles.None, CultureInfo.InvariantCulture, out var mode) ||
+                mode < 0 || mode > (int)WindowsStressPhase.Automatic) return null;
+            workload = (WindowsStressPhase)mode;
+            arguments = arguments[..4];
+        }
+        if (arguments is not [Argument, var workerText, var durationText, var adapterText] ||
+            !int.TryParse(workerText, NumberStyles.None, CultureInfo.InvariantCulture, out var workers) ||
+            !int.TryParse(durationText, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds))
+            return null;
+
+        return (workers, seconds, adapterText == "-" ? null : adapterText, workload);
     }
 
     private static int RunWorkload(int workers, int seconds, WindowsStressGraphics? graphics, Stream? outputStream,

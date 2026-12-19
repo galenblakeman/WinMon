@@ -12,147 +12,190 @@ internal sealed partial class WindowDiagnostics
 {
     private async Task CaptureGuidedTourAsync(string output, CancellationToken token)
     {
+        var basics = await CaptureTourMenuAsync(output, token);
+        await CaptureGuidedTourWorkflowsAsync(basics, output, token);
+    }
+
+    internal async Task CaptureGuidedTourWorkflowsAsync(MenuItem basics, string output, CancellationToken token)
+    {
         var baseline = window.Preferences;
+        var changedRange = await CaptureBasicsTourAsync(basics, baseline, output, token);
+        VerifyChartTourChoices(baseline, changedRange);
+        await VerifyChartTourPlaybackAsync(output, token);
+        await VerifyTopicPlaybackAsync(token);
+        VerifyGaugeTourRestoration(baseline);
+        VerifyHistoryTourRetention(baseline);
+        window.StartGuidedTour(MainWindow.TourTopic.Activity, playImmediately: false);
+        for (var step = 0; step < 8; step++) NextTourStep();
+        await CaptureTourPracticeRuleAsync(baseline, output, token);
+    }
+
+    private async Task<MenuItem> CaptureTourMenuAsync(string output, CancellationToken token)
+    {
         var help = window.HelpMenu;
         var menu = window.GuidedTourMenu;
         var topics = menu.Items.OfType<MenuItem>().ToArray();
         if (!Equals(menu.Header, Strings.TourMenu) || topics.Length != 6)
             throw new InvalidOperationException("The Guided tour submenu must have six entries.");
-        help.IsSubmenuOpen = true;
-        menu.IsSubmenuOpen = true;
-        await RenderAsync();
-        if (menu.Template.FindName("PART_Popup", menu) is not System.Windows.Controls.Primitives.Popup
-            { IsOpen: true, Child: FrameworkElement submenu })
-            throw new InvalidOperationException("The guided tour submenu did not open.");
-        await CaptureGalleryVisualAsync(submenu, Path.Combine(output, "tour-submenu.png"), 1, token);
-        menu.IsSubmenuOpen = help.IsSubmenuOpen = false;
+        try
+        {
+            help.IsSubmenuOpen = true;
+            menu.IsSubmenuOpen = true;
+            await RenderTourAsync(token);
+            if (menu.Template.FindName("PART_Popup", menu) is not System.Windows.Controls.Primitives.Popup
+                { IsOpen: true, Child: FrameworkElement submenu })
+                throw new InvalidOperationException("The guided tour submenu did not open.");
+            await CaptureGalleryVisualAsync(submenu, Path.Combine(output, "tour-submenu.png"), 1, token);
+        }
+        finally
+        {
+            menu.IsSubmenuOpen = help.IsSubmenuOpen = false;
+        }
 
-        topics[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        await RenderAsync();
-        if (Current().Heading.Text != Strings.TourReadGauge || !Current().IsVisible ||
-            !Equals(Current().PlayButton.Content, Strings.TourPausePlayback))
+        return topics[0];
+    }
+
+    private async Task<int> CaptureBasicsTourAsync(MenuItem basics, MonitorPreferences baseline, string output, CancellationToken token)
+    {
+        basics.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        await RenderTourAsync(token);
+        if (CurrentTourCallout().Heading.Text != Strings.TourReadGauge || !CurrentTourCallout().IsVisible ||
+            !Equals(CurrentTourCallout().PlayButton.Content, Strings.TourPausePlayback))
             throw new InvalidOperationException("The first tour callout did not start playing from Help.");
         await CaptureGalleryVisualAsync(window, Path.Combine(output, "tour-basics.png"), 1, token);
-        Next();
+        NextTourStep();
         var chip = window.RangeSelector.Children.OfType<RadioButton>().First(item => item.IsChecked != true);
         var changedRange = (int)chip.Tag;
         chip.IsChecked = true;
         if (window.Preferences.EffectiveChartRange != changedRange)
             throw new InvalidOperationException("The tour prevented the timeline range from changing.");
-        DismissAfterChoosing(false);
+        DismissTourAfterChoosing(false);
         if (window.Preferences.EffectiveChartRange != baseline.EffectiveChartRange)
             throw new InvalidOperationException("The tour did not restore the original chart range.");
+        return changedRange;
+    }
 
+    private void VerifyChartTourChoices(MonitorPreferences baseline, int changedRange)
+    {
         window.StartGuidedTour(MainWindow.TourTopic.Charts, playImmediately: false);
-        TryChart(Strings.ChartOverlay, ResourceChartType.Overlay);
-        Next();
-        TryChart(Strings.ChartHeatmap, ResourceChartType.Heatmap);
-        Next();
-        TryChart(Strings.Format(Strings.ChartFocusResourceChoice, window.CpuMetric.Label), ResourceChartType.Focus);
-        Click(Current().BackButton);
-        if (Current().Heading.Text != Strings.ChartHeatmap)
+        TryTourChart(Strings.ChartOverlay, ResourceChartType.Overlay);
+        NextTourStep();
+        TryTourChart(Strings.ChartHeatmap, ResourceChartType.Heatmap);
+        NextTourStep();
+        TryTourChart(Strings.Format(Strings.ChartFocusResourceChoice, window.CpuMetric.Label), ResourceChartType.Focus);
+        ClickTourButton(CurrentTourCallout().BackButton);
+        if (CurrentTourCallout().Heading.Text != Strings.ChartHeatmap)
             throw new InvalidOperationException("The Charts tour did not return to the Heatmap explanation.");
-        Next();
+        NextTourStep();
         if (window.Preferences.FocusMetric != 0)
             throw new InvalidOperationException("The CPU Focus chart did not select the CPU metric.");
-        Next();
-        DismissAfterChoosing(false);
+        NextTourStep();
+        DismissTourAfterChoosing(false);
         if (window.Preferences.ResourceChartType != baseline.ResourceChartType ||
             window.Preferences.FocusMetric != baseline.FocusMetric)
             throw new InvalidOperationException("The Charts tour did not restore the initial chart layout.");
 
         window.StartGuidedTour(MainWindow.TourTopic.Charts, playImmediately: false);
-        Next();
-        Next();
-        Next();
+        NextTourStep();
+        NextTourStep();
+        NextTourStep();
         window.RangeSelector.Children.OfType<RadioButton>().First(item => Equals(item.Tag, changedRange)).IsChecked = true;
-        DismissAfterChoosing(true);
+        DismissTourAfterChoosing(true);
         if (window.Preferences.EffectiveChartRange != changedRange)
             throw new InvalidOperationException("Keep changes reverted an adjustment.");
         window.RangeSelector.Children.OfType<RadioButton>()
             .First(item => Equals(item.Tag, baseline.EffectiveChartRange)).IsChecked = true;
         window.Preferences = window.Preferences with { ChartRangeSeconds = baseline.ChartRangeSeconds };
+    }
 
-        await VerifyChartTourPlaybackAsync(output, token);
-        await VerifyTopicPlaybackAsync(token);
-
+    private void VerifyGaugeTourRestoration(MonitorPreferences baseline)
+    {
         window.StartGuidedTour(MainWindow.TourTopic.Gauges, playImmediately: false);
-        Next();
-        if (Current().Editor.Content is not ComboBox styles || styles.SelectedValue is not GaugeStyle)
+        NextTourStep();
+        if (CurrentTourCallout().Editor.Content is not ComboBox styles || styles.SelectedValue is not GaugeStyle)
             throw new InvalidOperationException("The gauge style preview is missing.");
         styles.SelectedValue = window.Preferences.GaugeStyle == GaugeStyle.Needle ? GaugeStyle.Bowl : GaugeStyle.Needle;
-        DismissAfterChoosing(false);
+        DismissTourAfterChoosing(false);
         if (window.Preferences.GaugeStyle != baseline.GaugeStyle)
             throw new InvalidOperationException("The tour did not restore the original gauge style.");
+    }
 
+    private void VerifyHistoryTourRetention(MonitorPreferences baseline)
+    {
         window.StartGuidedTour(MainWindow.TourTopic.History, playImmediately: false);
-        Next();
+        NextTourStep();
         var recorder = window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
         recorder.TrendRange.SelectedIndex = baseline.HistoryTrendSevenDays ? 0 : 1;
-        Next();
-        DismissAfterChoosing(true);
+        NextTourStep();
+        DismissTourAfterChoosing(true);
         if (window.Preferences.HistoryTrendSevenDays == baseline.HistoryTrendSevenDays)
             throw new InvalidOperationException("Keep changes did not retain the History trend range.");
         window.StartGuidedTour(MainWindow.TourTopic.History, playImmediately: false);
-        Next();
+        NextTourStep();
         recorder = window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
         if (recorder.TrendRange.SelectedIndex != (baseline.HistoryTrendSevenDays ? 0 : 1))
             throw new InvalidOperationException("History did not open with the retained trend range.");
         recorder.TrendRange.SelectedIndex = baseline.HistoryTrendSevenDays ? 1 : 0;
-        DismissAfterChoosing(true);
-        window.StartGuidedTour(MainWindow.TourTopic.Activity, playImmediately: false);
-        for (var step = 0; step < 8; step++) Next();
+        DismissTourAfterChoosing(true);
+    }
 
+    private async Task CaptureTourPracticeRuleAsync(MonitorPreferences baseline, string output, CancellationToken token)
+    {
         window.StartGuidedTour(MainWindow.TourTopic.Captures, playImmediately: false);
-        Next();
-        Next();
-        if (Current().Editor.Content is not Panel fields)
+        NextTourStep();
+        NextTourStep();
+        if (CurrentTourCallout().Editor.Content is not Panel fields)
             throw new InvalidOperationException("The practice capture rule editor is missing.");
         var threshold = fields.Children.OfType<TextBox>().First();
         threshold.Text = "0";
-        Next();
-        if (Current().Heading.Text != Strings.TourDraft)
+        NextTourStep();
+        if (CurrentTourCallout().Heading.Text != Strings.TourDraft)
             throw new InvalidOperationException("An invalid capture rule advanced to review.");
         threshold.Text = "85";
-        Next();
-        if (Current().Heading.Text != Strings.TourReview ||
-            !Current().Instruction.Text.Contains(Strings.TourReviewBody, StringComparison.Ordinal))
+        NextTourStep();
+        if (CurrentTourCallout().Heading.Text != Strings.TourReview ||
+            !CurrentTourCallout().Instruction.Text.Contains(Strings.TourReviewBody, StringComparison.Ordinal))
             throw new InvalidOperationException("The capture tour did not stop at review.");
-        await RenderAsync();
+        await RenderTourAsync(token);
         await CaptureGalleryVisualAsync(window, Path.Combine(output, "tour-capture-review.png"), 1, token);
-        Next();
+        NextTourStep();
         if (window.ActiveTourCallout is not null || window.Preferences.AutoCapture != baseline.AutoCapture)
             throw new InvalidOperationException("The capture practice rule changed the operating settings.");
+    }
 
-        TourCallout Current() => window.ActiveTourCallout ??
-            throw new InvalidOperationException("The guided tour disappeared unexpectedly.");
-        void Next() => Click(Current().NextButton);
-        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        async Task RenderAsync() => await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle, token);
+    private TourCallout CurrentTourCallout() => window.ActiveTourCallout ??
+        throw new InvalidOperationException("The guided tour disappeared unexpectedly.");
 
-        void TryChart(string label, ResourceChartType type)
+    private void NextTourStep() => ClickTourButton(CurrentTourCallout().NextButton);
+
+    private static void ClickTourButton(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+    private async Task RenderTourAsync(CancellationToken token) =>
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle, token);
+
+    private void TryTourChart(string label, ResourceChartType type)
+    {
+        if (CurrentTourCallout().Heading.Text != label ||
+            !CurrentTourCallout().Instruction.Text.Contains(label, StringComparison.Ordinal))
+            throw new InvalidOperationException($"The Charts tour did not explain {label}.");
+        window.ChartTypeSelector.SelectedItem = window.ChartTypeSelector.Items.OfType<ComboBoxItem>()
+            .Single(item => Equals(item.Content, label));
+        if (window.Preferences.ResourceChartType != type)
+            throw new InvalidOperationException($"The chart selector did not switch to {label} during the tour.");
+    }
+
+    private void DismissTourAfterChoosing(bool keep)
+    {
+        var buttonText = keep ? Strings.TourKeep : Strings.TourRestore;
+        window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
         {
-            if (Current().Heading.Text != label || !Current().Instruction.Text.Contains(label, StringComparison.Ordinal))
-                throw new InvalidOperationException($"The Charts tour did not explain {label}.");
-            window.ChartTypeSelector.SelectedItem = window.ChartTypeSelector.Items.OfType<ComboBoxItem>()
-                .Single(item => Equals(item.Content, label));
-            if (window.Preferences.ResourceChartType != type)
-                throw new InvalidOperationException($"The chart selector did not switch to {label} during the tour.");
-        }
-
-        void DismissAfterChoosing(bool keep)
-        {
-            var buttonText = keep ? Strings.TourKeep : Strings.TourRestore;
-            window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
-            {
-                var dialog = Application.Current.Windows.OfType<MessageDialog>().Single(owned => owned.Title == Strings.TourMenu);
-                var border = (Border)dialog.Content;
-                var layout = (DockPanel)border.Child;
-                var buttons = layout.Children.OfType<WrapPanel>().Single();
-                Click(buttons.Children.OfType<Button>().Single(button => Equals(button.Content, buttonText)));
-            });
-            Click(Current().ExitButton);
-        }
+            var dialog = Application.Current.Windows.OfType<MessageDialog>().Single(owned => owned.Title == Strings.TourMenu);
+            var border = (Border)dialog.Content;
+            var layout = (DockPanel)border.Child;
+            var buttons = layout.Children.OfType<WrapPanel>().Single();
+            ClickTourButton(buttons.Children.OfType<Button>().Single(button => Equals(button.Content, buttonText)));
+        });
+        ClickTourButton(CurrentTourCallout().ExitButton);
     }
 
     private async Task VerifyChartTourPlaybackAsync(string output, CancellationToken token)
@@ -161,79 +204,84 @@ internal sealed partial class WindowDiagnostics
         var baseline = window.Preferences;
         window.StartGuidedTour(MainWindow.TourTopic.Charts, voice, TimeSpan.FromMilliseconds(80), playImmediately: false);
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle, token);
-        var first = Current();
-        if (Math.Abs(first.PlayButton.TranslatePoint(new Point(), first).X -
-                     first.Heading.TranslatePoint(new Point(), first).X) > 1)
-            throw new InvalidOperationException("The play button did not align with the left edge of the callout.");
-        Current().ReadToggle.IsChecked = true;
-        Click(Current().PlayButton);
-        await Task.Delay(250, token);
-        CheckStep(Strings.ChartOverlay, ResourceChartType.Overlay);
-        if (Current().PlayButton.Content as string != Strings.TourPausePlayback || !voice.IsSpeaking)
-            throw new InvalidOperationException("The Charts tour advanced before the current narration finished.");
+        await VerifyChartTourOverlayPlaybackAsync(voice, token);
 
-        window.ChartTypeSelector.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,
-            Environment.TickCount, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent });
-        if (Current().PlayButton.Content as string != Strings.TourResumePlayback || voice.IsSpeaking)
-            throw new InvalidOperationException("Touching the chart selector did not pause playback and narration.");
-        await Task.Delay(160, token);
-        CheckStep(Strings.ChartOverlay, ResourceChartType.Overlay);
-
-        Click(Current().PlayButton);
+        ClickTourButton(ChartPlaybackCallout().PlayButton);
         if (!voice.IsSpeaking) throw new InvalidOperationException("Resuming did not restart the callout narration.");
         voice.Finish();
         await WaitForStepAsync(Strings.ChartHeatmap);
-        CheckStep(Strings.ChartHeatmap, ResourceChartType.Heatmap);
-        Click(Current().PlayButton);
-        if (Current().PlayButton.Content as string != Strings.TourResumePlayback || voice.IsSpeaking)
+        VerifyChartPlaybackStep(Strings.ChartHeatmap, ResourceChartType.Heatmap);
+        ClickTourButton(ChartPlaybackCallout().PlayButton);
+        if (ChartPlaybackCallout().PlayButton.Content as string != Strings.TourResumePlayback || voice.IsSpeaking)
             throw new InvalidOperationException("The Pause tour button did not pause playback.");
         await Task.Delay(160, token);
-        CheckStep(Strings.ChartHeatmap, ResourceChartType.Heatmap);
+        VerifyChartPlaybackStep(Strings.ChartHeatmap, ResourceChartType.Heatmap);
 
-        Click(Current().PlayButton);
+        ClickTourButton(ChartPlaybackCallout().PlayButton);
         voice.Finish();
         await WaitForStepAsync(Strings.Format(Strings.ChartFocusResourceChoice, window.CpuMetric.Label));
         if (window.Preferences.ResourceChartType != ResourceChartType.Focus || window.Preferences.FocusMetric != 0)
             throw new InvalidOperationException("Playback selected a Focus chart other than CPU.");
         await CaptureGalleryVisualAsync(window, Path.Combine(output, "tour-chart-playback.png"), 1, token);
 
-        Current().ReadToggle.IsChecked = false;
+        ChartPlaybackCallout().ReadToggle.IsChecked = false;
         await WaitForStepAsync(Strings.TourChartRange);
         await WaitForStepAsync(Strings.TourPause);
         await Task.Delay(160, token);
-        if (Current().Heading.Text != Strings.TourPause || Current().PlayButton.IsVisible || voice.IsSpeaking)
+        if (ChartPlaybackCallout().Heading.Text != Strings.TourPause || ChartPlaybackCallout().PlayButton.IsVisible || voice.IsSpeaking)
             throw new InvalidOperationException("Playback did not stop at the hands-on Pause view exercise.");
 
         _ = window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
         {
             var dialog = Application.Current.Windows.OfType<MessageDialog>().Single(owned => owned.Title == Strings.TourMenu);
             var panel = (DockPanel)((Border)dialog.Content).Child;
-            Click(panel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>()
+            ClickTourButton(panel.Children.OfType<WrapPanel>().Single().Children.OfType<Button>()
                 .Single(button => Equals(button.Content, Strings.TourRestore)));
         });
-        Click(Current().NextButton);
+        ClickTourButton(ChartPlaybackCallout().NextButton);
         if (window.ActiveTourCallout is not null || !voice.Disposed ||
             window.Preferences.ResourceChartType != baseline.ResourceChartType)
             throw new InvalidOperationException("Finishing Charts playback did not release narration and restore the chart.");
-
-        TourCallout Current() => window.ActiveTourCallout ??
-            throw new InvalidOperationException("Charts playback disappeared unexpectedly.");
-        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        void CheckStep(string label, ResourceChartType type)
-        {
-            if (Current().Heading.Text != label || window.Preferences.ResourceChartType != type)
-                throw new InvalidOperationException($"Charts playback did not show {label}.");
-        }
 
         async Task WaitForStepAsync(string heading)
         {
             for (var attempt = 0; attempt < 40; attempt++)
             {
-                if (Current().Heading.Text == heading) return;
+                if (ChartPlaybackCallout().Heading.Text == heading) return;
                 await Task.Delay(25, token);
             }
             throw new InvalidOperationException($"Charts playback did not reach {heading}.");
         }
+    }
+
+    private async Task VerifyChartTourOverlayPlaybackAsync(PlaybackTestNarration voice, CancellationToken token)
+    {
+        var first = ChartPlaybackCallout();
+        if (Math.Abs(first.PlayButton.TranslatePoint(new Point(), first).X -
+                     first.Heading.TranslatePoint(new Point(), first).X) > 1)
+            throw new InvalidOperationException("The play button did not align with the left edge of the callout.");
+        ChartPlaybackCallout().ReadToggle.IsChecked = true;
+        ClickTourButton(ChartPlaybackCallout().PlayButton);
+        await Task.Delay(250, token);
+        VerifyChartPlaybackStep(Strings.ChartOverlay, ResourceChartType.Overlay);
+        if (ChartPlaybackCallout().PlayButton.Content as string != Strings.TourPausePlayback || !voice.IsSpeaking)
+            throw new InvalidOperationException("The Charts tour advanced before the current narration finished.");
+
+        window.ChartTypeSelector.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,
+            Environment.TickCount, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent });
+        if (ChartPlaybackCallout().PlayButton.Content as string != Strings.TourResumePlayback || voice.IsSpeaking)
+            throw new InvalidOperationException("Touching the chart selector did not pause playback and narration.");
+        await Task.Delay(160, token);
+        VerifyChartPlaybackStep(Strings.ChartOverlay, ResourceChartType.Overlay);
+    }
+
+    private TourCallout ChartPlaybackCallout() => window.ActiveTourCallout ??
+        throw new InvalidOperationException("Charts playback disappeared unexpectedly.");
+
+    private void VerifyChartPlaybackStep(string label, ResourceChartType type)
+    {
+        if (ChartPlaybackCallout().Heading.Text != label || window.Preferences.ResourceChartType != type)
+            throw new InvalidOperationException($"Charts playback did not show {label}.");
     }
 
     private async Task VerifyTopicPlaybackAsync(CancellationToken token)

@@ -3,8 +3,12 @@ using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using NUnit.Framework;
+using WinMon.Ai;
+using WinMon.Controls;
 using WinMon.Diagnostics;
 using WinMon.Resources;
 using WinMon.Preferences;
@@ -94,6 +98,38 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    [NUnit.Framework.Category("Integration")]
+    public void FocusedAskAiResizePersistsOnlyACompletedDrag(bool canceled)
+    {
+        using var fixture = new ActionDrawerDiagnostic(_directory);
+        var window = fixture.Window;
+        window.Width = 1500;
+        window.Preferences = window.Preferences with
+        {
+            Ai = new AiPreferences { Enabled = true },
+            AskAiPanelWidth = MonitorPreferences.AskAiMinimumWidth
+        };
+        window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.UpdateLayout();
+        var initial = window.AskAiDock.Width;
+        var divider = window.AskAiDivider;
+        divider.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
+        // Exercise relative pointer movement without moving the user's mouse.
+        typeof(MainWindow).GetField("_askAiDragStart", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(window, (initial, Mouse.GetPosition(window.FullView).X + 60));
+        divider.RaiseEvent(new DragDeltaEventArgs(-60, 0) { RoutedEvent = Thumb.DragDeltaEvent });
+        var widened = window.AskAiDock.Width;
+        Assert.That(widened, Is.GreaterThan(initial));
+        Assert.That(window.Preferences.AskAiPanelWidth, Is.EqualTo(initial));
+
+        divider.RaiseEvent(new DragCompletedEventArgs(-60, 0, canceled) { RoutedEvent = Thumb.DragCompletedEvent });
+
+        Assert.That(window.AskAiDock.Width, Is.EqualTo(canceled ? initial : widened));
+        Assert.That(window.Preferences.AskAiPanelWidth, Is.EqualTo(window.AskAiDock.Width));
+    }
+
     private static List<string> InstallHistoryDiagnosticStyles()
     {
         var app = Application.Current;
@@ -108,6 +144,86 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
 
         return added;
+    }
+
+    [Test]
+    [NUnit.Framework.Category("Integration")]
+    public void FocusedAskAiPromptSubmitsTrimmedTextAndClearsAnEmptyEnter()
+    {
+        using var fixture = new ActionDrawerDiagnostic(_directory);
+        var panel = new AskAiPanel();
+        var owner = new Window { Owner = fixture.Window, Content = panel, ShowActivated = false };
+        var prompts = new List<string>();
+        panel.AskRequested += prompts.Add;
+        owner.Show();
+        try
+        {
+            panel.Update(new(new AiPreferences { Enabled = true, LocalModel = "fixture" },
+                [], "", "", false, AiDataMode.Off, null));
+            panel.Prompt.Text = "   CPU usage?  ";
+            PressEnter();
+            panel.Prompt.Text = "   ";
+            PressEnter();
+
+            Assert.That(prompts, Is.EqualTo(new[] { "CPU usage?" }));
+            Assert.That(panel.Prompt.Text, Is.Empty);
+        }
+        finally { owner.Close(); }
+
+        void PressEnter() => panel.Prompt.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+            PresentationSource.FromVisual(owner)!, Environment.TickCount, Key.Enter)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    [NUnit.Framework.Category("Integration")]
+    [SetCulture("en-US")]
+    public void FocusedFeatureWorkflowRestoresPreferencesAndClosesOwnedDialogs(bool tour)
+    {
+        using var scope = new AutoCaptureDiagnosticScope(_directory,
+            window => window.Title == "Owned metric capture diagnostic fixture");
+        using var fixture = new ActionDrawerDiagnostic(_directory);
+        InstallDesignActionStyles();
+        var window = fixture.Window;
+        typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(window, true);
+        window.Width = 1400;
+        window.Preferences = window.Preferences with { Language = "en" };
+        window.ApplyLanguage();
+        window.UpdateLayout();
+        var original = window.Preferences;
+        var openWindows = Application.Current.Windows.Cast<Window>().ToArray();
+        var images = tour
+            ? new[] { "tour-basics.png", "tour-chart-playback.png", "tour-capture-review.png" }
+            : new[] { "guide-minimum.png", "keyboard-shortcuts-minimum.png" };
+        var diagnostics = new WindowDiagnostics(window)
+        {
+            GalleryImageSelection = images.Contains,
+            CaptureNativeGalleryImages = false
+        };
+        var historyStyles = BenchmarkWindowWorkflowTests.AddNavigationStyles(Application.Current);
+        try
+        {
+            scope.Run((output, token) => tour
+                ? diagnostics.CaptureGuidedTourWorkflowsAsync(
+                    window.GuidedTourMenu.Items.OfType<MenuItem>().First(), output, token)
+                : diagnostics.CaptureFeatureDialogGalleryAsync(output, token));
+        }
+        finally
+        {
+            foreach (var key in historyStyles) Application.Current.Resources.Remove(key);
+        }
+
+        Assert.Multiple(() =>
+        {
+            foreach (var name in images)
+                Assert.That(File.Exists(Path.Combine(_directory, name)), Is.True, name);
+            if (!tour) Assert.That(File.Exists(Path.Combine(_directory, "hardware.json")), Is.True);
+            Assert.That(window.Preferences, Is.EqualTo(original));
+            Assert.That(window.ActiveTourCallout, Is.Null);
+            Assert.That(Application.Current.Windows.Cast<Window>(), Is.EquivalentTo(openWindows));
+        });
     }
 
     [Test]

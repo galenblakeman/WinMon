@@ -37,21 +37,14 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
 
     internal AiPortReadout? Read(ConnectionCapture? capture, DateTimeOffset now)
     {
-        if (capture is not { Connections.Available: true, Sample.IsGap: false } ||
+        if (capture is not { Connections: { Available: true } connections, Sample.IsGap: false } ||
             !AiCurrentReadings.IsFresh(capture.Sample, now)) return null;
 
-        var protocol = Protocol;
-        var rows = Endpoints(capture.Connections)
+        var rows = Endpoints(connections)
             .GroupBy(connection => (connection.ProcessId, connection.Protocol, connection.Identity))
             .OrderBy(group => group.Key.Protocol).ThenBy(group => group.Key.ProcessId)
             .ToArray();
-        var scope = protocol is { } selected ? ConnectionsView.ProtocolText(selected) : "TCP / UDP";
-        var lines = new List<string>
-        {
-            $"{Strings.Format(Strings.AiLocalPort, Port)} · {scope}",
-            Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(capture.Sample.Timestamp))
-        };
-        if (capture.Connections.PartiallyAvailable) lines.Add(Strings.ConnectionsPartial);
+        var lines = DescribePort(capture.Sample.Timestamp, connections.PartiallyAvailable);
         if (rows.Length == 0)
         {
             lines.Add(ListenersOnly ? Strings.ConnectionsEmpty : Strings.AiNoLocalPortOwner);
@@ -60,25 +53,45 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
 
         var owners = capture.Owners.ToLookup(process => process.Identity);
         foreach (var row in rows.Take(OwnerLimit))
-        {
-            var owner = row.Key.Identity is { } identity ? owners[identity].FirstOrDefault() : null;
-            var name = owner is null || string.IsNullOrWhiteSpace(owner.Name)
-                ? Strings.ConnectionsUnknownProcess : AiSkillData.PublicName(owner.Name);
-            var states = row.Where(connection => connection.State.HasValue).Select(connection => connection.State)
-                .Distinct().Select(ConnectionsView.StateText);
-            var stateText = string.Join(", ", states);
-            var suffix = stateText.Length > 0 ? $" · {stateText}" : "";
-            lines.Add($"{name} · {Strings.Format(Strings.PID, row.Key.ProcessId)} · " +
-                      $"{ConnectionsView.ProtocolText(row.Key.Protocol)}{suffix}");
-        }
+            lines.Add(DescribeOwner(row, owners));
         if (rows.Length > OwnerLimit)
             lines.Add(Strings.Format(Strings.AiLocalPortOwnerLimit, OwnerLimit, rows.Length));
+        return new(string.Join("\n", lines), SingleOwner(rows.Select(row => row.Key.Identity)));
+    }
+
+    private static AiPortOwnerReference? SingleOwner(IEnumerable<ProcessLifetimeIdentity?> identities)
+    {
         // One lifetime can own both TCP and UDP rows. Any unresolved or different lifetime makes "that PID" ambiguous.
-        var ownerReference = rows[0].Key.Identity is { StartToken: > 0 } singleOwner &&
-                             rows.All(row => row.Key.Identity == singleOwner)
-            ? new AiPortOwnerReference(singleOwner.ProcessId, singleOwner.StartToken, singleOwner.Domain)
+        return identities.FirstOrDefault() is { StartToken: > 0 } owner && identities.All(identity => identity == owner)
+            ? new AiPortOwnerReference(owner.ProcessId, owner.StartToken, owner.Domain)
             : null;
-        return new(string.Join("\n", lines), ownerReference);
+    }
+
+    private List<string> DescribePort(DateTimeOffset sampledAt, bool partiallyAvailable)
+    {
+        var scope = Protocol is { } selected ? ConnectionsView.ProtocolText(selected) : "TCP / UDP";
+        var lines = new List<string>
+        {
+            $"{Strings.Format(Strings.AiLocalPort, Port)} · {scope}",
+            Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(sampledAt))
+        };
+        if (partiallyAvailable) lines.Add(Strings.ConnectionsPartial);
+        return lines;
+    }
+
+    private static string DescribeOwner(
+        IGrouping<(int ProcessId, TransportProtocol Protocol, ProcessLifetimeIdentity? Identity), NetworkConnection> row,
+        ILookup<ProcessLifetimeIdentity, ProcessUsage> owners)
+    {
+        var owner = row.Key.Identity is { } identity ? owners[identity].FirstOrDefault() : null;
+        var name = owner is null || string.IsNullOrWhiteSpace(owner.Name)
+            ? Strings.ConnectionsUnknownProcess : AiSkillData.PublicName(owner.Name);
+        var states = row.Where(connection => connection.State.HasValue).Select(connection => connection.State)
+            .Distinct().Select(ConnectionsView.StateText);
+        var stateText = string.Join(", ", states);
+        var suffix = stateText.Length > 0 ? $" · {stateText}" : "";
+        return $"{name} · {Strings.Format(Strings.PID, row.Key.ProcessId)} · " +
+               $"{ConnectionsView.ProtocolText(row.Key.Protocol)}{suffix}";
     }
 
     internal bool NeedsOwnerRefresh(ConnectionCapture? capture, DateTimeOffset now) =>

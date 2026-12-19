@@ -11,27 +11,13 @@ using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Ai;
 using WinMon.Controls;
+using WinMon.Monitoring;
 using WinMon.Preferences;
 
 namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private MonitorSample WithCurrentToolbarCounts(MonitorSample sample)
-    {
-        // Ask AI scenarios replace the sampled workload, while the feature gallery still uses the machine totals.
-        var current = window.Session.History.Latest?.Resources;
-        return sample with
-        {
-            Resources = sample.Resources with
-            {
-                ProcessCount = current?.ProcessCount,
-                ThreadCount = current?.ThreadCount,
-                HandleCount = current?.HandleCount
-            }
-        };
-    }
-
     private async Task CaptureAskAiAsync(string output, CancellationToken cancellationToken)
     {
         var original = window.Preferences;
@@ -40,67 +26,10 @@ internal sealed partial class WindowDiagnostics
         var client = new AiClient(http, http);
         try
         {
-            window.Preferences = original with { Ai = original.Ai with { Enabled = false } };
-            if (window.AskAiButton.Visibility != Visibility.Collapsed)
-                throw new InvalidOperationException("Ask AI was visible with the feature disabled.");
-            window.Preferences = original with
-            {
-                Ai = new AiPreferences { Enabled = true, LocalModel = "demo" },
-                AskAiPanelWidth = MonitorPreferences.AskAiMinimumWidth
-            };
-            window.Width = window.MinWidth;
-            window.UpdateLayout();
-            if (!window.AskAiButton.IsVisible)
-                throw new InvalidOperationException("Ask AI was hidden with the feature enabled.");
-            window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            window.UpdateLayout();
-            if (Math.Abs(window.ActualWidth - window.MinWidth) > 1)
-                throw new InvalidOperationException("Opening Ask AI did not grow the minimum-width window to fit.");
-            await window.AskAiAsync("What’s the difference between physical and committed memory?", client);
-            if (window.AskAiContent.Content is not AskAiPanel panel ||
-                panel.Transcript.ItemsSource is not AiChatLine[] lines || lines.Length != 2 ||
-                !lines[1].Text.StartsWith("**Physical memory**", StringComparison.Ordinal) ||
-                lines[1].Speaker != "Ollama · demo-resolved" || lines[1].SpeakerTooltip != lines[1].Speaker)
-                throw new InvalidOperationException("Ask AI did not show the completed scripted reply.");
-            if (!ReferenceEquals(panel.NewChat.Parent, panel.CloseChat.Parent))
-                throw new InvalidOperationException("New chat and Close are not in the same Ask AI header.");
-            var aiButtons = new[]
-            {
-                window.AskAiButton, panel.ChatHistory, panel.NewChat, panel.CloseChat, panel.ApproveReadings, panel.DeclineReadings,
-                panel.Stop, panel.Ask
-            };
-            if (aiButtons.Any(button => ButtonIcon.GetData(button) is null))
-                throw new InvalidOperationException("An Ask AI button is missing its icon.");
+            VerifyAskAiOpening(original);
+            var (panel, lines) = await VerifyScriptedAskAiReplyAsync(client);
             await CaptureAskAiCopyAsync(panel, lines, output, cancellationToken);
-            foreach (var theme in new[] { "Dark", "Gunmetal", "Light" })
-            {
-                window.Preferences = window.Preferences with { Theme = theme };
-                window.ApplyTheme();
-                window.UpdateLayout();
-                if (!window.AskAiDock.IsVisible)
-                    throw new InvalidOperationException("Ask AI did not open beside the full view.");
-                if (!Equals(panel.Ask.Background, panel.FindResource("AccentTint")) ||
-                    !Equals(panel.Ask.BorderBrush, panel.FindResource("Accent")))
-                    throw new InvalidOperationException("The Ask AI send button did not use the current palette accent.");
-
-                for (var index = 0; index < lines.Length; index++)
-                {
-                    var presenter = (ContentPresenter)panel.Transcript.ItemContainerGenerator.ContainerFromIndex(index);
-                    var glyph = (System.Windows.Shapes.Path)presenter.ContentTemplate.FindName("SpeakerIcon", presenter);
-                    if (!Equals(glyph.Stroke, panel.FindResource(index == 0 ? "Muted" : "Accent")))
-                        throw new InvalidOperationException("The Ask AI speaker icon did not use its expected brush.");
-                }
-                var close = panel.CloseChat;
-                if (close.Template.FindName("ButtonIcon", close) is not FrameworkElement icon)
-                    throw new InvalidOperationException("The Ask AI close icon was not rendered.");
-                var center = icon.TranslatePoint(new Point(icon.ActualWidth / 2, icon.ActualHeight / 2), close);
-                if (Math.Abs(center.X - close.ActualWidth / 2) > 0.5 ||
-                    Math.Abs(center.Y - close.ActualHeight / 2) > 0.5)
-                    throw new InvalidOperationException("The Ask AI close icon must be centered in its button.");
-                await CaptureGalleryVisualAsync(window, Path.Combine(output, $"ask-ai-{theme.ToLowerInvariant()}.png"),
-                    1, cancellationToken);
-            }
-
+            await CaptureAskAiThemesAsync(panel, lines, output, cancellationToken);
             await CaptureAskAiResizeAsync(panel, output, cancellationToken);
             window.Width = window.MinWidth;
             window.UpdateLayout();
@@ -110,52 +39,9 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The Ask AI button must align with the right edge of the prompt.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-minimum.png"), 1, cancellationToken);
             await CaptureAskAiSuggestionsAsync(panel, output, cancellationToken);
-            using var delayedHttp = new HttpClient(new AskAiDelayedHandler());
-            var pending = window.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
-            window.SetCompactView(true);
-            await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
-            if (window.AskAiDock.IsVisible || window.AskAiButton.IsVisible)
-                throw new InvalidOperationException("Ask AI remained visible in Compact mode.");
-            if (panel.Transcript.ItemsSource is not AiChatLine[] { Length: 2 } || panel.Status.Text != Strings.AiStopped)
-                throw new InvalidOperationException("Entering Compact mode did not cancel the active reply.");
-            window.SetCompactView(false);
-            if (window.AskAiDock.IsVisible)
-                throw new InvalidOperationException("Ask AI reopened automatically on return to the full view.");
-            if (window.MinWidth != MainWindow.DashboardMinimumWidth)
-                throw new InvalidOperationException("Closing Ask AI did not restore the dashboard window minimum.");
-
-            var settings = new SettingsWindow(window.Preferences) { Owner = window };
-            try
-            {
-                settings.Show();
-                settings.ShowSection(SettingsSection.Ai);
-                settings.UpdateLayout();
-                var aiNavigation = (ListBoxItem)settings.Navigation.SelectedItem;
-                VerifyNavigationStatus(Strings.SettingsOn);
-                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
-                    Path.Combine(output, "ask-ai-preferences.png"), 1, cancellationToken);
-                settings.AiSettings.Provider.SelectedValue = AiProvider.LmStudio;
-                settings.UpdateLayout();
-                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
-                    Path.Combine(output, "ask-ai-lm-studio-preferences.png"), 1, cancellationToken);
-                settings.AiSettings.Provider.SelectedValue = AiProvider.OpenAi;
-                settings.UpdateLayout();
-                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
-                    Path.Combine(output, "ask-ai-openai-preferences.png"), 1, cancellationToken);
-                settings.AiSettings.EnabledCheck.IsChecked = false;
-                VerifyNavigationStatus(Strings.SettingsOff);
-                settings.AiSettings.Provider.SelectedValue = AiProvider.Claude;
-                settings.UpdateLayout();
-                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
-                    Path.Combine(output, "ask-ai-claude-preferences.png"), 1, cancellationToken);
-
-                void VerifyNavigationStatus(string expected)
-                {
-                    if (AutomationProperties.GetName(aiNavigation) != $"{Strings.AskAi}, {expected}")
-                        throw new InvalidOperationException("Ask AI preferences did not update the sidebar status.");
-                }
-            }
-            finally { settings.Close(); }
+            await CaptureAskAiRowMenusAsync(panel, output, cancellationToken);
+            await VerifyAskAiCompactCancellationAsync(panel, cancellationToken);
+            await CaptureAskAiSettingsAsync(output, cancellationToken);
             await CaptureAskAiDataReviewAsync(output, cancellationToken);
             await CaptureAskAiHistoryAsync(panel, output, cancellationToken);
             await CaptureAskAiHistoryLayoutAsync(output, cancellationToken);
@@ -247,7 +133,7 @@ internal sealed partial class WindowDiagnostics
         void ChooseRunningApp()
         {
             OpenSuggestions();
-            ChooseSuggestion(Strings.AiSuggestionRunningApp);
+            ChooseSuggestion(Strings.AiInspectSelection);
         }
 
         void ChooseListener(bool replace)
@@ -267,6 +153,127 @@ internal sealed partial class WindowDiagnostics
             ChooseSuggestion(Strings.AiSuggestionListener);
             if (answer.Status == System.Windows.Threading.DispatcherOperationStatus.Pending) answer.Abort();
             if (!confirmed) throw new InvalidOperationException("Choosing a suggestion over a draft must open confirmation.");
+        }
+    }
+
+    private async Task CaptureAskAiRowMenusAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var preferences = window.Preferences;
+        var processRow = window.Processes.Rows.First(row => row.Visibility == Visibility.Visible);
+        var now = DateTimeOffset.UtcNow;
+        var process = new ProcessUsage(8761, 1, "RowMenuApp", 3)
+            { ImagePath = @"C:\internal\RowMenuApp.exe", HasAppWindow = true };
+        var sample = new MonitorSample(now, 10, [process], 0) { IntervalSeconds = 1 };
+        var service = new ServiceObservation("RowMenuService", "Fixture service", 4, process.ProcessId, 0);
+        var serviceFrame = new ServiceFrame(sample, [new("row-menu", [service], process, [process])]);
+        var endpoints = new NetworkConnectionsFrame(
+            [new(process.ProcessId, process.CreationTicks, TransportProtocol.Tcp, new(IPAddress.Loopback, 8761))],
+            NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        var app = new AppUsage("row-menu", "RowMenuApp", process.ImagePath, "", "", 100, 200, null, 1, 1, true, null);
+        var usage = new UsageFrame([app], 100, 0, now.AddMinutes(-1), now, false);
+        var startup = new StartupEntry("RowMenuStartup", StartupSource.UserRun, process.ImagePath, "");
+        var startupRow = new StartupAppsView.DisplayEntry(startup, "", "", "");
+        var submitted = false;
+        panel.AskRequested += RecordSubmission;
+        try
+        {
+            var menus = CreateMenus();
+            var regularActions = menus.Select(menu => menu.Items.OfType<MenuItem>().Skip(1).Select(item => item.Header).ToArray())
+                .ToArray();
+            var processMenu = menus[0];
+            processMenu.PlacementTarget = processRow;
+            processMenu.IsOpen = true;
+            try
+            {
+                await CaptureGalleryVisualAsync(processMenu, Path.Combine(output, "ask-ai-process-row-menu.png"), 1, token);
+            }
+            finally { processMenu.IsOpen = false; }
+
+            panel.ClearPrompt();
+            await ChooseAsync(processMenu);
+            if (!processRow.Represents((row, _) =>
+                panel.Prompt.SelectedText == (Path.GetFileName(row.ImagePath) is { Length: > 0 } file ? file : row.Name)) ||
+                AiLiveProcessDetails.ParseApplication(panel.Prompt.Text) != panel.Prompt.SelectedText || submitted)
+                throw new InvalidOperationException("Ask AI must prefill and select the clicked process's executable.");
+
+            var expected = new (string Value, string Prompt)[]
+            {
+                (service.Name, Strings.Format(Strings.AiInspectServicePrompt, service.Name)),
+                ("RowMenuApp.exe", Strings.Format(Strings.AiInspectTrafficPrompt, "RowMenuApp.exe")),
+                ("RowMenuApp.exe", Strings.Format(Strings.AiInspectUsageSessionPrompt, "RowMenuApp.exe")),
+                (startup.Name, Strings.Format(Strings.AiInspectStartupPrompt, startup.Name))
+            };
+            foreach (var (menu, target) in menus.Skip(1).Zip(expected))
+            {
+                panel.ClearPrompt();
+                await ChooseAsync(menu);
+                if (panel.Prompt.Text != target.Prompt || panel.Prompt.SelectedText != target.Value || submitted)
+                    throw new InvalidOperationException($"Ask AI must prefill and select the clicked row's value: {target.Value}.");
+            }
+
+            var existing = panel.Prompt.Text;
+            var dismissed = false;
+            var cancel = window.Dispatcher.InvokeAsync(() =>
+            {
+                if (window.OwnedWindows.OfType<MessageDialog>().SingleOrDefault() is not { } dialog) return;
+                dismissed = true;
+                dialog.DialogResult = false;
+            }, System.Windows.Threading.DispatcherPriority.Background, token);
+            await ChooseAsync(menus[1]);
+            await cancel;
+            if (!dismissed || panel.Prompt.Text != existing || submitted)
+                throw new InvalidOperationException("Canceling the row action must preserve the current draft.");
+
+            var accepted = window.Dispatcher.InvokeAsync(() =>
+            {
+                if (window.OwnedWindows.OfType<MessageDialog>().SingleOrDefault() is { } dialog)
+                    dialog.DialogResult = true;
+            }, System.Windows.Threading.DispatcherPriority.Background, token);
+            await ChooseAsync(menus[1]);
+            await accepted;
+            if (panel.Prompt.Text != expected[0].Prompt || panel.Prompt.SelectedText != service.Name || submitted)
+                throw new InvalidOperationException("Confirming the row action must replace and highlight the draft.");
+
+            window.Preferences = preferences with { Ai = preferences.Ai with { Enabled = false } };
+            foreach (var (disabled, headers) in CreateMenus().Zip(regularActions))
+            {
+                if (!disabled.Items.OfType<MenuItem>().Select(item => item.Header).SequenceEqual(headers) ||
+                    disabled.Items[0] is Separator)
+                    throw new InvalidOperationException("Disabled Ask AI must omit the row action and its divider.");
+            }
+        }
+        finally
+        {
+            panel.AskRequested -= RecordSubmission;
+            panel.ClearPrompt();
+            window.Preferences = preferences;
+            if (!window.AskAiDock.IsVisible) window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        void RecordSubmission(string _) => submitted = true;
+
+        ContextMenu[] CreateMenus()
+        {
+            processRow.PrepareProcessMenu();
+            window.ServiceView.Update(serviceFrame, [serviceFrame], false);
+            window.ConnectionView.Update(endpoints, [process], false);
+            return
+            [
+                processRow.ContextMenu!,
+                window.ServiceView.CreateServiceMenu(window.ServiceView.Rows.Items.OfType<ServiceDisplayRow>().Single())!,
+                window.ConnectionView.CreateConnectionMenu(window.ConnectionView.DisplayedRows.Single())!,
+                window.UsageView.CreateMenu(app, usage),
+                window.StartupAppsView.CreateEntryMenu(startupRow)
+            ];
+        }
+
+        async Task ChooseAsync(ContextMenu menu)
+        {
+            var item = menu.Items[0] as MenuItem;
+            if (item is null || !Equals(item.Header, Strings.AskAi) || menu.Items[1] is not Separator)
+                throw new InvalidOperationException("Ask AI must be the first row menu item, followed by a divider.");
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background, token);
         }
     }
 
@@ -300,6 +307,141 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
+    private MonitorSample WithCurrentToolbarCounts(MonitorSample sample)
+    {
+        // Ask AI scenarios replace the sampled workload, while the feature gallery still uses the machine totals.
+        var current = window.Session.History.Latest?.Resources;
+        return sample with
+        {
+            Resources = sample.Resources with
+            {
+                ProcessCount = current?.ProcessCount,
+                ThreadCount = current?.ThreadCount,
+                HandleCount = current?.HandleCount
+            }
+        };
+    }
+
+    private void VerifyAskAiOpening(MonitorPreferences original)
+    {
+        window.Preferences = original with { Ai = original.Ai with { Enabled = false } };
+        if (window.AskAiButton.Visibility != Visibility.Collapsed)
+            throw new InvalidOperationException("Ask AI was visible with the feature disabled.");
+        window.Preferences = original with
+        {
+            Ai = new AiPreferences { Enabled = true, LocalModel = "demo" },
+            AskAiPanelWidth = MonitorPreferences.AskAiMinimumWidth
+        };
+        window.Width = window.MinWidth;
+        window.UpdateLayout();
+        if (!window.AskAiButton.IsVisible)
+            throw new InvalidOperationException("Ask AI was hidden with the feature enabled.");
+        window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.UpdateLayout();
+        if (Math.Abs(window.ActualWidth - window.MinWidth) > 1)
+            throw new InvalidOperationException("Opening Ask AI did not grow the minimum-width window to fit.");
+    }
+
+    private async Task<(AskAiPanel Panel, AiChatLine[] Lines)> VerifyScriptedAskAiReplyAsync(AiClient client)
+    {
+        await window.AskAiAsync("What’s the difference between physical and committed memory?", client);
+        if (window.AskAiContent.Content is not AskAiPanel panel ||
+            panel.Transcript.ItemsSource is not AiChatLine[] lines || lines.Length != 2 ||
+            !lines[1].Text.StartsWith("**Physical memory**", StringComparison.Ordinal) ||
+            lines[1].Speaker != "Ollama · demo-resolved" || lines[1].SpeakerTooltip != lines[1].Speaker)
+            throw new InvalidOperationException("Ask AI did not show the completed scripted reply.");
+        if (!ReferenceEquals(panel.NewChat.Parent, panel.CloseChat.Parent))
+            throw new InvalidOperationException("New chat and Close are not in the same Ask AI header.");
+        var aiButtons = new[]
+        {
+            window.AskAiButton, panel.ChatHistory, panel.NewChat, panel.CloseChat, panel.ApproveReadings, panel.DeclineReadings,
+            panel.Stop, panel.Ask
+        };
+        if (aiButtons.Any(button => ButtonIcon.GetData(button) is null))
+            throw new InvalidOperationException("An Ask AI button is missing its icon.");
+        return (panel, lines);
+    }
+
+    private async Task CaptureAskAiThemesAsync(AskAiPanel panel, AiChatLine[] lines, string output,
+        CancellationToken cancellationToken)
+    {
+        foreach (var theme in new[] { "Dark", "Gunmetal", "Light" })
+        {
+            window.Preferences = window.Preferences with { Theme = theme };
+            window.ApplyTheme();
+            window.UpdateLayout();
+            if (!window.AskAiDock.IsVisible)
+                throw new InvalidOperationException("Ask AI did not open beside the full view.");
+            for (var index = 0; index < lines.Length; index++)
+                VerifyAskAiMessageHeader(panel, lines[index], index);
+            if (!Equals(panel.Ask.Background, panel.FindResource("AccentTint")) ||
+                !Equals(panel.Ask.BorderBrush, panel.FindResource("Accent")))
+                throw new InvalidOperationException("The Ask AI send button did not use the current palette accent.");
+            var close = panel.CloseChat;
+            if (close.Template.FindName("ButtonIcon", close) is not FrameworkElement icon)
+                throw new InvalidOperationException("The Ask AI close icon was not rendered.");
+            var center = icon.TranslatePoint(new Point(icon.ActualWidth / 2, icon.ActualHeight / 2), close);
+            if (Math.Abs(center.X - close.ActualWidth / 2) > 0.5 ||
+                Math.Abs(center.Y - close.ActualHeight / 2) > 0.5)
+                throw new InvalidOperationException("The Ask AI close icon must be centered in its button.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, $"ask-ai-{theme.ToLowerInvariant()}.png"),
+                1, cancellationToken);
+        }
+    }
+
+    private async Task VerifyAskAiCompactCancellationAsync(AskAiPanel panel, CancellationToken cancellationToken)
+    {
+        using var delayedHttp = new HttpClient(new AskAiDelayedHandler());
+        var pending = window.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
+        window.SetCompactView(true);
+        await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        if (window.AskAiDock.IsVisible || window.AskAiButton.IsVisible)
+            throw new InvalidOperationException("Ask AI remained visible in Compact mode.");
+        if (panel.Transcript.ItemsSource is not AiChatLine[] { Length: 2 } || panel.Status.Text != Strings.AiStopped)
+            throw new InvalidOperationException("Entering Compact mode did not cancel the active reply.");
+        window.SetCompactView(false);
+        if (window.AskAiDock.IsVisible)
+            throw new InvalidOperationException("Ask AI reopened automatically on return to the full view.");
+        if (window.MinWidth != MainWindow.DashboardMinimumWidth)
+            throw new InvalidOperationException("Closing Ask AI did not restore the dashboard window minimum.");
+    }
+
+    private async Task CaptureAskAiSettingsAsync(string output, CancellationToken cancellationToken)
+    {
+        var settings = new SettingsWindow(window.Preferences) { Owner = window };
+        try
+        {
+            settings.Show();
+            settings.ShowSection(SettingsSection.Ai);
+            settings.UpdateLayout();
+            var aiNavigation = (ListBoxItem)settings.Navigation.SelectedItem;
+            VerifyNavigationStatus(Strings.SettingsOn);
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "ask-ai-preferences.png"), 1, cancellationToken);
+            settings.AiSettings.Provider.SelectedValue = AiProvider.LmStudio;
+            settings.UpdateLayout();
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "ask-ai-lm-studio-preferences.png"), 1, cancellationToken);
+            settings.AiSettings.Provider.SelectedValue = AiProvider.OpenAi;
+            settings.UpdateLayout();
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "ask-ai-openai-preferences.png"), 1, cancellationToken);
+            settings.AiSettings.EnabledCheck.IsChecked = false;
+            VerifyNavigationStatus(Strings.SettingsOff);
+            settings.AiSettings.Provider.SelectedValue = AiProvider.Claude;
+            settings.UpdateLayout();
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "ask-ai-claude-preferences.png"), 1, cancellationToken);
+
+            void VerifyNavigationStatus(string expected)
+            {
+                if (AutomationProperties.GetName(aiNavigation) != $"{Strings.AskAi}, {expected}")
+                    throw new InvalidOperationException("Ask AI preferences did not update the sidebar status.");
+            }
+        }
+        finally { settings.Close(); }
+    }
+
     private async Task CaptureAskAiRuleDraftAsync(AskAiPanel panel, string output, CancellationToken token)
     {
         var original = window.Preferences;
@@ -315,13 +457,24 @@ internal sealed partial class WindowDiagnostics
         var client = new AiClient(http, http);
         try
         {
-            await window.AskAiAsync("Draft a CPU capture rule at 92 percent sustained for two minutes", client)
-                .WaitAsync(token);
-            if (!panel.CaptureDraftCard.IsVisible || panel.DraftDuration.Text != "120" ||
-                !handler.Payloads.Single().Contains("draft_capture_rule", StringComparison.Ordinal) ||
-                window.Preferences.AutoCapture.Enabled)
-                throw new InvalidOperationException("The model's capture proposal was not staged as an editable draft.");
-            Click(panel.DiscardDraft);
+            await VerifyCpuDraftAsync();
+
+            await VerifyAdditionalMetricAsync("Capture an incident when CPU temperature exceeds 85°C for 20 seconds",
+                new(CaptureMetric.CpuTemperature, 85, 20), "°C", "cpu-temperature");
+            await VerifyAdditionalMetricAsync("Capture an incident when primary disk latency exceeds 40 ms for 10 seconds",
+                new(CaptureMetric.PrimaryDiskLatency, 40, 10), "ms", "disk-latency");
+
+            await VerifyDraftWithOtherEnabledRuleAsync();
+        }
+        finally
+        {
+            window.Preferences = original;
+            if (panel.CaptureDraftCard.IsVisible && panel.DiscardDraft.IsEnabled) Click(panel.DiscardDraft);
+        }
+
+        async Task VerifyCpuDraftAsync()
+        {
+            await VerifyModelDraftAsync();
 
             await window.AskAiAsync("set auto capture rule for CPU > 95% for 30 sec", client).WaitAsync(token);
             if (!panel.CaptureDraftCard.IsVisible || panel.DraftThreshold.Text != "95" || panel.DraftDuration.Text != "30" ||
@@ -342,18 +495,32 @@ internal sealed partial class WindowDiagnostics
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-capture-rule-draft.png"), 1, token);
             Click(panel.EnableDraft);
             await WaitForSaveAsync();
+            await VerifySavedCpuDraftAsync();
+        }
+
+        async Task VerifySavedCpuDraftAsync()
+        {
             var saved = (await window.Store.LoadAsync(token)).AutoCapture;
             var actual = window.Preferences.AutoCapture;
             var cpu = new AiCaptureDraft(CaptureMetric.Cpu, 87, 3);
             if (!actual.Enabled || !saved.Enabled || actual.CooldownMinutes != 13 || saved.CooldownMinutes != 13 ||
                 cpu.Current(actual) != cpu.EnabledRule || cpu.Current(saved) != cpu.EnabledRule)
                 throw new InvalidOperationException("The edited rule was not saved and applied with the current capture options.");
+        }
 
-            await VerifyAdditionalMetricAsync("Capture an incident when CPU temperature exceeds 85°C for 20 seconds",
-                new(CaptureMetric.CpuTemperature, 85, 20), "°C", "cpu-temperature");
-            await VerifyAdditionalMetricAsync("Capture an incident when primary disk latency exceeds 40 ms for 10 seconds",
-                new(CaptureMetric.PrimaryDiskLatency, 40, 10), "ms", "disk-latency");
+        async Task VerifyModelDraftAsync()
+        {
+            await window.AskAiAsync("Draft a CPU capture rule at 92 percent sustained for two minutes", client)
+                .WaitAsync(token);
+            if (!panel.CaptureDraftCard.IsVisible || panel.DraftDuration.Text != "120" ||
+                !handler.Payloads.Single().Contains("draft_capture_rule", StringComparison.Ordinal) ||
+                window.Preferences.AutoCapture.Enabled)
+                throw new InvalidOperationException("The model's capture proposal was not staged as an editable draft.");
+            Click(panel.DiscardDraft);
+        }
 
+        async Task VerifyDraftWithOtherEnabledRuleAsync()
+        {
             var withOtherRule = capture with
             {
                 Rules = [.. capture.Rules, new(CaptureMetric.ApplicationCpu, true, 70, 10) { Target = "renderer.exe" }]
@@ -375,11 +542,6 @@ internal sealed partial class WindowDiagnostics
             Click(panel.EnableDraft);
             if (!openedSafely || !panel.CaptureDraftCard.IsVisible || window.Preferences.AutoCapture.Enabled)
                 throw new InvalidOperationException("The capture draft did not require Preferences review before enabling other rules.");
-        }
-        finally
-        {
-            window.Preferences = original;
-            if (panel.CaptureDraftCard.IsVisible && panel.DiscardDraft.IsEnabled) Click(panel.DiscardDraft);
         }
 
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -426,24 +588,7 @@ internal sealed partial class WindowDiagnostics
             window.UpdateLayout();
             for (var index = 0; index < lines.Length; index++)
             {
-                if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(index) is not ContentPresenter presenter ||
-                    presenter.ContentTemplate?.FindName("CopyMessage", presenter) is not Button copy ||
-                    presenter.ContentTemplate?.FindName("MessageSpeaker", presenter) is not TextBlock speaker ||
-                    speaker.Text != lines[index].Speaker || (string?)speaker.ToolTip != lines[index].SpeakerTooltip)
-                    throw new InvalidOperationException("The Ask AI message header did not show its copy button or tooltip.");
-
-                var expectedIcon = index == 0 ? ButtonIcon.Person : ButtonIcon.Robot;
-                if (presenter.ContentTemplate.FindName("SpeakerIcon", presenter) is not System.Windows.Shapes.Path icon ||
-                    !icon.IsVisible || icon.ActualWidth <= 0 || icon.Data != expectedIcon ||
-                    icon.TranslatePoint(new Point(icon.ActualWidth, 0), speaker).X >= 0)
-                    throw new InvalidOperationException("The Ask AI message header did not show the expected icon beside the speaker.");
-
-                if (index == 1 &&
-                    (presenter.ContentTemplate.FindName("MessageBody", presenter) is not TextBlock body ||
-                     body.Inlines.FirstInline is not Bold ||
-                     !body.Inlines.OfType<Run>().Any(run => run.Text == "RAM" && run.FontFamily.Source == "Consolas") ||
-                     !body.Inlines.OfType<Run>().Any(run => run.Text.StartsWith('•'))))
-                    throw new InvalidOperationException("The Ask AI reply did not render Markdown emphasis, code and bullets.");
+                var copy = VerifyAskAiMessageHeader(panel, lines[index], index);
 
                 Keyboard.Focus(copy);
                 if (!copy.IsKeyboardFocused || copy.Opacity != 1 ||
@@ -462,6 +607,39 @@ internal sealed partial class WindowDiagnostics
             panel.WriteClipboard = original;
             panel.FocusPrompt();
         }
+    }
+
+    private static Button VerifyAskAiMessageHeader(AskAiPanel panel, AiChatLine line, int index)
+    {
+        if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(index) is not ContentPresenter presenter ||
+            presenter.ContentTemplate?.FindName("CopyMessage", presenter) is not Button copy ||
+            presenter.ContentTemplate?.FindName("MessageSpeaker", presenter) is not TextBlock speaker ||
+            speaker.Text != line.Speaker || (string?)speaker.ToolTip != line.SpeakerTooltip)
+            throw new InvalidOperationException("The Ask AI message header did not show its copy button or tooltip.");
+
+        VerifyAskAiSpeakerIcon(presenter, speaker, index);
+        if (index == 1) VerifyAskAiReplyFormatting(presenter);
+        return copy;
+    }
+
+    private static void VerifyAskAiSpeakerIcon(ContentPresenter presenter, TextBlock speaker, int index)
+    {
+        var expectedIcon = index == 0 ? ButtonIcon.Person : ButtonIcon.Robot;
+        var expectedStroke = index == 0 ? "Muted" : "Accent";
+        if (presenter.ContentTemplate.FindName("SpeakerIcon", presenter) is not System.Windows.Shapes.Path icon ||
+            !icon.IsVisible || icon.ActualWidth <= 0 || icon.Data != expectedIcon ||
+            !Equals(icon.Stroke, presenter.FindResource(expectedStroke)) ||
+            icon.TranslatePoint(new Point(icon.ActualWidth, 0), speaker).X >= 0)
+            throw new InvalidOperationException("The Ask AI message header did not show the expected icon and color beside the speaker.");
+    }
+
+    private static void VerifyAskAiReplyFormatting(ContentPresenter presenter)
+    {
+        if (presenter.ContentTemplate.FindName("MessageBody", presenter) is not TextBlock body ||
+            body.Inlines.FirstInline is not Bold ||
+            !body.Inlines.OfType<Run>().Any(run => run.Text == "RAM" && run.FontFamily.Source == "Consolas") ||
+            !body.Inlines.OfType<Run>().Any(run => run.Text.StartsWith('•')))
+            throw new InvalidOperationException("The Ask AI reply did not render Markdown emphasis, code and bullets.");
     }
 
     private async Task CaptureAskAiResizeAsync(AskAiPanel panel, string output, CancellationToken token)
@@ -555,7 +733,33 @@ internal sealed partial class WindowDiagnostics
         var client = new AiClient(http, http);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        const string question = "Can you assess the workload on this machine?";
         try
+        {
+            await VerifyDataOffAsync();
+            await VerifyDeniedReviewsAsync();
+            await VerifyDesktopReviewAsync();
+            await VerifyUsageReviewAsync();
+            await VerifyHardwareReviewAsync();
+            await VerifyNetworkReviewAsync();
+            await VerifyRetainedHistoryReviewAsync();
+            await VerifyBackgroundHistoryReviewAsync();
+            await VerifyCrashReviewAsync();
+            await VerifyHealthReviewAsync();
+            await VerifyRememberedAutoApproveAsync();
+            await VerifyServiceUsageReviewAsync();
+            await VerifyCombinedReviewAsync();
+            await VerifyExplainSpikeReviewAsync();
+        }
+        finally
+        {
+            window.ActivitySearchBox.Text = originalSearch;
+            window.Preferences = original with { SelectedActivityTab = originalTab, Ai = window.Preferences.Ai };
+            window.RestoreActivityTab();
+            window.RefreshPresentation();
+        }
+
+        async Task VerifyDataOffAsync()
         {
             if (!panel.DataModeReview.IsChecked)
                 throw new InvalidOperationException("Review every time was not selected for the new cloud provider.");
@@ -576,8 +780,10 @@ internal sealed partial class WindowDiagnostics
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (window.Preferences.DataMode != AiDataMode.Review || !panel.DataModeReview.IsChecked)
                 throw new InvalidOperationException("New chat lost the remembered data choice.");
+        }
 
-            const string question = "Can you assess the workload on this machine?";
+        async Task VerifyDeniedReviewsAsync()
+        {
             var canceled = AskForData(question);
             await WaitForReviewAsync(canceled);
             SetAccess(false);
@@ -593,18 +799,14 @@ internal sealed partial class WindowDiagnostics
             await declined.WaitAsync(timeout.Token);
             if (handler.Payloads.Count != 3 || panel.Prompt.Text != question)
                 throw new InvalidOperationException("Declining cloud review did not preserve the draft or skipped approval.");
+        }
 
+        async Task VerifyDesktopReviewAsync()
+        {
             var approved = AskForData(question);
             await WaitForReviewAsync(approved);
             var snapshot = panel.ReadingValues.Text;
-            if (!snapshot.Contains("47.3%", StringComparison.Ordinal) ||
-                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewBoth, "OpenAI") ||
-                !snapshot.Contains("AskAiLiveFixture", StringComparison.Ordinal) ||
-                !snapshot.Contains("AskAiUsageFixture", StringComparison.Ordinal) ||
-                snapshot.Contains("__winmon_no_matching_process__", StringComparison.Ordinal) ||
-                handler.Payloads.Count != 4 ||
-                handler.Payloads.Any(payload => payload.Contains("47.3%", StringComparison.Ordinal)))
-                throw new InvalidOperationException("The review did not contain both desktop skills independently of the tab.");
+            VerifyDesktopReviewPreview(snapshot);
 
             window.ActivitySearchBox.Text = "__winmon_no_matching_process__";
             window.UsageTab.IsChecked = true;
@@ -625,7 +827,22 @@ internal sealed partial class WindowDiagnostics
             if (handler.Payloads[5].Contains(snapshot, StringComparison.Ordinal) ||
                 handler.Payloads[5].Contains(reply, StringComparison.Ordinal))
                 throw new InvalidOperationException("The WinMon data or its answer was sent again without approval.");
+        }
 
+        void VerifyDesktopReviewPreview(string snapshot)
+        {
+            if (!snapshot.Contains("47.3%", StringComparison.Ordinal) ||
+                panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewBoth, "OpenAI") ||
+                !snapshot.Contains("AskAiLiveFixture", StringComparison.Ordinal) ||
+                !snapshot.Contains("AskAiUsageFixture", StringComparison.Ordinal) ||
+                snapshot.Contains("__winmon_no_matching_process__", StringComparison.Ordinal) ||
+                handler.Payloads.Count != 4 ||
+                handler.Payloads.Any(payload => payload.Contains("47.3%", StringComparison.Ordinal)))
+                throw new InvalidOperationException("The review did not contain both desktop skills independently of the tab.");
+        }
+
+        async Task VerifyUsageReviewAsync()
+        {
             window.ServicesTab.IsChecked = true;
             SetAccess(true);
             var direct = window.AskAiAsync("What apps have been using my computer the most?", client, _ => "demo-key",
@@ -637,7 +854,10 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The app ranking question did not use the desktop usage ledger.");
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await direct.WaitAsync(timeout.Token);
+        }
 
+        async Task VerifyHardwareReviewAsync()
+        {
             const string hardwareQuestion = "What can you tell me about my computer hardware?";
             const string hardwareFixture = "AskAiHardwareFixture";
             var payloadCount = handler.Payloads.Count;
@@ -670,10 +890,13 @@ internal sealed partial class WindowDiagnostics
                 !content.EndsWith(hardwarePreview, StringComparison.Ordinal) ||
                 panel.Transcript.ItemsSource is not AiChatLine[] hardwareLines || hardwareLines[^1].WinMonData != hardwarePreview)
                 throw new InvalidOperationException("The cloud request or conversation did not use the reviewed hardware data.");
+        }
 
+        async Task VerifyNetworkReviewAsync()
+        {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             const string networkQuestion = "Which apps are sending or receiving the most?";
-            payloadCount = handler.Payloads.Count;
+            var payloadCount = handler.Payloads.Count;
             window.SetProcessNetworkForFixture(null);
             await window.AskAiAsync(networkQuestion, client, _ => "demo-key").WaitAsync(timeout.Token);
             if (panel.Status.Text != Strings.NetworkProcessMonitoringDisabled || handler.Payloads.Count != payloadCount)
@@ -715,10 +938,13 @@ internal sealed partial class WindowDiagnostics
                 window.SetProcessNetworkForFixture(null);
                 window.SetConnectionsForFixture(sharedFrame with { Connections = [] });
             }
+        }
 
+        async Task VerifyRetainedHistoryReviewAsync()
+        {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var noHistory = "What happened at 14:15 on 2001-01-01?";
-            payloadCount = handler.Payloads.Count;
+            var payloadCount = handler.Payloads.Count;
             await window.AskAiAsync(noHistory, client, _ => "demo-key").WaitAsync(timeout.Token);
             if (panel.Status.Text != Strings.AiHistoryNoReadings || handler.Payloads.Count != payloadCount)
                 throw new InvalidOperationException("A missing history window did not stay local.");
@@ -744,13 +970,16 @@ internal sealed partial class WindowDiagnostics
             if (!historyMessages[historyMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
                     .EndsWith(historyPreview, StringComparison.Ordinal))
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed history snapshot.");
+        }
 
+        async Task VerifyBackgroundHistoryReviewAsync()
+        {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var wallTime = DateTime.Now.Date.AddDays(-1).AddHours(14).AddMinutes(15).AddSeconds(10);
             var backgroundTime = new DateTimeOffset(wallTime, TimeZoneInfo.Local.GetUtcOffset(wallTime));
             var background = new ResourceTrendArchive();
             background.Add(new MonitorSample(backgroundTime, 73.1, [], 0) { IntervalSeconds = 1 });
-            payloadCount = handler.Payloads.Count;
+            var payloadCount = handler.Payloads.Count;
             var backgroundRequest = window.AskAiAsync("What happened around 2:15 p.m. yesterday?", client, _ => "demo-key",
                 readBackgroundTrends: _ => Task.FromResult(background));
             await WaitForReviewAsync(backgroundRequest);
@@ -768,11 +997,14 @@ internal sealed partial class WindowDiagnostics
             if (!backgroundMessages[backgroundMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
                     .EndsWith(backgroundPreview, StringComparison.Ordinal))
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed background snapshot.");
+        }
 
+        async Task VerifyCrashReviewAsync()
+        {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             const string crashesQuestion = "Which apps have been crashing?";
             SetAccess(false);
-            payloadCount = handler.Payloads.Count;
+            var payloadCount = handler.Payloads.Count;
             await window.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (_, _, _) =>
                 throw new InvalidOperationException("Crash events were read with WinMon data access off.")).WaitAsync(timeout.Token);
             if (handler.Payloads[payloadCount].Contains("app_crashes", StringComparison.Ordinal))
@@ -802,9 +1034,12 @@ internal sealed partial class WindowDiagnostics
             if (!crashesMessages[crashesMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
                     .EndsWith(crashPreview, StringComparison.Ordinal))
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed crash snapshot.");
+        }
 
+        async Task VerifyHealthReviewAsync()
+        {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            payloadCount = handler.Payloads.Count;
+            var payloadCount = handler.Payloads.Count;
             var healthRequest = window.AskAiAsync("Is the disk slow or the CPU hot?", client, _ => "demo-key", () =>
                 new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 82, [], 0)
                 {
@@ -830,7 +1065,10 @@ internal sealed partial class WindowDiagnostics
             if (!healthMessages[healthMessages.GetArrayLength() - 1].GetProperty("content").GetString()!
                     .EndsWith(healthPreview, StringComparison.Ordinal))
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed health snapshot.");
+        }
 
+        async Task VerifyRememberedAutoApproveAsync()
+        {
             panel.DataModeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (!panel.DataModeMenu.IsOpen || !panel.DataModeReview.IsChecked)
                 throw new InvalidOperationException("Ask AI did not open the footer data menu with Review selected.");
@@ -853,10 +1091,13 @@ internal sealed partial class WindowDiagnostics
                 AutomationProperties.GetName(panel.DataModeButton) != Strings.Format(Strings.AiDataModeAutoSendTo, "OpenAI"))
                 throw new InvalidOperationException("Ask AI did not automatically approve detailed readings in the new chat.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-auto-approve.png"), 1, timeout.Token);
+        }
 
+        async Task VerifyServiceUsageReviewAsync()
+        {
             SetAccess(true);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            payloadCount = handler.Payloads.Count;
+            var payloadCount = handler.Payloads.Count;
             var serviceHost = new ProcessUsage(123, 1, "svchost.exe", 14.5);
             var serviceSample = WithCurrentToolbarCounts(
                 new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 18, [serviceHost], 0));
@@ -878,7 +1119,10 @@ internal sealed partial class WindowDiagnostics
             if (!serviceSent.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString()!
                     .EndsWith(servicePreview, StringComparison.Ordinal))
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed service snapshot.");
+        }
 
+        async Task VerifyCombinedReviewAsync()
+        {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             using var combinedHandler = new AskAiDataHandler(reply, toolChunk:
                 """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"crashes","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"app_crashes\"}"}},{"index":1,"id":"health","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"system_health\"}"}}]}}]}""");
@@ -910,6 +1154,11 @@ internal sealed partial class WindowDiagnostics
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-combined-review.png"), 1, timeout.Token);
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await combinedRequest.WaitAsync(timeout.Token);
+            VerifyCombinedContinuation(combinedHandler, combinedPreview);
+        }
+
+        static void VerifyCombinedContinuation(AskAiDataHandler combinedHandler, string combinedPreview)
+        {
             using var combinedSent = JsonDocument.Parse(combinedHandler.Payloads[1]);
             var toolResults = combinedSent.RootElement.GetProperty("messages").EnumerateArray()
                 .Where(message => message.GetProperty("role").GetString() == "tool").ToArray();
@@ -918,7 +1167,10 @@ internal sealed partial class WindowDiagnostics
                 toolResults[1].GetProperty("tool_call_id").GetString() != "health" ||
                 string.Join("\n\n", toolResults.Select(result => result.GetProperty("content").GetString())) != combinedPreview)
                 throw new InvalidOperationException("The provider did not receive both reviewed results in one continuation.");
+        }
 
+        async Task VerifyExplainSpikeReviewAsync()
+        {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             var spikeSample = WithCurrentToolbarCounts(new MonitorSample(DateTimeOffset.UtcNow, 96,
@@ -969,16 +1221,9 @@ internal sealed partial class WindowDiagnostics
             {
                 recorder.Close();
             }
+        }
 
-            static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
-        }
-        finally
-        {
-            window.ActivitySearchBox.Text = originalSearch;
-            window.Preferences = original with { SelectedActivityTab = originalTab, Ai = window.Preferences.Ai };
-            window.RestoreActivityTab();
-            window.RefreshPresentation();
-        }
+        static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
 
         void SetAccess(bool allow)
         {
@@ -1110,7 +1355,10 @@ internal sealed partial class WindowDiagnostics
                     await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history.png"), 1, token);
                     var latest = (AiHistoryRow)history.Chats.Items[0];
                     restoredChatId = latest.Chat.Id;
-                    history.OpenChat(latest);
+                    history.Chats.SelectedItem = latest;
+                    history.Chats.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+                        PresentationSource.FromVisual(history)!, Environment.TickCount, Key.Enter)
+                        { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                 }
                 finally
                 {
@@ -1128,6 +1376,18 @@ internal sealed partial class WindowDiagnostics
                 link.Observation != AiSkillData.Timestamp(now))
                 throw new InvalidOperationException("The restored follow-up did not identify the original hardware observation.");
 
+            await VerifyEarlierSnapshotLinkAsync();
+            await VerifyHistoryCloudReviewAsync(hardware);
+            await VerifyHistoryDeletionAsync(restoredChatId);
+        }
+        finally
+        {
+            window.Preferences = original;
+        }
+
+        Task AskCloud() => window.AskAiAsync(panel.Prompt.Text, cloud, _ => "demo-key");
+        async Task VerifyEarlierSnapshotLinkAsync()
+        {
             window.UpdateLayout();
             var first = (ContentPresenter)panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1);
             var last = (ContentPresenter)panel.Transcript.ItemContainerGenerator.ContainerFromIndex(3);
@@ -1143,7 +1403,10 @@ internal sealed partial class WindowDiagnostics
             snapshotLink.RaiseEvent(new RoutedEventArgs(System.Windows.Documents.Hyperlink.ClickEvent));
             if (!originalEvidence.IsExpanded)
                 throw new InvalidOperationException("The follow-up evidence link did not open the earlier snapshot.");
+        }
 
+        async Task VerifyHistoryCloudReviewAsync(HardwareInventorySnapshot hardware)
+        {
             window.Preferences = original with
             {
                 Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi,
@@ -1177,6 +1440,11 @@ internal sealed partial class WindowDiagnostics
                 !cloudHandler.Payloads[1].Contains(snapshotFixture, StringComparison.Ordinal))
                 throw new InvalidOperationException("Continuing with the same provider asked for history approval again.");
 
+            await VerifyFreshCloudSnapshotAsync(hardware);
+        }
+
+        async Task VerifyFreshCloudSnapshotAsync(HardwareInventorySnapshot hardware)
+        {
             const string freshFixture = "AskAiFreshHardwareFixture";
             var fresh = window.AskAiAsync(hardwareQuestion, cloud, _ => "demo-key", readHardware: _ =>
                 Task.FromResult(hardware with { Cpu = new("ok", false, [], new([freshFixture], 4, 8, [])) }));
@@ -1194,7 +1462,10 @@ internal sealed partial class WindowDiagnostics
                 cloudHandler.Payloads[3].Contains(freshFixture, StringComparison.Ordinal) ||
                 cloudHandler.Payloads[3].Contains("Cloud history response", StringComparison.Ordinal))
                 throw new InvalidOperationException("Disabling WinMon data allowed a snapshot or a dependent answer to be sent.");
+        }
 
+        async Task VerifyHistoryDeletionAsync(Guid restoredChatId)
+        {
             const string preservedQuestion = "Preserved chat fixture";
             var storedHistory = new AiChatHistory(window.Store.AiHistoryPath);
             await storedHistory.SaveAsync(new(Guid.NewGuid(), DateTimeOffset.UtcNow, AiProvider.Ollama,
@@ -1213,7 +1484,8 @@ internal sealed partial class WindowDiagnostics
                     history.UpdateLayout();
                     await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-delete.png"), 1, token);
                     var row = (ListBoxItem)history.Chats.ItemContainerGenerator.ContainerFromItem(active);
-                    var delete = FindHistoryElement<Button>(row, "DeleteChat") ?? throw new InvalidOperationException("The chat row has no delete button.");
+                    var delete = FindHistoryElement<Button>(row, "DeleteChat")
+                        ?? throw new InvalidOperationException("The chat row has no delete button.");
 
                     var declinedDelete = Confirm(false);
                     Click(delete);
@@ -1248,7 +1520,7 @@ internal sealed partial class WindowDiagnostics
             }).Task.Unwrap();
             Click(panel.ChatHistory);
             await clear.WaitAsync(token);
-            if (panel.Transcript.HasItems || File.Exists(window.Store.AiHistoryPath))
+            if (panel.Transcript.HasItems || (await storedHistory.ReadAsync()).Length > 0)
                 throw new InvalidOperationException("Clearing chat history did not remove the saved and open chats.");
 
             await File.WriteAllTextAsync(window.Store.AiHistoryPath, "{", token);
@@ -1273,12 +1545,7 @@ internal sealed partial class WindowDiagnostics
             Click(panel.ChatHistory);
             await retry.WaitAsync(token);
         }
-        finally
-        {
-            window.Preferences = original;
-        }
 
-        Task AskCloud() => window.AskAiAsync(panel.Prompt.Text, cloud, _ => "demo-key");
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         static HardwareSection<T> Missing<T>() where T : class => new("unavailable", false, [], null);
 

@@ -12,6 +12,7 @@ internal partial class SpeedTestView
 {
     internal static async Task RunSmokeAsync(string output)
     {
+        const string incompleteMlabResult = "The completed run did not retain its chart and results.";
         Directory.CreateDirectory(output);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var token = deadline.Token;
@@ -30,36 +31,94 @@ internal partial class SpeedTestView
         host.Show();
         try
         {
+            VerifyInitialState();
+            await CaptureAsync("ready-dark.png");
+            await VerifyMlabRunAsync();
+            await VerifyCloudflareRunAsync();
+            await VerifyStopAsync();
+            await VerifyLongCloudflareRunAsync();
+            await VerifyInterruptedMlabRunAsync();
+            await VerifyForcedCloseAsync();
+            await File.WriteAllTextAsync(Path.Combine(output, "network-speed-smoke.txt"),
+                "Passed provider selection, timing explanations, chart ranges, consent, results, rerun, stop, " +
+                "and closing again while a test ignores Stop.",
+                token);
+        }
+        finally
+        {
+            releaseStuck.TrySetResult();
+            if (!hostClosed) host.Close();
+        }
+
+        void VerifyInitialState()
+        {
             if (window.RunButton.IsEnabled || window.CopyButton.IsEnabled || attempts != 0 ||
                 window.RunLabel.Text != Strings.StressStart ||
                 !ReferenceEquals(window.RunButton.Background, window.FindResource("Accent")) ||
                 window.ProviderDetails.Text != Strings.SpeedTestMLabDetails ||
                 window.Chart.GetTimeAxis() != (5, 2d))
                 throw new InvalidOperationException("The speed test must wait for consent and an explicit start.");
-            await CaptureAsync("ready-dark.png");
+        }
+
+        async Task VerifyMlabRunAsync()
+        {
             window.Consent.IsChecked = true;
             await window.RunAsync().WaitAsync(token);
-            if (window._points.Count(point => point.Phase == SpeedTestPhase.Download) != 11 ||
-                window._points.Count(point => point.Phase == SpeedTestPhase.Upload) != 8 ||
-                window._points.First(point => point.Phase == SpeedTestPhase.Upload).Seconds != 1 ||
-                window.DownloadValue.Text != FormatRate(482) || window.UploadValue.Text != FormatRate(94) ||
-                window.LatencyValue.Text != Strings.Format(Strings.SpeedTestLatencyReading, 12) ||
-                window.RunLabel.Text != Strings.SpeedTestRunAgain ||
-                !window.CopyButton.IsEnabled || window._resultText is not { } result ||
-                !result.Contains($"example.test{Environment.NewLine}", StringComparison.Ordinal) ||
-                !result.Contains($"{Strings.SpeedTestDownload}\t{FormatRate(482)}", StringComparison.Ordinal) ||
-                window.Chart.GetTimeAxis() != (5, 2d))
-                throw new InvalidOperationException("The completed run did not retain its chart and results.");
-            if (!result.StartsWith($"WinMon {AppInfo.Version} - {Strings.SpeedTestTitle}{Environment.NewLine}",
-                    StringComparison.Ordinal))
-                throw new InvalidOperationException(
-                    "The copied network result must start with the WinMon version and tool title.");
+            VerifyMlabSeries();
+            VerifyMlabReadouts();
+            VerifyMlabCopy();
             await CaptureAsync("result-dark.png");
             ApplicationTheme.Apply(new MonitorPreferences { Theme = "Light" });
             window.Chart.InvalidateVisual();
             await CaptureAsync("result-light.png");
+        }
 
+        void VerifyMlabSeries()
+        {
+            if (window._points.Count(point => point.Phase == SpeedTestPhase.Download) != 11 ||
+                window._points.Count(point => point.Phase == SpeedTestPhase.Upload) != 8 ||
+                window._points.First(point => point.Phase == SpeedTestPhase.Upload).Seconds != 1)
+                throw new InvalidOperationException(incompleteMlabResult);
+        }
+
+        void VerifyMlabReadouts()
+        {
+            if (window.DownloadValue.Text != FormatRate(482) || window.UploadValue.Text != FormatRate(94) ||
+                window.LatencyValue.Text != Strings.Format(Strings.SpeedTestLatencyReading, 12) ||
+                window.RunLabel.Text != Strings.SpeedTestRunAgain ||
+                !window.CopyButton.IsEnabled)
+                throw new InvalidOperationException(incompleteMlabResult);
+        }
+
+        void VerifyMlabCopy()
+        {
+            if (window._resultText is not { } result ||
+                !result.Contains($"example.test{Environment.NewLine}", StringComparison.Ordinal) ||
+                !result.Contains($"{Strings.SpeedTestDownload}\t{FormatRate(482)}", StringComparison.Ordinal) ||
+                window.Chart.GetTimeAxis() != (5, 2d))
+                throw new InvalidOperationException(incompleteMlabResult);
+            if (!result.StartsWith($"WinMon {AppInfo.Version} - {Strings.SpeedTestTitle}{Environment.NewLine}",
+                    StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    "The copied network result must start with the WinMon version and tool title.");
+        }
+
+        async Task VerifyCloudflareRunAsync()
+        {
             window.Provider.SelectedIndex = 1;
+            VerifyCloudflareConsent();
+            await CaptureAsync("cloudflare-ready-light.png");
+            window.Consent.IsChecked = true;
+            await window.RunAsync().WaitAsync(token);
+            if (window.ServerUsed.Text != "speed.cloudflare.com" || window.LatencyValue.Text !=
+                Strings.Format(Strings.SpeedTestLatencyReading, 12) || window.Chart.GetTimeAxis() != (4, 0.5))
+                throw new InvalidOperationException(
+                    "The short Cloudflare run did not show its results on a two-second axis.");
+            await CaptureAsync("cloudflare-result-light.png");
+        }
+
+        void VerifyCloudflareConsent()
+        {
             if (window.Consent.IsChecked != false || window.RunButton.IsEnabled || window._points.Count != 0 ||
                 window.CopyButton.IsEnabled || window._resultText is not null ||
                 window.ConsentText.Text != Strings.SpeedTestCloudflareConsent ||
@@ -69,15 +128,10 @@ internal partial class SpeedTestView
                 window.Chart.GetTimeAxis() != (5, 0.2))
                 throw new InvalidOperationException(
                     "Changing provider did not reset consent and display the Cloudflare details.");
-            await CaptureAsync("cloudflare-ready-light.png");
-            window.Consent.IsChecked = true;
-            await window.RunAsync().WaitAsync(token);
-            if (window.ServerUsed.Text != "speed.cloudflare.com" || window.LatencyValue.Text !=
-                Strings.Format(Strings.SpeedTestLatencyReading, 12) || window.Chart.GetTimeAxis() != (4, 0.5))
-                throw new InvalidOperationException(
-                    "The short Cloudflare run did not show its results on a two-second axis.");
-            await CaptureAsync("cloudflare-result-light.png");
+        }
 
+        async Task VerifyStopAsync()
+        {
             var cancelled = window.RunAsync();
             await started.Task.WaitAsync(token);
             if (window._points.Count != 0 || window.Consent.IsEnabled || window.Provider.IsEnabled ||
@@ -90,13 +144,19 @@ internal partial class SpeedTestView
             if (window.Status.Text != Strings.StressStopped || !window.Consent.IsEnabled ||
                 !window.Provider.IsEnabled || !window.RunButton.IsEnabled || window.CopyButton.IsEnabled)
                 throw new InvalidOperationException("Stopping did not return the window to a runnable state.");
+        }
 
+        async Task VerifyLongCloudflareRunAsync()
+        {
             await window.RunAsync().WaitAsync(token);
             if (window.Chart.GetTimeAxis() != (6, 2d) || window._points.Count != 2)
                 throw new InvalidOperationException(
                     "A Cloudflare run with points after ten seconds must show both phases.");
             await CaptureAsync("cloudflare-slow-result-light.png");
+        }
 
+        async Task VerifyInterruptedMlabRunAsync()
+        {
             window.Provider.SelectedIndex = 0;
             window.Consent.IsChecked = true;
             await window.RunAsync().WaitAsync(token);
@@ -111,17 +171,6 @@ internal partial class SpeedTestView
             window.Consent.IsChecked = false;
             if (window.RunButton.IsEnabled)
                 throw new InvalidOperationException("Withdrawing consent did not disable the test.");
-
-            await VerifyForcedCloseAsync();
-            await File.WriteAllTextAsync(Path.Combine(output, "network-speed-smoke.txt"),
-                "Passed provider selection, timing explanations, chart ranges, consent, results, rerun, stop, " +
-                "and closing again while a test ignores Stop.",
-                token);
-        }
-        finally
-        {
-            releaseStuck.TrySetResult();
-            if (!hostClosed) host.Close();
         }
 
         async Task VerifyForcedCloseAsync()
@@ -160,37 +209,48 @@ internal partial class SpeedTestView
 
             var attempt = Interlocked.Increment(ref attempts);
             if (attempt == 3)
-            {
-                started.TrySetResult();
-                try
-                {
-                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    throw new WebSocketException(WebSocketError.ConnectionClosedPrematurely);
-                }
-            }
+                await WaitForStopAsync(cancellationToken).ConfigureAwait(false);
 
             var cloudflare = provider == SpeedTestProvider.Cloudflare;
             var server = cloudflare ? "speed.cloudflare.com" : "example.test";
-            if (attempt >= 4)
-            {
-                if (cloudflare)
-                {
-                    progress.Report(new(SpeedTestPhase.Download, server, new(10.65, 0.075, SpeedTestPhase.Download)));
-                    progress.Report(new(SpeedTestPhase.Upload, Point: new(11.1, 0.072, SpeedTestPhase.Upload)));
-                }
-                else
-                {
-                    progress.Report(new(SpeedTestPhase.Download, server, new(2, 482, SpeedTestPhase.Download)));
-                }
+            var result = attempt >= 4
+                ? ReportLongMeasurement(cloudflare, server, progress)
+                : ReportStandardMeasurement(cloudflare, server, progress);
 
-                await Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background,
-                    cancellationToken);
-                return cloudflare ? new(0.075, 0.072, 12, 200_000) : new(482, null, 12, 200_000_000, true);
+            // Drain the UI progress callbacks before returning the completed result.
+            await Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background,
+                cancellationToken);
+            return result;
+        }
+
+        async Task WaitForStopAsync(CancellationToken cancellationToken)
+        {
+            started.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new WebSocketException(WebSocketError.ConnectionClosedPrematurely);
+            }
+        }
+
+        static SpeedTestResult ReportLongMeasurement(bool cloudflare, string server, IProgress<SpeedTestUpdate> progress)
+        {
+            if (cloudflare)
+            {
+                progress.Report(new(SpeedTestPhase.Download, server, new(10.65, 0.075, SpeedTestPhase.Download)));
+                progress.Report(new(SpeedTestPhase.Upload, Point: new(11.1, 0.072, SpeedTestPhase.Upload)));
+                return new(0.075, 0.072, 12, 200_000);
             }
 
+            progress.Report(new(SpeedTestPhase.Download, server, new(2, 482, SpeedTestPhase.Download)));
+            return new(482, null, 12, 200_000_000, true);
+        }
+
+        static SpeedTestResult ReportStandardMeasurement(bool cloudflare, string server, IProgress<SpeedTestUpdate> progress)
+        {
             if (cloudflare) progress.Report(new(SpeedTestPhase.Latency, server));
             progress.Report(new(SpeedTestPhase.Download, server));
             for (var second = 1; second <= 10; second++)
@@ -205,9 +265,6 @@ internal partial class SpeedTestView
                 progress.Report(new(SpeedTestPhase.Upload, Point:
                     new SpeedTestPoint(cloudflare ? second * 0.2 : second,
                         second == 1 ? 52 : 88 + second % 4 * 3, SpeedTestPhase.Upload)));
-            // Drain the UI progress callbacks before returning the completed result.
-            await Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background,
-                cancellationToken);
             return new SpeedTestResult(482, 94, 12, cloudflare ? 144_400_000 : 720_000_000);
         }
 

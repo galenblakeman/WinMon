@@ -3049,4 +3049,16 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Préparer une règle de capture de température du CPU</value></data>
   <data name="AiSuggestionTopAppsTodayPrompt" xml:space="preserve"><value>What apps used the most CPU today?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for CPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
+  <data name="AiInspectSelection" xml:space="preserve"><value>Examiner la sélection</value></data>
+  <data name="AiInspectServicePrompt" xml:space="preserve"><value>How busy is the Windows service {0}?</value></data>
+  <data name="AiInspectServiceHostPrompt" xml:space="preserve"><value>How busy is the Windows service host with PID {0}?</value></data>
+  <data name="AiInspectTcpPortPrompt" xml:space="preserve"><value>Who owns local TCP port {0}?</value></data>
+  <data name="AiInspectUdpPortPrompt" xml:space="preserve"><value>Who owns local UDP port {0}?</value></data>
+  <data name="AiInspectTrafficPrompt" xml:space="preserve"><value>Show network traffic for {0} in the last 15 minutes.</value></data>
+  <data name="AiInspectUsageDayPrompt" xml:space="preserve"><value>How much CPU did {0} use on {1}?</value></data>
+  <data name="AiInspectUsageDayOverviewPrompt" xml:space="preserve"><value>Which apps used the most CPU on {0}?</value></data>
+  <data name="AiInspectUsageSessionPrompt" xml:space="preserve"><value>How much CPU did {0} use this session?</value></data>
+  <data name="AiInspectUsageSessionOverviewPrompt" xml:space="preserve"><value>Which apps used the most CPU this session?</value></data>
+  <data name="AiInspectUsageDayRollingPrompt" xml:space="preserve"><value>How much CPU did {0} use in the last 24 hours?</value></data>
+  <data name="AiInspectStartupPrompt" xml:space="preserve"><value>Show startup entry for {0}?</value></data>
 </root>

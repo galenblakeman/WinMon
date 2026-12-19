@@ -20,6 +20,11 @@ public partial class MainWindow
 {
     internal Task BackgroundRecentCatchupTask => _backgroundRecentCatchup;
 
+    internal void QueueBackgroundRecentCatchupForFixture(MonitorSample sample) => QueueBackgroundRecentCatchup(sample);
+
+    internal void PublishBackgroundRecentCatchupForFixture(IReadOnlyList<MonitorSample> samples) =>
+        PublishBackgroundRecentCatchup(samples);
+
     internal Func<StartupInventoryResult>? StartupInventoryReaderForFixture { get; set; }
 
     internal Task RefreshStartupAppsForFixtureAsync() => RefreshStartupAppsAsync();

@@ -45,3 +45,5 @@ The code follows the selected two-state mockup. The mockup's green circles and c
 The expanded Activity pane minimum was later reduced to 200 DIPs so the divider can give more space to the chart.
 
 With [shared Activity search](ACTIVITY-SEARCH.md), the collapsed header keeps the tabs and Search visible. The stats move into the expanded body, and focusing Search expands it.
+
+The activity diagnostic separates tab restoration, startup captures, header alignment, split resizing, chart collapse, and Activity persistence. All 22 focused tests passed with the same 18 renders. The highest measured CRAP in the diagnostic file fell from 126.06 to 26.25.

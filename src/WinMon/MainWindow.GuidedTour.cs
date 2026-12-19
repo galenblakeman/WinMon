@@ -94,6 +94,12 @@ public partial class MainWindow
             Activate();
         }
 
+        var card = CreateTourCallout(tour, step);
+        AttachTourCallout(tour, host, target, card);
+    }
+
+    private TourCallout CreateTourCallout(TourRun tour, TourStep step)
+    {
         var card = new TourCallout();
         tour.Card = card;
         card.Progress.Text = Strings.Format(Strings.TourProgress, tour.Topic, tour.Index + 1, tour.Steps.Length);
@@ -115,6 +121,11 @@ public partial class MainWindow
         card.ExitButton.Click += (_, _) => FinishGuidedTour();
         ConfigureTourPlayback(tour, step, card);
         AutomationProperties.SetHelpText(card.NextButton, $"{card.Progress.Text}. {step.Title}. {card.Instruction.Text}");
+        return card;
+    }
+
+    private void AttachTourCallout(TourRun tour, Window host, FrameworkElement target, TourCallout card)
+    {
         host.UpdateLayout();
         if (host.Content is FrameworkElement root && AdornerLayer.GetAdornerLayer(root) is { } layer)
         {
@@ -143,30 +154,42 @@ public partial class MainWindow
         tour.Voice.Dispose();
         tour.Anchor?.Dispose();
         if (tour.Recorder is { } showing) RememberTourHistoryRange(tour, showing);
-        var host = tour.Recorder is { IsActive: true } active ? (Window)active : this;
-        var keep = offerKeep && (tour.AdjustedHistoryRange is not null ||
-                                 !GuidedTourPreferences.SameAdjustments(tour.Baseline, _preferences)) &&
-                   new MessageDialog(Strings.TourMenu, Strings.TourKeepPrompt, Strings.TourKeep,
-                       Strings.TourRestore) { Owner = host }.ShowDialog() == true;
+        var keep = offerKeep && ConfirmTourAdjustments(tour);
         _tour = null;
-        if (tour.Recorder is { } history)
-        {
-            history.Closed -= OnTourHistoryClosed;
-            history.PreviewKeyDown -= OnTourHistoryKeyDown;
-            if (tour.PreviousHistory is { } previous)
-            {
-                if (!keep) history.TrendRange.SelectedIndex = previous.Range;
-                history.HistoryMode.SelectedIndex = previous.Mode;
-            }
-            else if (history.IsLoaded && !closing) history.Close();
-        }
+        RestoreTourHistory(tour, keep, closing);
 
         // Navigation is restored independently of the preference adjustments the user chose to keep.
         _preferences = keep ? GuidedTourPreferences.RestoreLayout(_preferences, tour.Baseline) :
             GuidedTourPreferences.Restore(_preferences, tour.Baseline);
         if (keep && tour.AdjustedHistoryRange is { } range)
             _preferences = _preferences with { HistoryTrendSevenDays = range == 1 };
-        if (closing) return;
+        if (!closing) RestoreTourWindow(tour, keep);
+    }
+
+    private bool ConfirmTourAdjustments(TourRun tour)
+    {
+        if (tour.AdjustedHistoryRange is null && GuidedTourPreferences.SameAdjustments(tour.Baseline, _preferences))
+            return false;
+        var host = tour.Recorder is { IsActive: true } active ? (Window)active : this;
+        return new MessageDialog(Strings.TourMenu, Strings.TourKeepPrompt, Strings.TourKeep,
+            Strings.TourRestore) { Owner = host }.ShowDialog() == true;
+    }
+
+    private void RestoreTourHistory(TourRun tour, bool keep, bool closing)
+    {
+        if (tour.Recorder is not { } history) return;
+        history.Closed -= OnTourHistoryClosed;
+        history.PreviewKeyDown -= OnTourHistoryKeyDown;
+        if (tour.PreviousHistory is { } previous)
+        {
+            if (!keep) history.TrendRange.SelectedIndex = previous.Range;
+            history.HistoryMode.SelectedIndex = previous.Mode;
+        }
+        else if (history.IsLoaded && !closing) history.Close();
+    }
+
+    private void RestoreTourWindow(TourRun tour, bool keep)
+    {
         _selectedSample = tour.Selection;
         _viewPaused = tour.Paused;
         _pausedAt = tour.PausedAt;
@@ -178,24 +201,7 @@ public partial class MainWindow
             SetCompactView(tour.Baseline.CompactMode);
         }
 
-        if (!keep)
-        {
-            ApplyGaugeStyle();
-            BuildChartSelectors();
-            RestoreChartControls();
-            BuildRangeChips();
-            ApplyActivityTopCount(_preferences.TopProcessCount);
-            Processes.Load(ProcessListSettings.From(_preferences), _preferences.PinnedProcesses);
-            ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
-                _preferences.ServiceIncludeWorkers);
-            ServiceView.RestorePins(_preferences.PinnedServices);
-            ServiceView.PinnedOnly = _preferences.ServicePinnedOnly;
-            StartupAppsView.RestoreStatusFilter(_preferences.StartupStatusFilter);
-            UsageView.Load(UsageSettings(_preferences));
-            ConnectionView.RestorePins(_preferences.PinnedConnections);
-            ConnectionView.Load(ConnectionSettings(_preferences));
-            ApplyActionsHidden();
-        }
+        if (!keep) RestoreTourControls();
 
         RestoreActivityTab();
         ActivitySearchBox.Text = tour.Search;
@@ -203,6 +209,25 @@ public partial class MainWindow
         UpdateActivityTopAvailability();
         RefreshPresentation();
         if (!IsClosing) HelpMenu.Focus();
+    }
+
+    private void RestoreTourControls()
+    {
+        ApplyGaugeStyle();
+        BuildChartSelectors();
+        RestoreChartControls();
+        BuildRangeChips();
+        ApplyActivityTopCount(_preferences.TopProcessCount);
+        Processes.Load(ProcessListSettings.From(_preferences), _preferences.PinnedProcesses);
+        ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
+            _preferences.ServiceIncludeWorkers);
+        ServiceView.RestorePins(_preferences.PinnedServices);
+        ServiceView.PinnedOnly = _preferences.ServicePinnedOnly;
+        StartupAppsView.RestoreStatusFilter(_preferences.StartupStatusFilter);
+        UsageView.Load(UsageSettings(_preferences));
+        ConnectionView.RestorePins(_preferences.PinnedConnections);
+        ConnectionView.Load(ConnectionSettings(_preferences));
+        ApplyActionsHidden();
     }
 
     private MonitorPreferences WithoutTourPreview(MonitorPreferences preferences) =>

@@ -47,28 +47,36 @@ internal static class AiAppCrashes
         };
         if (result.OldestRetainedApplicationEvent is { } oldest && oldest > start)
             lines.Add(Strings.Format(Strings.AiCrashOldest, AiSkillData.Timestamp(oldest)));
-        if (application is not null)
+        if (application is null)
+            AddAppCounts(lines, apps);
+        else
+            AddFailureSignatures(lines, groups);
+        return string.Join("\n", lines);
+    }
+
+    private static void AddFailureSignatures(List<string> lines, IReadOnlyList<CrashGroup> groups)
+    {
+        if (groups.Count == 0) lines.Add(Strings.AiNamedFailureNoEvents);
+        if (groups.Count > AppLimit) lines.Add(Strings.Format(Strings.AiCrashBounded, AppLimit, groups.Count));
+        foreach (var group in groups.Take(AppLimit))
         {
-            if (groups.Count == 0) lines.Add(Strings.AiNamedFailureNoEvents);
-            if (groups.Count > AppLimit) lines.Add(Strings.Format(Strings.AiCrashBounded, AppLimit, groups.Count));
-            foreach (var group in groups.Take(AppLimit))
-            {
-                var kind = group.Key.Kind == CrashKind.Hang ? Strings.FlightRecorderCrashNotResponding : Strings.FlightRecorderCrashes;
-                var code = group.Key.ExceptionCode is { } exception ? $"0x{exception:X8}" : Strings.Unavailable;
-                lines.Add(Strings.Format(Strings.AiFailureSignature, group.Key.Application, kind, group.Count,
-                    AiSkillData.Timestamp(group.LastTime), group.Key.Module ?? Strings.Unavailable, code));
-                foreach (var version in group.Versions.Take(5))
-                    lines.Add(Strings.Format(Strings.AiFailureVersion, version.ApplicationVersion,
-                        version.ModuleVersion ?? Strings.Unavailable, version.Count));
-            }
-            return string.Join("\n", lines);
+            var kind = group.Key.Kind == CrashKind.Hang ? Strings.FlightRecorderCrashNotResponding : Strings.FlightRecorderCrashes;
+            var code = group.Key.ExceptionCode is { } exception ? $"0x{exception:X8}" : Strings.Unavailable;
+            lines.Add(Strings.Format(Strings.AiFailureSignature, group.Key.Application, kind, group.Count,
+                AiSkillData.Timestamp(group.LastTime), group.Key.Module ?? Strings.Unavailable, code));
+            foreach (var version in group.Versions.Take(5))
+                lines.Add(Strings.Format(Strings.AiFailureVersion, version.ApplicationVersion,
+                    version.ModuleVersion ?? Strings.Unavailable, version.Count));
         }
+    }
+
+    private static void AddAppCounts(List<string> lines, (string Name, int Count, DateTimeOffset Latest)[] apps)
+    {
         if (apps.Length == 0) lines.Add(Strings.AiCrashNoEvents);
         if (apps.Length > AppLimit) lines.Add(Strings.Format(Strings.AiCrashBounded, AppLimit, apps.Length));
         lines.AddRange(apps.Take(AppLimit).Select(app =>
             $"{app.Name} · " + (app.Count == 1
                 ? Strings.Format(Strings.FlightRecorderCrashDetail, AiSkillData.Timestamp(app.Latest))
                 : Strings.Format(Strings.FlightRecorderCrashDetails, app.Count, AiSkillData.Timestamp(app.Latest)))));
-        return string.Join("\n", lines);
     }
 }

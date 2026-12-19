@@ -57,50 +57,57 @@ internal static class AiSlowdown
                 AiSkillData.Timestamp(observed[^1].Timestamp), observed.Length, window.Length - observed.Length)
         };
         if (selected is { } center)
-        {
-            lines.Add(Strings.Format(Strings.AiSlowdownSelectedTime, AiSkillData.Timestamp(center)));
-            if (selectedMetric is { } chosen)
-            {
-                var selection = observed.LastOrDefault(sample => sample.Timestamp == center);
-                var value = selection is null ? null : CaptureRules.Value(chosen, selection);
-                lines.Add($"{CaptureReportText.MetricName(chosen, new ResourceSample())} · " +
-                          (value is { } reading ? CaptureReportText.Value(chosen, reading) : Strings.Unavailable));
-                if (selection is { ResourceOnly: false })
-                    AddSelectedProcesses(lines, selection, chosen);
-            }
-        }
+            AddSelection(lines, observed, center, selectedMetric);
 
         foreach (var metric in metrics)
-        {
-            var readings = observed.Select(sample => (Sample: sample, Value: metric.Read(sample)))
-                .Where(row => row.Value is >= 0 and < double.PositiveInfinity).ToArray();
-            if (readings.Length == 0)
-            {
-                lines.Add($"{metric.Label} · {Strings.Unavailable}");
-                continue;
-            }
-            var peak = readings.MaxBy(row => row.Value);
-            var average = readings.Average(row => row.Value)!.Value;
-            lines.Add($"{metric.Label} · {Strings.Format(Strings.AiHistoryMetric, Value(average, metric.Unit),
-                Value(peak.Value!.Value, metric.Unit))} ({AiSkillData.Timestamp(peak.Sample.Timestamp)})");
-            if (metric.Reference is { } reference)
-            {
-                lines.Add(Strings.Format(Strings.AiSlowdownElevated, readings.Count(row => row.Value >= reference),
-                    readings.Length, Value(reference, metric.Unit)));
-            }
-            if (metric.ReadProcess is { } readProcess && peak.Value >= metric.Reference && !peak.Sample.ResourceOnly)
-            {
-                var leader = peak.Sample.Processes.Select(process => (Process: process, Value: readProcess(process)))
-                    .Where(row => row.Value is > 0 and < double.PositiveInfinity).DefaultIfEmpty().MaxBy(row => row.Value);
-                if (leader.Process is { } process && leader.Value is { } value)
-                {
-                    var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
-                    lines.Add(Strings.Format(Strings.AiSlowdownContributor, AiSkillData.PublicName(name),
-                        metric.HasByteContributor ? UsageText.Bytes(value) : Value(value, metric.Unit)));
-                }
-            }
-        }
+            AddMetricSummary(lines, observed, metric);
         return string.Join("\n", lines);
+    }
+
+    private static void AddSelection(List<string> lines, MonitorSample[] observed, DateTimeOffset center,
+        CaptureMetric? selectedMetric)
+    {
+        lines.Add(Strings.Format(Strings.AiSlowdownSelectedTime, AiSkillData.Timestamp(center)));
+        if (selectedMetric is not { } chosen) return;
+        var selection = observed.LastOrDefault(sample => sample.Timestamp == center);
+        var value = selection is null ? null : CaptureRules.Value(chosen, selection);
+        lines.Add($"{CaptureReportText.MetricName(chosen, new ResourceSample())} · " +
+                  (value is { } reading ? CaptureReportText.Value(chosen, reading) : Strings.Unavailable));
+        if (selection is { ResourceOnly: false })
+            AddSelectedProcesses(lines, selection, chosen);
+    }
+
+    private static void AddMetricSummary(List<string> lines, MonitorSample[] observed, Metric metric)
+    {
+        var readings = observed.Select(sample => (Sample: sample, Value: metric.Read(sample)))
+            .Where(row => row.Value is >= 0 and < double.PositiveInfinity).ToArray();
+        if (readings.Length == 0)
+        {
+            lines.Add($"{metric.Label} · {Strings.Unavailable}");
+            return;
+        }
+        var peak = readings.MaxBy(row => row.Value);
+        var average = readings.Average(row => row.Value)!.Value;
+        lines.Add($"{metric.Label} · {Strings.Format(Strings.AiHistoryMetric, Value(average, metric.Unit),
+            Value(peak.Value!.Value, metric.Unit))} ({AiSkillData.Timestamp(peak.Sample.Timestamp)})");
+        if (metric.Reference is { } reference)
+        {
+            lines.Add(Strings.Format(Strings.AiSlowdownElevated, readings.Count(row => row.Value >= reference),
+                readings.Length, Value(reference, metric.Unit)));
+        }
+        if (metric.ReadProcess is { } readProcess && peak.Value >= metric.Reference && !peak.Sample.ResourceOnly)
+            AddPeakContributor(lines, peak.Sample, metric, readProcess);
+    }
+
+    private static void AddPeakContributor(List<string> lines, MonitorSample sample, Metric metric,
+        Func<ProcessUsage, double?> readProcess)
+    {
+        var leader = sample.Processes.Select(process => (Process: process, Value: readProcess(process)))
+            .Where(row => row.Value is > 0 and < double.PositiveInfinity).DefaultIfEmpty().MaxBy(row => row.Value);
+        if (leader.Process is not { } process || leader.Value is not { } value) return;
+        var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
+        lines.Add(Strings.Format(Strings.AiSlowdownContributor, AiSkillData.PublicName(name),
+            metric.HasByteContributor ? UsageText.Bytes(value) : Value(value, metric.Unit)));
     }
 
     private static string Value(double value, string unit) =>
@@ -127,13 +134,14 @@ internal static class AiSlowdown
             var process = row.Process;
             var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
             var value = row.Value.GetValueOrDefault();
-            var formatted = metric switch
-            {
-                CaptureMetric.Cpu or CaptureMetric.Gpu => Value(value, "%"),
-                CaptureMetric.Memory => UsageText.Bytes(value),
-                _ => UsageText.Bytes(value) + "/s"
-            };
-            lines.Add($"{AiSkillData.PublicName(name)} · {formatted}");
+            lines.Add($"{AiSkillData.PublicName(name)} · {SelectedProcessValue(metric, value)}");
         }
     }
+
+    private static string SelectedProcessValue(CaptureMetric metric, double value) => metric switch
+    {
+        CaptureMetric.Cpu or CaptureMetric.Gpu => Value(value, "%"),
+        CaptureMetric.Memory => UsageText.Bytes(value),
+        _ => UsageText.Bytes(value) + "/s"
+    };
 }

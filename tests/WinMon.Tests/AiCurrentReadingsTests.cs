@@ -82,6 +82,34 @@ public sealed class AiCurrentReadingsTests
         Assert.That(wire.GetProperty("tool_choice").GetProperty("type").GetString(), Is.EqualTo("none"));
     }
 
+    [TestCase(AiProvider.Claude)]
+    [TestCase(AiProvider.OpenAi)]
+    public void ContinuationsPreserveScopeSpecificInputs(AiProvider provider)
+    {
+        var exchanges = new AiDataExchange[]
+        {
+            new(new("point", new(AiDataSources.History, HistoryTime: "12:34")), "Point"),
+            new(new("rolling", new(AiDataSources.History, AiSkillMetric.Memory, HistoryMinutes: 30)), "Rolling"),
+            new(new("usage", new(AiDataSources.AppUsage, Period: AiUsagePeriod.Today, Application: "editor.exe")), "Usage"),
+            new(new("live", new(AiDataSources.LivePerformance, AiSkillMetric.Io)), "Live")
+        };
+        var wire = JsonSerializer.SerializeToElement(AiDataTool.RequestBody(
+            new AiPreferences { Provider = provider }, [new("user", "Compare")], AiDataSources.None, exchanges));
+        var inputs = provider == AiProvider.Claude
+            ? wire.GetProperty("messages")[1].GetProperty("content").EnumerateArray()
+                .Select(item => item.GetProperty("input").GetRawText())
+            : wire.GetProperty("messages")[2].GetProperty("tool_calls").EnumerateArray()
+                .Select(item => item.GetProperty("function").GetProperty("arguments").GetString());
+
+        Assert.That(inputs, Is.EqualTo(new[]
+        {
+            """{"scope":"history","local_time":"12:34"}""",
+            """{"scope":"history","window_minutes":30,"metric":"memory"}""",
+            """{"scope":"app_usage","metric":"cpu","usage_period":"today","application":"editor.exe"}""",
+            """{"scope":"live_performance","metric":"io","usage_period":"session"}"""
+        }));
+    }
+
     private static readonly DateTimeOffset Now = new(2026, 12, 17, 18, 0, 0, TimeSpan.Zero);
 
     [Test]

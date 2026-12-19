@@ -164,6 +164,19 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     internal async Task CaptureChartDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(outputDirectory);
+        VerifyChartChoices();
+        await CaptureChartHelpAsync(outputDirectory, cancellationToken);
+
+        foreach (var chartType in Enum.GetValues<ResourceChartType>().Where(type =>
+                     type != ResourceChartType.Temperature || window.Preferences.TemperatureChartsEnabled))
+            await CaptureChartScenarioAsync(chartType, outputDirectory, cancellationToken);
+
+        await CaptureFocusResourceTransitionsAsync(outputDirectory, cancellationToken);
+        await CaptureNarrowChartLegendAsync(outputDirectory, cancellationToken);
+    }
+
+    private void VerifyChartChoices()
+    {
         if (window.ChartResourcesPopup.IsOpen ||
             window.ChartResourcesToggle.ToolTip as string != Strings.ShowChartResources)
             throw new InvalidOperationException("Resource controls must start collapsed with a show-controls tooltip.");
@@ -173,12 +186,10 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             (window.Preferences.TemperatureChartsEnabled ? 10 : 9) ||
             window.ChartTypeSelector.Items.OfType<Separator>().Count() != 1)
             throw new InvalidOperationException("The combined chart menu has the wrong choices.");
-        await CaptureChartHelpAsync(outputDirectory, cancellationToken);
+    }
 
-        foreach (var chartType in Enum.GetValues<ResourceChartType>().Where(type =>
-                     type != ResourceChartType.Temperature || window.Preferences.TemperatureChartsEnabled))
-            await CaptureChartScenarioAsync(chartType, outputDirectory, cancellationToken);
-
+    private async Task CaptureFocusResourceTransitionsAsync(string outputDirectory, CancellationToken cancellationToken)
+    {
         window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 0);
         window.MemoryMetric.Toggle.IsChecked = true;
         window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Focus, 3);
@@ -192,6 +203,10 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         if (window.OverallGraph.VisibleMetrics != 3)
             throw new InvalidOperationException("CPU Focus did not restore its own resource selections.");
         window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Overlay);
+    }
+
+    private async Task CaptureNarrowChartLegendAsync(string outputDirectory, CancellationToken cancellationToken)
+    {
         var legendPreferences = window.Preferences;
         var legendWidth = window.Width;
         try
@@ -204,17 +219,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             await window.Dispatcher.InvokeAsync(window.ChartLegend.UpdateLayout, DispatcherPriority.Render,
                 cancellationToken);
-            foreach (var host in window.ChartLegend.Children.OfType<ContentControl>())
-            {
-                var toggle = (CheckBox)host.Content;
-                var bounds = toggle.TransformToAncestor(window.ChartLegend)
-                    .TransformBounds(new Rect(toggle.RenderSize));
-                if (!toggle.IsVisible || bounds.Left < 0 || bounds.Right > window.ChartLegend.ActualWidth + 1 ||
-                    bounds.Bottom > window.ChartLegend.ActualHeight + 1)
-                    throw new InvalidOperationException(
-                        "The narrow German resource legend clipped a configured resource.");
-            }
-
+            VerifyNarrowChartLegendBounds();
             await CaptureVisualAsync((FrameworkElement)window.ChartResourcesPopup.Child,
                 Path.Combine(outputDirectory, "chart-legend-narrow-german.png"), 1, cancellationToken);
             window.CpuMetric.Toggle.Focus();
@@ -233,6 +238,20 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.Width = legendWidth;
             window.ApplyLanguage();
             window.RefreshPresentation();
+        }
+    }
+
+    private void VerifyNarrowChartLegendBounds()
+    {
+        foreach (var host in window.ChartLegend.Children.OfType<ContentControl>())
+        {
+            var toggle = (CheckBox)host.Content;
+            var bounds = toggle.TransformToAncestor(window.ChartLegend)
+                .TransformBounds(new Rect(toggle.RenderSize));
+            if (!toggle.IsVisible || bounds.Left < 0 || bounds.Right > window.ChartLegend.ActualWidth + 1 ||
+                bounds.Bottom > window.ChartLegend.ActualHeight + 1)
+                throw new InvalidOperationException(
+                    "The narrow German resource legend clipped a configured resource.");
         }
     }
 
@@ -336,6 +355,23 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await CaptureAskAiAsync(output, cancellationToken);
         await CaptureTitleMenuAsync(output, cancellationToken);
         await CaptureGuidedTourAsync(output, cancellationToken);
+        await CaptureFeatureDialogGalleryAsync(output, cancellationToken);
+        await CaptureFeatureSettingsAsync(output, cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(output, "features.json"),
+            JsonSerializer.Serialize(new
+            {
+                HardwareInfo = true, PaletteRenders = true, ProcessContextMenu = true, CsvExportDialog = true,
+                HistoricalActionsDisabled = true, GroupTerminationOffered = true, ThemedProcessDialogs = true,
+                ActionDrawer = true, SystemCounts = true, LanguageSelection = true,
+                LiveLanguageSwitching = true, RecordingStatePreserved = true,
+                PerformanceSettings = true, PerformanceAutoStop = true,
+                Limitation =
+                    "No destructive command invoked by the UI smoke; native termination is tested on an owned helper in the test suite."
+            }), cancellationToken);
+    }
+
+    internal async Task CaptureFeatureDialogGalleryAsync(string output, CancellationToken cancellationToken)
+    {
         await CaptureFeatureExportsAsync(output, cancellationToken);
         await CaptureFeatureHardwareAsync(output, cancellationToken);
         await CaptureFeatureGuideAsync(output, cancellationToken);
@@ -346,7 +382,10 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await CaptureFeatureProcessDialogsAsync(original, output, cancellationToken);
         await CaptureActionDrawerAsync(output, cancellationToken);
         await CaptureActivityPanelAsync(output, cancellationToken);
+    }
 
+    private async Task CaptureFeatureSettingsAsync(string output, CancellationToken cancellationToken)
+    {
         var performanceStatus = new PerformanceRecordingStatus(PerformanceRecordingState.Recording,
             TimeSpan.FromMinutes(2), 3, null, null);
         var settings = new SettingsWindow(window.Preferences, null,
@@ -381,17 +420,6 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
 
         await CaptureUpdateDiagnosticsAsync(output, cancellationToken);
         await CaptureLanguageSettingsDiagnosticsAsync(output, cancellationToken, FeatureDiagnosticLanguages);
-        await File.WriteAllTextAsync(Path.Combine(output, "features.json"),
-            JsonSerializer.Serialize(new
-            {
-                HardwareInfo = true, PaletteRenders = true, ProcessContextMenu = true, CsvExportDialog = true,
-                HistoricalActionsDisabled = true, GroupTerminationOffered = true, ThemedProcessDialogs = true,
-                ActionDrawer = true, SystemCounts = true, LanguageSelection = true,
-                LiveLanguageSwitching = true, RecordingStatePreserved = true,
-                PerformanceSettings = true, PerformanceAutoStop = true,
-                Limitation =
-                    "No destructive command invoked by the UI smoke; native termination is tested on an owned helper in the test suite."
-            }), cancellationToken);
     }
 
     // The chevron and Show actions move the action bar on the live window; every tab follows.
@@ -598,44 +626,13 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 await window.ApplyPreferencesAsync((selectLanguage ?? SelectLanguageInSettings)(language));
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
                 ValidateLiveLanguageState(anchor, samplingTask);
-                var error = window.ShownSamplingError;
-                try
-                {
-                    window.ShownSamplingError = SamplingError.ReadingsUnavailable;
-                    window.RefreshVisiblePresentation();
-                    if (window.ErrorLabel.Text != Strings.ReadingsUnavailableRetryingEachSecond ||
-                        window.LiveCaption.Text != Strings.SystemResourcesUnavailable)
-                        throw new InvalidOperationException("Sampling error state depended on the old language.");
-                }
-                finally
-                {
-                    window.ShownSamplingError = error;
-                    window.RefreshVisiblePresentation();
-                }
+                VerifyLocalizedSamplingError();
 
                 if (language is "en" or "de" or "ja" or "zh-Hans")
                     await CaptureAsync(Path.Combine(output, $"live-language-{language}.png"), 1, cancellationToken);
             }
 
-            var beforeCancel = Strings.Culture;
-            var cancelled = new SettingsWindow(window.Preferences) { Owner = window };
-            _ = window.Dispatcher.BeginInvoke(() =>
-            {
-                var selector = cancelled.LanguageSelector;
-                selector.SelectedValue = "en";
-                cancelled.DialogResult = false;
-            }, DispatcherPriority.ContextIdle);
-            if (cancelled.ShowDialog() == true || cancelled.Result is not null ||
-                !Equals(Strings.Culture, beforeCancel))
-                throw new InvalidOperationException("Cancelling Settings changed the language.");
-            if ((await window.Store.LoadAsync(cancellationToken)).Language != window.Preferences.Language)
-                throw new InvalidOperationException("Cancelling Settings changed the saved language.");
-            await window.ApplyPreferencesAsync(window.Preferences with { Language = AppLanguages.SystemDefault });
-            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
-            if (!Equals(Strings.Culture, AppLanguages.SystemDisplayCulture) ||
-                window.HardwareInfoMenuItem.Header as string != Strings.MenuHardwareInfo ||
-                window.SettingsMenuItem.Header as string != Strings.MenuSettings)
-                throw new InvalidOperationException("The system choice did not restore the original Windows language.");
+            await VerifyLanguageCancellationAndSystemDefaultAsync(cancellationToken);
         }
         finally
         {
@@ -646,6 +643,47 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             window.ApplyLanguage();
             diagnosticTray.ContextMenuStrip?.Dispose();
         }
+    }
+
+    private void VerifyLocalizedSamplingError()
+    {
+        var error = window.ShownSamplingError;
+        try
+        {
+            window.ShownSamplingError = SamplingError.ReadingsUnavailable;
+            window.RefreshVisiblePresentation();
+            if (window.ErrorLabel.Text != Strings.ReadingsUnavailableRetryingEachSecond ||
+                window.LiveCaption.Text != Strings.SystemResourcesUnavailable)
+                throw new InvalidOperationException("Sampling error state depended on the old language.");
+        }
+        finally
+        {
+            window.ShownSamplingError = error;
+            window.RefreshVisiblePresentation();
+        }
+    }
+
+    private async Task VerifyLanguageCancellationAndSystemDefaultAsync(CancellationToken cancellationToken)
+    {
+        var beforeCancel = Strings.Culture;
+        var cancelled = new SettingsWindow(window.Preferences) { Owner = window };
+        _ = window.Dispatcher.BeginInvoke(() =>
+        {
+            var selector = cancelled.LanguageSelector;
+            selector.SelectedValue = "en";
+            cancelled.DialogResult = false;
+        }, DispatcherPriority.ContextIdle);
+        if (cancelled.ShowDialog() == true || cancelled.Result is not null ||
+            !Equals(Strings.Culture, beforeCancel))
+            throw new InvalidOperationException("Cancelling Settings changed the language.");
+        if ((await window.Store.LoadAsync(cancellationToken)).Language != window.Preferences.Language)
+            throw new InvalidOperationException("Cancelling Settings changed the saved language.");
+        await window.ApplyPreferencesAsync(window.Preferences with { Language = AppLanguages.SystemDefault });
+        await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
+        if (!Equals(Strings.Culture, AppLanguages.SystemDisplayCulture) ||
+            window.HardwareInfoMenuItem.Header as string != Strings.MenuHardwareInfo ||
+            window.SettingsMenuItem.Header as string != Strings.MenuSettings)
+            throw new InvalidOperationException("The system choice did not restore the original Windows language.");
     }
 
     private MonitorPreferences SelectLanguageInSettings(string language)
@@ -710,14 +748,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 ToolTipService.GetShowsToolTipOnKeyboardFocus(metric.Toggle) is not true ||
                 !ReferenceEquals(metric.Toggle.ToolTip, details))
                 throw new InvalidOperationException("Full resource tooltip does not share its detail model.");
-            if (metric == window.MemoryMetric && (details.Rows.Count != 11 ||
-                                                  details.Rows[3].Label != Strings.DetailSystemCache ||
-                                                  details.Rows[4].Label != Strings.DetailPagingReads ||
-                                                  details.Rows[5].Label != Strings.DetailStandby ||
-                                                  details.Rows[6].Label != Strings.DetailModified ||
-                                                  details.Rows[7].Label != Strings.DetailFree ||
-                                                  details.Rows[8].Label != Strings.DetailCompressionStore))
-                throw new InvalidOperationException("Memory details did not expose all nullable pressure readings.");
+            if (metric == window.MemoryMetric) VerifyFullMemoryDetails(details);
             await CaptureMetric(false, metric);
         }
 
@@ -734,15 +765,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 await CaptureMetric(true, metric);
             }
 
-            var visibleBoxes = window.CompactTiles.Where(tile => tile.Box.Visibility == Visibility.Visible)
-                .Select(tile => tile.Box).ToArray();
-            for (var i = 0; i + 1 < visibleBoxes.Length; i++)
-            {
-                visibleBoxes[i].Focus();
-                visibleBoxes[i].MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-                if (!ReferenceEquals(Keyboard.FocusedElement, visibleBoxes[i + 1]))
-                    throw new InvalidOperationException("Compact resource tab order is not left to right.");
-            }
+            VerifyCompactMetricTabOrder();
         }
         finally
         {
@@ -774,33 +797,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                     Path.Combine(output, $"tooltip-{name}-{theme}-{(compact ? "compact" : "full")}.png"), 1,
                     cancellationToken);
                 if (metric == window.CpuMetric)
-                {
-                    // Exercise the long thermal rows even on machines without optional sensors.
-                    var details = (MetricDetails)metric.ToolTip;
-                    var thermalDetails = new MetricDetails
-                    {
-                        Title = details.Title, Live = details.Live, Definition = details.Definition,
-                        Accent = details.Accent, Peak = details.Peak
-                    };
-                    foreach (var row in details.Rows)
-                        thermalDetails.Rows.Add(new DetailRow
-                        {
-                            Label = row.Label, Value = row.Value, Visibility = row.Visibility, FullWidth = row.FullWidth
-                        });
-                    var rows = thermalDetails.Rows;
-                    rows[1].Value = GaugeReadoutText.Temperature(47, window.Preferences.TemperatureUnit);
-                    rows[2].Value = Strings.Format(Strings.TemperaturePeakAt,
-                        GaugeReadoutText.Temperature(68, window.Preferences.TemperatureUnit), DateTimeOffset.Now);
-                    rows[8].Value = Strings.DetailNoPerformanceLimit;
-                    rows[9].Value = "\\_TZ.THRM: " + rows[2].Value + "\n\\_TZ.LONG_THERMAL_ZONE_IDENTIFIER: " +
-                                    rows[1].Value + "\n" + Strings.DetailAcpiThermalZoneNotCpuDie;
-                    foreach (var index in new[] { 1, 2, 8, 9 }) rows[index].Visibility = Visibility.Visible;
-                    tooltip.Content = thermalDetails;
-                    tooltip.UpdateLayout();
-                    await CaptureVisualAsync(tooltip,
-                        Path.Combine(output, $"tooltip-cpu-thermal-{theme}-{(compact ? "compact" : "full")}.png"),
-                        1, cancellationToken);
-                }
+                    await CaptureThermalTooltipAsync(tooltip, metric, compact, output, theme, cancellationToken);
             }
             finally
             {
@@ -808,6 +805,61 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 window.CloseDetails(metric);
             }
         }
+    }
+
+    private static void VerifyFullMemoryDetails(MetricDetails details)
+    {
+        if (details.Rows.Count != 11 ||
+            details.Rows[3].Label != Strings.DetailSystemCache ||
+            details.Rows[4].Label != Strings.DetailPagingReads ||
+            details.Rows[5].Label != Strings.DetailStandby ||
+            details.Rows[6].Label != Strings.DetailModified ||
+            details.Rows[7].Label != Strings.DetailFree ||
+            details.Rows[8].Label != Strings.DetailCompressionStore)
+            throw new InvalidOperationException("Memory details did not expose all nullable pressure readings.");
+    }
+
+    private void VerifyCompactMetricTabOrder()
+    {
+        var visibleBoxes = window.CompactTiles.Where(tile => tile.Box.Visibility == Visibility.Visible)
+            .Select(tile => tile.Box).ToArray();
+        for (var i = 0; i + 1 < visibleBoxes.Length; i++)
+        {
+            visibleBoxes[i].Focus();
+            visibleBoxes[i].MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            if (!ReferenceEquals(Keyboard.FocusedElement, visibleBoxes[i + 1]))
+                throw new InvalidOperationException("Compact resource tab order is not left to right.");
+        }
+    }
+
+    private async Task CaptureThermalTooltipAsync(ToolTip tooltip, MetricReadout metric, bool compact,
+        string output, string theme, CancellationToken cancellationToken)
+    {
+        // Exercise the long thermal rows even on machines without optional sensors.
+        var details = (MetricDetails)metric.ToolTip;
+        var thermalDetails = new MetricDetails
+        {
+            Title = details.Title, Live = details.Live, Definition = details.Definition,
+            Accent = details.Accent, Peak = details.Peak
+        };
+        foreach (var row in details.Rows)
+            thermalDetails.Rows.Add(new DetailRow
+            {
+                Label = row.Label, Value = row.Value, Visibility = row.Visibility, FullWidth = row.FullWidth
+            });
+        var rows = thermalDetails.Rows;
+        rows[1].Value = GaugeReadoutText.Temperature(47, window.Preferences.TemperatureUnit);
+        rows[2].Value = Strings.Format(Strings.TemperaturePeakAt,
+            GaugeReadoutText.Temperature(68, window.Preferences.TemperatureUnit), DateTimeOffset.Now);
+        rows[8].Value = Strings.DetailNoPerformanceLimit;
+        rows[9].Value = "\\_TZ.THRM: " + rows[2].Value + "\n\\_TZ.LONG_THERMAL_ZONE_IDENTIFIER: " +
+                        rows[1].Value + "\n" + Strings.DetailAcpiThermalZoneNotCpuDie;
+        foreach (var index in new[] { 1, 2, 8, 9 }) rows[index].Visibility = Visibility.Visible;
+        tooltip.Content = thermalDetails;
+        tooltip.UpdateLayout();
+        await CaptureVisualAsync(tooltip,
+            Path.Combine(output, $"tooltip-cpu-thermal-{theme}-{(compact ? "compact" : "full")}.png"),
+            1, cancellationToken);
     }
 
     private void ValidateTitleBar()

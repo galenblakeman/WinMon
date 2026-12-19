@@ -15,15 +15,7 @@ internal sealed partial class WindowDiagnostics
     {
         fixture.FlightRecorderButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Task.Yield();
-        if (recorder.Events.Items.Count == 0 || recorder.Graph.Markers.Count == 0 ||
-            recorder.CrashSummaryGroups.Count != 2 || recorder.Crashes.Items.Count != 2 ||
-            !recorder.EventCoverageTextValue.Contains("Application", StringComparison.Ordinal) ||
-            !recorder.EventCoverageTextValue.Contains(Strings.FlightRecorderEventUnreadable,
-                StringComparison.Ordinal) ||
-            !recorder.EventCoverageTextValue.Contains(Strings.Format(Strings.FlightRecorderEventLimit, 2),
-                StringComparison.Ordinal))
-            throw new InvalidOperationException(
-                "History events must use the synthetic reader, show coverage, and add timeline markers.");
+        VerifyFlightRecorderEventEvidence(recorder);
         if (((GridView)recorder.Processes.View).Columns.Any(column =>
                 column.Header is string header && header.Contains('{')))
             throw new InvalidOperationException(
@@ -45,6 +37,19 @@ internal sealed partial class WindowDiagnostics
         if (!ReferenceEquals(recorder.Selection, fixture.Session.History.Samples[1]))
             throw new InvalidOperationException("Next must select the next recorded observation.");
         recorder.PeakButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    }
+
+    private static void VerifyFlightRecorderEventEvidence(FlightRecorderWindow recorder)
+    {
+        if (recorder.Events.Items.Count == 0 || recorder.Graph.Markers.Count == 0 ||
+            recorder.CrashSummaryGroups.Count != 2 || recorder.Crashes.Items.Count != 2 ||
+            !recorder.EventCoverageTextValue.Contains("Application", StringComparison.Ordinal) ||
+            !recorder.EventCoverageTextValue.Contains(Strings.FlightRecorderEventUnreadable,
+                StringComparison.Ordinal) ||
+            !recorder.EventCoverageTextValue.Contains(Strings.Format(Strings.FlightRecorderEventLimit, 2),
+                StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "History events must use the synthetic reader, show coverage, and add timeline markers.");
     }
 
     private static MonitorSample VerifyFlightRecorderRefresh(MainWindow fixture, FlightRecorderWindow recorder)
@@ -119,13 +124,27 @@ internal sealed partial class WindowDiagnostics
                 "Incident saves must participate in the owner's export shutdown tracking.");
         recorder.Update([]);
         await recorder.OpenRecordingAsync(incidentPath);
+        VerifyReopenedIncident(recorder, comparisonSamples[15].Timestamp);
+        await VerifyInvalidIncidentPreservesRecordingAsync(recorder, output);
+        recorder.SelectEventForFixture(recorder.EventMappings.Single(item => item.ObservationIndex is null));
+        if (!recorder.SelectedEvent.Text.Contains(Strings.FlightRecorderEventBetweenObservations,
+                StringComparison.Ordinal))
+            throw new InvalidOperationException("A between-observation event must keep its selected details visible.");
+    }
+
+    private static void VerifyReopenedIncident(FlightRecorderWindow recorder, DateTimeOffset expectedTimestamp)
+    {
         var contributor = recorder.Processes.Items.Count > 0 ? recorder.Processes.Items[0] : null;
-        if (recorder.Selection?.Timestamp != comparisonSamples[15].Timestamp || recorder.Metric.SelectedIndex != 4 ||
+        if (recorder.Selection?.Timestamp != expectedTimestamp || recorder.Metric.SelectedIndex != 4 ||
             !recorder.Source.Text.Contains("history-roundtrip.wmincident", StringComparison.Ordinal) ||
             contributor?.GetType().GetProperty("Name")?.GetValue(contributor) as string != "incident-download" ||
             recorder.ComparisonProcesses.Items.Count == 0 || !recorder.SaveButton.IsEnabled)
             throw new InvalidOperationException(
                 "Saved incidents must reopen at the selected network observation with actual traffic leaders and comparison data.");
+    }
+
+    private static async Task VerifyInvalidIncidentPreservesRecordingAsync(FlightRecorderWindow recorder, string output)
+    {
         var loadedSelection = recorder.Selection;
         var loadedSource = recorder.Source.Text;
         var invalidPath = Path.Combine(output, "invalid.wmincident");
@@ -143,10 +162,6 @@ internal sealed partial class WindowDiagnostics
             !recorder.SaveButton.IsEnabled || !recorder.OpenButton.IsEnabled || !recorder.RefreshButton.IsEnabled)
             throw new InvalidOperationException(
                 "A failed open must preserve the displayed incident and restore its controls.");
-        recorder.SelectEventForFixture(recorder.EventMappings.Single(item => item.ObservationIndex is null));
-        if (!recorder.SelectedEvent.Text.Contains(Strings.FlightRecorderEventBetweenObservations,
-                StringComparison.Ordinal))
-            throw new InvalidOperationException("A between-observation event must keep its selected details visible.");
     }
 
     private async Task CaptureFlightRecorderLayoutsAsync(MainWindow fixture, FlightRecorderWindow recorder,
@@ -173,172 +188,10 @@ internal sealed partial class WindowDiagnostics
 
             foreach (var width in new[] { 1000d, 620d })
             {
-                recorder.Width = width;
-                recorder.Height = width == 620 ? 540 : 760;
-                recorder.Crashes.SelectedIndex = 0;
-                recorder.Events.SelectedIndex = 0;
-                recorder.ComparisonProcesses.SelectedIndex = 0;
-                recorder.UpdateLayout();
-                var refreshHost = (FrameworkElement)recorder.RefreshButton.Parent;
-                var refreshRight = recorder.RefreshButton.TranslatePoint(
-                    new Point(recorder.RefreshButton.ActualWidth, 0), refreshHost).X;
-                if (recorder.ComparisonProcesses.ActualHeight < 40 || recorder.Events.ActualHeight < 40 ||
-                    recorder.Graph.ActualHeight < 100 ||
-                    recorder.Events.TranslatePoint(new Point(0, recorder.Events.ActualHeight), recorder.DetailPanels)
-                        .Y > recorder.DetailPanels.ActualHeight + 1 ||
-                    recorder.PeakButton.TranslatePoint(new Point(recorder.PeakButton.ActualWidth, 0), recorder).X >
-                    recorder.ActualWidth ||
-                    Math.Abs(refreshRight - refreshHost.ActualWidth) > 1 ||
-                    recorder.RefreshButton.TranslatePoint(new Point(), recorder).Y > 75)
-                {
-                    await CaptureGalleryWindowAsync(recorder,
-                        Path.Combine(output, "flight-recorder-layout-failure.png"), cancellationToken);
-                    throw new InvalidOperationException(
-                        $"History controls and process list must remain usable at minimum size: list={recorder.ComparisonProcesses.ActualHeight}, events={recorder.Events.ActualHeight}, graph={recorder.Graph.ActualHeight}, rows={string.Join(',', ((Grid)recorder.Content).RowDefinitions.Select(row => row.ActualHeight))}.");
-                }
-
-                await CaptureGalleryWindowAsync(recorder,
-                    Path.Combine(output, $"flight-recorder-{theme.ToLowerInvariant()}-{width:0}.png"),
-                    cancellationToken);
-                await CaptureHistorySidebarContentAsync(recorder,
-                    Path.Combine(output,
-                        $"flight-recorder-sidebar-expanded-{theme.ToLowerInvariant()}-{width:0}-content.png"),
-                    cancellationToken);
-                var selectedEvent = recorder.Events.SelectedItem;
-                var selection = recorder.Selection;
-                var expandedWidth = recorder.Views.ActualWidth;
-                if (recorder.EventsSidebar.TranslatePoint(new Point(), recorder).X <=
-                    recorder.Views.TranslatePoint(new Point(), recorder).X)
-                    throw new InvalidOperationException("History events must be right of process details.");
-                // Exercise focus recovery and UI Automation disclosure through the same button users invoke.
-                recorder.Events.Focus();
-                recorder.EventsToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                recorder.UpdateLayout();
-                var peer = UIElementAutomationPeer.CreatePeerForElement(recorder.EventsToggle)!;
-                var disclosure = (IExpandCollapseProvider)peer.GetPattern(
-                    PatternInterface.ExpandCollapse);
-                if (!recorder.EventsCollapsed || recorder.EventsBody.IsVisible || recorder.EventsDivider.IsVisible ||
-                    !recorder.EventsToggle.IsKeyboardFocused || recorder.Views.ActualWidth <= expandedWidth + 100 ||
-                    disclosure.ExpandCollapseState != ExpandCollapseState.Collapsed ||
-                    !ReferenceEquals(recorder.Selection, selection) ||
-                    !ReferenceEquals(recorder.Events.SelectedItem, selectedEvent))
-                    throw new InvalidOperationException(
-                        "Collapsing events must reclaim width, preserve selection and recover focus.");
-                await CaptureGalleryWindowAsync(recorder,
-                    Path.Combine(output, $"flight-recorder-collapsed-{theme.ToLowerInvariant()}-{width:0}.png"),
-                    cancellationToken);
-                await CaptureHistorySidebarContentAsync(recorder,
-                    Path.Combine(output,
-                        $"flight-recorder-sidebar-collapsed-{theme.ToLowerInvariant()}-{width:0}-content.png"),
-                    cancellationToken);
-                disclosure.Expand();
-                recorder.UpdateLayout();
-                if (recorder.EventsCollapsed || !recorder.EventsBody.IsVisible ||
-                    Math.Abs(recorder.Views.ActualWidth - expandedWidth) > 1 ||
-                    !ReferenceEquals(recorder.Events.SelectedItem, selectedEvent))
-                    throw new InvalidOperationException("Expanding events must restore the pane width and selection.");
-                recorder.Views.SelectedIndex = 1;
-                recorder.Processes.SelectedIndex = 0;
-                recorder.UpdateLayout();
-                if (recorder.Processes.ActualHeight < 40)
-                    throw new InvalidOperationException(
-                        "Selected-moment contributors must remain available in their tab.");
-                await CaptureGalleryWindowAsync(recorder,
-                    Path.Combine(output, $"flight-recorder-moment-{theme.ToLowerInvariant()}-{width:0}.png"),
-                    cancellationToken);
-                ((ListViewItem)recorder.Processes.ItemContainerGenerator.ContainerFromIndex(0)).Focus();
-                await CaptureGalleryWindowAsync(recorder,
-                    Path.Combine(output, $"flight-recorder-moment-focused-{theme.ToLowerInvariant()}-{width:0}.png"),
-                    cancellationToken);
-                recorder.RefreshButton.Focus();
-                recorder.Views.SelectedIndex = 0;
-                var trendNow = DateTimeOffset.UtcNow;
-                var trendEnd = new DateTimeOffset(trendNow.UtcDateTime.AddTicks(
-                    -(trendNow.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
-                var trendBuckets = Enumerable.Range(0, ResourceTrendArchive.RetainedMinutes).Select(index =>
-                {
-                    var value = 20 + index % 55;
-                    var minute = trendEnd.AddMinutes(index - ResourceTrendArchive.RetainedMinutes + 1);
-                    var peak = index % 721 == 0 || minute == trendEnd.AddMinutes(-1) ? 99 : value + 2;
-                    return new ResourceTrendBucket(minute,
-                        index is 3_600 or 7_200
-                            ? new Dictionary<ResourceTrendMetric, ResourceTrendValue>()
-                            : new Dictionary<ResourceTrendMetric, ResourceTrendValue>
-                            {
-                                [ResourceTrendMetric.Cpu] = new(value * 60, 60, value - 2, peak, "",
-                                        ResourceTrendBreak.None)
-                                    { PeakUtcTicks = minute.AddSeconds(9).UtcTicks },
-                                [ResourceTrendMetric.MemoryBytes] = new((8 + index / 630d) * 1_073_741_824 * 60, 60,
-                                    0, 32d * 1_073_741_824, "", ResourceTrendBreak.None),
-                                [ResourceTrendMetric.MemoryPercent] = new((25 + index / 201.6) * 60, 60, 0, 100, "",
-                                    ResourceTrendBreak.None),
-                                [ResourceTrendMetric.CommitUtilizationPercent] =
-                                    new(76 * 60, 60, 65, 93, "", ResourceTrendBreak.None)
-                                        { PeakUtcTicks = minute.AddSeconds(20).UtcTicks },
-                                [ResourceTrendMetric.PagingReadsPerSecond] =
-                                    new(14 * 60, 60, 0, 120, "", ResourceTrendBreak.None)
-                                        { PeakUtcTicks = minute.AddSeconds(32).UtcTicks },
-                                [ResourceTrendMetric.Receive] = new(index * 100_000d, 60, index * 1_500, index * 1_800,
-                                    "Ethernet", ResourceTrendBreak.None),
-                                [ResourceTrendMetric.Send] = new(index * 50_000d, 60, index * 700, index * 900,
-                                    "Ethernet", ResourceTrendBreak.None),
-                                [ResourceTrendMetric.PrimaryDiskLatency] = new(180, 60, 1, index % 721 == 0 ? 45 : 6,
-                                        "C:", ResourceTrendBreak.None)
-                                    { DeviceLabel = "C:", PeakUtcTicks = minute.AddSeconds(9).UtcTicks }
-                            })
-                    {
-                        NetworkProbes = index is 3600 or 7200
-                            ? null
-                            :
-                            [
-                                new("router.example", 4, index % 721 < 4 ? 1 : 0, 0, 24, 9),
-                                new("remote.example", 3, index % 719 < 7 || minute == trendEnd.AddMinutes(-1) ? 1 : 0,
-                                    1, 204, 88)
-                            ]
-                    };
-                }).ToArray();
-                var trend = new ResourceTrendArchiveState(3, trendEnd, trendBuckets);
-                recorder.UpdateTrends(trend);
-                recorder.HistoryMode.SelectedIndex = 1;
-                recorder.TrendRange.SelectedIndex = 1;
-                recorder.UpdateLayout();
-                recorder.SelectTrendMinuteForFixture(trendEnd.AddMinutes(-1));
-                if (recorder.TrendGraph.ActualHeight < 100 ||
-                    !recorder.TrendSelection.Text.Contains(99d.ToString("F1") + "%", StringComparison.Ordinal) ||
-                    recorder.TrendSelection.Text.Contains(Strings.FlightRecorderTrendNoReading,
-                        StringComparison.Ordinal))
-                    throw new InvalidOperationException(
-                        "Longer trends must render its selected minute and preserve chart space.");
-                await CaptureGalleryWindowAsync(recorder,
-                    Path.Combine(output, $"flight-recorder-trends-{theme.ToLowerInvariant()}-{width:0}.png"),
-                    cancellationToken);
-                foreach (var (label, name) in new[]
-                         {
-                             (Strings.FlightRecorderTrendPhysicalMemory, "memory"),
-                             (Strings.FlightRecorderTrendCommitUtilization, "commit"),
-                             (Strings.DetailPagingReads, "paging"),
-                             (Strings.Network, "network")
-                         })
-                {
-                    recorder.TrendMetric.SelectedItem = label;
-                    recorder.UpdateLayout();
-                    await CaptureGalleryWindowAsync(recorder,
-                        Path.Combine(output, $"flight-recorder-trends-{name}-{theme.ToLowerInvariant()}-{width:0}.png"),
-                        cancellationToken);
-                }
-
-                recorder.TrendMetric.SelectedItem =
-                    CaptureReportText.MetricName(CaptureMetric.PrimaryDiskLatency, new ResourceSample());
-                recorder.UpdateLayout();
-                if (!recorder.TrendSelection.Text.Contains(" ms", StringComparison.Ordinal))
-                    throw new InvalidOperationException("Disk response trend must show milliseconds.");
-                VerifyMachineTrendCapture(recorder, theme, width);
-                await CaptureGalleryWindowAsync(recorder,
-                    Path.Combine(output,
-                        $"flight-recorder-trends-disk-latency-{theme.ToLowerInvariant()}-{width:0}.png"),
-                    cancellationToken);
-                recorder.TrendMetric.SelectedIndex = 0;
-                recorder.HistoryMode.SelectedIndex = 0;
+                await CaptureRecorderLayoutAsync(recorder, output, theme, width, cancellationToken);
+                await CaptureRecorderSidebarAsync(recorder, output, theme, width, cancellationToken);
+                await CaptureRecorderMomentAsync(recorder, output, theme, width, cancellationToken);
+                await CaptureRecorderTrendsAsync(recorder, output, theme, width, cancellationToken);
             }
 
             recorder.Width = 3000;
@@ -354,6 +207,192 @@ internal sealed partial class WindowDiagnostics
             recorder.TrendMetric.SelectedIndex = 0;
             recorder.HistoryMode.SelectedIndex = 0;
         }
+    }
+
+    private async Task CaptureRecorderLayoutAsync(FlightRecorderWindow recorder, string output, string theme,
+        double width, CancellationToken cancellationToken)
+    {
+        recorder.Width = width;
+        recorder.Height = width == 620 ? 540 : 760;
+        recorder.Crashes.SelectedIndex = 0;
+        recorder.Events.SelectedIndex = 0;
+        recorder.ComparisonProcesses.SelectedIndex = 0;
+        recorder.UpdateLayout();
+        var refreshHost = (FrameworkElement)recorder.RefreshButton.Parent;
+        var refreshRight = recorder.RefreshButton.TranslatePoint(
+            new Point(recorder.RefreshButton.ActualWidth, 0), refreshHost).X;
+        if (recorder.ComparisonProcesses.ActualHeight < 40 || recorder.Events.ActualHeight < 40 ||
+            recorder.Graph.ActualHeight < 100 ||
+            recorder.Events.TranslatePoint(new Point(0, recorder.Events.ActualHeight), recorder.DetailPanels)
+                .Y > recorder.DetailPanels.ActualHeight + 1 ||
+            recorder.PeakButton.TranslatePoint(new Point(recorder.PeakButton.ActualWidth, 0), recorder).X >
+            recorder.ActualWidth ||
+            Math.Abs(refreshRight - refreshHost.ActualWidth) > 1 ||
+            recorder.RefreshButton.TranslatePoint(new Point(), recorder).Y > 75)
+        {
+            await CaptureGalleryWindowAsync(recorder,
+                Path.Combine(output, "flight-recorder-layout-failure.png"), cancellationToken);
+            throw new InvalidOperationException(
+                $"History controls and process list must remain usable at minimum size: list={recorder.ComparisonProcesses.ActualHeight}, events={recorder.Events.ActualHeight}, graph={recorder.Graph.ActualHeight}, rows={string.Join(',', ((Grid)recorder.Content).RowDefinitions.Select(row => row.ActualHeight))}.");
+        }
+
+        await CaptureGalleryWindowAsync(recorder,
+            Path.Combine(output, $"flight-recorder-{theme.ToLowerInvariant()}-{width:0}.png"),
+            cancellationToken);
+        await CaptureHistorySidebarContentAsync(recorder,
+            Path.Combine(output,
+                $"flight-recorder-sidebar-expanded-{theme.ToLowerInvariant()}-{width:0}-content.png"),
+            cancellationToken);
+    }
+
+    private async Task CaptureRecorderSidebarAsync(FlightRecorderWindow recorder, string output, string theme,
+        double width, CancellationToken cancellationToken)
+    {
+        var selectedEvent = recorder.Events.SelectedItem;
+        var selection = recorder.Selection;
+        var expandedWidth = recorder.Views.ActualWidth;
+        if (recorder.EventsSidebar.TranslatePoint(new Point(), recorder).X <=
+            recorder.Views.TranslatePoint(new Point(), recorder).X)
+            throw new InvalidOperationException("History events must be right of process details.");
+        // Exercise focus recovery and UI Automation disclosure through the same button users invoke.
+        recorder.Events.Focus();
+        recorder.EventsToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        recorder.UpdateLayout();
+        var peer = UIElementAutomationPeer.CreatePeerForElement(recorder.EventsToggle)!;
+        var disclosure = (IExpandCollapseProvider)peer.GetPattern(
+            PatternInterface.ExpandCollapse);
+        if (!recorder.EventsCollapsed || recorder.EventsBody.IsVisible || recorder.EventsDivider.IsVisible ||
+            !recorder.EventsToggle.IsKeyboardFocused || recorder.Views.ActualWidth <= expandedWidth + 100 ||
+            disclosure.ExpandCollapseState != ExpandCollapseState.Collapsed ||
+            !ReferenceEquals(recorder.Selection, selection) ||
+            !ReferenceEquals(recorder.Events.SelectedItem, selectedEvent))
+            throw new InvalidOperationException(
+                "Collapsing events must reclaim width, preserve selection and recover focus.");
+        await CaptureGalleryWindowAsync(recorder,
+            Path.Combine(output, $"flight-recorder-collapsed-{theme.ToLowerInvariant()}-{width:0}.png"),
+            cancellationToken);
+        await CaptureHistorySidebarContentAsync(recorder,
+            Path.Combine(output,
+                $"flight-recorder-sidebar-collapsed-{theme.ToLowerInvariant()}-{width:0}-content.png"),
+            cancellationToken);
+        disclosure.Expand();
+        recorder.UpdateLayout();
+        if (recorder.EventsCollapsed || !recorder.EventsBody.IsVisible ||
+            Math.Abs(recorder.Views.ActualWidth - expandedWidth) > 1 ||
+            !ReferenceEquals(recorder.Events.SelectedItem, selectedEvent))
+            throw new InvalidOperationException("Expanding events must restore the pane width and selection.");
+    }
+
+    private async Task CaptureRecorderMomentAsync(FlightRecorderWindow recorder, string output, string theme,
+        double width, CancellationToken cancellationToken)
+    {
+        recorder.Views.SelectedIndex = 1;
+        recorder.Processes.SelectedIndex = 0;
+        recorder.UpdateLayout();
+        if (recorder.Processes.ActualHeight < 40)
+            throw new InvalidOperationException(
+                "Selected-moment contributors must remain available in their tab.");
+        await CaptureGalleryWindowAsync(recorder,
+            Path.Combine(output, $"flight-recorder-moment-{theme.ToLowerInvariant()}-{width:0}.png"),
+            cancellationToken);
+        ((ListViewItem)recorder.Processes.ItemContainerGenerator.ContainerFromIndex(0)).Focus();
+        await CaptureGalleryWindowAsync(recorder,
+            Path.Combine(output, $"flight-recorder-moment-focused-{theme.ToLowerInvariant()}-{width:0}.png"),
+            cancellationToken);
+        recorder.RefreshButton.Focus();
+        recorder.Views.SelectedIndex = 0;
+    }
+
+    private async Task CaptureRecorderTrendsAsync(FlightRecorderWindow recorder, string output, string theme,
+        double width, CancellationToken cancellationToken)
+    {
+        var trendNow = DateTimeOffset.UtcNow;
+        var trendEnd = new DateTimeOffset(trendNow.UtcDateTime.AddTicks(
+            -(trendNow.UtcDateTime.Ticks % TimeSpan.TicksPerMinute)));
+        var trendBuckets = Enumerable.Range(0, ResourceTrendArchive.RetainedMinutes).Select(index =>
+        {
+            var value = 20 + index % 55;
+            var minute = trendEnd.AddMinutes(index - ResourceTrendArchive.RetainedMinutes + 1);
+            var peak = index % 721 == 0 || minute == trendEnd.AddMinutes(-1) ? 99 : value + 2;
+            return new ResourceTrendBucket(minute,
+                index is 3_600 or 7_200
+                    ? new Dictionary<ResourceTrendMetric, ResourceTrendValue>()
+                    : new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+                    {
+                        [ResourceTrendMetric.Cpu] = new(value * 60, 60, value - 2, peak, "",
+                                ResourceTrendBreak.None)
+                            { PeakUtcTicks = minute.AddSeconds(9).UtcTicks },
+                        [ResourceTrendMetric.MemoryBytes] = new((8 + index / 630d) * 1_073_741_824 * 60, 60,
+                            0, 32d * 1_073_741_824, "", ResourceTrendBreak.None),
+                        [ResourceTrendMetric.MemoryPercent] = new((25 + index / 201.6) * 60, 60, 0, 100, "",
+                            ResourceTrendBreak.None),
+                        [ResourceTrendMetric.CommitUtilizationPercent] =
+                            new(76 * 60, 60, 65, 93, "", ResourceTrendBreak.None)
+                                { PeakUtcTicks = minute.AddSeconds(20).UtcTicks },
+                        [ResourceTrendMetric.PagingReadsPerSecond] =
+                            new(14 * 60, 60, 0, 120, "", ResourceTrendBreak.None)
+                                { PeakUtcTicks = minute.AddSeconds(32).UtcTicks },
+                        [ResourceTrendMetric.Receive] = new(index * 100_000d, 60, index * 1_500, index * 1_800,
+                            "Ethernet", ResourceTrendBreak.None),
+                        [ResourceTrendMetric.Send] = new(index * 50_000d, 60, index * 700, index * 900,
+                            "Ethernet", ResourceTrendBreak.None),
+                        [ResourceTrendMetric.PrimaryDiskLatency] = new(180, 60, 1, index % 721 == 0 ? 45 : 6,
+                                "C:", ResourceTrendBreak.None)
+                            { DeviceLabel = "C:", PeakUtcTicks = minute.AddSeconds(9).UtcTicks }
+                    })
+            {
+                NetworkProbes = index is 3600 or 7200
+                    ? null
+                    :
+                    [
+                        new("router.example", 4, index % 721 < 4 ? 1 : 0, 0, 24, 9),
+                        new("remote.example", 3, index % 719 < 7 || minute == trendEnd.AddMinutes(-1) ? 1 : 0,
+                            1, 204, 88)
+                    ]
+            };
+        }).ToArray();
+        var trend = new ResourceTrendArchiveState(3, trendEnd, trendBuckets);
+        recorder.UpdateTrends(trend);
+        recorder.HistoryMode.SelectedIndex = 1;
+        recorder.TrendRange.SelectedIndex = 1;
+        recorder.UpdateLayout();
+        recorder.SelectTrendMinuteForFixture(trendEnd.AddMinutes(-1));
+        if (recorder.TrendGraph.ActualHeight < 100 ||
+            !recorder.TrendSelection.Text.Contains(99d.ToString("F1") + "%", StringComparison.Ordinal) ||
+            recorder.TrendSelection.Text.Contains(Strings.FlightRecorderTrendNoReading,
+                StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "Longer trends must render its selected minute and preserve chart space.");
+        await CaptureGalleryWindowAsync(recorder,
+            Path.Combine(output, $"flight-recorder-trends-{theme.ToLowerInvariant()}-{width:0}.png"),
+            cancellationToken);
+        foreach (var (label, name) in new[]
+                 {
+                     (Strings.FlightRecorderTrendPhysicalMemory, "memory"),
+                     (Strings.FlightRecorderTrendCommitUtilization, "commit"),
+                     (Strings.DetailPagingReads, "paging"),
+                     (Strings.Network, "network")
+                 })
+        {
+            recorder.TrendMetric.SelectedItem = label;
+            recorder.UpdateLayout();
+            await CaptureGalleryWindowAsync(recorder,
+                Path.Combine(output, $"flight-recorder-trends-{name}-{theme.ToLowerInvariant()}-{width:0}.png"),
+                cancellationToken);
+        }
+
+        recorder.TrendMetric.SelectedItem =
+            CaptureReportText.MetricName(CaptureMetric.PrimaryDiskLatency, new ResourceSample());
+        recorder.UpdateLayout();
+        if (!recorder.TrendSelection.Text.Contains(" ms", StringComparison.Ordinal))
+            throw new InvalidOperationException("Disk response trend must show milliseconds.");
+        VerifyMachineTrendCapture(recorder, theme, width);
+        await CaptureGalleryWindowAsync(recorder,
+            Path.Combine(output,
+                $"flight-recorder-trends-disk-latency-{theme.ToLowerInvariant()}-{width:0}.png"),
+            cancellationToken);
+        recorder.TrendMetric.SelectedIndex = 0;
+        recorder.HistoryMode.SelectedIndex = 0;
     }
 
     private static void VerifyMachineTrendCapture(FlightRecorderWindow recorder, string theme, double width)
@@ -375,11 +414,7 @@ internal sealed partial class WindowDiagnostics
         try
         {
             empty.Show();
-            if (empty.Selection is not null || empty.PeakButton.IsEnabled || empty.NextButton.IsEnabled ||
-                empty.PreviousButton.IsEnabled || empty.Coverage.Text != Strings.FlightRecorderEmpty)
-                throw new InvalidOperationException("Empty history needs an explanation and disabled navigation.");
-            if (empty.Crashes.Visibility != Visibility.Collapsed)
-                throw new InvalidOperationException("An empty history must not show a crash summary.");
+            VerifyEmptyRecorderNavigation(empty);
             await CaptureGalleryWindowAsync(empty, Path.Combine(output, "flight-recorder-empty.png"),
                 cancellationToken);
             foreach (var theme in new[] { "Dark", "Light" })
@@ -405,17 +440,31 @@ internal sealed partial class WindowDiagnostics
                     "Refresh must select the current peak when the old observation expired.");
             refreshSamples = [];
             empty.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            if (empty.Selection is not null || empty.Processes.Items.Count != 0 || empty.Readings.Text.Length != 0 ||
-                empty.Changes.Text.Length != 0 || empty.ComparisonSummary.Text.Length != 0 ||
-                empty.ComparisonProcesses.Items.Count != 0 ||
-                empty.PeakButton.IsEnabled || empty.Coverage.Text != Strings.FlightRecorderEmpty)
-                throw new InvalidOperationException(
-                    "Refreshing to empty history must clear previous readings, contributors and changes.");
+            VerifyEmptyRecorderDetails(empty);
         }
         finally
         {
             empty.Close();
         }
+    }
+
+    private static void VerifyEmptyRecorderNavigation(FlightRecorderWindow recorder)
+    {
+        if (recorder.Selection is not null || recorder.PeakButton.IsEnabled || recorder.NextButton.IsEnabled ||
+            recorder.PreviousButton.IsEnabled || recorder.Coverage.Text != Strings.FlightRecorderEmpty)
+            throw new InvalidOperationException("Empty history needs an explanation and disabled navigation.");
+        if (recorder.Crashes.Visibility != Visibility.Collapsed)
+            throw new InvalidOperationException("An empty history must not show a crash summary.");
+    }
+
+    private static void VerifyEmptyRecorderDetails(FlightRecorderWindow recorder)
+    {
+        if (recorder.Selection is not null || recorder.Processes.Items.Count != 0 || recorder.Readings.Text.Length != 0 ||
+            recorder.Changes.Text.Length != 0 || recorder.ComparisonSummary.Text.Length != 0 ||
+            recorder.ComparisonProcesses.Items.Count != 0 ||
+            recorder.PeakButton.IsEnabled || recorder.Coverage.Text != Strings.FlightRecorderEmpty)
+            throw new InvalidOperationException(
+                "Refreshing to empty history must clear previous readings, contributors and changes.");
     }
 
     private async Task CaptureLifecycleFlightRecorderAsync(MainWindow fixture, string output,

@@ -101,16 +101,15 @@ public partial class MainWindow
         var selected = live ? null : SelectedSample;
         var capture = selected is not null ? Session.Connections.Find(selected) :
             _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
-        var diagnosticLive = _diagnosticMode && selected is null;
-        var frame = diagnosticLive ? _connections : capture?.Connections;
-        var owners = diagnosticLive
-            ? Session.LatestFull?.Processes ?? []
-            : capture?.Owners ?? [];
-        var network = diagnosticLive ? _networkForFixture : capture?.Network;
-        var networkEnabled = selected is not null ? network is not null :
-            _diagnosticMode ? _networkForFixture is not null :
-            _preferences.ProcessNetworkMonitoringEnabled && NetworkSetupBroker.Supported;
-        return (capture, frame, owners, network, networkEnabled);
+        if (_diagnosticMode && selected is null)
+            return (capture, _connections, Session.LatestFull?.Processes ?? [], _networkForFixture,
+                _networkForFixture is not null);
+
+        var network = capture?.Network;
+        var networkEnabled = selected is not null
+            ? network is not null
+            : _preferences.ProcessNetworkMonitoringEnabled && NetworkSetupBroker.Supported;
+        return (capture, capture?.Connections, capture?.Owners ?? [], network, networkEnabled);
     }
 
     private void UpdateConnectionEndpointCounts(NetworkConnectionsFrame? frame)

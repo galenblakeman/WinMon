@@ -70,6 +70,23 @@ public sealed class AiPortLookupTests
         Assert.That(new AiPortLookup(47993, null).Read(capture, Now.AddSeconds(4)), Is.Null);
     }
 
+    [Test]
+    public void OwnerReadoutReportsTheDisplayLimitAndKeepsAnAmbiguousReference()
+    {
+        var owners = Enumerable.Range(1, 13).Select(pid => new ProcessUsage(pid, 1, $"Owner {pid}", 0)).ToArray();
+        var endpoints = owners.Select(owner => new NetworkConnection(
+            owner.ProcessId, 1, TransportProtocol.Udp, new(IPAddress.Loopback, 47993))).ToArray();
+        var frame = new NetworkConnectionsFrame(
+            endpoints, NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        var capture = new ConnectionCapture(new MonitorSample(Now, 10, [], 0), frame, owners, null);
+
+        var result = new AiPortLookup(47993, null).Read(capture, Now);
+
+        Assert.That(result?.Text, Does.Contain("Owner 12 ·").And.Not.Contain("Owner 13 ·")
+            .And.Contain(Strings.Format(Strings.AiLocalPortOwnerLimit, 12, 13)));
+        Assert.That(result?.Owner, Is.Null);
+    }
+
     [TestCase(null, 101L, true)]
     [TestCase(null, 102L, false)]
     [TestCase(100L, 101L, false)]

@@ -70,10 +70,11 @@ public sealed class AiChatHistoryTests
                 new AiSnapshotLink(1, Strings.Format(Strings.AiEarlierSnapshot, label.Source), label.Observation)
             }));
 
-            await File.WriteAllTextAsync(path + ".tmp", "interrupted chat write");
+            await File.WriteAllTextAsync(ChatPath(path, first.Id) + ".tmp", "interrupted chat write");
+            await File.WriteAllTextAsync(path + ".tmp", "interrupted legacy write");
             await reopened.ClearAsync();
             Assert.That(await history.ReadAsync(), Is.Empty);
-            Assert.That(directory.GetFiles(), Is.Empty);
+            Assert.That(directory.GetFiles("*", SearchOption.AllDirectories), Is.Empty);
         }
         finally
         {
@@ -97,10 +98,10 @@ public sealed class AiChatHistoryTests
             Assert.That((await history.DeleteAsync(deleted.Id)).Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
             var reloaded = await new AiChatHistory(path).ReadAsync();
             Assert.That(reloaded.Single().Messages[1].WinMonData, Is.EqualTo("Kept snapshot"));
-            Assert.That(await File.ReadAllTextAsync(path), Does.Not.Contain("Deleted snapshot"));
+            Assert.That(File.Exists(ChatPath(path, deleted.Id)), Is.False);
 
             await history.DeleteAsync(kept.Id);
-            Assert.That(File.Exists(path), Is.False);
+            Assert.That(directory.GetFiles("*", SearchOption.AllDirectories), Is.Empty);
         }
         finally
         {
@@ -124,8 +125,8 @@ public sealed class AiChatHistoryTests
             await history.SaveAsync(continued);
             await history.SaveAsync(added);
 
-            var saved = JsonSerializer.Deserialize<AiSavedChat[]>(await File.ReadAllTextAsync(path));
-            Assert.That(saved?.Select(chat => chat.Id), Is.EqualTo(
+            var saved = await history.ReadAsync();
+            Assert.That(saved.Select(chat => chat.Id), Is.EqualTo(
                 new[] { added.Id, continued.Id }.Concat(starting.Skip(2).Reverse().Select(chat => chat.Id))));
         }
         finally
@@ -145,13 +146,67 @@ public sealed class AiChatHistoryTests
             await File.WriteAllTextAsync(path, JsonSerializer.Serialize(starting));
             var retained = (await new AiChatHistory(path).ReadAsync()).Select(chat => chat.Id);
             Assert.That(retained, Is.EqualTo(starting.Skip(1).Reverse().Select(chat => chat.Id)));
-            Assert.That(await File.ReadAllTextAsync(path), Does.Not.Contain(starting[0].Id.ToString()));
+            Assert.That(File.Exists(path), Is.False);
+            Assert.That(File.Exists(ChatPath(path, starting[0].Id)), Is.False);
         }
         finally
         {
             directory.Delete(recursive: true);
         }
     }
+
+    [Test]
+    public async Task SavingOneChatDoesNotReadOrRewriteAnotherChat()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var history = new AiChatHistory(path);
+            var first = Chat(AiProvider.OpenAi, "First");
+            var second = Chat(AiProvider.Claude, "Second") with { Updated = first.Updated.AddMinutes(1) };
+            await history.SaveAsync(first);
+            await history.SaveAsync(second);
+
+            var untouched = ChatPath(path, first.Id);
+            var before = File.GetLastWriteTimeUtc(untouched);
+            using (File.Open(untouched, FileMode.Open, FileAccess.Read, FileShare.None))
+                await history.SaveAsync(second with { Updated = second.Updated.AddMinutes(1) });
+
+            Assert.That(File.GetLastWriteTimeUtc(untouched), Is.EqualTo(before));
+            Assert.That((await history.ReadAsync())[0].Updated, Is.EqualTo(second.Updated.AddMinutes(1)));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Test]
+    public async Task LegacyLocalReplyDoesNotVouchForAProvider()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var chat = Chat(AiProvider.Claude, "Show disk capacity", "Free space");
+            chat.Messages[1] = chat.Messages[1] with { Origin = null };
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new[] { chat }));
+            var history = new AiChatHistory(path);
+
+            Assert.That((await history.ReadAsync()).Single().Provider, Is.Null);
+            Assert.That(File.Exists(path), Is.False);
+            Assert.That((await new AiChatHistory(path).ReadAsync()).Single().Messages[1].WinMonData,
+                Is.EqualTo("Free space"));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private static string ChatPath(string legacyPath, Guid id) =>
+        Path.Combine(Path.ChangeExtension(legacyPath, null), id.ToString("N") + ".json");
 
     [Test]
     public void OlderSnapshotStaysAvailableButNeedsApprovalFromEachNewDestination()

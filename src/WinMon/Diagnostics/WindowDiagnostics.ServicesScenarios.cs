@@ -70,25 +70,34 @@ internal sealed partial class WindowDiagnostics
         fixture.ServiceView.UpdateLayout();
         var agentRow = fixture.ServiceView.Rows.Items.Cast<ServiceDisplayRow>()
             .Single(row => row.Service?.Name == "BuildAgent");
-        var agentPin = ServicesScenarioPinButtons(fixture.ServiceView).Single(button => button.DataContext == agentRow);
+        VerifyPinFocusFollowsService(fixture.ServiceView, agentRow);
+        fixture.ServiceView.RestorePins(["BuildAgent", "Spooler"]);
+        VerifyPinnedServiceOrder(fixture.ServiceView);
+        return agentRow;
+    }
+
+    private static void VerifyPinFocusFollowsService(ServicesView view, ServiceDisplayRow agentRow)
+    {
+        var agentPin = ServicesScenarioPinButtons(view).Single(button => button.DataContext == agentRow);
         agentPin.Focus();
         agentPin.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        fixture.ServiceView.UpdateLayout();
+        view.UpdateLayout();
         if (Keyboard.FocusedElement is not Button { DataContext: ServiceDisplayRow focused } ||
             focused != agentRow || agentRow.Pinned)
             throw new InvalidOperationException("Service pin focus must follow its row when ranking moves it.");
-        ServicesScenarioPinButtons(fixture.ServiceView).Single(button => button.DataContext == agentRow)
+        ServicesScenarioPinButtons(view).Single(button => button.DataContext == agentRow)
             .RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        fixture.ServiceView.RestorePins(["BuildAgent", "Spooler"]);
-        var pinnedHeaders = fixture.ServiceView.Rows.Items.Cast<ServiceDisplayRow>()
+    }
+
+    private static void VerifyPinnedServiceOrder(ServicesView view)
+    {
+        var pinnedHeaders = view.Rows.Items.Cast<ServiceDisplayRow>()
             .Where(row => row.Key == row.Group.Key).Take(2).ToArray();
-        if (pinnedHeaders[0].Service?.Name != "BuildAgent" || pinnedHeaders[1].Service?.Name != "Spooler" ||
+        if (!pinnedHeaders.Select(row => row.Service?.Name).SequenceEqual(new[] { "BuildAgent", "Spooler" }) ||
             !pinnedHeaders.All(row => row.PinnedHeader) ||
-            fixture.ServiceView.Rows.Items.Cast<ServiceDisplayRow>().Select(row => row.Key).Distinct().Count() !=
-            fixture.ServiceView.Rows.Items.Count)
+            view.Rows.Items.Cast<ServiceDisplayRow>().Select(row => row.Key).Distinct().Count() != view.Rows.Items.Count)
             throw new InvalidOperationException(
                 "Pinned service hosts must precede ranked hosts without duplicates.");
-        return agentRow;
     }
 
     private async Task CaptureServicesScenarioThemesAsync(MainWindow fixture, string output,

@@ -38,16 +38,7 @@ public partial class MainWindow
                 new(Strings.GaugePeakWindow, () => Strings.GaugePeakWindowExplanation, () => CpuMetricHost,
                     Editor: TourGaugePeakWindows)
             ]),
-            TourTopic.Charts => (Strings.TourCharts,
-            [
-                ChartTypeStep(Strings.ChartOverlay, Strings.TourChartOverlayBody, ResourceChartType.Overlay),
-                ChartTypeStep(Strings.ChartHeatmap, Strings.TourChartHeatmapBody, ResourceChartType.Heatmap),
-                ChartTypeStep(Strings.Format(Strings.ChartFocusResourceChoice, CpuMetric.Label),
-                    Strings.TourChartFocusCpuBody, ResourceChartType.Focus),
-                range,
-                new(Strings.TourPause, () => Strings.TourPauseBody, () => ChartViewButton,
-                    () => SetChartPanelCollapsed(false))
-            ]),
+            TourTopic.Charts => (Strings.TourCharts, BuildChartTour(range)),
             TourTopic.History => (Strings.FlightRecorderShort,
             [
                 peak,
@@ -57,27 +48,39 @@ public partial class MainWindow
                 saved
             ]),
             TourTopic.Captures => (Strings.AutoCaptureHeading, BuildCaptureTour(saved)),
-            _ => (Strings.TourActivity,
-            [
-                ranking,
-                new(Strings.TourFilter, () => Strings.TourFilterBody, () => ActivitySearchBorder,
-                    () => ShowTourActivity(ProcessesTab)),
-                new(Strings.TourActions, () => Strings.TourActionsBody,
-                    () => Processes.ProcessActions.IsVisible ? Processes.ProcessActions : Processes,
-                    () => ShowTourActivity(ProcessesTab)),
-                new(Strings.TourActivity, () => Strings.TourTablesBody, () => ActivityHeader,
-                    () => SetActivityPanelCollapsed(false)),
-                new(Strings.Services, () => Strings.ServicesTabHelp, () => ServiceView.Sort,
-                    () => ShowTourActivity(ServicesTab)),
-                new(Strings.ConnectionsTab, () => Strings.ConnectionsTabHelp, () => ActivitySearchBorder,
-                    () => ShowTourActivity(ConnectionsTab)),
-                new(Strings.UsageTab, () => Strings.UsageTabHelp, () => UsageView.Sort,
-                    () => ShowTourActivity(UsageTab)),
-                new(Strings.StartupTab, () => Strings.StartupAppsHelp, () => StartupAppsView.StatusFilter,
-                    () => ShowTourActivity(StartupAppsTab))
-            ])
+            _ => (Strings.TourActivity, BuildActivityTour(ranking))
         };
     }
+
+    private TourStep[] BuildChartTour(TourStep range) =>
+    [
+        ChartTypeStep(Strings.ChartOverlay, Strings.TourChartOverlayBody, ResourceChartType.Overlay),
+        ChartTypeStep(Strings.ChartHeatmap, Strings.TourChartHeatmapBody, ResourceChartType.Heatmap),
+        ChartTypeStep(Strings.Format(Strings.ChartFocusResourceChoice, CpuMetric.Label),
+            Strings.TourChartFocusCpuBody, ResourceChartType.Focus),
+        range,
+        new(Strings.TourPause, () => Strings.TourPauseBody, () => ChartViewButton, () => SetChartPanelCollapsed(false))
+    ];
+
+    private TourStep[] BuildActivityTour(TourStep ranking) =>
+    [
+        ranking,
+        new(Strings.TourFilter, () => Strings.TourFilterBody, () => ActivitySearchBorder,
+            () => ShowTourActivity(ProcessesTab)),
+        new(Strings.TourActions, () => Strings.TourActionsBody,
+            () => Processes.ProcessActions.IsVisible ? Processes.ProcessActions : Processes,
+            () => ShowTourActivity(ProcessesTab)),
+        new(Strings.TourActivity, () => Strings.TourTablesBody, () => ActivityHeader,
+            () => SetActivityPanelCollapsed(false)),
+        new(Strings.Services, () => Strings.ServicesTabHelp, () => ServiceView.Sort,
+            () => ShowTourActivity(ServicesTab)),
+        new(Strings.ConnectionsTab, () => Strings.ConnectionsTabHelp, () => ActivitySearchBorder,
+            () => ShowTourActivity(ConnectionsTab)),
+        new(Strings.UsageTab, () => Strings.UsageTabHelp, () => UsageView.Sort,
+            () => ShowTourActivity(UsageTab)),
+        new(Strings.StartupTab, () => Strings.StartupAppsHelp, () => StartupAppsView.StatusFilter,
+            () => ShowTourActivity(StartupAppsTab))
+    ];
 
     private TourStep ChartTypeStep(string title, string explanation, ResourceChartType preview) =>
         new(title, () => _tour?.Playback == TourPlayback.Playing

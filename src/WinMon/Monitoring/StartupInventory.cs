@@ -41,20 +41,7 @@ internal static class StartupInventory
     {
         try
         {
-            var command = Environment.ExpandEnvironmentVariables(entry.Command).Trim();
-            string? path;
-            if (command.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
-                path = StartMenuShortcut.ReadTarget(command);
-            else if (command.StartsWith('"'))
-            {
-                var closing = command.IndexOf('"', 1);
-                path = closing > 1 ? command[1..closing] : null;
-            }
-            else
-            {
-                var ending = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
-                path = ending >= 0 ? command[..(ending + 4)] : null;
-            }
+            var path = ResolveExecutableCandidate(entry.Command);
             if (path is null || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
                 return entry;
             var info = FileVersionInfo.GetVersionInfo(path);
@@ -67,6 +54,21 @@ internal static class StartupInventory
         {
             return entry;
         }
+    }
+
+    private static string? ResolveExecutableCandidate(string value)
+    {
+        var command = Environment.ExpandEnvironmentVariables(value).Trim();
+        if (command.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+            return StartMenuShortcut.ReadTarget(command);
+        if (command.StartsWith('"'))
+        {
+            var closing = command.IndexOf('"', 1);
+            return closing > 1 ? command[1..closing] : null;
+        }
+
+        var ending = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        return ending >= 0 ? command[..(ending + 4)] : null;
     }
 
     internal static bool ReadRun(RegistryKey hive, StartupSource source, List<StartupEntry> entries,

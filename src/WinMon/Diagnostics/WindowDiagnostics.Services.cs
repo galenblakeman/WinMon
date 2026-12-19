@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows;
+using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Preferences;
 
@@ -49,6 +50,12 @@ internal sealed partial class WindowDiagnostics
 
     internal async Task CaptureServicesDiagnosticsAsync(string output, CancellationToken cancellationToken)
     {
+        await CaptureLiveServicesAsync(output, cancellationToken);
+        await CaptureServicesFixtureAsync(output, cancellationToken);
+    }
+
+    private async Task CaptureLiveServicesAsync(string output, CancellationToken cancellationToken)
+    {
         var live = window.Session.Services.Frames.LastOrDefault();
         if (live is null || !live.Available || !live.Groups.Any(g => g.Host is not null))
             throw new InvalidOperationException(
@@ -69,6 +76,14 @@ internal sealed partial class WindowDiagnostics
             ServiceActionsExecuted = false
         }, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
         window.ServicesTab.IsChecked = true;
+        VerifyLiveServiceCounts(live);
+        window.Width = 1200;
+        window.Height = 950;
+        await CaptureDiagnosticWindowAsync(window, Path.Combine(output, "services-live.png"), cancellationToken);
+    }
+
+    private void VerifyLiveServiceCounts(ServiceFrame live)
+    {
         var liveTotal = (uint)live.Groups.Sum(group => group.Services.Count);
         var liveRunning = (uint)live.Groups.Sum(group => group.Services.Count(service => service.State == 4));
         if (window.ServiceView.ServiceTotalValue.Text != MainWindow.CompactCount(liveTotal) ||
@@ -76,10 +91,10 @@ internal sealed partial class WindowDiagnostics
             window.ServiceView.ServiceCounts.Visibility != Visibility.Visible ||
             window.Processes.SystemCounts.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Services tab did not show total and running service counts.");
-        window.Width = 1200;
-        window.Height = 950;
-        await CaptureDiagnosticWindowAsync(window, Path.Combine(output, "services-live.png"), cancellationToken);
+    }
 
+    private async Task CaptureServicesFixtureAsync(string output, CancellationToken cancellationToken)
+    {
         var fixture = new MainWindow(true) { Width = 1200, Height = 950 };
         fixture.Loaded -= fixture.OnLoaded;
         fixture.Left = SystemParameters.WorkArea.Left + 20;

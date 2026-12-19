@@ -404,17 +404,7 @@ internal sealed partial class WindowDiagnostics
         var menu = row.ContextMenu ?? throw new InvalidOperationException("Process context menu was not created.");
         var items = menu.Items.OfType<MenuItem>().ToArray();
         var item = items.Last();
-        var priority = items.SingleOrDefault(i => Equals(i.Header, Strings.SetPriority));
-        var requiredActions = new[]
-        {
-            Strings.ProcessProperties + "…", Strings.CopyDetails,
-            Strings.ShowInConnections, Strings.ShowInUsage
-        };
-        if (requiredActions.Any(label => items.Count(i => Equals(i.Header, label)) != 1) ||
-            priority?.Items.Count != ProcessPriorityChanger.Choices.Length ||
-            items.Where(i => i != priority).Any(i => i.Icon is null) ||
-            item.ToolTip as string != Strings.AvailableForLiveProcesses)
-            throw new InvalidOperationException("Process context menu did not capture its target.");
+        VerifyLiveProcessMenu(items, item);
         try
         {
             menu.PlacementTarget = row;
@@ -453,6 +443,26 @@ internal sealed partial class WindowDiagnostics
             menu.IsOpen = false;
         }
 
+        VerifyHistoricalAndGroupedProcessMenu(row, menu);
+    }
+
+    private static void VerifyLiveProcessMenu(MenuItem[] items, MenuItem endProcess)
+    {
+        var priority = items.SingleOrDefault(i => Equals(i.Header, Strings.SetPriority));
+        var requiredActions = new[]
+        {
+            Strings.ProcessProperties + "…", Strings.CopyDetails,
+            Strings.ShowInConnections, Strings.ShowInUsage
+        };
+        if (requiredActions.Any(label => items.Count(i => Equals(i.Header, label)) != 1) ||
+            priority?.Items.Count != ProcessPriorityChanger.Choices.Length ||
+            items.Where(i => i != priority).Any(i => i.Icon is null) ||
+            endProcess.ToolTip as string != Strings.AvailableForLiveProcesses)
+            throw new InvalidOperationException("Process context menu did not capture its target.");
+    }
+
+    private void VerifyHistoricalAndGroupedProcessMenu(ProcessRow row, ContextMenu menu)
+    {
         var selection = window.SelectedSample;
         try
         {

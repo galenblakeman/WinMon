@@ -15,3 +15,5 @@ The readings reflect the CPU, runtime, cache and memory configuration under the 
 The window follows the standalone Network Speed Test pattern, with the theme accent on Start test and the two actions at the lower right. The table contains four median results. The chart shows bandwidth only, on a common scale. The settings line reports buffer size per buffer so that the size of the latency working set is clear.
 
 The smoke waits for the first timed latency pass before stopping the benchmark. It verifies that subsequent latency passes are skipped and that a fresh run can complete.
+
+The smoke separates latency cancellation, completed readings, and copied results. The focused run produced the same output files and reduced the highest measured CRAP in its source file from 34.27 to 16.40.

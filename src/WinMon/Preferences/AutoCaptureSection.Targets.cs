@@ -102,19 +102,29 @@ internal sealed partial class AutoCaptureSection
         _editingIndex = index;
         _editOpener = opener;
         var rule = index is { } existing ? _orderedSettings[existing] : null;
+        PopulateEditor(rule, seed);
+        ShowEditor(index.HasValue);
+    }
+
+    private void PopulateEditor(CaptureRuleSetting? rule, (bool IsService, string Target)? seed)
+    {
         TargetType.SelectedIndex = rule?.IsProbe == true ? 2 : (rule?.IsService ?? seed?.IsService) == true ? 1 : 0;
         TargetMetric.SelectedIndex = rule?.Metric == CaptureMetric.NetworkProbeTimeout || rule?.IsMemory == true
             ? 1 : rule?.IsNetwork == true ? 2 : 0;
         TargetName.Text = rule?.Target ?? seed?.Target ?? "";
         SetTargetCondition(rule ?? DefaultForNewRule());
-        EditorHeading.Text = index.HasValue ? Strings.CaptureEditRule : Strings.CaptureNewRule;
-        ApplyRuleButton.Content = index.HasValue ? Strings.CaptureUpdateRule : Strings.CaptureAddToList;
-        RemoveRuleButton.Visibility = index.HasValue ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowEditor(bool editing)
+    {
+        EditorHeading.Text = editing ? Strings.CaptureEditRule : Strings.CaptureNewRule;
+        ApplyRuleButton.Content = editing ? Strings.CaptureUpdateRule : Strings.CaptureAddToList;
+        RemoveRuleButton.Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
         EditorError.Visibility = Visibility.Collapsed;
         AddRuleButton.IsEnabled = TargetRulesList.IsEnabled = false;
         RuleEditor.Visibility = Visibility.Visible;
         RuleEditor.BringIntoView();
-        if (index.HasValue) TargetName.Focus();
+        if (editing) TargetName.Focus();
         else TargetType.Focus();
     }
 

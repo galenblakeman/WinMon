@@ -26,18 +26,11 @@ internal static partial class AiDataIntent
     internal static AiSkillRequest[] IdentifyRequests(string question, AiMessage[]? prior = null)
     {
         var parts = Split(question);
-        if (IsPerformanceOverview(question))
-        {
-            var period = AiQuestionRange.UsagePeriod(parts[0]);
-            if (period == AiUsagePeriod.Last24Hours)
-                return [new(AiDataSources.History, Period: AiUsagePeriod.Last24Hours),
-                    new(AiDataSources.AppUsage, Period: AiUsagePeriod.Last24Hours), new(AiDataSources.AppCrashes)];
-            if (period == AiUsagePeriod.Session)
-                return [new(AiDataSources.LivePerformance), new(AiDataSources.SystemHealth)];
-        }
+        if (IdentifyOverview(parts) is { } overview) return overview;
         if (parts.Length > AiDataTool.MaxCalls) return [];
         var requests = parts.SelectMany(IdentifyClause).ToArray();
-        if (requests.Length > AiDataTool.MaxCalls || requests.Any(request => request.Sources == AiDataSources.None)) return [];
+        if (requests.Length > AiDataTool.MaxCalls || requests.Any(request => request.Sources == AiDataSources.None))
+            return [];
         return ApplyPreviousPeakMetric(question, requests, prior);
     }
 
@@ -47,6 +40,18 @@ internal static partial class AiDataIntent
         return request is { Sources: AiDataSources.History } && (request.HistoryMinutes is not null || request.HistoryInterval)
             ? PeakMetrics(question, request.HistoryInterval).Select(metric => request with { Metric = metric })
             : [request];
+    }
+
+    private static AiSkillRequest[]? IdentifyOverview(string[] parts)
+    {
+        if (!IsPerformanceOverview(parts)) return null;
+        return AiQuestionRange.UsagePeriod(parts[0]) switch
+        {
+            AiUsagePeriod.Last24Hours => [new(AiDataSources.History, Period: AiUsagePeriod.Last24Hours),
+                new(AiDataSources.AppUsage, Period: AiUsagePeriod.Last24Hours), new(AiDataSources.AppCrashes)],
+            AiUsagePeriod.Session => [new(AiDataSources.LivePerformance), new(AiDataSources.SystemHealth)],
+            _ => null
+        };
     }
 
     private static AiSkillRequest[] ApplyPreviousPeakMetric(string question, AiSkillRequest[] requests, AiMessage[]? prior)
@@ -59,9 +64,10 @@ internal static partial class AiDataIntent
         return requests.Distinct().ToArray();
     }
 
-    internal static bool IsPerformanceOverview(string question)
+    internal static bool IsPerformanceOverview(string question) => IsPerformanceOverview(Split(question));
+
+    private static bool IsPerformanceOverview(string[] parts)
     {
-        var parts = Split(question);
         return PerformanceOverview().IsMatch(parts[0]) &&
                (parts.Length == 1 || parts.Length == 2 && PerformanceAdvice().IsMatch(parts[1]));
     }
@@ -89,10 +95,29 @@ internal static partial class AiDataIntent
     // Route clear questions even when a small local model does not issue a tool call.
     internal static AiSkillRequest Identify(string question)
     {
+        var specialized = IdentifyCapacityOrServices(question);
+        if (specialized.Sources != AiDataSources.None) return specialized;
+        var recorded = IdentifyCrashesOrHistory(question);
+        if (recorded.Sources != AiDataSources.None) return recorded;
+        if (ReliabilityQuestion().IsMatch(question)) return new(AiDataSources.NetworkReliability);
+        if (SlowdownQuestion().IsMatch(question)) return new(AiDataSources.Slowdown);
+        if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
+        if (HealthQuestion().IsMatch(question))
+            return new(AiQuestionRange.MentionsTime(question) ? AiDataSources.History : AiDataSources.SystemHealth);
+        return IdentifyUsage(question);
+    }
+
+    private static AiSkillRequest IdentifyCapacityOrServices(string question)
+    {
+        if (NamedStartupQuestion().Match(question) is { Success: true } startup)
+            return new(AiDataSources.StartupApps, Application: startup.Groups["name"].Value.Trim());
         if (StartupQuestion().IsMatch(question)) return new(AiDataSources.StartupApps);
         if (AiDiskCapacity.Matches(question)) return new(AiDataSources.DiskCapacity);
         if (MemoryPressureQuestion().IsMatch(question)) return new(AiDataSources.MemoryPressure);
         if (GpuMemoryQuestion().IsMatch(question)) return new(AiDataSources.GpuMemory);
+        if (ServiceHostQuestion().Match(question) is { Success: true } host &&
+            int.TryParse(host.Groups["pid"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) && pid > 0)
+            return new(AiDataSources.ServiceUsage, ServiceHostPid: pid);
         var service = NamedServiceQuestion().Match(question);
         if (service.Success)
             return new(AiDataSources.ServiceUsage, UsageMetric(service.Groups["metric"].Value),
@@ -101,6 +126,17 @@ internal static partial class AiDataIntent
         if (ServiceRankingQuestion().IsMatch(question) && !AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.ServiceUsage, Memory().IsMatch(question) ? AiSkillMetric.Memory :
                 Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu);
+        return default;
+    }
+
+    [GeneratedRegex(@"^\s*show startup entry for\s+(?<name>[^?\r\n]{1,120}?)\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex NamedStartupQuestion();
+
+    [GeneratedRegex(@"^\s*how busy is the Windows service host with PID\s+(?<pid>[0-9]{1,10})\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex ServiceHostQuestion();
+
+    private static AiSkillRequest IdentifyCrashesOrHistory(string question)
+    {
         if (CrashQuestion().IsMatch(question)) return new(AiDataSources.AppCrashes);
         var namedFailure = NamedFailureQuestion().Match(question);
         if (namedFailure.Success)
@@ -116,11 +152,11 @@ internal static partial class AiDataIntent
             return new(AiDataSources.History, HistoryTime: time);
         if (ExplicitHistoryQuestion().IsMatch(question) && AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.History);
-        if (ReliabilityQuestion().IsMatch(question)) return new(AiDataSources.NetworkReliability);
-        if (SlowdownQuestion().IsMatch(question)) return new(AiDataSources.Slowdown);
-        if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
-        if (HealthQuestion().IsMatch(question))
-            return new(AiQuestionRange.MentionsTime(question) ? AiDataSources.History : AiDataSources.SystemHealth);
+        return default;
+    }
+
+    private static AiSkillRequest IdentifyUsage(string question)
+    {
         var traffic = NamedTrafficQuestion().Match(question);
         if (traffic.Success)
         {
@@ -153,6 +189,12 @@ internal static partial class AiDataIntent
                 return metric == AiSkillMetric.Memory ? default : new(AiDataSources.AppUsage, metric, period, UsageDate: usageDate);
             return AiQuestionRange.MentionsTime(question) ? default : new(AiDataSources.LivePerformance, metric);
         }
+        var request = IdentifyRankedUsage(question, metric, period);
+        return request.Sources.HasFlag(AiDataSources.AppUsage) ? request with { UsageDate = usageDate } : request;
+    }
+
+    private static AiSkillRequest IdentifyRankedUsage(string question, AiSkillMetric metric, AiUsagePeriod period)
+    {
         var live = LiveReadings().IsMatch(question) ||
                    CurrentTime().IsMatch(question) && ResourceQuestion().IsMatch(question);
         var ranked = AppRanking().IsMatch(question);
@@ -163,7 +205,7 @@ internal static partial class AiDataIntent
                     (UsageTotals().IsMatch(question) || ranked && (!live || period != AiUsagePeriod.Session));
         var sources = (live ? AiDataSources.LivePerformance : AiDataSources.None) |
                       (usage ? AiDataSources.AppUsage : AiDataSources.None);
-        return new AiSkillRequest(sources, metric, usage ? period : AiUsagePeriod.Session, UsageDate: usage ? usageDate : null);
+        return new AiSkillRequest(sources, metric, usage ? period : AiUsagePeriod.Session);
     }
 
     private static string? TryHistoryQuestion(string question)
@@ -267,7 +309,6 @@ internal static partial class AiDataIntent
         @"(?<app>[^?\r\n]{1,120}?)(?=\s+(?:(?:in|over|during|for)\s+(?:the\s+)?(?:last|past|previous)\s|right now\b|today\b|yesterday\b|since\b)|[?.!]\s*$|\s*$)",
         IgnoreCase)]
     private static partial Regex NamedTrafficLookup();
-
 
     [GeneratedRegex(@"\?\s+(?=\S)|" + QuestionConjunction +
         @"(?=(?:is|are|did|which|what|how|why|whether|show|check|list|tell me|give me|can you|(?:my\s+)?(?:" +

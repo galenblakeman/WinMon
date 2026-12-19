@@ -20,12 +20,35 @@ internal partial class MemorySpeedTestView
         host.Show();
         try
         {
+            VerifyReady();
+            await CaptureAsync("memory-ready-dark.png");
+            await VerifyLatencyCancellationAsync();
+            await window.RunAsync().WaitAsync(deadline.Token);
+            VerifyMeasurement();
+            VerifyCopiedResult();
+            await CaptureAsync("memory-result-dark.png");
+            ApplicationTheme.Apply(new MonitorPreferences { Theme = "Light" });
+            window.Chart.InvalidateVisual();
+            await CaptureAsync("memory-result-light.png");
+
+            await File.WriteAllTextAsync(Path.Combine(output, "memory-result.txt"), window.ResultText(),
+                deadline.Token);
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        void VerifyReady()
+        {
             if (window.CopyButton.IsEnabled || window._points.Count != 0 ||
                 !ReferenceEquals(window.RunButton.Background, window.FindResource("Accent")) ||
                 !ReferenceEquals(window.RunLabel.Foreground, window.FindResource("AccentButtonText")))
                 throw new InvalidOperationException("The test must wait for an explicit start.");
-            await CaptureAsync("memory-ready-dark.png");
+        }
 
+        async Task VerifyLatencyCancellationAsync()
+        {
             var latencyStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var continueLatency = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var latencyPasses = 0;
@@ -46,33 +69,35 @@ internal partial class MemorySpeedTestView
             }
 
             await cancelled.WaitAsync(deadline.Token);
+            VerifyCancellationResult(latencyPasses);
+        }
+
+        void VerifyCancellationResult(int latencyPasses)
+        {
             if (window.Status.Text != Strings.StressStopped || window.CopyButton.IsEnabled ||
                 window._points.Count != 0 || !window.RunButton.IsEnabled || latencyPasses != 1)
                 throw new InvalidOperationException(
                     "Stopping during latency must skip the remaining passes and re-enable Start test.");
+        }
 
-            await window.RunAsync().WaitAsync(deadline.Token);
+        void VerifyMeasurement()
+        {
             if (!window.CopyButton.IsEnabled || window._points.Count != MemoryBenchmark.PassCount ||
                 window._points.Any(point => !Valid(point.Read) || !Valid(point.Write) || !Valid(point.Copy)) ||
-                window.LatencyValue.Text == "—" ||
-                !window.ResultText().Contains(window.LatencyValue.Text, StringComparison.Ordinal))
+                window.LatencyValue.Text == "—")
                 throw new InvalidOperationException($"The test did not produce valid readings. {window.Status.Text}");
-            if (!window.ResultText().StartsWith(
+        }
+
+        void VerifyCopiedResult()
+        {
+            var result = window.ResultText();
+            if (!result.Contains(window.LatencyValue.Text, StringComparison.Ordinal))
+                throw new InvalidOperationException($"The copied result did not include latency. {window.Status.Text}");
+            if (!result.StartsWith(
                     $"WinMon {AppInfo.Version} - {Strings.MemoryTestTitle}{Environment.NewLine}",
                     StringComparison.Ordinal))
                 throw new InvalidOperationException(
                     "The copied memory result must start with the WinMon version and tool title.");
-            await CaptureAsync("memory-result-dark.png");
-            ApplicationTheme.Apply(new MonitorPreferences { Theme = "Light" });
-            window.Chart.InvalidateVisual();
-            await CaptureAsync("memory-result-light.png");
-
-            await File.WriteAllTextAsync(Path.Combine(output, "memory-result.txt"), window.ResultText(),
-                deadline.Token);
-        }
-        finally
-        {
-            host.Close();
         }
 
         Task CaptureAsync(string file)

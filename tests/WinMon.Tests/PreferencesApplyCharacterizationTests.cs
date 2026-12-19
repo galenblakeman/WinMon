@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Ai;
 using WinMon.Preferences;
 using WinMon.Resources;
 
@@ -95,6 +96,32 @@ public sealed class PreferencesApplyCharacterizationTests
         _window.Loaded -= _window.OnLoaded;
         _window.Preferences = Preferences();
         return _window;
+    }
+
+    [Test]
+    public void ExplicitCredentialRemovalPersistsBothClearedProviderReferences()
+    {
+        Run(async () =>
+        {
+            var window = Window();
+            var opened = window.Preferences;
+            // These IDs identify no real credentials. Empty changes exercise removal without writing a key.
+            window.Preferences = opened with
+            {
+                Ai = opened.Ai with { CredentialId = Guid.NewGuid(), ClaudeCredentialId = Guid.NewGuid() }
+            };
+
+            await window.ApplyPreferencesAsync(window.Preferences, aiCredentialChanges: new AiCredentialChanges("", ""));
+            var saved = await _store.LoadAsync(CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(saved.Ai.CredentialId, Is.Null);
+                Assert.That(saved.Ai.ClaudeCredentialId, Is.Null);
+                Assert.That(window.Preferences.Ai.CredentialId, Is.Null);
+                Assert.That(window.Preferences.Ai.ClaudeCredentialId, Is.Null);
+            });
+        });
     }
 
     [TestCase(false)]

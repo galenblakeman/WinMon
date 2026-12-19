@@ -156,6 +156,48 @@ public sealed partial class SessionEndCharacterizationTests
         }
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void RollingUsageSurvivesDailyArchiveLoadOrWriteFailure(bool rejectDailyLoad)
+    {
+        var end = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow).AddMinutes(-5);
+        var first = new RollingUsageArchive.Minute(end.AddMinutes(-1), 60, false,
+            [new("Earlier", "Earlier", "Earlier", 1, 0, null)]);
+        Complete(RollingUsageArchive.SaveAsync(_store.RollingUsageArchivePath, new(1, end, [first])));
+        if (rejectDailyLoad)
+        {
+            File.WriteAllText(_store.UsageArchivePath, "damaged daily archive");
+            Complete(_window.LoadUsageArchiveForFixtureAsync());
+            Assert.That(_window.DailyUsageArchive, Is.Null);
+        }
+        else
+        {
+            LoadOwnedDailyArchive();
+            Complete(UsageArchive.SaveAsync(_store.UsageArchivePath, _window.DailyUsageArchive!.Export()));
+        }
+        Assert.That(_window.RollingUsageForFixture.Export().Minutes.Select(minute => minute.Start),
+            Is.EqualTo(new[] { first.Start }));
+
+        var original = File.ReadAllBytes(_store.UsageArchivePath);
+        using var denyReplace = File.Open(_store.UsageArchivePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var sample = DailySample(end.AddMinutes(1)) with { IntervalSeconds = 60 };
+        _window.Session.UsageHistory.Add(sample);
+        if (rejectDailyLoad)
+        {
+            DailyRecorder()(sample);
+            Complete(DailyCheckpoint);
+        }
+        else
+        {
+            _window.DailyUsageArchive!.Add(sample);
+            Complete(_window.SaveUsageArchiveForFixtureAsync());
+        }
+
+        var saved = Complete(RollingUsageArchive.LoadAsync(_store.RollingUsageArchivePath, CancellationToken.None));
+        Assert.That(saved.Export().Minutes.Select(minute => minute.Start), Is.EqualTo(new[] { first.Start, end }));
+        Assert.That(File.ReadAllBytes(_store.UsageArchivePath), Is.EqualTo(original));
+    }
+
     [TestCase(-1L)]
     [TestCase(0L)]
     [TestCase(1L)]

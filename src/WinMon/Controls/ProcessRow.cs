@@ -85,6 +85,7 @@ public sealed class ProcessRow : Grid
         { BorderThickness = new Thickness(3, 0, 0, 0), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
 
     internal event Action<ProcessUsage, bool>? ProcessSelected;
+    internal Action<ContextMenu, ProcessUsage>? AddAskAiMenuItems { get; set; }
 
     internal void SetSelected(bool selected)
     {
@@ -197,6 +198,7 @@ public sealed class ProcessRow : Grid
         ContextMenu.Items.Clear();
         if (_usage is not { } target || _canEnd is null || _end is null) return false;
         // Capture now: live ranking may replace this row while the menu is open.
+        AddAskAiMenuItems?.Invoke(ContextMenu, target);
         var item = ActionItem(
             target.MemberIds.Count > 0
                 ? Strings.Format(Strings.EndGroupMenu, target.Name)

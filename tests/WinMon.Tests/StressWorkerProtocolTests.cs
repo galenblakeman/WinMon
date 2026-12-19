@@ -122,6 +122,18 @@ public sealed class StressWorkerProtocolTests
         Assert.That(output.Length, Is.Zero);
     }
 
+    [TestCase("-1")]
+    [TestCase("invalid")]
+    [TestCase("2147483647")]
+    public void InvalidPhaseIsRejectedBeforeTheWorkerConsumesItsStartSignal(string phase)
+    {
+        using var input = new StringReader("start");
+        using var output = new MemoryStream();
+        Assert.That(StressWorker.Run([StressWorker.Argument, "1", "1", "-", phase], input, output), Is.EqualTo(87));
+        Assert.That(input.ReadLine(), Is.EqualTo("start"));
+        Assert.That(output.Length, Is.Zero);
+    }
+
     [Test]
     public void UnavailableGraphicsAdapterReturnsBeforeSendingWorkerReady()
     {

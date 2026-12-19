@@ -103,15 +103,8 @@ internal static class AiEndpoint
         if (string.IsNullOrWhiteSpace(host)) return Ollama;
         var address = host.Trim();
         var hasScheme = address.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
-        if (hasScheme) address = address["http://".Length..];
-        if (address is "::" or "::1")
-            address = $"[{address}]";
-        else if (address.StartsWith(':') && !address.StartsWith("::", StringComparison.Ordinal))
-            address = "127.0.0.1" + address;
-
-        if (!Uri.TryCreate($"http://{address}", UriKind.Absolute, out var uri) ||
-            uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 ||
-            uri.AbsolutePath is not ("/" or "/v1" or "/v1/") || uri.Port <= 0)
+        address = NormalizeOllamaAuthority(hasScheme ? address["http://".Length..] : address);
+        if (!Uri.TryCreate($"http://{address}", UriKind.Absolute, out var uri) || !IsOllamaBaseAddress(uri))
             return Ollama;
 
         var authority = address.Split('/', 2)[0];
@@ -125,6 +118,18 @@ internal static class AiEndpoint
         };
         return Local(endpoint.Uri.AbsoluteUri)?.AbsoluteUri ?? Ollama;
     }
+
+    private static string NormalizeOllamaAuthority(string address)
+    {
+        if (address is "::" or "::1") return $"[{address}]";
+        if (address.StartsWith(':') && !address.StartsWith("::", StringComparison.Ordinal))
+            return "127.0.0.1" + address;
+        return address;
+    }
+
+    private static bool IsOllamaBaseAddress(Uri uri) =>
+        uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0 &&
+        uri.AbsolutePath is "/" or "/v1" or "/v1/" && uri.Port > 0;
 
     internal static Uri? Local(string? address)
     {

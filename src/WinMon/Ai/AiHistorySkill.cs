@@ -66,35 +66,41 @@ internal static class AiHistorySkill
 
         var recorded = recent ?? desktopTrends;
         var status = Strings.AiHistoryNoReadings;
-        try
-        {
-            if (readBackgroundSamples is not null && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
-            {
-                var backgroundSamples = await readBackgroundSamples(token).ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                var backgroundRecent = DescribeRecent(backgroundSamples, start, center, end, metrics, zone, background: true);
-                if (backgroundRecent is { CoversTime: true }) return FormatContext(backgroundRecent);
-                recorded ??= backgroundRecent;
-            }
-
-            if (readBackgroundTrends is not null)
-            {
-                var archive = await readBackgroundTrends(token).ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                var backgroundTrends = DescribeTrends(archive, start, center, end, metrics, zone, background: true);
-                if (backgroundTrends is { CoversTime: true }) return FormatContext(backgroundTrends);
-                recorded ??= backgroundTrends;
-            }
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
-                                      or ArgumentException)
-        {
-            Trace.TraceWarning("Ask AI could not read background history: {0}", error.Message);
-            status = Strings.AiHistoryBackgroundReadFailed;
-        }
-
+        recorded = await ReadBackgroundHistoryAsync().ConfigureAwait(false);
+        if (recorded is { CoversTime: true }) return FormatContext(recorded);
         token.ThrowIfCancellationRequested();
         return recorded is null ? (null, status) : FormatContext(recorded);
+
+        async Task<HistoryEvidence?> ReadBackgroundHistoryAsync()
+        {
+            try
+            {
+                if (readBackgroundSamples is not null && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
+                {
+                    var backgroundSamples = await readBackgroundSamples(token).ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    var backgroundRecent = DescribeRecent(backgroundSamples, start, center, end, metrics, zone, background: true);
+                    if (backgroundRecent is { CoversTime: true }) return backgroundRecent;
+                    recorded ??= backgroundRecent;
+                }
+
+                if (readBackgroundTrends is not null)
+                {
+                    var archive = await readBackgroundTrends(token).ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    var backgroundTrends = DescribeTrends(archive, start, center, end, metrics, zone, background: true);
+                    if (backgroundTrends is { CoversTime: true }) return backgroundTrends;
+                    recorded ??= backgroundTrends;
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
+                                          or ArgumentException)
+            {
+                Trace.TraceWarning("Ask AI could not read background history: {0}", error.Message);
+                status = Strings.AiHistoryBackgroundReadFailed;
+            }
+            return recorded;
+        }
 
         (string, string) FormatContext(HistoryEvidence evidence)
         {
@@ -239,18 +245,16 @@ internal static class AiHistorySkill
         var end = RollingUsageArchive.CompletedMinuteEnd(now);
         var start = end.AddHours(-24);
         var metrics = Metrics();
-        var evidence = DescribeTrends(trends, start, null, end, metrics, zone);
-        var recent = evidence is null ? DescribeRecent(samples, start, end, end, metrics, zone) : null;
+        var buckets = trends.GetBuckets(end, end - start);
+        var usedBackground = false;
         var status = Strings.AiHistoryNoReadings;
-        if (readBackgroundTrends is not null && (evidence?.RecordedMinutes ?? 0) < 24 * 60)
+        if (readBackgroundTrends is not null)
         {
             try
             {
                 var archive = await readBackgroundTrends(token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
-                var background = DescribeTrends(archive, start, null, end, metrics, zone, background: true);
-                if (background is not null && background.RecordedMinutes > (evidence?.RecordedMinutes ?? 0))
-                    evidence = background;
+                buckets = SupplementTrendBuckets(buckets, archive.GetBuckets(end, end - start), metrics, ref usedBackground);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
                                           or ArgumentException)
@@ -261,11 +265,32 @@ internal static class AiHistorySkill
         }
 
         token.ThrowIfCancellationRequested();
-        evidence ??= recent;
+        var evidence = DescribeTrends(buckets, null, end, metrics, zone, usedBackground) ??
+                       DescribeRecent(samples, start, end, end, metrics, zone);
         if (evidence is null) return (null, status);
         var title = evidence.Background ? $"{Strings.History} · {Strings.BackgroundCollectionTitle}" : Strings.History;
         var heading = Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone));
         return ($"{title}\n{heading}\n{evidence.Text}", "");
+    }
+
+    private static IReadOnlyList<ResourceTrendBucket> SupplementTrendBuckets(IReadOnlyList<ResourceTrendBucket> buckets,
+        IReadOnlyList<ResourceTrendBucket> background, Metric[] metrics, ref bool usedBackground)
+    {
+        var merged = buckets.ToDictionary(bucket => bucket.StartUtc);
+        foreach (var bucket in background)
+        {
+            var values = merged.GetValueOrDefault(bucket.StartUtc)?.Values.ToDictionary() ?? [];
+            foreach (var metric in metrics)
+            {
+                if (values.GetValueOrDefault(metric.Archived)?.Average is not null ||
+                    bucket.Values.GetValueOrDefault(metric.Archived) is not { Average: not null } value)
+                    continue;
+                values[metric.Archived] = value;
+                usedBackground = true;
+            }
+            if (values.Count > 0) merged[bucket.StartUtc] = new(bucket.StartUtc, values);
+        }
+        return usedBackground ? merged.Values.OrderBy(bucket => bucket.StartUtc).ToArray() : buckets;
     }
 
     private static Metric[] Metrics() =>
@@ -313,21 +338,8 @@ internal static class AiHistorySkill
             var high = Format(metric, CaptureRules.Value(metric.Recent, peak)!.Value);
             var at = Stamp(peak.Timestamp, zone);
             lines.Add($"{metric.Label} · {Strings.Format(Strings.AiHistoryMetric, Format(metric, average), high)} ({at})");
-            if (metric.Recent == CaptureMetric.Cpu && !background && !peak.ResourceOnly)
-            {
-                var apps = IncidentTimeline.ProcessReadings(peak, CaptureMetric.Cpu)
-                    .Where(row => row.Value is > 0 and <= 100).Take(3).Select(row =>
-                    {
-                        var process = row.Process;
-                        var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
-                        return $"{AiSkillData.PublicName(name)} · {Strings.Format(Strings.PercentOneDecimal, row.Value)}";
-                    }).ToArray();
-                if (apps.Length > 0)
-                {
-                    lines.Add(Strings.Format(Strings.AiHistoryCpuApps, at));
-                    lines.AddRange(apps);
-                }
-            }
+            if (metric.Recent == CaptureMetric.Cpu && !background)
+                AddPeakProcesses(lines, peak, CaptureMetric.Cpu, at);
         }
 
         if (lines.Count == 0) return null;
@@ -366,9 +378,12 @@ internal static class AiHistorySkill
     }
 
     private static HistoryEvidence? DescribeTrends(ResourceTrendArchive archive, DateTimeOffset start,
-        DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false)
+        DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false) =>
+        DescribeTrends(archive.GetBuckets(end, end - start), center, end, metrics, zone, background);
+
+    private static HistoryEvidence? DescribeTrends(IReadOnlyList<ResourceTrendBucket> buckets,
+        DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background)
     {
-        var buckets = archive.GetBuckets(end, end - start);
         var lines = new List<string>();
         var coversTime = false;
         foreach (var metric in metrics)
@@ -392,9 +407,7 @@ internal static class AiHistorySkill
         var lastEnd = buckets[^1].StartUtc.AddMinutes(1);
         lines.Insert(0, Strings.Format(Strings.AiHistoryTrendCoverage, Stamp(buckets[0].StartUtc, zone),
             Stamp(lastEnd < end ? lastEnd : end, zone), buckets.Count));
-        var recordedMinutes = buckets.Count(bucket => metrics.Any(metric =>
-            bucket.Values.GetValueOrDefault(metric.Archived)?.Average is { } average && double.IsFinite(average)));
-        return new(string.Join("\n", lines), coversTime, background, recordedMinutes);
+        return new(string.Join("\n", lines), coversTime, background);
     }
 
     private static string Stamp(DateTimeOffset value, TimeZoneInfo zone) =>
@@ -406,5 +419,5 @@ internal static class AiHistorySkill
 
     private sealed record Metric(string Label, CaptureMetric Recent, ResourceTrendMetric Archived, string Unit = "");
     private sealed record RollingPeak(double Value, DateTimeOffset? At, string Device, MonitorSample? Sample, bool Background);
-    private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background, int RecordedMinutes = 0);
+    private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background);
 }

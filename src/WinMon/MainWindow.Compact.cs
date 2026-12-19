@@ -63,9 +63,6 @@ public partial class MainWindow
         {
             FinishGuidedTour();
             if (CompactMode) return;
-        }
-        if (compact)
-        {
             RememberActivityPanelSize();
             var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
             _fullViewSize = bounds.Size;
@@ -75,11 +72,13 @@ public partial class MainWindow
         CompactMode = compact;
         _flightRecorder?.ShowExplainSpike(_preferences.Ai.Enabled && !compact);
         _preferences = _preferences with { CompactMode = compact };
-        FullView.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        CompactStrip.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        CompactStatus.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
-        MainMenu.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        CompactViewButton.Visibility = PinButton.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        var fullVisibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        var compactVisibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        FullView.Visibility = fullVisibility;
+        CompactStrip.Visibility = compactVisibility;
+        CompactStatus.Visibility = compactVisibility;
+        MainMenu.Visibility = fullVisibility;
+        CompactViewButton.Visibility = PinButton.Visibility = compactVisibility;
         VersionRun.Text = compact ? "" : $" {AppInfo.Version}";
         if (compact)
         {

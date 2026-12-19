@@ -18,6 +18,18 @@ public sealed class AiDiskCapacityTests
         Assert.That(AiDiskCapacity.Matches(question), Is.EqualTo(expected));
 
     [Test]
+    [Category("Integration")]
+    public void ReadsConsistentCapacityForTheWindowsVolume()
+    {
+        var systemRoot = Path.GetPathRoot(Environment.SystemDirectory);
+        var volume = AiDiskCapacity.Read(CancellationToken.None)
+            .Single(candidate => string.Equals(candidate.Root, systemRoot, StringComparison.OrdinalIgnoreCase));
+
+        Assert.That(volume.TotalBytes, Is.Positive);
+        Assert.That(volume.FreeBytes, Is.InRange(0L, volume.TotalBytes!.Value));
+    }
+
+    [Test]
     public void FlagsTheThresholdAndKeepsUnreadableDrivesExplicit()
     {
         var now = DateTimeOffset.UtcNow;

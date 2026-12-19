@@ -1,5 +1,27 @@
 # WinMon performance history
 
+## Usage row ordering and History trend drawing (December 19, 2026)
+
+Three alternating pairs of Release WPF runs measured a detached Usage list with 512 synthetic apps and a day-wide History trend chart. Each scenario warmed 350 calls and measured seven batches of 600 Usage updates or 450 trend redraws. The Usage list retained its selected row and collection across stable updates. Median Usage update time went from 0.45 ms to 0.42 ms, and median managed allocations went from 309,288 to 297,403 bytes per update. Median trend update time went from 0.63 ms to 0.61 ms, with about 543,300 managed bytes per update in both builds. The timing ranges overlapped in both scenarios. Fifty prepared trend cases produced matching retained geometry, glyphs, and bitmap hashes. This fixture measures detached WPF work with fixed synthetic inputs. Raw samples are in `artifacts/crap/ponytail-wpf-followup/perf/summary.json`.
+
+## Fan reading selection (December 19, 2026)
+
+Seven alternating pairs of one-million synthetic reads exercised automatic CPU fan selection, explicit motherboard and GPU channels, and missing, duplicate, and stale readings. Indexed GPU channel scanning preserved the result checksum. Median time went from 23.30 ns to 20.72 ns per read, and allocations fell from 32,000,048 to 16,000,048 bytes per run. This replay measures managed fan selection with fixed sensor snapshots. Raw samples are in `artifacts/crap/ponytail-fan-hold/fan-final-benchmark.json`.
+
+## Connection readings and disk attribution (December 19, 2026)
+
+Three alternating pairs of Release WPF benchmark runs used 1,200 synthetic endpoints across 60 owners. Each scenario warmed 400 frames and measured seven batches of 60 frames. Median live Connections frame time moved from 1.36 ms to 1.32 ms, with about 374,115 allocated bytes per frame in both builds. With simulated network traffic and 121 retained captures, the medians were 1.50 ms and 1.51 ms with about 675,664 and 675,629 allocated bytes per frame. The observed time ranges overlapped in both scenarios. These runs measure UI-thread work with synthetic readings. Desktop bitmap capture on this session produced blank images. Raw samples are in `artifacts/crap/ponytail-connections-final/benchmark-runs.json`.
+
+Seven alternating pairs replayed 400,000 disk completions per run using matched reads and writes, another physical disk, and unmatched completions. Every run verified the same volume and process totals. The median time per completion was 39.25 ns before the attribution split and 35.67 ns after it. Both versions allocated 23,200,328 bytes per run, and the observed time ranges overlapped. The synthetic replay measures managed attribution and excludes ETW acquisition. Raw samples are in `artifacts/crap/ponytail-disk-ledger/ledger-benchmark.json`.
+
+## CPU stress worker command parsing (December 19, 2026)
+
+Five alternating pairs of Release WinMon runs launched the worker with one CPU load thread and a one-second request. Every run returned a ready packet and a final work packet with 6,666,667 measured ticks. Median process wall time was 1,175.16 ms before the change and 1,171.37 ms after it. Median CPU iterations were 405,569,536 and 408,354,816. The observed wall-time ranges overlapped. This check covers CPU worker startup, command parsing, and work reporting. Raw samples are in `artifacts/crap/ponytail-worker-verification/worker-benchmark.json`.
+
+## Ask AI chat saves (December 19, 2026)
+
+A Release .NET 10.0.16 harness used the old and new storage code with 30 saved chats of 12 turns each. Each reply and snapshot contained 4,000 characters. After two warm-up calls per version, 12 alternating saves updated the same chat. Median save time fell from 15.503 ms to 5.657 ms, including the disk flush. Each save wrote 3,037,081 bytes before the change and 101,235 bytes afterward. A separate batch of 12 alternating history reads per version measured medians of 4.318 ms and 10.259 ms. Opening History now opens 30 individual files in this fixture, which adds filesystem calls. Fixture seeding, legacy migration, UI rendering, and provider requests were outside the timed intervals.
+
 ## Rolling app usage archive (December 19, 2026)
 
 A Release .NET 10.0.405 synthetic recording with 850 processes across 150 app identities compared detailed Usage history alone with the same stream plus one rollup per minute. Median time was 0.0222 ms per sample for detailed history and 0.0429 ms with rollups across seven paired 1,800-sample batches per case. A complete day of 150 apps queried in 25.1 ms and saved off the UI thread in 205.4 ms, producing a 1,616,604-byte compressed checkpoint. Desktop WinMon batches rolling checkpoint writes at five-minute intervals and on normal shutdown. These measurements omit native collectors and WPF rendering.

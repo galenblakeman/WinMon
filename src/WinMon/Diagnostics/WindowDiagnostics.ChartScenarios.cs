@@ -94,23 +94,30 @@ internal sealed partial class WindowDiagnostics
         if (window.ChartResourcesToggle.IsVisible != (chartType != ResourceChartType.LogicalProcessors))
             throw new InvalidOperationException($"The {chartType} resource disclosure has the wrong visibility.");
         if (chartType != ResourceChartType.LogicalProcessors)
-        {
-            var selectedResources = window.Preferences.SeriesMask;
-            window.UpdateLayout();
-            var plotBounds = window.OverallGraph.TransformToAncestor(window.ChartBody)
-                .TransformBounds(new Rect(window.OverallGraph.RenderSize));
-            window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            window.UpdateLayout();
-            if (!window.ChartResourcesPopup.IsOpen || window.Preferences.SeriesMask != selectedResources ||
-                window.OverallGraph.TransformToAncestor(window.ChartBody)
-                    .TransformBounds(new Rect(window.OverallGraph.RenderSize)) != plotBounds)
-                throw new InvalidOperationException(
-                    "Opening the resource popover moved the plot or changed the selection.");
-            window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            if (window.ChartResourcesPopup.IsOpen || window.Preferences.SeriesMask != selectedResources)
-                throw new InvalidOperationException("Closing the resource popover changed the selected resources.");
-        }
+            VerifyChartResourceDisclosure();
+        VerifyChartResourceControls();
+    }
 
+    private void VerifyChartResourceDisclosure()
+    {
+        var selectedResources = window.Preferences.SeriesMask;
+        window.UpdateLayout();
+        var plotBounds = window.OverallGraph.TransformToAncestor(window.ChartBody)
+            .TransformBounds(new Rect(window.OverallGraph.RenderSize));
+        window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        window.UpdateLayout();
+        if (!window.ChartResourcesPopup.IsOpen || window.Preferences.SeriesMask != selectedResources ||
+            window.OverallGraph.TransformToAncestor(window.ChartBody)
+                .TransformBounds(new Rect(window.OverallGraph.RenderSize)) != plotBounds)
+            throw new InvalidOperationException(
+                "Opening the resource popover moved the plot or changed the selection.");
+        window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        if (window.ChartResourcesPopup.IsOpen || window.Preferences.SeriesMask != selectedResources)
+            throw new InvalidOperationException("Closing the resource popover changed the selected resources.");
+    }
+
+    private void VerifyChartResourceControls()
+    {
         foreach (var metric in new[]
                  {
                      window.CpuMetric, window.MemoryMetric, window.DiskMetric,
@@ -127,59 +134,9 @@ internal sealed partial class WindowDiagnostics
     {
         ConfigureChartScenario(chartType);
         if (chartType == ResourceChartType.Focus)
-        {
-            if (window.CpuMetric.Toggle.IsEnabled || window.CpuMetric.Toggle.IsChecked != true)
-                throw new InvalidOperationException("The focused resource must be checked and disabled.");
-            window.CpuMetric.Toggle.IsChecked = false;
-            if (window.CpuMetric.Toggle.IsChecked != true || window.OverallGraph.FocusMetric != 0)
-                throw new InvalidOperationException("The focused resource did not stay visible.");
-            CheckBox[] context =
-            [
-                window.MemoryMetric.Toggle, window.DiskMetric.Toggle, window.NetworkMetric.Toggle,
-                window.GpuMetric.Toggle, window.SecondaryDiskMetric.Toggle
-            ];
-            var checks = context.Select(toggle => toggle.IsChecked).ToArray();
-            try
-            {
-                foreach (var toggle in context) toggle.IsChecked = false;
-                if (window.OverallGraph.VisibleMetrics != 1)
-                    throw new InvalidOperationException("Disabling the context series did not leave only CPU.");
-                await CaptureAsync(Path.Combine(outputDirectory, "chart-focus-cpu-only.png"), 1, cancellationToken);
-                window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                try
-                {
-                    await window.Dispatcher.InvokeAsync(window.ChartLegend.UpdateLayout, DispatcherPriority.Render,
-                        cancellationToken);
-                    var cpuHost = window.ChartLegend.Children.OfType<ContentControl>()
-                        .Single(host => ReferenceEquals(host.Content, window.CpuMetric.Toggle));
-                    if (cpuHost.Opacity >= 1)
-                        throw new InvalidOperationException("The focused checkbox must look disabled.");
-                    await CaptureVisualAsync((FrameworkElement)window.ChartResourcesPopup.Child,
-                        Path.Combine(outputDirectory, "chart-focus-resources.png"), 1, cancellationToken);
-                }
-                finally
-                {
-                    window.ChartResourcesPopup.IsOpen = false;
-                }
-            }
-            finally
-            {
-                for (var i = 0; i < context.Length; i++) context[i].IsChecked = checks[i];
-            }
-        }
-
+            await CaptureCpuFocusAsync(outputDirectory, cancellationToken);
         if (chartType == ResourceChartType.LogicalProcessors)
-        {
-            if (window.Session.History.Latest?.LogicalProcessorPercents is not { Count: > 0 } processors ||
-                processors.Count > 64 || !processors.Any(value => value is not null) ||
-                processors.Any(value => value is < 0 or > 100))
-                throw new InvalidOperationException("Native logical-processor readings did not arrive.");
-            window.CpuMetric.Toggle.IsChecked = false;
-            window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Overlay);
-            window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, chartType);
-            if (window.CpuMetric.Toggle.IsChecked != true)
-                throw new InvalidOperationException("Selecting logical processors did not restore the CPU series.");
-        }
+            VerifyLogicalProcessorChart();
 
         window.OverallGraph.SelectLatest();
         if (window.SelectedSample is null || window.SnapshotLayer.Visibility != Visibility.Visible)
@@ -192,6 +149,61 @@ internal sealed partial class WindowDiagnostics
         if (window.SensorSetupBanner.IsVisible)
             VerifySetupBannerLayout(window.SensorSetupBanner, window.EnableSensorsButton,
                 window.DismissSensorSetupButton);
+    }
+
+    private async Task CaptureCpuFocusAsync(string outputDirectory, CancellationToken cancellationToken)
+    {
+        if (window.CpuMetric.Toggle.IsEnabled || window.CpuMetric.Toggle.IsChecked != true)
+            throw new InvalidOperationException("The focused resource must be checked and disabled.");
+        window.CpuMetric.Toggle.IsChecked = false;
+        if (window.CpuMetric.Toggle.IsChecked != true || window.OverallGraph.FocusMetric != 0)
+            throw new InvalidOperationException("The focused resource did not stay visible.");
+        CheckBox[] context =
+        [
+            window.MemoryMetric.Toggle, window.DiskMetric.Toggle, window.NetworkMetric.Toggle,
+            window.GpuMetric.Toggle, window.SecondaryDiskMetric.Toggle
+        ];
+        var checks = context.Select(toggle => toggle.IsChecked).ToArray();
+        try
+        {
+            foreach (var toggle in context) toggle.IsChecked = false;
+            if (window.OverallGraph.VisibleMetrics != 1)
+                throw new InvalidOperationException("Disabling the context series did not leave only CPU.");
+            await CaptureAsync(Path.Combine(outputDirectory, "chart-focus-cpu-only.png"), 1, cancellationToken);
+            window.ChartResourcesToggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            try
+            {
+                await window.Dispatcher.InvokeAsync(window.ChartLegend.UpdateLayout, DispatcherPriority.Render,
+                    cancellationToken);
+                var cpuHost = window.ChartLegend.Children.OfType<ContentControl>()
+                    .Single(host => ReferenceEquals(host.Content, window.CpuMetric.Toggle));
+                if (cpuHost.Opacity >= 1)
+                    throw new InvalidOperationException("The focused checkbox must look disabled.");
+                await CaptureVisualAsync((FrameworkElement)window.ChartResourcesPopup.Child,
+                    Path.Combine(outputDirectory, "chart-focus-resources.png"), 1, cancellationToken);
+            }
+            finally
+            {
+                window.ChartResourcesPopup.IsOpen = false;
+            }
+        }
+        finally
+        {
+            for (var i = 0; i < context.Length; i++) context[i].IsChecked = checks[i];
+        }
+    }
+
+    private void VerifyLogicalProcessorChart()
+    {
+        if (window.Session.History.Latest?.LogicalProcessorPercents is not { Count: > 0 } processors ||
+            processors.Count > 64 || !processors.Any(value => value is not null) ||
+            processors.Any(value => value is < 0 or > 100))
+            throw new InvalidOperationException("Native logical-processor readings did not arrive.");
+        window.CpuMetric.Toggle.IsChecked = false;
+        window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.Overlay);
+        window.ChartTypeSelector.SelectedItem = ChartChoiceItem(window, ResourceChartType.LogicalProcessors);
+        if (window.CpuMetric.Toggle.IsChecked != true)
+            throw new InvalidOperationException("Selecting logical processors did not restore the CPU series.");
     }
 
     private static void VerifySetupBannerLayout(Border banner, Button button, Button dismiss)

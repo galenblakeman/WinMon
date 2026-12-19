@@ -130,6 +130,20 @@ public sealed class AiDiagnosticSkillsTests
             Is.EqualTo(new[] { AiDataSources.LivePerformance, AiDataSources.SystemHealth }));
     }
 
+    [Test]
+    public void ConfirmingAQuestionOnlyReusesAnEligiblePriorTurn()
+    {
+        const string port = "Who owns TCP port 42?";
+        AiMessage[] prior = [new("user", port), new("assistant", "I can look that up.")];
+
+        Assert.That(AiDataIntent.ConfirmedUsageQuestion("proceed", prior), Is.EqualTo(port));
+        Assert.That(AiDataIntent.ConfirmedUsageQuestion("proceed", [prior[0], prior[1] with { WinMonData = "snapshot" }]),
+            Is.Null);
+        Assert.That(AiDataIntent.ConfirmedUsageQuestion("proceed", [new("user", "What happened yesterday?"), prior[1]]),
+            Is.Null);
+        Assert.That(AiDataIntent.ConfirmedUsageQuestion("thanks", prior), Is.Null);
+    }
+
     [TestCase("How much CPU did editor.exe use today?")]
     [TestCase("Show app usage for editor.exe today")]
     public void NamedUsageSelectsAnAppBelowTheNormalRanking(string question)
@@ -174,6 +188,18 @@ public sealed class AiDiagnosticSkillsTests
     }
 
     [Test]
+    public void SlowdownUsesAnObservedLocalTimeAndRejectsAFutureTime()
+    {
+        const string earlier = "Why was my computer slow at 17:55 today?";
+        const string later = "Why was my computer slow at 18:55 today?";
+        var request = AiDataIntent.Identify(earlier);
+        Assert.That(request.Sources, Is.EqualTo(AiDataSources.Slowdown));
+        Assert.That(AiQuestionRange.Resolve(request, earlier, Now, TimeZoneInfo.Utc)?.SlowdownTime,
+            Is.EqualTo(new DateTimeOffset(2026, 12, 19, 17, 55, 0, TimeSpan.Zero)));
+        Assert.That(AiQuestionRange.Resolve(request, later, Now, TimeZoneInfo.Utc), Is.Null);
+    }
+
+    [Test]
     public void SlowdownReportsRepeatedPressureAndAvailableProcessEvidence()
     {
         var before = Sample(Now.AddSeconds(-2), cpu: 90, processes:
@@ -187,6 +213,23 @@ public sealed class AiDiagnosticSkillsTests
         Assert.That(snapshot, Does.Contain(Strings.Format(Strings.AiSlowdownElevated, 2, 2, "85.0 %"))
             .And.Contain("Busy editor").And.Contain("Later process").And.Contain(Strings.DetailPagingReads)
             .And.Not.Contain("private"));
+    }
+
+    [Test]
+    public void SlowdownKeepsResourceOnlyReadingsWithoutAttributingThemToProcesses()
+    {
+        var selected = Sample(Now, cpu: 99, processes: [new ProcessUsage(1, 1, "Unavailable contributor", 90)]) with
+        {
+            ResourceOnly = true
+        };
+        var gap = selected with { Timestamp = Now.AddSeconds(-1), IsGap = true };
+
+        var snapshot = AiSlowdown.Capture([gap, selected], gap.Timestamp, Now, selected.Timestamp, CaptureMetric.Cpu);
+
+        Assert.That(snapshot, Does.Contain(Strings.Format(Strings.AiSlowdownElevated, 1, 1, "85.0 %"))
+            .And.Contain(Strings.Format(Strings.AiSlowdownSelectedTime, AiSkillData.Timestamp(Now)))
+            .And.Not.Contain("Unavailable contributor"));
+        Assert.That(AiSlowdown.Capture([gap], gap.Timestamp, Now), Is.Null);
     }
 
     [Test]
@@ -218,6 +261,10 @@ public sealed class AiDiagnosticSkillsTests
         Assert.That(named, Does.Contain("Shared 9 (shared9)")
             .And.Contain(Strings.Format(Strings.SharedServiceHost, sharedHost.Name, 41))
             .And.Not.Contain(dedicatedHost.Name));
+
+        var host = AiServiceUsage.Capture(frame, Now, true, AiSkillMetric.Cpu, serviceHostPid: 41);
+        Assert.That(host, Does.Contain(Strings.Format(Strings.SharedServiceHost, sharedHost.Name, 41))
+            .And.Contain(Strings.AiReadingsWhilePaused).And.Not.Contain(dedicated.Name));
     }
 
     private static MonitorSample Sample(DateTimeOffset at, double cpu = 80, ProcessUsage[]? processes = null,

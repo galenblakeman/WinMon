@@ -169,6 +169,7 @@ public partial class ProcessesView
     internal ProcessSelection Selection { get; private set; } = new();
 
     internal ProcessUsage? SelectedProcess => ProcessActions.SelectedProcess;
+    internal Action<ContextMenu, ProcessUsage>? AddAskAiMenuItems { get; set; }
 
     internal bool ActionsHidden
     {
@@ -629,6 +630,7 @@ public partial class ProcessesView
 
     private void EnableRowActions(ProcessRow row)
     {
+        row.AddAskAiMenuItems = AddAskAiMenuItems;
         row.EnableProcessActions(CanEndProcess, EndProcess);
         row.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);

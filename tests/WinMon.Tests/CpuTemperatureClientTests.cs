@@ -443,6 +443,32 @@ public sealed class CpuTemperatureClientTests
     }
 
     [Test]
+    public void DuplicateFanChannelsDoNotReuseAnEarlierReading()
+    {
+        var sample = Complete(Guid.NewGuid(), 1);
+        var board = new FanChannelPreference(null, "board/fan/1", "CPU fan");
+        var gpu = new FanChannelPreference("gpu", "fan/1", "GPU fan");
+        var earlier = sample with
+        {
+            Fans = [new("CPU fan", 900, true) { SensorId = board.SensorId }],
+            Sensors = [new(HardwareSensorKind.GpuFan, gpu.Source, gpu.Name, 1400, sample.UpdatedAt)
+                { SensorId = gpu.SensorId }]
+        };
+        var current = earlier with
+        {
+            Sequence = 2,
+            Fans = [earlier.Fans![0], earlier.Fans[0] with { Rpm = 1200 }],
+            Sensors = [earlier.Sensors![0], earlier.Sensors[0] with { Value = 1500 }]
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SensorDisplayHold.FanRpm(current, [earlier], board, sample.UpdatedAt), Is.Null);
+            Assert.That(SensorDisplayHold.FanRpm(current, [earlier], gpu, sample.UpdatedAt), Is.Null);
+        });
+    }
+
+    [Test]
     public void AutomaticGpuFanDisplay_ClearsOnThirdMissExpiryAndAdapterChange()
     {
         var display = new GpuFanDisplay();

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -169,10 +168,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
             };
             Window.FullView.Child = Container;
-            var method = typeof(WindowDiagnostics).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
-                .Single(value =>
-                    value.Name.StartsWith("<CaptureActivityPanelAsync>g__CheckHeader|", StringComparison.Ordinal));
-            Check = method.CreateDelegate<Action<FrameworkElement>>(new WindowDiagnostics(Window));
+            Check = new WindowDiagnostics(Window).ValidateActivityHeaderLayout;
             Arrange();
             Assert.That(Window.FullView.ActualWidth, Is.EqualTo(Width));
             Assert.That(RootBounds, Is.EqualTo(new Rect(0, 0, Width, 20)));

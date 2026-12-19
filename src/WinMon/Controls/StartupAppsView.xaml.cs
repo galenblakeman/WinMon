@@ -109,6 +109,9 @@ public partial class StartupAppsView : UserControl
         RenderRows();
     }
 
+    internal StartupEntry? SelectedEntry => (Rows.SelectedItem as DisplayEntry)?.Entry;
+    internal Action<ContextMenu, StartupEntry>? AddAskAiMenuItems { get; set; }
+
     private void RenderRows(bool selectFirst = true)
     {
         var selected = (Rows.SelectedItem as DisplayEntry)?.Entry;
@@ -226,9 +229,15 @@ public partial class StartupAppsView : UserControl
             return;
         }
         Rows.SelectedItem = row;
+        Rows.ContextMenu = CreateEntryMenu(row);
+    }
+
+    internal ContextMenu CreateEntryMenu(DisplayEntry row)
+    {
         var menu = new ContextMenu();
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(ForegroundProperty, "Text");
+        AddAskAiMenuItems?.Invoke(menu, row.Entry);
         var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
         properties.Click += (_, _) => PropertiesRequested?.Invoke(row.Name, DetailsText(row));
         menu.Items.Add(properties);
@@ -239,12 +248,12 @@ public partial class StartupAppsView : UserControl
         var manage = ProcessRow.ActionItem(Strings.StartupManageInWindows, ButtonIcon.Cog);
         manage.Click += (_, _) => ManageRequested?.Invoke();
         menu.Items.Add(manage);
-        Rows.ContextMenu = menu;
+        return menu;
     }
 
     private void OnRefresh(object sender, RoutedEventArgs e) => RefreshRequested?.Invoke();
 
-    private sealed record DisplayEntry(StartupEntry Entry, string Status, string Load, string Source)
+    internal sealed record DisplayEntry(StartupEntry Entry, string Status, string Load, string Source)
     {
         public string Name => Entry.DisplayName.Length > 0 ? Entry.DisplayName : Entry.Name;
         public string AccessibleName => $"{Name}, {Status}, {Source}";

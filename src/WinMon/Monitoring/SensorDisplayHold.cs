@@ -47,8 +47,11 @@ internal static class SensorDisplayHold
 
     private static double? ReadFan(SensorSnapshot snapshot, FanChannelPreference? choice, long now, out bool found)
     {
-        found = false;
-        if (!WithinHold(snapshot.UpdatedAt, now)) return null;
+        if (!WithinHold(snapshot.UpdatedAt, now))
+        {
+            found = false;
+            return null;
+        }
 
         if (choice is null)
         {
@@ -57,27 +60,35 @@ internal static class SensorDisplayHold
             return cpu?.Rpm;
         }
 
+        if (choice.Source is not null) return ReadGpuFan(snapshot, choice, now, out found);
+
+        found = false;
         double? rpm = null;
-        if (choice.Source is null)
+        foreach (var fan in snapshot.Fans ?? [])
         {
-            foreach (var fan in snapshot.Fans ?? [])
-            {
-                if (!choice.Matches(null, fan.SensorId)) continue;
-                if (found) return null;
-                found = true;
-                rpm = fan.Rpm;
-            }
+            if (!choice.Matches(null, fan.SensorId)) continue;
+            if (found) return null;
+            found = true;
+            rpm = fan.Rpm;
         }
-        else
+
+        return rpm;
+    }
+
+    private static double? ReadGpuFan(SensorSnapshot snapshot, FanChannelPreference choice, long now, out bool found)
+    {
+        found = false;
+        if (snapshot.Sensors is not { } sensors) return null;
+
+        double? rpm = null;
+        for (var index = 0; index < sensors.Count; index++)
         {
-            foreach (var sensor in snapshot.Sensors ?? [])
-            {
-                if (sensor.Kind != HardwareSensorKind.GpuFan || !choice.Matches(sensor.Target, sensor.SensorId))
-                    continue;
-                if (found) return null;
-                found = true;
-                rpm = WithinHold(sensor.LastReadAt, now) ? sensor.Value : null;
-            }
+            var sensor = sensors[index];
+            if (sensor.Kind != HardwareSensorKind.GpuFan || !choice.Matches(sensor.Target, sensor.SensorId))
+                continue;
+            if (found) return null;
+            found = true;
+            rpm = WithinHold(sensor.LastReadAt, now) ? sensor.Value : null;
         }
 
         return rpm;

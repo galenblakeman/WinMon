@@ -42,28 +42,16 @@ internal static class CaptureReportText
 
     internal static string MetricName(CaptureMetric metric, ResourceSample resources)
     {
+        if (ThermalMetrics.IsThermal(metric)) return ThermalMetricName(metric, resources.CpuTemperature);
         return metric switch
         {
-            CaptureMetric.CpuTemperature => Strings.CPU + " · " + Strings.DetailTemperature
-                                            + (resources.CpuTemperature is { } cpu ? " · " + cpu.SensorName : ""),
-            CaptureMetric.GpuTemperature => Strings.GPU + " · " + Strings.DetailTemperature,
-            CaptureMetric.PrimaryDiskTemperature => Strings.FlightRecorderTrendPrimaryDisk + " · " +
-                                                    Strings.DetailTemperature,
-            CaptureMetric.SecondaryDiskTemperature => Strings.FlightRecorderTrendSecondaryDisk + " · " +
-                                                      Strings.DetailTemperature,
-            CaptureMetric.CpuPerformanceLimited => Strings.CPU + " · " + Strings.PerformanceLimited,
-            CaptureMetric.GpuThermalLimited => Strings.GPU + " · " + Strings.ThermalLimit,
             CaptureMetric.Cpu => Strings.CPU, CaptureMetric.Memory => Strings.Memory,
             CaptureMetric.CommitUtilizationPercent => Strings.FlightRecorderTrendCommitUtilization,
             CaptureMetric.PagingReadsPerSecond => Strings.DetailPagingReads,
             CaptureMetric.NetworkProbeLatency => Strings.GaugeDetailsLatency,
             CaptureMetric.NetworkProbeTimeout => Strings.CaptureProbeTimeout,
-            CaptureMetric.PrimaryDisk => resources.DiskName.Length > 0
-                ? Strings.Format(Strings.DiskLabel, resources.DiskName)
-                : Strings.Disk,
-            CaptureMetric.SecondaryDisk => resources.SecondaryDiskName.Length > 0
-                ? Strings.Format(Strings.DiskLabel, resources.SecondaryDiskName)
-                : Strings.SecondDrive,
+            CaptureMetric.PrimaryDisk => DiskName(resources.DiskName, Strings.Disk),
+            CaptureMetric.SecondaryDisk => DiskName(resources.SecondaryDiskName, Strings.SecondDrive),
             CaptureMetric.PrimaryDiskLatency => DiskLatencyName(resources.DiskName,
                 Strings.FlightRecorderTrendPrimaryDisk),
             CaptureMetric.SecondaryDiskLatency => DiskLatencyName(resources.SecondaryDiskName,
@@ -79,11 +67,25 @@ internal static class CaptureReportText
         };
     }
 
+    private static string ThermalMetricName(CaptureMetric metric, CpuTemperatureReading? temperature) => metric switch
+    {
+        CaptureMetric.CpuTemperature => Strings.CPU + " · " + Strings.DetailTemperature
+            + (temperature is { } cpu ? " · " + cpu.SensorName : ""),
+        CaptureMetric.GpuTemperature => Strings.GPU + " · " + Strings.DetailTemperature,
+        CaptureMetric.PrimaryDiskTemperature => Strings.FlightRecorderTrendPrimaryDisk + " · " + Strings.DetailTemperature,
+        CaptureMetric.SecondaryDiskTemperature => Strings.FlightRecorderTrendSecondaryDisk + " · " + Strings.DetailTemperature,
+        CaptureMetric.CpuPerformanceLimited => Strings.CPU + " · " + Strings.PerformanceLimited,
+        CaptureMetric.GpuThermalLimited => Strings.GPU + " · " + Strings.ThermalLimit,
+        _ => Strings.AutoCaptureAnyProcess
+    };
+
     private static string DiskLatencyName(string volume, string fallback)
     {
-        return (volume.Length > 0 ? Strings.Format(Strings.DiskLabel, volume) : fallback) + " · " +
-               Strings.DetailAverageResponse;
+        return DiskName(volume, fallback) + " · " + Strings.DetailAverageResponse;
     }
+
+    private static string DiskName(string volume, string fallback) =>
+        volume.Length > 0 ? Strings.Format(Strings.DiskLabel, volume) : fallback;
 
     internal static string Latency(double milliseconds)
     {
@@ -92,10 +94,7 @@ internal static class CaptureReportText
 
     internal static string Value(CaptureMetric metric, double value)
     {
-        if (ThermalMetrics.IsTemperature(metric))
-            return Strings.Format(Strings.TemperatureCelsiusValue,
-                value.ToString("G", CultureInfo.CurrentCulture));
-        if (ThermalMetrics.IsThermal(metric)) return value > 0 ? Strings.SettingsOn : Strings.SettingsOff;
+        if (ThermalMetrics.IsThermal(metric)) return ThermalValue(metric, value);
         return metric switch
         {
             CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or
@@ -111,6 +110,11 @@ internal static class CaptureReportText
             _ => Strings.Format(Strings.PercentOneDecimal, value)
         };
     }
+
+    private static string ThermalValue(CaptureMetric metric, double value) =>
+        ThermalMetrics.IsTemperature(metric)
+            ? Strings.Format(Strings.TemperatureCelsiusValue, value.ToString("G", CultureInfo.CurrentCulture))
+            : value > 0 ? Strings.SettingsOn : Strings.SettingsOff;
 
     /// <summary>"CPU above 90% for 10 s", or for a process rule, the process's name in place of the resource.</summary>
     internal static string Rule(CaptureFired fired)

@@ -79,7 +79,7 @@ Use the optional [performance log](docs/APP.md#record-winmon-performance) to inv
 
 Each chat message has a bold header with a neutral person icon for your messages or a robot icon for replies. The robot icon and Ask AI send button use the current accent color. Reply headers show the provider and model when available. Replies display Markdown headings, emphasis, lists, and code during the chat and when you reopen it from History. Copy retains the original message text.
 
-Select **Suggestions** in the Ask AI footer to browse example questions by topic or open **All prompts**. Folder icons mark groups, and speech bubbles mark questions you can insert. Selecting an example fills the editable question box and asks before replacing an existing draft. App suggestions highlight the executable selected in **Processes** or use `explorer.exe` when there’s no selection. Suggestions that need a port, date, time, or capture threshold also select a default you can replace. Follow-up suggestions appear when the chat has the readings or port owner they need. Select **Ask AI** when the question is ready. The data button beside **Suggestions** shows **Off**, **Review**, or **Auto** for cloud providers. Open the menu to see the full policy and provider name.
+Select **Suggestions** in the Ask AI footer to browse example questions by topic or open **All prompts**. **Inspect selection** fills the question box from the active tab in Processes, Services, Connections, Usage, or Startup Apps. With no selection, it fills in a tab overview. When Ask AI is enabled, **Ask AI** is also the first right-click action on rows in those tabs and fills a question for the clicked row. In Connections, it asks about traffic for an app row or ownership for a row with one identifiable local port. App-specific prompts use `explorer.exe` when there’s no selected executable. Prefilled questions highlight the first value you can edit and ask before replacing a draft. Select **Ask AI** when the question is ready. The data button beside **Suggestions** shows **Off**, **Review**, or **Auto** for cloud providers. Open the menu for the full policy and provider name.
 
 Chat history groups saved conversations by the local date they were last updated. Click a row or press Enter to open it. Each row shows the question, provider and time, with a trash button for deleting that chat.
 
@@ -96,6 +96,8 @@ Ask “Do I need more disk space?” for current free and total space on local f
 Ask “Are any of my disks getting full?” to check current free space on local fixed drives.
 
 Ask “Why is my PC slow?” to check recent resource pressure and leading processes, or choose **Explain spike** on a selected reading in History or an opened saved incident. Ask about a named app’s usage, crashes, or hangs, or check connection lag using recorded network probes.
+
+Ask “How has my computer been performing over the last 24 hours?” to summarize desktop trend readings and fill gaps from background collection when available.
 
 The dashboard needs at least 820 DIPs when it is on its own and 780 DIPs when Ask AI is open. Opening Ask AI widens a narrow window to fit both panes, for a combined minimum of 1,060 DIPs. The sidebar can shrink to 280 DIPs and returns to your preferred width when space opens up.
 

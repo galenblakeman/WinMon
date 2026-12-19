@@ -40,6 +40,22 @@ public sealed class AiHistorySkillTests
             Is.EqualTo("2026-12-11T14:15"));
     }
 
+    [TestCase("last 10 minutes", 10, (int)AiSkillMetric.Cpu)]
+    [TestCase("Look back over last 10 minutes. Today.", 10, (int)AiSkillMetric.Cpu)]
+    [TestCase("What was driving my CPU peaks in the last ten minutes?", 10, (int)AiSkillMetric.Cpu)]
+    [TestCase("What drove CPU peaks over the last hour?", 60, (int)AiSkillMetric.Cpu)]
+    [TestCase("Show CPU peaks over the last day", 1440, (int)AiSkillMetric.Cpu)]
+    [TestCase("Show the memory peaks over the last 24 hours", 1440, (int)AiSkillMetric.Memory)]
+    [TestCase("Show peak RAM usage over the last day", 1440, (int)AiSkillMetric.Memory)]
+    [TestCase("Show GPU peaks over the last day", 1440, (int)AiSkillMetric.Gpu)]
+    public void HistoryRange_UsesRollingMinutesWithoutRequiringAClockTime(string question, int minutes, int metric)
+    {
+        var request = AiDataIntent.IdentifyRequests(question).Single();
+        Assert.That(request, Is.EqualTo(new AiSkillRequest(AiDataSources.History, (AiSkillMetric)metric, HistoryMinutes: minutes)));
+        Assert.That(AiQuestionRange.Resolve(request, question, Now, Zone)?.HistoryMinutes, Is.EqualTo(minutes));
+        Assert.That(AiQuestionRange.Resolve(request, "Look back over last 10 minutes yesterday.", Now, Zone), Is.Null);
+    }
+
     [TestCase(CombinedPeakQuestion, 720, 720)]
     [TestCase("Show CPU peaks and disk response time in the last hour", 60, 60)]
     [TestCase("Show CPU peaks in the last hour and disk latency in the last 12 hours", 60, 720)]
@@ -64,6 +80,94 @@ public sealed class AiHistorySkillTests
             Is.EqualTo(new[] { AiSkillMetric.Gpu, AiSkillMetric.CpuTemperature, AiSkillMetric.DiskLatency }));
         Assert.That(requests.Select(request => AiQuestionRange.Resolve(request, question, Now, Zone)?.HistoryMinutes),
             Is.EqualTo(new[] { 60, 60, 60 }));
+    }
+
+    [Test]
+    public async Task RollingHistoryAttributesEachMinutePeakToItsOwnProcessSample()
+    {
+        var end = Target.AddSeconds(20);
+        var start = end.AddMinutes(-10);
+        MonitorSample[] samples =
+        [
+            Sample(start.AddSeconds(-1), 100, new ProcessUsage(10, 1, "BeforeWindow", 99)),
+            Sample(start, 86, new ProcessUsage(11, 1, "BoundaryApp", 62) { ImagePath = @"C:\private\Boundary.exe" }),
+            Sample(end.AddMinutes(-5), 97, new ProcessUsage(12, 1, "HighestPeakApp", 71)),
+            Sample(end.AddMinutes(-5).AddSeconds(1), 96, new ProcessUsage(13, 1, "SameMinuteApp", 70)),
+            Sample(end.AddMinutes(-4), 99, new ProcessUsage(14, 1, "GapApp", 89)) with { IsGap = true },
+            Sample(end, 93, new ProcessUsage(15, 1, "ResourceOnlyApp", 52)) with { ResourceOnly = true },
+            Sample(end.AddSeconds(1), 98, new ProcessUsage(16, 1, "FutureApp", 80))
+        ];
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, end, Zone, samples, new(), lookbackMinutes: 10);
+        Assert.That(context, Does.Contain(Strings.Format(Strings.AiHistoryWindow,
+                "2026-12-17 14:05:20 -06:00", "2026-12-17 14:15:20 -06:00"))
+            .And.Contain($"HighestPeakApp · {Strings.Format(Strings.PercentOneDecimal, 71)}")
+            .And.Contain($"BoundaryApp · {Strings.Format(Strings.PercentOneDecimal, 62)}")
+            .And.Contain($"{Strings.Format(Strings.AiHistoryCpuApps, "2026-12-17 14:15:20 -06:00")}\n{Strings.Unavailable}")
+            .And.Not.Contain("BeforeWindow").And.Not.Contain("SameMinuteApp").And.Not.Contain("GapApp")
+            .And.Not.Contain("ResourceOnlyApp").And.Not.Contain("FutureApp").And.Not.Contain(@"C:\private"));
+    }
+
+    [TestCase(10, true)]
+    [TestCase(0, false)]
+    [TestCase(1440, true)]
+    [TestCase(1441, false)]
+    public void ToolCallsValidateRollingHistoryMinutes(int minutes, bool valid)
+    {
+        using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            content_block = new
+            {
+                type = "tool_use", id = "history_window", name = "read_winmon_data",
+                input = new { scope = "history", window_minutes = minutes }
+            }
+        }));
+        var tool = new AiDataTool(AiDataSources.History);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+        if (valid)
+            Assert.That(tool.Complete().Single().Request, Is.EqualTo(new AiSkillRequest(AiDataSources.History, HistoryMinutes: minutes)));
+        else
+            Assert.Throws<AiException>(() => tool.Complete());
+    }
+
+    [Test]
+    public async Task RollingDayUsesArchivedPeaksAndAttributesOnlyMatchingDetailedReadings()
+    {
+        var archived = Sample(Target.AddHours(-20), 99);
+        var detailed = Sample(Target.AddMinutes(-25), 92, new ProcessUsage(1, 1, "RetainedApp", 61));
+        var trends = new ResourceTrendArchive();
+        trends.Add(archived);
+        trends.Add(detailed);
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone,
+            [Sample(archived.Timestamp.AddSeconds(1), 20, new ProcessUsage(2, 1, "NearbyApp", 12)), detailed],
+            trends, lookbackMinutes: 1440);
+        Assert.That(context, Does.Contain($"{Strings.CPU} · {Strings.Format(Strings.PercentOneDecimal, 99)} (2026-12-16 18:15:00 -06:00)")
+            .And.Contain($"{Strings.Format(Strings.AiHistoryCpuApps, "2026-12-16 18:15:00 -06:00")}\n{Strings.Unavailable}")
+            .And.Contain($"RetainedApp · {Strings.Format(Strings.PercentOneDecimal, 61)}")
+            .And.Not.Contain("NearbyApp"));
+    }
+
+    [TestCase((int)AiSkillMetric.Memory, "MemoryLeader")]
+    [TestCase((int)AiSkillMetric.Gpu, "GpuLeader")]
+    [TestCase((int)AiSkillMetric.Io, "IoLeader")]
+    public async Task RollingPeakRanksProcessesByTheSelectedResource(int metric, string leader)
+    {
+        var peak = Sample(Target.AddMinutes(-20), 9,
+            new ProcessUsage(1, 1, "MemoryLeader", 1, WorkingSetBytes: 5UL << 30),
+            new ProcessUsage(2, 1, "GpuLeader", 1) { GpuId = "gpu-1", GpuPercent = 60 },
+            new ProcessUsage(3, 1, "OtherAdapter", 1) { GpuId = "gpu-2", GpuPercent = 99 },
+            new ProcessUsage(4, 1, "IoLeader", 2, IoBytesPerSecond: 32L << 20),
+            new ProcessUsage(5, 1, "CpuLeader", 5))
+            with
+            {
+                Resources = new ResourceSample
+                {
+                    UsedMemoryBytes = 8UL << 30, TotalMemoryBytes = 10UL << 30,
+                    GpuId = "gpu-1", GpuPercent = 82, DiskActivePercent = 90
+                }
+            };
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone, [peak], new(),
+            lookbackMinutes: 60, peakMetric: (AiSkillMetric)metric);
+        Assert.That(context, Does.Contain(leader).And.Not.Contain("CpuLeader").And.Not.Contain("OtherAdapter"));
     }
 
     [Test]
@@ -127,6 +231,26 @@ public sealed class AiHistorySkillTests
                 Strings.Format(Strings.PercentOneDecimal, 67), Strings.Format(Strings.PercentOneDecimal, 67)))
             .And.Not.Contain(Strings.Format(Strings.PercentOneDecimal, 99))
             .And.Not.Contain(Strings.Format(Strings.PercentOneDecimal, 98)));
+    }
+
+    [Test]
+    public async Task LastDayCombinesComplementaryMinutesAndCountsAnOverlapOnce()
+    {
+        var end = RollingUsageArchive.CompletedMinuteEnd(Now);
+        var desktop = new ResourceTrendArchive();
+        desktop.Add(Sample(end.AddMinutes(-1).AddSeconds(1), 90));
+        var background = new ResourceTrendArchive();
+        background.Add(Sample(end.AddMinutes(-3).AddSeconds(1), 10));
+        background.Add(Sample(end.AddMinutes(-2).AddSeconds(1), 20));
+        background.Add(Sample(end.AddMinutes(-1).AddSeconds(1), 99));
+
+        var result = await AiHistorySkill.CaptureLastDayAsync(end, Zone, [], desktop, CancellationToken.None,
+            _ => Task.FromResult(background));
+
+        Assert.That(result.Context, Does.Contain(Strings.BackgroundCollectionTitle)
+            .And.Contain(Strings.Format(Strings.AiHistoryMetric,
+                Strings.Format(Strings.PercentOneDecimal, 40), Strings.Format(Strings.PercentOneDecimal, 90)))
+            .And.Contain(Strings.Format(Strings.ConnectionsTrafficCoverage, 3)));
     }
 
     [Test]
@@ -223,5 +347,43 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             .Where(line => line.StartsWith(windowHeading, StringComparison.Ordinal)).ToArray();
         Assert.That(windowLines, Has.Length.EqualTo(2));
         Assert.That(windowLines[0], Is.EqualTo(windowLines[1]));
+    }
+
+    [TestCase("Look back over last 10 minutes. Today.", "CPU", 7)]
+    [TestCase("Last hour", "CPU", 42)]
+    [TestCase("Last day", "GPU", 55)]
+    public void AskAiRollingHistoryFollowUpKeepsTheResourceAndAttachesRecordedPeaks(string question, string resource, int olderMinutes)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Session.History.Resize(3600);
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        ui.Field("_aiConversation").SetValue(window, new AiMessage[]
+        {
+            new("user", $"What is driving my {resource} peaks?"),
+            new("assistant", "I can check recent history.") { WinMonData = "Previous live snapshot" }
+        });
+        var now = DateTimeOffset.UtcNow;
+        var first = new MonitorSample(now.AddMinutes(-olderMinutes), 96, [new ProcessUsage(12, 1, "FirstPeakApp", 60) { GpuPercent = 50 }], 0)
+            { Resources = new ResourceSample { GpuPercent = 70 } };
+        var second = new MonitorSample(now.AddMinutes(-2), 81, [new ProcessUsage(13, 1, "SecondPeakApp", 57) { GpuPercent = 56 }], 0)
+            { Resources = new ResourceSample { GpuPercent = 73 } };
+        window.Session.Record(first, first);
+        window.Session.Record(second, second);
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), _ => null));
+
+        using var sent = JsonDocument.Parse(handler.Payloads.Single());
+        Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
+        var prompt = sent.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(prompt, Does.Contain($"{resource} ·").And.Contain("FirstPeakApp").And.Contain("SecondPeakApp"));
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(reply.WinMonData, Does.Contain("FirstPeakApp").And.Contain("SecondPeakApp"));
     }
 }

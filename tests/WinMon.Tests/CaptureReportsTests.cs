@@ -97,6 +97,23 @@ public sealed class CaptureReportsTests
         Assert.That(CaptureReportText.Value(CaptureMetric.Network, 8), Is.EqualTo("1 MB/s"));
     }
 
+    [Test]
+    public void CaptureValuesUseTheirRecordedUnits()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(CaptureReportText.Value(CaptureMetric.CpuTemperature, 85),
+                Is.EqualTo(Strings.Format(Strings.TemperatureCelsiusValue, "85")));
+            Assert.That(CaptureReportText.Value(CaptureMetric.GpuThermalLimited, 1), Is.EqualTo(Strings.SettingsOn));
+            Assert.That(CaptureReportText.Value(CaptureMetric.GpuThermalLimited, 0), Is.EqualTo(Strings.SettingsOff));
+            Assert.That(CaptureReportText.Value(CaptureMetric.PagingReadsPerSecond, 7),
+                Is.EqualTo("7 " + Strings.CaptureReadsPerSecond));
+            Assert.That(CaptureReportText.Value(CaptureMetric.NetworkProbeTimeout, 1),
+                Is.EqualTo(Strings.NetworkProbeTimedOut));
+            Assert.That(CaptureReportText.Value(CaptureMetric.ApplicationMemory, 1), Is.EqualTo(UsageText.Bytes(1_048_576)));
+        });
+    }
+
     [SetUp]
     public void CreateFolder()
     {

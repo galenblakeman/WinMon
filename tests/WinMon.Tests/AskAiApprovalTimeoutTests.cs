@@ -15,6 +15,33 @@ namespace WinMon.Tests;
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     [Test]
+    public void AskAiLocalDiskAnswerPreservesTheCloudProviderReview()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        FinishWindowCheck(window.AskAiAsync("Tell me a story about a private project.", client, _ => "fixture-key"));
+        Assert.That(handler.Payloads, Has.Count.EqualTo(1));
+
+        window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Provider = AiProvider.Claude } };
+        panel.DataModeAuto.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        FinishWindowCheck(window.AskAiAsync("Show disk capacity", client, UnexpectedProviderKey,
+            readDiskCapacity: _ => [new("R:", 100L << 30, 3L << 30)]));
+
+        var pending = window.AskAiAsync("Continue the story.", client, _ => "fixture-key");
+        Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(panel.ApproveReadings.Content, Is.EqualTo(Strings.AiSendChat));
+        Assert.That(panel.ReadingValues.Text, Does.Contain("private project").And.Contain("R:"));
+        Assert.That(handler.Payloads, Has.Count.EqualTo(1));
+        panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        FinishWindowCheck(pending);
+        Assert.That(handler.Payloads, Has.Count.EqualTo(1));
+    }
+
+    [Test]
     public void AskAiAutoApproveSendsDetailedReadingsAndKeepsTheModeForEachProvider()
     {
         using var ui = new UpdateUi(_directory);

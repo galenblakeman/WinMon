@@ -79,13 +79,28 @@ public partial class AskAiPanel : UserControl
             AiReplyText.Render(PendingReply, state.PendingReply);
             PendingReply.Visibility = state.PendingReply.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
-        Status.Text = (state.Status, preferences) switch
+        UpdateStatus(state);
+        UpdateComposer(state);
+        UpdateDataMode(preferences, state.DataMode);
+        UpdateDataReview(state);
+        UpdateCaptureDraft(state.Draft);
+        if (state.Busy || state.Messages.Count > 0) Scroll.ScrollToEnd();
+    }
+
+    private void UpdateStatus(AiPanelState state)
+    {
+        Status.Text = (state.Status, state.Preferences) switch
         {
             ("", { Enabled: true, Model.Length: 0 }) => Strings.AiModelProblem,
             ("", { Enabled: true, IsCloud: true, ActiveCredentialId: null }) => Strings.AiKeyProblem,
             _ => state.Status
         };
         Status.Visibility = Status.Text.Length == 0 || state.Review is not null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void UpdateComposer(AiPanelState state)
+    {
+        var preferences = state.Preferences;
         Stop.Visibility = state.Busy ? Visibility.Visible : Visibility.Collapsed;
         Ask.Visibility = state.Busy ? Visibility.Collapsed : Visibility.Visible;
         Ask.IsEnabled = preferences.Enabled && preferences.Model.Length > 0 && !state.Busy &&
@@ -95,10 +110,6 @@ public partial class AskAiPanel : UserControl
         Composer.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
         NewChat.IsEnabled = preferences.Enabled && state.Draft?.Saving != true;
         ChatHistory.IsEnabled = preferences.Enabled && !state.Busy && state.Draft?.Saving != true;
-        UpdateDataMode(preferences, state.DataMode);
-        UpdateDataReview(state);
-        UpdateCaptureDraft(state.Draft);
-        if (state.Busy || state.Messages.Count > 0) Scroll.ScrollToEnd();
     }
 
     private void OnSnapshotLink(object sender, RoutedEventArgs args)
@@ -234,23 +245,20 @@ public partial class AskAiPanel : UserControl
         }
 
         SuggestionsMenu.IsOpen = false;
-        if (!Prompt.IsEnabled) return;
-        var (text, start, length) = suggestion.CreatePrompt(DateTime.Now);
-        if (Prompt.Text == text)
-        {
-            FocusPrompt();
-            Prompt.Select(start, length);
-            return;
-        }
+        if (Prompt.IsEnabled) PrefillPrompt(suggestion);
+    }
 
-        if (Prompt.Text.Length > 0 && (Window.GetWindow(this) is not { } owner ||
+    internal void PrefillPrompt(AiPromptSuggestion suggestion)
+    {
+        var (text, start, length) = suggestion.CreatePrompt(DateTime.Now);
+        if (Prompt.Text != text && Prompt.Text.Length > 0 && (Window.GetWindow(this) is not { } owner ||
             !MessageDialog.Confirm(owner, Strings.AiSuggestionReplaceQuestion, Strings.AiSuggestions, Strings.AiSuggestionReplace)))
         {
             FocusPrompt();
             return;
         }
 
-        Prompt.Text = text;
+        if (Prompt.Text != text) Prompt.Text = text;
         FocusPrompt();
         Prompt.Select(start, length);
     }

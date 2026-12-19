@@ -140,37 +140,50 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
     {
         if (preferences.Model.Length == 0) throw new AiException(AiFailure.Model);
         var isClaude = preferences.Provider == AiProvider.Claude;
-        var response = await SendChatAsync().ConfigureAwait(false);
-        // Some local model templates reject any tools. Keep ordinary text chat available for them.
-        if (available != AiDataSources.None && !preferences.IsCloud && response.StatusCode == HttpStatusCode.BadRequest)
-        {
-            response.Dispose();
-            available = AiDataSources.None;
-            response = await SendChatAsync().ConfigureAwait(false);
-        }
-        using var ownedResponse = response;
+        using var response = await OpenStreamAsync().ConfigureAwait(false);
         CheckStatus(response.StatusCode);
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false));
         var tool = available != AiDataSources.None || draftMetric is not null ? new AiDataTool(available, draftMetric) : null;
+
+        await foreach (var update in ReadStreamUpdatesAsync(reader, isClaude, tool, token).ConfigureAwait(false))
+            yield return update;
+
+        async Task<HttpResponseMessage> OpenStreamAsync()
+        {
+            var initial = await SendChatAsync().ConfigureAwait(false);
+            // Some local model templates reject any tools. Keep ordinary text chat available for them.
+            if (available == AiDataSources.None || preferences.IsCloud || initial.StatusCode != HttpStatusCode.BadRequest)
+                return initial;
+            initial.Dispose();
+            available = AiDataSources.None;
+            return await SendChatAsync().ConfigureAwait(false);
+        }
+
+        async Task<HttpResponseMessage> SendChatAsync()
+        {
+            using var request = Request(preferences, key, HttpMethod.Post, isClaude ? "messages" : "chat/completions");
+            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges, draftMetric));
+            return await Client(preferences).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static async IAsyncEnumerable<AiChatUpdate> ReadStreamUpdatesAsync(StreamReader reader, bool isClaude,
+        AiDataTool? tool, [EnumeratorCancellation] CancellationToken token)
+    {
         var remaining = ReplyLimit;
         var finished = false;
         string? reportedModel = null;
-        while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line)
+        while (await ReadSseDataAsync(reader, token).ConfigureAwait(false) is { } payload)
         {
-            if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
-            var payload = line[5..].Trim();
             if (!isClaude && payload == "[DONE]")
             {
                 finished = true;
                 break;
             }
-            using var chunk = JsonDocument.Parse(payload);
+            using var chunk = ReadStreamDocument(payload);
             var root = chunk.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("error", out _))
-                throw new AiException(AiFailure.Response);
-            var model = AiPreferences.CleanModel(isClaude && ReadString(root, "type") == "message_start" &&
-                                                root.TryGetProperty("message", out var message)
-                ? ReadString(message, "model") : ReadString(root, "model"));
+            var model = StreamModel(root, isClaude);
             if (model.Length > 0 && model != reportedModel)
             {
                 reportedModel = model;
@@ -186,15 +199,30 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
 
         if (!finished) throw new AiException(AiFailure.Response);
         foreach (var call in tool?.Complete() ?? []) yield return new AiChatUpdate(DataCall: call);
-
-        async Task<HttpResponseMessage> SendChatAsync()
-        {
-            using var request = Request(preferences, key, HttpMethod.Post, isClaude ? "messages" : "chat/completions");
-            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges, draftMetric));
-            return await Client(preferences).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
-                .ConfigureAwait(false);
-        }
     }
+
+    private static async ValueTask<string?> ReadSseDataAsync(StreamReader reader, CancellationToken token)
+    {
+        while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line)
+            if (line.StartsWith("data:", StringComparison.Ordinal))
+                return line[5..].Trim();
+        return null;
+    }
+
+    private static JsonDocument ReadStreamDocument(string payload)
+    {
+        var document = JsonDocument.Parse(payload);
+        var root = document.RootElement;
+        if (root.ValueKind == JsonValueKind.Object && !root.TryGetProperty("error", out _))
+            return document;
+        document.Dispose();
+        throw new AiException(AiFailure.Response);
+    }
+
+    private static string StreamModel(JsonElement root, bool isClaude) =>
+        AiPreferences.CleanModel(isClaude && ReadString(root, "type") == "message_start" &&
+                                 root.TryGetProperty("message", out var message)
+            ? ReadString(message, "model") : ReadString(root, "model"));
 
     private static string? CompletionText(JsonElement root, AiDataTool? tool, ref bool finished)
     {

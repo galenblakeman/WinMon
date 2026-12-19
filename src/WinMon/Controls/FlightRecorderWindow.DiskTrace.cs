@@ -29,6 +29,11 @@ internal partial class FlightRecorderWindow
             return;
         }
 
+        ShowRecordedDiskTrace(trace);
+    }
+
+    private void ShowRecordedDiskTrace(IncidentDiskTrace trace)
+    {
         DiskTraceSummary.Text = Strings.Format(Strings.DiskTraceSummary, trace.Volume,
             trace.StartUtc?.ToLocalTime(), trace.EndUtc?.ToLocalTime(), trace.Processes.Sum(row => row.Operations),
             trace.ObservedOperations);

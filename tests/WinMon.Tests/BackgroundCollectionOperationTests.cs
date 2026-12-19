@@ -1,4 +1,6 @@
 using System.IO;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using NUnit.Framework;
@@ -182,6 +184,18 @@ public sealed class BackgroundCollectionOperationTests
             Strings.Format(Strings.BackgroundCollectionSetupError, "prepare", "Could not find installed-files.json.",
                 unchecked((int)0x80070002)))));
         Assert.That(text, Does.Contain("80070002"));
+    }
+
+    [TestCase(5)]
+    [TestCase(unchecked((int)0x80070005))]
+    public void SetupFailureWithoutHelperDetailUsesTheSystemMessage(int code)
+    {
+        var expected = code < 0 ? Marshal.GetExceptionForHR(code, new IntPtr(-1))!.Message
+            : new Win32Exception(code).Message;
+        var text = BackgroundCollectionError.Describe(new NetworkSetupFailedException("prepare", code));
+
+        Assert.That(text, Is.EqualTo(Strings.Format(Strings.BackgroundCollectionOperationFailed,
+            Strings.Format(Strings.BackgroundCollectionSetupError, "prepare", expected, code))));
     }
 
     private static void UnexpectedFailure(Exception error) => Assert.Fail($"Unexpected failure notice: {error}");

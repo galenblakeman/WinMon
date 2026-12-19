@@ -75,81 +75,9 @@ internal sealed partial class WindowDiagnostics
             await gallery.CaptureFlightRecorderAsync(fixture, output, cancellationToken);
             var overflow = await gallery.CaptureAutoCaptureSettingsAsync(fixture, reports, output, cancellationToken);
 
-            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            fixture.Closed += (_, _) => closed.TrySetResult();
-            var delayed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var write = fixture.WriteCaptureForFixtureAsync(markers[0], delayed.Task);
-            try
-            {
-                fixture.Close();
-                await Dispatcher.Yield(
-                    DispatcherPriority.ApplicationIdle);
-                if (closed.Task.IsCompleted)
-                    throw new InvalidOperationException("Shutdown must wait for an automatic capture report write.");
-                delayed.SetResult(markers[0].ReportPath!);
-                await write.WaitAsync(cancellationToken);
-                await closed.Task.WaitAsync(cancellationToken);
-                if (!File.Exists(pendingIncident))
-                    throw new InvalidOperationException("Shutdown must finish the pending disk incident.");
-            }
-            finally
-            {
-                delayed.TrySetResult(markers[0].ReportPath!);
-            }
-
-            var incidentPath = CaptureReports.IncidentPath(markers[0].ReportPath!, markers[0].ReportId.ToString("N"));
-            var reopened = new FlightRecorderWindow([])
-            {
-                CaptureFolder = () => reports,
-                Width = 620,
-                Height = 540,
-                WindowStartupLocation = WindowStartupLocation.CenterScreen
-            };
-            try
-            {
-                reopened.Show();
-                reopened.HistoryMode.SelectedIndex = 2;
-                while (reopened.SavedIncidentStatus.Text == Strings.SavedIncidentsLoading)
-                    await Task.Delay(15, cancellationToken);
-                if (reopened.SavedIncidentList.Items.Count != 2)
-                    throw new InvalidOperationException(
-                        "Saved incidents must include both completed bundles from the capture folder.");
-                reopened.SavedIncidentList.SelectedItem = reopened.SavedIncidentList.Items
-                    .OfType<FlightRecorderWindow.SavedIncidentRow>().Single(row => row.Path == incidentPath);
-                while (reopened.SavedIncidentDetail.Text.Length == 0)
-                    await Task.Delay(15, cancellationToken);
-                if (!reopened.SavedIncidentDetail.Text.Contains(Strings.CPU, StringComparison.Ordinal))
-                    throw new InvalidOperationException("The saved incident preview must show the selected trigger.");
-                await gallery.CaptureGalleryWindowAsync(reopened, Path.Combine(output, "saved-incidents-minimum.png"),
-                    cancellationToken);
-                await reopened.OpenSelectedSavedIncidentAsync();
-                if (reopened.HistoryMode.SelectedIndex != 0 ||
-                    reopened.Selection?.Timestamp != markers[0].FiredKey.Timestamp)
-                    throw new InvalidOperationException(
-                        "Opening a listed incident must show detailed history at its firing observation.");
-                if (reopened.DiskTraceTab.Visibility != Visibility.Collapsed ||
-                    !tracedVolumes.SequenceEqual(new[] { "C:" }))
-                    throw new InvalidOperationException(
-                        "The trace must run only for the disk trigger and its selected volume.");
-                await reopened.OpenRecordingAsync(pendingIncident);
-                reopened.ConfigureEventsSidebar(true, 0.5);
-                reopened.Views.SelectedItem = reopened.DiskTraceTab;
-                if (reopened.DiskTraceTab.Visibility != Visibility.Visible ||
-                    reopened.DiskTraceProcesses.Items.Count != 1 ||
-                    !reopened.DiskTraceSummary.Text.Contains(Strings.Format(Strings.DiskTraceSummary, "C:",
-                        markers[1].FiredKey.Timestamp.ToLocalTime(),
-                        markers[1].FiredKey.Timestamp.ToLocalTime().AddSeconds(4),
-                        20, 32), StringComparison.Ordinal) ||
-                    !reopened.DiskTraceCoverage.Text.Contains(Strings.DiskTracePartial, StringComparison.Ordinal))
-                    throw new InvalidOperationException(
-                        "History must display the saved volume trace and its partial coverage.");
-                await gallery.CaptureGalleryWindowAsync(reopened, Path.Combine(output, "disk-trace-minimum.png"),
-                    cancellationToken);
-            }
-            finally
-            {
-                reopened.Close();
-            }
+            await VerifyCaptureShutdownAsync(fixture, markers[0], pendingIncident, cancellationToken);
+            await gallery.CaptureSavedIncidentGalleryAsync(reports, output, pendingIncident, markers, tracedVolumes,
+                cancellationToken);
 
             await File.WriteAllTextAsync(Path.Combine(output, "captures.json"), JsonSerializer.Serialize(new
             {
@@ -163,6 +91,101 @@ internal sealed partial class WindowDiagnostics
         {
             fixture.CloseForFixture();
         }
+    }
+
+    private static async Task VerifyCaptureShutdownAsync(MainWindow fixture, MainWindow.CaptureMarker marker,
+        string pendingIncident, CancellationToken cancellationToken)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.Closed += (_, _) => closed.TrySetResult();
+        var delayed = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var write = fixture.WriteCaptureForFixtureAsync(marker, delayed.Task);
+        try
+        {
+            fixture.Close();
+            await Dispatcher.Yield(
+                DispatcherPriority.ApplicationIdle);
+            if (closed.Task.IsCompleted)
+                throw new InvalidOperationException("Shutdown must wait for an automatic capture report write.");
+            delayed.SetResult(marker.ReportPath!);
+            await write.WaitAsync(cancellationToken);
+            await closed.Task.WaitAsync(cancellationToken);
+            if (!File.Exists(pendingIncident))
+                throw new InvalidOperationException("Shutdown must finish the pending disk incident.");
+        }
+        finally
+        {
+            delayed.TrySetResult(marker.ReportPath!);
+        }
+    }
+
+    private async Task CaptureSavedIncidentGalleryAsync(string reports, string output, string pendingIncident,
+        IReadOnlyList<MainWindow.CaptureMarker> markers, IReadOnlyList<string> tracedVolumes, CancellationToken cancellationToken)
+    {
+        var incidentPath = CaptureReports.IncidentPath(markers[0].ReportPath!, markers[0].ReportId.ToString("N"));
+        var reopened = new FlightRecorderWindow([])
+        {
+            CaptureFolder = () => reports,
+            Width = 620,
+            Height = 540,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen
+        };
+        try
+        {
+            reopened.Show();
+            reopened.HistoryMode.SelectedIndex = 2;
+            while (reopened.SavedIncidentStatus.Text == Strings.SavedIncidentsLoading)
+                await Task.Delay(15, cancellationToken);
+            if (reopened.SavedIncidentList.Items.Count != 2)
+                throw new InvalidOperationException(
+                    "Saved incidents must include both completed bundles from the capture folder.");
+            reopened.SavedIncidentList.SelectedItem = reopened.SavedIncidentList.Items
+                .OfType<FlightRecorderWindow.SavedIncidentRow>().Single(row => row.Path == incidentPath);
+            while (reopened.SavedIncidentDetail.Text.Length == 0)
+                await Task.Delay(15, cancellationToken);
+            if (!reopened.SavedIncidentDetail.Text.Contains(Strings.CPU, StringComparison.Ordinal))
+                throw new InvalidOperationException("The saved incident preview must show the selected trigger.");
+            await CaptureGalleryWindowAsync(reopened, Path.Combine(output, "saved-incidents-minimum.png"),
+                cancellationToken);
+            await VerifyReopenedIncidentAsync(reopened, markers[0].FiredKey.Timestamp, tracedVolumes);
+            await VerifySavedDiskTraceAsync(reopened, pendingIncident, markers[1].FiredKey.Timestamp);
+            await CaptureGalleryWindowAsync(reopened, Path.Combine(output, "disk-trace-minimum.png"),
+                cancellationToken);
+        }
+        finally
+        {
+            reopened.Close();
+        }
+    }
+
+    private static async Task VerifyReopenedIncidentAsync(FlightRecorderWindow recorder, DateTimeOffset timestamp,
+        IReadOnlyList<string> tracedVolumes)
+    {
+        await recorder.OpenSelectedSavedIncidentAsync();
+        if (recorder.HistoryMode.SelectedIndex != 0 || recorder.Selection?.Timestamp != timestamp)
+            throw new InvalidOperationException(
+                "Opening a listed incident must show detailed history at its firing observation.");
+        if (recorder.DiskTraceTab.Visibility != Visibility.Collapsed ||
+            !tracedVolumes.SequenceEqual(new[] { "C:" }))
+            throw new InvalidOperationException(
+                "The trace must run only for the disk trigger and its selected volume.");
+    }
+
+    private static async Task VerifySavedDiskTraceAsync(FlightRecorderWindow recorder, string pendingIncident,
+        DateTimeOffset timestamp)
+    {
+        await recorder.OpenRecordingAsync(pendingIncident);
+        recorder.ConfigureEventsSidebar(true, 0.5);
+        recorder.Views.SelectedItem = recorder.DiskTraceTab;
+        var local = timestamp.ToLocalTime();
+        if (recorder.DiskTraceTab.Visibility != Visibility.Visible ||
+            recorder.DiskTraceProcesses.Items.Count != 1 ||
+            !recorder.DiskTraceSummary.Text.Contains(
+                Strings.Format(Strings.DiskTraceSummary, "C:", local, local.AddSeconds(4), 20, 32),
+                StringComparison.Ordinal) ||
+            !recorder.DiskTraceCoverage.Text.Contains(Strings.DiskTracePartial, StringComparison.Ordinal))
+            throw new InvalidOperationException(
+                "History must display the saved volume trace and its partial coverage.");
     }
 
     // Diagnostic tests choose which images to write while running the same window workflows.

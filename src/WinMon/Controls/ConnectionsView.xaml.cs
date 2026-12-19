@@ -112,7 +112,9 @@ public partial class ConnectionsView
             ImagePath = pin.ImagePath, LifetimeDomain = pin.LifetimeDomain
         })).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    internal ProcessUsage? SelectedProcessForFixture => (Rows.SelectedItem as ConnectionDisplayRow)?.Process;
+    internal ConnectionDisplayRow? SelectedConnection => Rows.SelectedItem as ConnectionDisplayRow;
+    internal Action<ContextMenu, ConnectionDisplayRow>? AddAskAiMenuItems { get; set; }
+    internal ProcessUsage? SelectedProcessForFixture => SelectedConnection?.Process;
     internal string? SelectedDetailsForFixture => Rows.SelectedItem is ConnectionDisplayRow row ? Details(row) : null;
 
     public double ConnectionRowMinWidth
@@ -894,6 +896,7 @@ public partial class ConnectionsView
         var menu = new ContextMenu();
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(ForegroundProperty, "Text");
+        AddAskAiMenuItems?.Invoke(menu, row);
 
         var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
         var details = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);

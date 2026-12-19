@@ -61,20 +61,36 @@ internal static class WindowsIncidentDiskTrace
         }
     }
 
-    private static async Task<IncidentDiskTrace> CaptureCoreAsync(string volume, CancellationToken token)
+    private static Task<IncidentDiskTrace> CaptureCoreAsync(string volume, CancellationToken token)
     {
         if (token.IsCancellationRequested)
-            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
+            return Task.FromResult(IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable));
         if (TraceEventSession.IsElevated() != true)
-            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.RequiresAdministrator);
-        var path = @"\\.\" + volume;
-        if (!IncidentDiskTrace.IsDriveLetter(volume) ||
-            WindowsDiskTemperature.ReadExtent(path) is not { Offset: >= 0, Length: > 0 } extent ||
-            extent.Offset > long.MaxValue - extent.Length)
-            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.VolumeUnavailable);
-        if (token.IsCancellationRequested)
-            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
+            return Task.FromResult(IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.RequiresAdministrator));
+        return CaptureRequestedVolumeAsync(volume, token);
+    }
 
+    private static Task<IncidentDiskTrace> CaptureRequestedVolumeAsync(string volume, CancellationToken token)
+    {
+        if (ReadTraceVolume(volume, WindowsDiskTemperature.ReadExtent) is not { } target)
+            return Task.FromResult(IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.VolumeUnavailable));
+        if (token.IsCancellationRequested)
+            return Task.FromResult(IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable));
+        return CaptureVolumeTraceAsync(volume, target.Path, target.Extent, token);
+    }
+
+    internal static (string Path, (uint Disk, long Offset, long Length) Extent)? ReadTraceVolume(string volume,
+        Func<string, (uint Disk, long Offset, long Length)?> readExtent)
+    {
+        if (!IncidentDiskTrace.IsDriveLetter(volume)) return null;
+        var path = @"\\.\" + volume;
+        if (readExtent(path) is not { } extent || !IsUsableTraceExtent(extent.Offset, extent.Length)) return null;
+        return (path, extent);
+    }
+
+    private static async Task<IncidentDiskTrace> CaptureVolumeTraceAsync(string volume, string path,
+        (uint Disk, long Offset, long Length) extent, CancellationToken token)
+    {
         var ledger = new DiskTraceLedger(extent.Disk, extent.Offset, extent.Length);
         var sessionName = $"WinMonDiskIncident-{Environment.ProcessId}-{Guid.NewGuid():N}";
         using var session = new TraceEventSession(sessionName,
@@ -86,26 +102,56 @@ internal static class WindowsIncidentDiskTrace
         session.EnableKernelProvider(KernelTraceEventParser.Keywords.DiskIO |
                                      KernelTraceEventParser.Keywords.DiskIOInit |
                                      KernelTraceEventParser.Keywords.Process | KernelTraceEventParser.Keywords.Thread);
+        return await ReadEnabledTraceAsync(volume, path, extent, ledger, session, token).ConfigureAwait(false);
+    }
+
+    internal static bool IsUsableTraceExtent(long offset, long length) =>
+        offset >= 0 && length > 0 && offset <= long.MaxValue - length;
+
+    private static async Task<IncidentDiskTrace> ReadEnabledTraceAsync(string volume, string path,
+        (uint Disk, long Offset, long Length) extent, DiskTraceLedger ledger, TraceEventSession session,
+        CancellationToken token)
+    {
         var source = session.Source;
         var started = DateTimeOffset.UtcNow;
         var start = Stopwatch.GetTimestamp();
         var deadline = start + IncidentDiskTrace.Seconds * Stopwatch.Frequency;
         var end = deadline;
 
+        SubscribeToTraceEvents();
+        var reader = Task.Factory.StartNew(source.Process, CancellationToken.None,
+            TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        var timer = Task.Delay(TimeSpan.FromSeconds(IncidentDiskTrace.Seconds), token);
+        var completed = await Task.WhenAny(timer, reader, ledger.Limit.Task).ConfigureAwait(false);
+        var ended = Math.Min(deadline, Stopwatch.GetTimestamp());
+        Volatile.Write(ref end, ended);
+        var lost = unchecked((uint)session.EventsLost);
+        if (!await StopTraceReaderAsync(reader, () => session.Stop(true), session.Dispose).ConfigureAwait(false))
+            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
+
+        lost = Math.Max(lost, unchecked((uint)source.EventsLost));
+        if (WindowsDiskTemperature.ReadExtent(path) != extent)
+            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.VolumeUnavailable);
+        return ledger.Finish(volume, started, started + Stopwatch.GetElapsedTime(start, ended), lost,
+            completed != timer || token.IsCancellationRequested);
+
         // Kernel events use the same QPC clock as Stopwatch, including across wall-clock adjustments.
 #pragma warning disable CS0618
-        source.Kernel.ProcessStart += data =>
-            ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey, data.ImageFileName, data.TimeStampQPC, false);
-        source.Kernel.ProcessDCStart += data =>
-            ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey, data.ImageFileName, data.TimeStampQPC, true);
-        source.Kernel.ProcessStop +=
-            data => ledger.ProcessStopped(data.ProcessID, data.UniqueProcessKey, data.TimeStampQPC);
-        source.Kernel.DiskIOReadInit += data => Issued(data, false);
-        source.Kernel.DiskIOWriteInit += data => Issued(data, true);
-        source.Kernel.DiskIOFlushBuffers += data => ledger.Issued(data.Irp, 0, 0, data.TimeStampQPC, false);
-        source.Kernel.DiskIORead += data => Completed(data, false);
-        source.Kernel.DiskIOWrite += data => Completed(data, true);
-        source.AllEvents += _ => ledger.CountEvent();
+        void SubscribeToTraceEvents()
+        {
+            source.Kernel.ProcessStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey,
+                data.ImageFileName, data.TimeStampQPC, false);
+            source.Kernel.ProcessDCStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey,
+                data.ImageFileName, data.TimeStampQPC, true);
+            source.Kernel.ProcessStop +=
+                data => ledger.ProcessStopped(data.ProcessID, data.UniqueProcessKey, data.TimeStampQPC);
+            source.Kernel.DiskIOReadInit += data => Issued(data, false);
+            source.Kernel.DiskIOWriteInit += data => Issued(data, true);
+            source.Kernel.DiskIOFlushBuffers += data => ledger.Issued(data.Irp, 0, 0, data.TimeStampQPC, false);
+            source.Kernel.DiskIORead += data => Completed(data, false);
+            source.Kernel.DiskIOWrite += data => Completed(data, true);
+            source.AllEvents += _ => ledger.CountEvent();
+        }
 
         void Issued(DiskIOInitTraceData data, bool write)
         {
@@ -120,27 +166,19 @@ internal static class WindowsIncidentDiskTrace
                     data.TransferSize, data.TimeStampQPC, data.ElapsedTimeMSec, write);
         }
 #pragma warning restore CS0618
+    }
 
-        var reader = Task.Factory.StartNew(source.Process, CancellationToken.None,
-            TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        var timer = Task.Delay(TimeSpan.FromSeconds(IncidentDiskTrace.Seconds), token);
-        var completed = await Task.WhenAny(timer, reader, ledger.Limit.Task).ConfigureAwait(false);
-        var ended = Math.Min(deadline, Stopwatch.GetTimestamp());
-        Volatile.Write(ref end, ended);
-        var lost = unchecked((uint)session.EventsLost);
-        if (!session.Stop(true))
+    internal static async Task<bool> StopTraceReaderAsync(Task reader, Func<bool> stop, Action dispose)
+    {
+        if (!stop())
         {
-            session.Dispose();
-            await ((Task)reader).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
+            dispose();
+            await reader.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            return false;
         }
 
         await reader.ConfigureAwait(false);
-        lost = Math.Max(lost, unchecked((uint)source.EventsLost));
-        if (WindowsDiskTemperature.ReadExtent(path) != extent)
-            return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.VolumeUnavailable);
-        return ledger.Finish(volume, started, started + Stopwatch.GetElapsedTime(start, ended), lost,
-            completed != timer || token.IsCancellationRequested);
+        return true;
     }
 #endif
 }

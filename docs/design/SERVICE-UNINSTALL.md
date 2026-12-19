@@ -22,6 +22,8 @@ Unsigned installers omit this feature because they carry no signed setup bundles
 
 Focused controller/batch tests cover one approval, denial without repeated prompts, component failure bits, independent cleanup, no-op uninstall and explicit orphaned-history deletion. Collector tests cover commit versus cancellation, absence of a user policy, retained history, and unchanged Settings authorization. Startup routing and resource tests cover both desktop and Store configurations. `tools/Test-ServiceUninstall.ps1` compiles and executes the actual Pascal defaults, command dispatch, silent-switch parsing and failure reporting with a stub app boundary; it exits before installation and never removes real services. `-PreviewOptions` builds an isolated dialog preview, which also exits before installation. The rendered preview confirmed the defaults and that keeping services clears/disables history deletion.
 
+A read-only Windows integration check verifies that presence detection distinguishes an absent service from an orphaned installation directory.
+
 Verification completed with 146 focused desktop tests, 146 matching Store tests and 29 collector setup transaction tests; no failures. The Pascal uninstall harness and the existing four installer compilation variants passed, the resource generator was deterministic, and the affected collection helper published as NativeAOT. No installed service or real history was removed during these checks.
 
 A signed native uninstall acceptance run remains necessary to establish the actual UAC count, alternate-account approval, protected service removal, retained/cleared history, pending reboot behavior and partial native failures. Controlled tests and the preview do not establish those outcomes.

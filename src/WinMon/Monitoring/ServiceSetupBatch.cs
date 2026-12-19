@@ -86,12 +86,21 @@ internal sealed class ServiceSetupBatch : IAsyncDisposable
             throw new UnauthorizedAccessException("Unexpected service setup coordinator.");
     }
 
-    private async Task<SetupHelperProcess> ExchangeAsync(ServiceSetupLaunchRequest request, CancellationToken token)
+    private Task<SetupHelperProcess> ExchangeAsync(ServiceSetupLaunchRequest request, CancellationToken token) =>
+        ExchangeAsync(_pipe!, request, token);
+
+    internal static async Task<SetupHelperProcess> ExchangeAsync(Stream pipe, ServiceSetupLaunchRequest request,
+        CancellationToken token)
     {
-        await NetworkSetupWire.WriteAsync(_pipe!, request,
+        await NetworkSetupWire.WriteAsync(pipe, request,
             ServiceSetupBatchJsonContext.Default.ServiceSetupLaunchRequest, token).ConfigureAwait(false);
-        var reply = await NetworkSetupWire.ReadAsync(_pipe!,
+        var reply = await NetworkSetupWire.ReadAsync(pipe,
             ServiceSetupBatchJsonContext.Default.ServiceSetupLaunchReply, token).ConfigureAwait(false);
+        return InspectSetupProcess(reply);
+    }
+
+    private static SetupHelperProcess InspectSetupProcess(ServiceSetupLaunchReply reply)
+    {
         if (reply.Version != NetworkSetupWire.Version || reply.ProcessId <= 0 || reply.CreationTime <= 0)
             throw new InvalidDataException("Invalid service setup launch response.");
         return new SetupHelperProcess(reply.ProcessId, reply.CreationTime);

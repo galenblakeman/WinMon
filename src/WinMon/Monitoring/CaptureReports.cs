@@ -23,11 +23,13 @@ internal static class CaptureReports
 
     // Plain regular expressions: generated ones would add types outside the Monitoring namespace.
     private static readonly Regex NamePattern = new(
-        @"^WinMon-capture_(?<time>[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2})(?:_o(?<offset>[+-][0-9]{4}))?_(cpu|memory|disk1|disk2|network|gpu|process|(?:cpu|gpu|disk1|disk2)-temperature|(?:cpu|gpu)-limit|(?:disk1|disk2)-latency)(_(?<n>[2-9]|[1-9][0-9]{1,3}))?\.txt$",
+        @"^WinMon-capture_(?<time>[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2})(?:_o(?<offset>[+-][0-9]{4}))?_(?:" +
+        string.Join('|', Enum.GetValues<CaptureMetric>().Select(Token).Distinct().Select(Regex.Escape)) +
+        @")(_(?<n>[2-9]|[1-9][0-9]{1,3}))?\.txt$",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex FirstLinePattern =
-        new("^WinMon automatic capture v1 · id [0-9a-f]{32}$", RegexOptions.CultureInvariant);
+        new("^" + Regex.Escape(FirstLinePrefix) + "[0-9a-f]{32}$", RegexOptions.CultureInvariant);
 
     /// <summary>The fixed, unlocalized line every report starts with.</summary>
     internal static string FirstLine(Guid id)
@@ -256,7 +258,7 @@ internal static class CaptureReports
 
             var text = Encoding.UTF8.GetString(start[..read]);
             var end = text.IndexOfAny(['\r', '\n']);
-            return end > 0 && FirstLinePattern.IsMatch(text[..end]) ? text[FirstLinePrefix.Length..end] : null;
+            return end > 0 ? ParseReportId(text[..end]) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -264,4 +266,7 @@ internal static class CaptureReports
             return null;
         }
     }
+
+    internal static string? ParseReportId(string firstLine) =>
+        FirstLinePattern.IsMatch(firstLine) ? firstLine[FirstLinePrefix.Length..] : null;
 }

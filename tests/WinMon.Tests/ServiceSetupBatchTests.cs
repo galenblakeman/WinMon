@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO.Pipes;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Monitoring;
@@ -68,6 +69,38 @@ public sealed class ServiceSetupBatchTests
     {
         var batch = new ServiceSetupBatch((_, _) => throw new AssertionException("Unexpected UAC request."));
         await ServiceSetupBatch.RunAsync(() => Task.CompletedTask, batch);
+    }
+
+    [TestCase(NetworkSetupWire.Version, true)]
+    [TestCase(NetworkSetupWire.Version + 1, false)]
+    public async Task ExchangeChecksTheReplyVersionBeforeAcceptingTheProcess(int replyVersion, bool accepted)
+    {
+        var name = "WinMon.Tests." + Guid.NewGuid().ToString("N");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await Task.WhenAll(server.WaitForConnectionAsync(timeout.Token), client.ConnectAsync(timeout.Token));
+
+        using var running = Process.GetCurrentProcess();
+        var request = new ServiceSetupLaunchRequest(NetworkSetupWire.Version, new string('a', 64), "network",
+            Path.GetTempPath(), "test-pipe", new string('b', 64));
+        var json = ServiceSetupBatchJsonContext.Default;
+        var result = ServiceSetupBatch.ExchangeAsync(server, request, timeout.Token);
+        var received = await NetworkSetupWire.ReadAsync(client, json.ServiceSetupLaunchRequest, timeout.Token);
+        var reply = new ServiceSetupLaunchReply(replyVersion, running.Id, running.StartTime.ToFileTimeUtc());
+        await NetworkSetupWire.WriteAsync(client, reply, json.ServiceSetupLaunchReply, timeout.Token);
+
+        Assert.That(received, Is.EqualTo(request));
+        if (accepted)
+        {
+            using var inspected = await result;
+            Assert.That(inspected.Id, Is.EqualTo(running.Id));
+        }
+        else
+        {
+            Assert.ThrowsAsync<InvalidDataException>(async () => { using var inspected = await result; });
+        }
     }
 
     [Test]

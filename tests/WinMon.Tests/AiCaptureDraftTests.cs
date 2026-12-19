@@ -9,6 +9,46 @@ namespace WinMon.Tests;
 
 public sealed class AiCaptureDraftTests
 {
+    [TestCase(AiProvider.Claude)]
+    [TestCase(AiProvider.OpenAi)]
+    public void DraftRequestAdvertisesOnlyTheBoundedDraftTool(AiProvider provider)
+    {
+        var body = JsonSerializer.SerializeToElement(AiDataTool.RequestBody(
+            new AiPreferences { Provider = provider }, [new("user", "Draft a rule")], AiDataSources.None, null,
+            CaptureMetric.PrimaryDiskLatency));
+        var tool = body.GetProperty("tools").EnumerateArray().Single();
+        var definition = provider == AiProvider.Claude ? tool : tool.GetProperty("function");
+        var schema = definition.GetProperty(provider == AiProvider.Claude ? "input_schema" : "parameters");
+
+        Assert.That(definition.GetProperty("name").GetString(), Is.EqualTo("draft_capture_rule"));
+        Assert.That(schema.GetProperty("additionalProperties").GetBoolean(), Is.False);
+        Assert.That(schema.GetProperty("required").EnumerateArray().Select(item => item.GetString()),
+            Is.EqualTo(new[] { "threshold", "duration_seconds" }));
+        Assert.That(schema.GetProperty("properties").GetProperty("threshold").GetProperty("maximum").GetDouble(),
+            Is.EqualTo(60_000));
+    }
+
+    [Test]
+    public void DraftCallRejectsReusedIdsAndASecondIndependentCall()
+    {
+        using var first = JsonDocument.Parse("""
+            {"index":0,"content_block":{"type":"tool_use","id":"draft","name":"draft_capture_rule",
+            "input":{"threshold":85,"duration_seconds":10}}}
+            """);
+        using var duplicate = JsonDocument.Parse("""
+            {"index":1,"content_block":{"type":"tool_use","id":"draft","name":"draft_capture_rule"}}
+            """);
+        using var second = JsonDocument.Parse("""
+            {"index":1,"content_block":{"type":"tool_use","id":"next","name":"draft_capture_rule"}}
+            """);
+        var tool = new AiDataTool(AiDataSources.None, draftMetric: CaptureMetric.Cpu);
+        tool.ObserveClaude(first.RootElement, "content_block_start");
+
+        Assert.Throws<AiException>(() => tool.ObserveClaude(duplicate.RootElement, "content_block_start"));
+        Assert.Throws<AiException>(() => tool.ObserveClaude(second.RootElement, "content_block_start"));
+        Assert.That(tool.Complete().Single().CaptureDraft, Is.EqualTo(new AiCaptureDraft(CaptureMetric.Cpu, 85, 10)));
+    }
+
     [TestCase("Capture an incident when CPU stays above 90% for 30 seconds", CaptureMetric.Cpu, 90, 30)]
     [TestCase("set auto capture rule for CPU > 95% for 30 sec", CaptureMetric.Cpu, 95, 30)]
     [TestCase("Capture an incident when CPU temperature exceeds 85°C for 20 seconds", CaptureMetric.CpuTemperature, 85, 20)]

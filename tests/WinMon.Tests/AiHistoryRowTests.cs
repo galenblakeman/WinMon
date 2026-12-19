@@ -37,6 +37,8 @@ public sealed class AiHistoryRowTests
         Assert.That(row.DeleteLabel, Is.EqualTo(Strings.Format(Strings.AiDeleteChatNamed, row.Question)));
         Assert.That(row.Details, Is.EqualTo($"LM Studio · {updated.LocalDateTime:t}"));
         Assert.That(withOrigin.Details, Is.EqualTo($"OpenAI · {updated.LocalDateTime:t}"));
+        Assert.That(new AiHistoryRow(chat with { Provider = null }, date).Details,
+            Is.EqualTo($"{Strings.AiDataModeOnDevice} · {updated.LocalDateTime:t}"));
     }
 
     private static AiSavedChat Chat(DateTimeOffset updated) =>

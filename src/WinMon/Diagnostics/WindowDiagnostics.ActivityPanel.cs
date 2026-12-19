@@ -25,6 +25,33 @@ internal sealed partial class WindowDiagnostics
             window.StartupAppsTab.IsChecked == true ? window.StartupAppsTab : window.ProcessesTab;
         try
         {
+            await VerifySavedActivityTabsAsync();
+            await CaptureStartupAppsAsync();
+            await CapturePanelHeadersAsync();
+            var split = await CaptureResizedActivityAsync();
+            await CaptureCollapsedChartAsync(split.ChartHeight, split.PanelHeight, split.SavedRatio);
+            await VerifyChartPreferenceRoundTripAsync(split.SavedRatio);
+            await CaptureChartSelectorsAsync(split.ChartHeight, split.SavedRatio);
+            await CaptureRestoredActivityAsync(split.PanelHeight, split.SavedRatio, split.Search);
+            await VerifyActivityPreferenceRoundTripAsync(split.SavedRatio);
+
+            await File.WriteAllTextAsync(Path.Combine(output, "activity-panel-passed.txt"),
+                "Collapse, restore, resized split, all tabs, focus, Compact view and persisted restart checks passed.",
+                cancellationToken);
+        }
+        finally
+        {
+            window.Preferences = original;
+            window.ApplyActivityPanel();
+            originalTab.IsChecked = true;
+            window.Width = originalWidth;
+            window.Height = originalHeight;
+            window.ApplyTheme();
+            window.RefreshPresentation();
+        }
+
+        async Task VerifySavedActivityTabsAsync()
+        {
             var tabs = new[] { window.ProcessesTab, window.ServicesTab, window.UsageTab, window.ConnectionsTab,
                 window.StartupAppsTab };
             var tabStore = new PreferenceStore(Path.Combine(output, "activity-tab-settings.json"));
@@ -61,7 +88,10 @@ internal sealed partial class WindowDiagnostics
                     tabRestored.CloseForFixture();
                 }
             }
+        }
 
+        async Task CaptureStartupAppsAsync()
+        {
             window.StartupAppsTab.IsChecked = true;
             window.SetActivityPanelCollapsed(false);
             window.SetChartPanelCollapsed(true);
@@ -91,7 +121,10 @@ internal sealed partial class WindowDiagnostics
             window.ApplyTheme();
             window.StartupAppsView.Update(startupEntries, true);
             window.SetChartPanelCollapsed(false);
+        }
 
+        async Task CapturePanelHeadersAsync()
+        {
             window.Width = 1000;
             window.Height = 1000;
             window.ProcessesTab.IsChecked = true;
@@ -104,8 +137,8 @@ internal sealed partial class WindowDiagnostics
                 {
                     tab.IsChecked = true;
                     window.UpdateLayout();
-                    CheckHeader(window.ResourceHeader);
-                    CheckHeader(window.ActivityHeader);
+                    ValidateActivityHeaderLayout(window.ResourceHeader);
+                    ValidateActivityHeaderLayout(window.ActivityHeader);
                     var chartRight = window.ChartPanelToggle
                         .TranslatePoint(new Point(window.ChartPanelToggle.ActualWidth, 0), window.FullView).X;
                     var activityRight = window.ActivityPanelToggle
@@ -113,12 +146,15 @@ internal sealed partial class WindowDiagnostics
                     if (Math.Abs(chartRight - activityRight) > 0.5)
                         throw new InvalidOperationException(
                             "Chart and activity chevrons have different right margins.");
-                    CheckHeader(tab == window.ProcessesTab ? window.Processes.ProcessHeader :
+                    ValidateActivityHeaderLayout(tab == window.ProcessesTab ? window.Processes.ProcessHeader :
                         tab == window.ServicesTab ? window.ServiceView.ToolbarHeader : window.UsageView.ToolbarHeader);
                     await CaptureAsync(Path.Combine(output, $"headers-{tab.Name}-{height}.png"), 1, cancellationToken);
                 }
             }
+        }
 
+        async Task<(double PanelHeight, double ChartHeight, double SavedRatio, string Search)> CaptureResizedActivityAsync()
+        {
             window.ProcessesTab.IsChecked = true;
             window.Height = 1000;
             window.UpdateLayout();
@@ -153,6 +189,11 @@ internal sealed partial class WindowDiagnostics
             var savedRatio = window.Preferences.ActivityPanelRatio;
             window.SetActivityPanelCollapsed(false);
             window.UpdateLayout();
+            return (panelHeight, chartHeight, savedRatio, search);
+        }
+
+        async Task CaptureCollapsedChartAsync(double chartHeight, double panelHeight, double savedRatio)
+        {
             window.OverallGraph.Focus();
             Click(window.ChartPanelToggle);
             window.UpdateLayout();
@@ -180,6 +221,10 @@ internal sealed partial class WindowDiagnostics
             window.Height = 600;
             window.UpdateLayout();
             await CaptureAsync(Path.Combine(output, "chart-panel-collapsed-light-minimum.png"), 1.5, cancellationToken);
+        }
+
+        async Task VerifyChartPreferenceRoundTripAsync(double savedRatio)
+        {
             var chartStore = new PreferenceStore(Path.Combine(output, "chart-panel-settings.json"));
             await chartStore.SaveAsync(window.Preferences, cancellationToken);
             var chartRestored = new MainWindow(true) { Preferences = await chartStore.LoadAsync(cancellationToken) };
@@ -197,7 +242,10 @@ internal sealed partial class WindowDiagnostics
             {
                 chartRestored.CloseForFixture();
             }
+        }
 
+        async Task CaptureChartSelectorsAsync(double chartHeight, double savedRatio)
+        {
             Click(window.ChartPanelToggle);
             window.Width = 1000;
             window.Height = 1000;
@@ -229,6 +277,10 @@ internal sealed partial class WindowDiagnostics
             }
 
             await CaptureAsync(Path.Combine(output, "chart-panel-selector-expanded.png"), 1, cancellationToken);
+        }
+
+        async Task CaptureRestoredActivityAsync(double panelHeight, double savedRatio, string search)
+        {
             window.SetActivityPanelCollapsed(true);
             window.Preferences = window.Preferences with { Theme = original.Theme };
             window.ApplyTheme();
@@ -263,7 +315,10 @@ internal sealed partial class WindowDiagnostics
                 if (window.Preferences.ActivityPanelCollapsed || window.ActivityBody.Visibility != Visibility.Visible)
                     throw new InvalidOperationException("Clicking an activity tab did not expand the panel.");
             }
+        }
 
+        async Task VerifyActivityPreferenceRoundTripAsync(double savedRatio)
+        {
             // Recreate the layout from persisted settings, as startup does, without touching the user's store.
             window.SetActivityPanelCollapsed(true);
             var store = new PreferenceStore(Path.Combine(output, "activity-panel-settings.json"));
@@ -284,45 +339,31 @@ internal sealed partial class WindowDiagnostics
             {
                 restored.CloseForFixture();
             }
-
-            await File.WriteAllTextAsync(Path.Combine(output, "activity-panel-passed.txt"),
-                "Collapse, restore, resized split, all tabs, focus, Compact view and persisted restart checks passed.",
-                cancellationToken);
-        }
-        finally
-        {
-            window.Preferences = original;
-            window.ApplyActivityPanel();
-            originalTab.IsChecked = true;
-            window.Width = originalWidth;
-            window.Height = originalHeight;
-            window.ApplyTheme();
-            window.RefreshPresentation();
         }
 
         static void Click(ButtonBase button)
         {
             button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         }
+    }
 
-        void CheckHeader(FrameworkElement header)
+    internal void ValidateActivityHeaderLayout(FrameworkElement header)
+    {
+        var bounds = header.TransformToAncestor(window.FullView).TransformBounds(new Rect(header.RenderSize));
+        if (Math.Abs(bounds.Left) > 0.5 || Math.Abs(bounds.Right - window.FullView.ActualWidth) > 0.5)
+            throw new InvalidOperationException(
+                $"Header {header.Name} does not span the full view at height {window.Height}: {bounds}.");
+        // Layout clipping can occur without ClipToBounds when row minimums exceed the available height.
+        for (var parent = VisualTreeHelper.GetParent(header);
+             parent is FrameworkElement element;
+             parent = VisualTreeHelper.GetParent(parent))
         {
-            var bounds = header.TransformToAncestor(window.FullView).TransformBounds(new Rect(header.RenderSize));
-            if (Math.Abs(bounds.Left) > 0.5 || Math.Abs(bounds.Right - window.FullView.ActualWidth) > 0.5)
+            var clip = LayoutInformation.GetLayoutClip(element);
+            if (clip is null) continue;
+            var local = header.TransformToAncestor(element).TransformBounds(new Rect(header.RenderSize));
+            if (local.Left < clip.Bounds.Left - 0.5 || local.Right > clip.Bounds.Right + 0.5)
                 throw new InvalidOperationException(
-                    $"Header {header.Name} does not span the full view at height {window.Height}: {bounds}.");
-            // Layout clipping can occur without ClipToBounds when row minimums exceed the available height.
-            for (var parent = VisualTreeHelper.GetParent(header);
-                 parent is FrameworkElement element;
-                 parent = VisualTreeHelper.GetParent(parent))
-            {
-                var clip = LayoutInformation.GetLayoutClip(element);
-                if (clip is null) continue;
-                var local = header.TransformToAncestor(element).TransformBounds(new Rect(header.RenderSize));
-                if (local.Left < clip.Bounds.Left - 0.5 || local.Right > clip.Bounds.Right + 0.5)
-                    throw new InvalidOperationException(
-                        $"Header {header.Name} is clipped horizontally at height {window.Height} by {element.GetType().Name}.");
-            }
+                    $"Header {header.Name} is clipped horizontally at height {window.Height} by {element.GetType().Name}.");
         }
     }
 }

@@ -31,19 +31,28 @@ internal static class AiSystemHealth
             Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(now))
         };
         if (viewPaused) lines.Add(Strings.AiReadingsWhilePaused);
+        AddDiskReadings(lines, resources, primary, secondary);
+        AddCpuReading(lines, resources, cpu, temperatureEnabled);
+        return string.Join("\n", lines);
+    }
+
+    private static void AddDiskReadings(List<string> lines, ResourceSample? resources, double? primary, double? secondary)
+    {
         lines.Add(Disk(Strings.FlightRecorderTrendPrimaryDisk, CaptureMetric.PrimaryDiskLatency,
             primary, resources?.DiskActivePercent, resources?.DiskQueueLength));
         if (!string.IsNullOrEmpty(resources?.SecondaryDiskName))
             lines.Add(Disk(Strings.FlightRecorderTrendSecondaryDisk, CaptureMetric.SecondaryDiskLatency,
                 secondary, resources.SecondaryDiskActivePercent, resources.SecondaryDiskQueueLength));
+    }
 
+    private static void AddCpuReading(List<string> lines, ResourceSample? resources, double? cpu, bool temperatureEnabled)
+    {
         var cpuText = cpu is { } value
             ? WithReference(CaptureMetric.CpuTemperature, value, Temperature)
             : temperatureEnabled ? Strings.CpuTemperatureMonitoringUnavailable : Strings.CpuTemperatureMonitoringDisabled;
         lines.Add($"{Strings.DetailCpuTemperature} · {cpuText}");
         if (resources?.CpuPerformanceLimitPercent is >= 0 and < 100 and var limit)
             lines.Add($"{Strings.DetailPerformanceLimit} · {Strings.Format(Strings.PercentOneDecimal, limit)}");
-        return string.Join("\n", lines);
     }
 
     private static string Disk(string name, CaptureMetric metric, double? latency, double? active, double? queue)

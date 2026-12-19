@@ -49,6 +49,31 @@ internal sealed partial class WindowDiagnostics
         var chrome = new ProcessUsage(12000, 1, "chrome", 8.7, 1260UL * 1_048_576, 3_000_000)
             { AppName = "Google Chrome", HasAppWindow = true, GpuPercent = 6.4, ImagePath = @"C:\Apps\chrome.exe" };
         var exited = new ProcessUsage(17420, 7, "WinMon.Performance", 12, 200_000_000, 1234);
+        SeedPinsHistory(fixture, code, chrome);
+        fixture.Processes.ToggleProcessPin(code, false);
+        fixture.Processes.ToggleProcessPin(chrome, false);
+        fixture.Processes.ToggleProcessPin(exited, false);
+        fixture.ApplyTheme();
+        DrawPinsFixture(fixture);
+        VerifyInitialPins(fixture, chrome);
+        await CaptureVisualAsync(visual,
+            System.IO.Path.Combine(output, "pins-dark.png"), 1.254, cancellationToken);
+        await CaptureVisualAsync(visual,
+            System.IO.Path.Combine(output, "pins-dark-150.png"), 1.5, cancellationToken);
+        await VerifyPinFiltersAsync(fixture, chrome, output, cancellationToken);
+        VerifyPinnedSnapshot(fixture);
+        await CapturePinLayoutsAsync(fixture, output, cancellationToken);
+        VerifyRowUnpinsProcess(fixture, code);
+        fixture.SnapshotCopiedTimer.Stop();
+        await File.WriteAllTextAsync(System.IO.Path.Combine(output, "pins.json"), JsonSerializer.Serialize(new
+        {
+            StableOrder = true, Deduplicated = true, Exited = true, PinnedOnly = true, Search = true, AppsOnly = true,
+            GroupedPins = true, SnapshotCopy = true, RowButtonUnpin = true, Themes = new[] { "Dark", "Light" }
+        }), cancellationToken);
+    }
+
+    private static void SeedPinsHistory(MainWindow fixture, ProcessUsage code, ProcessUsage chrome)
+    {
         var anchor = DateTimeOffset.Now;
         for (var i = 0; i < 120; i++)
         {
@@ -78,19 +103,29 @@ internal sealed partial class WindowDiagnostics
                 }
             });
         }
+    }
 
-        fixture.Processes.ToggleProcessPin(code, false);
-        fixture.Processes.ToggleProcessPin(chrome, false);
-        fixture.Processes.ToggleProcessPin(exited, false);
-        fixture.ApplyTheme();
-        Draw();
+    private static void VerifyInitialPins(MainWindow fixture, ProcessUsage chrome)
+    {
         fixture.Processes.PinnedRows[1].RaiseEvent(new MouseButtonEventArgs(
                 Mouse.PrimaryDevice, 0, MouseButton.Left)
             { RoutedEvent = UIElement.PreviewMouseDownEvent });
-        Draw();
+        DrawPinsFixture(fixture);
         if (!fixture.Processes.Selection.Contains(chrome, false) ||
             Descendants(fixture.Processes.ProcessActions).OfType<TextBlock>().All(t => t.Text != chrome.Name))
             throw new InvalidOperationException("Clicking a process did not populate the process action bar.");
+        VerifyPinAppearance(fixture);
+        if (fixture.Processes.PinnedRows.Count != 3 ||
+            fixture.Processes.Rows.Count(r => r.Visibility == Visibility.Visible) != 4 ||
+            !AutomationProperties.GetName(fixture.Processes.PinnedRows[0])
+                .StartsWith("Visual Studio Code", StringComparison.Ordinal) ||
+            !AutomationProperties.GetName(fixture.Processes.PinnedRows[2])
+                .Contains(Strings.ProcessExited, StringComparison.Ordinal))
+            throw new InvalidOperationException("Pinned order, ranking deduplication or exit state failed.");
+    }
+
+    private static void VerifyPinAppearance(MainWindow fixture)
+    {
         var filledPin = Descendants(fixture.Processes.PinnedRows[0]).OfType<Button>().Single();
         if (fixture.Processes.PinSummary.Visibility != Visibility.Visible ||
             fixture.Processes.PinnedCountLabel.Text != Strings.Format(Strings.PinnedProcessCount, 3) ||
@@ -107,23 +142,20 @@ internal sealed partial class WindowDiagnostics
             fixture.Processes.MemoryHeader.Text != Strings.Memory)
             throw new InvalidOperationException(
                 $"UI presentation failed: filled={ButtonIcon.GetFilled(filledPin)}, fill={pinPath.Fill}, foreground={filledPin.Foreground}, clock={fixture.CpuMetric.DetailLabel.Text}, network={fixture.NetworkMetric.ValueLabel.Text}, memory={fixture.Processes.MemoryHeader.Text}.");
-        if (fixture.Processes.PinnedRows.Count != 3 ||
-            fixture.Processes.Rows.Count(r => r.Visibility == Visibility.Visible) != 4 ||
-            !AutomationProperties.GetName(fixture.Processes.PinnedRows[0])
-                .StartsWith("Visual Studio Code", StringComparison.Ordinal) ||
-            !AutomationProperties.GetName(fixture.Processes.PinnedRows[2])
-                .Contains(Strings.ProcessExited, StringComparison.Ordinal))
-            throw new InvalidOperationException("Pinned order, ranking deduplication or exit state failed.");
-        await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "pins-dark.png"), 1.254, cancellationToken);
-        await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "pins-dark-150.png"), 1.5, cancellationToken);
+    }
+
+    private static async Task VerifyPinFiltersAsync(MainWindow fixture, ProcessUsage chrome, string output,
+        CancellationToken cancellationToken)
+    {
+        var visual = (FrameworkElement)fixture.Content;
         fixture.Processes.PinnedOnlyCheckBox.IsChecked = true;
-        Draw();
+        DrawPinsFixture(fixture);
         if (fixture.Processes.Rows.Any(r => r.Visibility == Visibility.Visible) ||
             fixture.Processes.RankedDivider.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Pinned only left ranked rows visible.");
         await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "pins-only.png"), 1, cancellationToken);
         fixture.ActivitySearchBox.Text = "Code";
-        Draw();
+        DrawPinsFixture(fixture);
         if (Descendants(fixture.Processes.ProcessActions).OfType<TextBlock>().All(t => t.Text != chrome.Name))
             throw new InvalidOperationException("Filtering a selected process out of the list cleared its action bar.");
         if (fixture.Processes.PinnedRows.Count(r => r.Visibility == Visibility.Visible) != 1)
@@ -131,22 +163,31 @@ internal sealed partial class WindowDiagnostics
         fixture.ActivitySearchBox.Clear();
         fixture.Processes.PinnedOnlyCheckBox.IsChecked = false;
         fixture.Processes.AppsOnlyCheckBox.IsChecked = true;
-        Draw();
+        DrawPinsFixture(fixture);
         if (fixture.Processes.PinnedRows.Count(r => r.Visibility == Visibility.Visible) != 2)
             throw new InvalidOperationException("App Only did not filter pinned rows.");
+        VerifyGroupedPin(fixture, chrome);
+    }
+
+    private static void VerifyGroupedPin(MainWindow fixture, ProcessUsage chrome)
+    {
         fixture.Processes.AppsOnlyCheckBox.IsChecked = false;
         fixture.Processes.GroupedChip.IsChecked = true;
-        Draw();
+        DrawPinsFixture(fixture);
         if (fixture.Processes.PinnedRows.Any(r => r.Visibility == Visibility.Visible) ||
             fixture.Processes.PinSummary.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Individual pins leaked into grouped view.");
         fixture.Processes.ToggleProcessPin(chrome, true);
-        Draw();
+        DrawPinsFixture(fixture);
         if (fixture.Processes.PinnedRows.Count(r => r.Visibility == Visibility.Visible) != 1)
             throw new InvalidOperationException("Grouped pin was not displayed.");
+    }
+
+    private static void VerifyPinnedSnapshot(MainWindow fixture)
+    {
         fixture.Processes.IndividualChip.IsChecked = true;
         fixture.SelectedSample = fixture.Session.History.Samples[^2];
-        Draw();
+        DrawPinsFixture(fixture);
         string? copied = null;
         fixture.CopySnapshot(text => copied = text);
         if (fixture.SnapshotReport is not { Grouped: true, TopCount: 10 } report ||
@@ -155,28 +196,34 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException(
                 "Capture must use top 10 executable groups without extra stale pins.");
         fixture.SelectedSample = null;
+    }
+
+    private static async Task CapturePinLayoutsAsync(MainWindow fixture, string output,
+        CancellationToken cancellationToken)
+    {
+        var visual = (FrameworkElement)fixture.Content;
         fixture.Preferences = fixture.Preferences with { Theme = "Light" };
         fixture.ApplyTheme();
-        Draw();
+        DrawPinsFixture(fixture);
         await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "pins-light.png"), 1.254, cancellationToken);
         fixture.Preferences = fixture.Preferences with { Theme = "Dark" };
         fixture.ApplyTheme();
-        Draw(836, 840);
+        DrawPinsFixture(fixture, 836, 840);
         await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "pins-minimum.png"), 1, cancellationToken);
         var initialChartHeight = fixture.ChartAreaRow.Height;
         var initialProcessHeight = fixture.ProcessesAreaRow.Height;
         var chartHeight = fixture.ChartAreaRow.ActualHeight;
         var processHeight = fixture.ProcessesAreaRow.ActualHeight;
-        DragDivider(-40);
+        DragPinsDivider(fixture, -40);
         if (Math.Abs(fixture.ChartAreaRow.ActualHeight - (chartHeight - 40)) > 1 ||
             Math.Abs(fixture.ProcessesAreaRow.ActualHeight - (processHeight + 40)) > 1)
             throw new InvalidOperationException("Dragging the divider did not redistribute chart and process height.");
-        DragDivider(-10_000);
+        DragPinsDivider(fixture, -10_000);
         if (Math.Abs(fixture.ChartAreaRow.ActualHeight - fixture.ChartAreaRow.MinHeight) > 1)
             throw new InvalidOperationException("The divider did not protect the chart minimum height.");
         await CaptureVisualAsync(visual, System.IO.Path.Combine(output, "divider-chart-minimum.png"), 1,
             cancellationToken);
-        DragDivider(10_000);
+        DragPinsDivider(fixture, 10_000);
         if (Math.Abs(fixture.ProcessesAreaRow.ActualHeight - 200) > 1 ||
             fixture.Processes.ProcessScroll.ActualHeight < 108)
             throw new InvalidOperationException(
@@ -185,49 +232,47 @@ internal sealed partial class WindowDiagnostics
             cancellationToken);
         fixture.ChartAreaRow.Height = initialChartHeight;
         fixture.ProcessesAreaRow.Height = initialProcessHeight;
-        Draw(836, 840);
+        DrawPinsFixture(fixture, 836, 840);
+    }
+
+    private static void VerifyRowUnpinsProcess(MainWindow fixture, ProcessUsage code)
+    {
         // Invoke the real row button; the row can change position after this click.
         var pinButton = Descendants(fixture.Processes.PinnedRows[0]).OfType<Button>().Single();
         pinButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-        Draw();
+        DrawPinsFixture(fixture);
         if (fixture.Processes.Pins.Contains(code, false) ||
             fixture.Processes.PinnedRows.Count(r => r.Visibility == Visibility.Visible) != 2)
             throw new InvalidOperationException("The row button did not unpin its process.");
-        fixture.SnapshotCopiedTimer.Stop();
-        await File.WriteAllTextAsync(System.IO.Path.Combine(output, "pins.json"), JsonSerializer.Serialize(new
-        {
-            StableOrder = true, Deduplicated = true, Exited = true, PinnedOnly = true, Search = true, AppsOnly = true,
-            GroupedPins = true, SnapshotCopy = true, RowButtonUnpin = true, Themes = new[] { "Dark", "Light" }
-        }), cancellationToken);
-        return;
+    }
 
-        void DragDivider(double delta)
-        {
-            fixture.ChartProcessDivider.RaiseEvent(new DragStartedEventArgs(0, 0)
-                { RoutedEvent = Thumb.DragStartedEvent });
-            fixture.ChartProcessDivider.RaiseEvent(new DragDeltaEventArgs(0, delta)
-                { RoutedEvent = Thumb.DragDeltaEvent });
-            fixture.ChartProcessDivider.RaiseEvent(new DragCompletedEventArgs(0, delta, false)
-                { RoutedEvent = Thumb.DragCompletedEvent });
-            Draw(836, 840);
-        }
+    private static void DragPinsDivider(MainWindow fixture, double delta)
+    {
+        fixture.ChartProcessDivider.RaiseEvent(new DragStartedEventArgs(0, 0)
+            { RoutedEvent = Thumb.DragStartedEvent });
+        fixture.ChartProcessDivider.RaiseEvent(new DragDeltaEventArgs(0, delta)
+            { RoutedEvent = Thumb.DragDeltaEvent });
+        fixture.ChartProcessDivider.RaiseEvent(new DragCompletedEventArgs(0, delta, false)
+            { RoutedEvent = Thumb.DragCompletedEvent });
+        DrawPinsFixture(fixture, 836, 840);
+    }
 
-        void Draw(double width = 1000, double height = 1000)
-        {
-            fixture.RefreshVisiblePresentation();
-            visual.Measure(new Size(width, height));
-            visual.Arrange(new Rect(0, 0, width, height));
-            visual.UpdateLayout();
-            new WindowDiagnostics(fixture).ValidateProcessToolbar();
-        }
+    private static void DrawPinsFixture(MainWindow fixture, double width = 1000, double height = 1000)
+    {
+        var visual = (FrameworkElement)fixture.Content;
+        fixture.RefreshVisiblePresentation();
+        visual.Measure(new Size(width, height));
+        visual.Arrange(new Rect(0, 0, width, height));
+        visual.UpdateLayout();
+        new WindowDiagnostics(fixture).ValidateProcessToolbar();
+    }
 
-        static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
         {
-            foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-            {
-                yield return child;
-                foreach (var nested in Descendants(child)) yield return nested;
-            }
+            yield return child;
+            foreach (var nested in Descendants(child)) yield return nested;
         }
     }
 }

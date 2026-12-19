@@ -53,6 +53,8 @@ The **WinMon data** menu enables Live performance, App usage, and Hardware Info 
 
 The **History skill** reads retained desktop observations within two minutes of the requested Windows local time. It shows recorded coverage, averages, peaks and available CPU process context. It can use local minute trends and checks the saved background checkpoint and machine trends when desktop history misses the requested time. Background readings show their source and contain computer-wide resource measurements. Cloud history reads use the snapshot approval flow.
 
+Rolling History requests accept `window_minutes` from 1 to 1,440 and end at the time the request is handled. “Last hour” means 60 minutes and “last day” means 24 elapsed hours. The snapshot combines detailed samples with minute peaks to show up to three peaks from different minutes for CPU, memory, GPU, or primary disk activity. It ranks processes from the exact retained peak sample by CPU, working set, GPU, or process-wide I/O. Archive-only peaks show unavailable process details. A clock-time request still selects its original four-minute window.
+
 Coordinated peak questions can use one rolling window for several metrics, such as CPU and disk latency over the last 12 hours. Each metric reads its own retained peaks using the same turn timestamp. Explicitly different windows resolve separately.
 
 **App Crashes** reads the last 24 hours through WinMon’s existing crash-event reader. It groups recorded crashes by app and shows counts, the latest crash time, and log coverage in the snapshot approval flow.
@@ -106,7 +108,6 @@ The transcript review follow-up rendered common Markdown with WPF text and put r
 The history dialog groups saved chats by their local update date. Rows open by click or Enter and display up to two lines of the question above the provider and local time. The trash button keeps the existing confirmation before deleting the chat and its snapshots.
 
 Preferences shows a localized setup link and hint below the provider picker for Ollama and LM Studio. Each link opens the provider’s homepage in the default browser. The [WinMon App guide](../APP.md#ask-ai) covers downloading the Windows app and a model, starting the local runner, and testing the connection in WinMon.
-
 ### Saved incident evidence and targeted lookups
 
 Explain spike includes the existing Detailed History comparison and the opened recording’s event and volume trace evidence. The projection omits raw event messages, process IDs and paths. Trace counts and coverage describe the trace’s own observation window.
@@ -118,3 +119,7 @@ The History tool supports one explicitly bounded local interval or one rolling i
 The footer centers **Suggestions** next to a compact provider data switch. Cloud modes display **Off**, **Review**, and **Auto**. Local modes display **Off** and **On**, with **On-device** in the menu. The menu and tooltip retain the full policy and provider details.
 
 The flyout opens with common questions, four topic groups, and a full list of 25 prompts. It inserts the editable question and keeps sending as a separate action. Replacing an existing draft requires confirmation. The catalog fills app, port, date, time, and capture defaults, and selects the first value to edit. It offers follow-ups only when their port owner or earlier readings are available to the chat. Category changes happen within the same flyout to keep navigation inside the dock.
+
+**Inspect selection** uses the active tab and reads the same selected row shown by its action drawer. App selections can also prefill the app-specific suggestions. A connection app row uses per-app traffic, while a row with one identifiable local protocol and port uses the direct port-owner read. A selected service host uses its PID, with resource measurements attributed to the host. Startup entry inspection filters the inventory before ranking and includes disabled matches. Tab overviews reuse the existing skills when there is no usable selection.
+
+The row menus in Processes, Services, Connections, Usage, and Startup Apps prepend **Ask AI** and a separator when the feature is enabled. The menu captures its row's prompt before results can refresh. Clicking the item opens the panel and uses the same highlighting and draft replacement flow as Suggestions. The item is temporarily disabled during a request or capture-rule review.

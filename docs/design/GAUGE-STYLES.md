@@ -58,3 +58,5 @@ Settings saved before this choice existed load as Bowl, so everyone sees the new
 - The mockups' scale label read "100 Mbps", which was wider than a small arc and overlapped the bowl's resource name. It now reads "100M".
 - The empty part of a gauge first used the `Line` brush. High contrast sets `Line` and every resource color to WindowText, so the bowl, segmented arc and both bars drew full whatever the reading. The track now has its own `GaugeTrack` brush: the same color as `Line` in the normal themes, and GrayText in high contrast.
 - The chart toolbar's "2m peak" legend and its tooltip were removed to leave more space for chart controls. The gauge peak marks remain.
+
+The gauge smoke groups the style matrix, peak labels, backdrops, Settings previews, and sensor states by scenario. Its focused run produced the same output filenames and lowered the highest measured CRAP in the diagnostics file from 123.09 to 18.94. All 122 focused gauge tests passed.

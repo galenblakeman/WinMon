@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Diagnostics;
 using WinMon.Preferences;
 using WinMon.Resources;
 
@@ -326,6 +327,48 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(ui.Window.Preferences.Language, Is.EqualTo("en"));
         Assert.That(SettingsEntryControls(ui), Is.EqualTo((true, true, true)));
         Assert.That(ui.Window.SamplingTask, Is.Null);
+    }
+
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
+    public void WindowSettingsEntryStartsAndStopsPerformanceRecordingAfterSave()
+    {
+        var folder = Path.Combine(_directory, "performance");
+        var recorder = new PerformanceRecorder(TimeSpan.FromSeconds(1),
+            () => Directory.CreateDirectory(folder).FullName);
+        using var ui = new UpdateUi(_directory, diagnostic: true, performanceRecorder: recorder);
+        using var flow = new SettingsEntryFlow(ui);
+        try
+        {
+            SaveRecording(true, PerformanceRecordingState.Recording);
+            SaveRecording(false, PerformanceRecordingState.Complete);
+            Assert.That(recorder.GetStatus().Reason, Is.EqualTo(PerformanceStopReason.User));
+            Assert.That(Directory.GetFiles(folder, "*.jsonl"), Has.Length.EqualTo(1));
+        }
+        finally
+        {
+            FinishWindowCheck(recorder.StopAsync(PerformanceStopReason.Exit));
+        }
+
+        void SaveRecording(bool enabled, PerformanceRecordingState expected)
+        {
+            flow.Open(dialog =>
+            {
+                dialog.PerformanceRecordingCheckBox.IsChecked = enabled;
+                FinishWindowCheck(dialog.SaveAsync());
+            });
+            FinishWindowCheck(WaitForSettingsAsync());
+            Assert.That(recorder.GetStatus().State, Is.EqualTo(expected));
+        }
+
+        async Task WaitForSettingsAsync()
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!ui.Window.SettingsMenuItem.IsEnabled)
+                await Task.Delay(10, timeout.Token);
+        }
     }
 
     [Test]

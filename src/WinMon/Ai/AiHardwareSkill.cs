@@ -37,10 +37,18 @@ internal static class AiHardwareSkill
         return Format(await worker.WaitAsync(token));
     }
 
+    private static IEnumerable<string> ProcessorFacts(HardwareCpu? cpu) => new[]
+    {
+        cpu?.PhysicalCores is { } cores ? Strings.Format(Strings.PhysicalCores, cores) : "",
+        cpu?.LogicalProcessors is { } logical ? Strings.Format(Strings.LogicalProcessorsHeading, logical) : ""
+    }.Concat(Models(cpu?.Names).Concat(Models(cpu?.Processors.Select(item => item.Name))).Distinct());
+
+    private static IEnumerable<string> MemoryFacts(HardwareMemory? memory) =>
+        new[] { Size(memory?.InstalledBytes) }.Concat(
+            Models(memory?.Modules.Select(item => item.MemoryTypeName)).Distinct());
+
     internal static string? Format(HardwareInventorySnapshot inventory)
     {
-        var cpu = inventory.Cpu.Data;
-        var memory = inventory.Memory.Data;
         var lines = new List<string>
         {
             Strings.MenuHardwareInfo,
@@ -48,15 +56,10 @@ internal static class AiHardwareSkill
         };
         var known = false;
         var limited = inventory.Truncated;
-        AddSection(Strings.CPU, new[]
-            {
-                cpu?.PhysicalCores is { } cores ? Strings.Format(Strings.PhysicalCores, cores) : "",
-                cpu?.LogicalProcessors is { } logical ? Strings.Format(Strings.LogicalProcessorsHeading, logical) : ""
-            }.Concat(Models(cpu?.Names).Concat(Models(cpu?.Processors.Select(item => item.Name))).Distinct()));
+        AddSection(Strings.CPU, ProcessorFacts(inventory.Cpu.Data));
         AddSection(Strings.Motherboard, inventory.Motherboard.Data?.Items.Select(item =>
             Join(Label(item.Manufacturer), Label(item.Product), Label(item.Version))));
-        AddSection(Strings.InstalledMemory, new[] { Size(memory?.InstalledBytes) }.Concat(
-            Models(memory?.Modules.Select(item => item.MemoryTypeName)).Distinct()));
+        AddSection(Strings.InstalledMemory, MemoryFacts(inventory.Memory.Data));
         AddSection(Strings.GraphicsAdapters, inventory.Graphics.Data?.Adapters.Select(item =>
             Strings.Format(Strings.DedicatedVideoMemoryGiB, Label(item.Name), item.DedicatedBytes / 1_073_741_824d)));
         AddSection(Strings.PhysicalDrives, inventory.Disks.Data?.Items.Select(item =>

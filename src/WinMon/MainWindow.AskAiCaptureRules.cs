@@ -49,7 +49,12 @@ public partial class MainWindow
             ShowCaptureDraft(direct);
             return;
         }
+        await RequestCaptureDraftAsync(prompt, metric, client, readKey);
+    }
 
+    private async Task RequestCaptureDraftAsync(string prompt, CaptureMetric metric, AiClient? client,
+        Func<AiPreferences, string?>? readKey)
+    {
         var preferences = _preferences.Ai;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -61,12 +66,8 @@ public partial class MainWindow
         try
         {
             var key = (readKey ?? AiCredentials.Read)(preferences);
-            var transport = client ?? AiClient.Shared;
-            AiCaptureDraft? draft = null;
-            // Drafting requires only the current request. It does not read WinMon snapshots or conversation history.
-            await foreach (var update in transport.ChatAsync(preferences, key, [new("user", prompt)],
-                               AiDataSources.None, null, operation.Token, draftMetric: metric))
-                if (update.DataCall?.CaptureDraft is { } proposed) draft = proposed;
+            var draft = await ReadCaptureDraftAsync(client ?? AiClient.Shared, preferences, key, prompt, metric,
+                operation.Token);
             operation.Token.ThrowIfCancellationRequested();
             if (draft is not null) ShowCaptureDraft(draft);
             else _aiStatus = Strings.AiCaptureNeedsCondition;
@@ -85,6 +86,17 @@ public partial class MainWindow
             _aiRequest = null;
             UpdateAskAi();
         }
+    }
+
+    private static async Task<AiCaptureDraft?> ReadCaptureDraftAsync(AiClient client, AiPreferences preferences,
+        string? key, string prompt, CaptureMetric metric, CancellationToken token)
+    {
+        AiCaptureDraft? draft = null;
+        // Drafting requires only the current request. It does not read WinMon snapshots or conversation history.
+        await foreach (var update in client.ChatAsync(preferences, key, [new("user", prompt)],
+                           AiDataSources.None, null, token, draftMetric: metric))
+            if (update.DataCall?.CaptureDraft is { } proposed) draft = proposed;
+        return draft;
     }
 
     private void ShowCaptureDraft(AiCaptureDraft draft)
@@ -114,8 +126,7 @@ public partial class MainWindow
 
     private async Task EnableCaptureDraftAsync(AiCaptureDraft draft)
     {
-        if (IsClosing || _captureDraftSaving || _captureDraft?.Metric != draft.Metric || _captureDraftReviewed is not { } reviewed ||
-            !draft.IsValid || !SettingsMenuItem.IsEnabled || !_settingsWriteTask.IsCompleted) return;
+        if (ReviewedCapturePreferences(draft) is not { } reviewed) return;
         var current = _preferences.AutoCapture;
         if (!AiCaptureDraft.SameSettings(current, reviewed))
         {
@@ -149,6 +160,13 @@ public partial class MainWindow
             UpdateAskAi();
             if (_captureDraft is null) _askAiPanel?.FocusPrompt();
         }
+    }
+
+    private AutoCapturePreferences? ReviewedCapturePreferences(AiCaptureDraft draft)
+    {
+        if (IsClosing || _captureDraftSaving || _captureDraft?.Metric != draft.Metric || _captureDraftReviewed is not { } reviewed ||
+            !draft.IsValid || !SettingsMenuItem.IsEnabled || !_settingsWriteTask.IsCompleted) return null;
+        return reviewed;
     }
 
     private async Task SaveCaptureDraftAsync(AutoCapturePreferences settings)

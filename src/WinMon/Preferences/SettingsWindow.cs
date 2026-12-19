@@ -1607,17 +1607,7 @@ public sealed partial class SettingsWindow : Window
             return;
         }
 
-        var probeTargets = _networkProbeTargets.Text
-            .Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        if (probeTargets.Length > NetworkProbeReading.MaximumTargets ||
-            probeTargets.Any(target => !NetworkProbeReading.IsValidTarget(target)) ||
-            (_networkProbesCheckBox.IsChecked == true && probeTargets.Length == 0))
-        {
-            Reject(SettingsSection.Devices, _networkProbeTargets, Strings.NetworkProbeTargetsInvalid,
-                Strings.NetworkProbesEnable);
-            return;
-        }
+        if (ReadProbeTargets() is not { } probeTargets) return;
 
         // Only a chosen folder is probed; the default is created when the first report is written.
         if (autoCapture is { Enabled: true, Folder: { } folder } && !AutoCaptureSection.CanWrite(folder))
@@ -1639,6 +1629,20 @@ public sealed partial class SettingsWindow : Window
             ResetChartPreferencesRequested);
         AiCredentialChanges = _aiSettings.ReadCredentialChanges();
         DialogResult = true;
+    }
+
+    private string[]? ReadProbeTargets()
+    {
+        var targets = _networkProbeTargets.Text
+            .Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (targets.Length <= NetworkProbeReading.MaximumTargets && targets.All(NetworkProbeReading.IsValidTarget) &&
+            (_networkProbesCheckBox.IsChecked != true || targets.Length > 0))
+            return targets;
+
+        Reject(SettingsSection.Devices, _networkProbeTargets, Strings.NetworkProbeTargetsInvalid,
+            Strings.NetworkProbesEnable);
+        return null;
     }
 
     private bool ServiceSaveInProgress => _networkMonitoringBusy || _cpuTemperatureMonitoringBusy ||

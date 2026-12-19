@@ -15,7 +15,7 @@ internal static class AiServiceUsage
         "If asked for a historical range or a different metric, state whether the snapshot answers it.";
 
     internal static string? Capture(ServiceFrame? frame, DateTimeOffset now, bool viewPaused, AiSkillMetric metric,
-        string? serviceName = null)
+        string? serviceName = null, int? serviceHostPid = null)
     {
         if (frame is not { Available: true, Sample.IsGap: false } || !AiCurrentReadings.IsFresh(frame.Sample, now))
             return null;
@@ -27,6 +27,15 @@ internal static class AiServiceUsage
             _ => Strings.CPU
         };
         if (serviceName is not null) return DescribeNamedService(frame, serviceName, viewPaused, metric, label);
+        if (serviceHostPid is { } pid)
+        {
+            var group = frame.Groups.FirstOrDefault(candidate => candidate.Host?.ProcessId == pid);
+            if (group?.Host is not { } host) return null;
+            var hostLines = new List<string> { Strings.Services, Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(frame.Sample.Timestamp)) };
+            if (viewPaused) hostLines.Add(Strings.AiReadingsWhilePaused);
+            hostLines.Add(DescribeHost(group, Value(host, metric), metric, label));
+            return string.Join("\n", hostLines);
+        }
         var rows = frame.Groups.Where(group => group.Host is not null && group.Services.Count > 0)
             .Select(group => (Group: group, Value: Value(group.Host!, metric)))
             .Where(row => row.Value is >= 0 and < double.PositiveInfinity)

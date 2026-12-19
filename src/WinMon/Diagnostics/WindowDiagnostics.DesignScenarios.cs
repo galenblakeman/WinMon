@@ -265,6 +265,12 @@ internal sealed partial class WindowDiagnostics
             fixture.Processes.ProcessSortSelector.SelectedItem as string != "I/O")
             throw new InvalidOperationException("Clicking the I/O heading did not switch the ranking dropdown.");
         fixture.Processes.ProcessSortSelector.SelectedItem = "CPU";
+        await CaptureGroupedDesignRankingAsync(fixture, visual, outputDirectory, cancellationToken);
+    }
+
+    private static async Task CaptureGroupedDesignRankingAsync(MainWindow fixture, FrameworkElement visual,
+        string outputDirectory, CancellationToken cancellationToken)
+    {
         // Grouped: the two chrome processes become one row with summed CPU, and memory switches to private bytes.
         fixture.Processes.GroupedChip.IsChecked = true;
         fixture.RefreshVisiblePresentation();
@@ -385,11 +391,7 @@ internal sealed partial class WindowDiagnostics
             ArrangeDesignSnapshot(visual, width, height);
             fixture.ReturnToLive();
             fixture.RefreshVisiblePresentation();
-            if (!Equals(fixture.ChartViewButton.Content, Strings.PauseChartView) ||
-                fixture.ChartViewStatus.Visibility != Visibility.Collapsed ||
-                fixture.ChartPauseTime.Visibility != Visibility.Collapsed ||
-                fixture.SelectedSample is not null || fixture.SnapshotLayer.Visibility != Visibility.Collapsed)
-                throw new InvalidOperationException("Live mode did not clear the chart selection.");
+            VerifyDesignSnapshotLive(fixture);
 
             Rect Bounds(FrameworkElement element)
             {
@@ -404,13 +406,7 @@ internal sealed partial class WindowDiagnostics
                 cancellationToken);
             fixture.ChartViewButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             fixture.RefreshVisiblePresentation();
-            if (fixture.SelectedSample is not { } pausedSample ||
-                !ReferenceEquals(pausedSample, fixture.Session.History.Latest) ||
-                !Equals(fixture.ChartViewButton.Content, Strings.ReturnToLive) ||
-                fixture.ChartPauseTime.Text != Strings.Format(Strings.ChartPausedAt, pausedSample.Timestamp) ||
-                fixture.ChartViewStatus.Text != Strings.ChartPauseHint ||
-                fixture.SnapshotLayer.Visibility != Visibility.Collapsed)
-                throw new InvalidOperationException("Pause view did not hold the newest recorded sample.");
+            VerifyDesignSnapshotPaused(fixture);
             var pausedTime = fixture.ChartPauseTime.Text;
             ArrangeDesignSnapshot(visual, width, height);
             if (!parts.Select(Bounds).SequenceEqual(liveBounds))
@@ -438,6 +434,26 @@ internal sealed partial class WindowDiagnostics
                     cancellationToken);
             }
         }
+    }
+
+    private static void VerifyDesignSnapshotLive(MainWindow fixture)
+    {
+        if (!Equals(fixture.ChartViewButton.Content, Strings.PauseChartView) ||
+            fixture.ChartViewStatus.Visibility != Visibility.Collapsed ||
+            fixture.ChartPauseTime.Visibility != Visibility.Collapsed ||
+            fixture.SelectedSample is not null || fixture.SnapshotLayer.Visibility != Visibility.Collapsed)
+            throw new InvalidOperationException("Live mode did not clear the chart selection.");
+    }
+
+    private static void VerifyDesignSnapshotPaused(MainWindow fixture)
+    {
+        if (fixture.SelectedSample is not { } pausedSample ||
+            !ReferenceEquals(pausedSample, fixture.Session.History.Latest) ||
+            !Equals(fixture.ChartViewButton.Content, Strings.ReturnToLive) ||
+            fixture.ChartPauseTime.Text != Strings.Format(Strings.ChartPausedAt, pausedSample.Timestamp) ||
+            fixture.ChartViewStatus.Text != Strings.ChartPauseHint ||
+            fixture.SnapshotLayer.Visibility != Visibility.Collapsed)
+            throw new InvalidOperationException("Pause view did not hold the newest recorded sample.");
     }
 
     private static async Task CaptureDesignSnapshotReportAsync(MainWindow fixture, FrameworkElement visual,
