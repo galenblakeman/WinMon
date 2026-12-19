@@ -10,14 +10,16 @@ internal static class AiNetworkTraffic
         $"or {Strings.ConnectionsReceived} is the download leader. The first row under {Strings.ConnectionsSendRate} " +
         $"or {Strings.ConnectionsSent} is the upload leader. Copy each leader's name and value exactly. " +
         "Describe rates as delayed five-second averages. For byte totals, use only the stated traffic period. " +
-        "Do not calculate or invent start and end times. If a ranking is unavailable, say so.";
+        "Do not calculate or invent start and end times. If a ranking is unavailable, say so. " +
+        "For a named lookup report only the matching rows, their upload and download values and their individual coverage. " +
+        "Keep separate executable groups separate.";
 
     private const int Top = 5;
     private const ProcessNetworkQuality Incomplete = ProcessNetworkQuality.Incomplete |
         ProcessNetworkQuality.Discontinuity | ProcessNetworkQuality.CapacityExceeded;
 
     internal static (string? Context, string Status) Capture(bool enabled, ConnectionCapture? capture,
-        IReadOnlyList<ConnectionCapture> history, DateTimeOffset now, bool totals, int seconds)
+        IReadOnlyList<ConnectionCapture> history, DateTimeOffset now, bool totals, int seconds, string? application = null)
     {
         if (!enabled) return (null, Strings.NetworkProcessMonitoringDisabled);
         if (capture?.Network is not { } network) return (null, Strings.NetworkProcessMonitoringUnavailable);
@@ -30,6 +32,45 @@ internal static class AiNetworkTraffic
         var sort = totals ? ConnectionSortMetric.Received : ConnectionSortMetric.Receive;
         var rows = ConnectionQuery.Build(capture.Connections, capture.Owners, network, history, capture,
             new(Sort: sort, NetworkEnabled: true, TrafficSeconds: seconds));
+        return application is null ? FormatRankings(rows, capture.Sample.Timestamp, totals, seconds)
+            : FormatApplication(rows, capture.Sample.Timestamp, totals, seconds, application);
+    }
+
+    private static (string? Context, string Status) FormatApplication(IEnumerable<ConnectionQueryRow> rows,
+        DateTimeOffset sampledAt, bool totals, int seconds, string application)
+    {
+        var matches = rows.Where(row => row.Process is { } process &&
+            AiSkillData.MatchesApplication(application, process.Name, process.AppName, process.ProductName)).ToArray();
+        var lines = new List<string>
+        {
+            Strings.AiNetworkTraffic,
+            Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(sampledAt)),
+            TrafficScope(totals, seconds)
+        };
+        if (matches.Length == 0)
+            lines.Add($"{AiSkillData.PublicName(application)} · {Strings.Unavailable}");
+        if (matches.Length > Top)
+            lines.Add(Strings.Format(Strings.ActivityTopCountFormat, Top));
+        foreach (var row in matches.Take(Top))
+        {
+            var process = row.Process!;
+            var name = AiSkillData.PublicName(string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName);
+            var partial = totals ? row.Traffic.Incomplete : (row.Network.Quality & Incomplete) != 0;
+            lines.Add(name);
+            lines.Add($"{(totals ? Strings.ConnectionsReceived : Strings.ConnectionsReceiveRate)} · {Value(upload: false)}");
+            lines.Add($"{(totals ? Strings.ConnectionsSent : Strings.ConnectionsSendRate)} · {Value(upload: true)}");
+            if (totals && row.Traffic.Available)
+                lines.Add(Strings.Format(Strings.ConnectionsTrafficCoverage, row.Traffic.CoveredSeconds));
+
+            string Value(bool upload) => Traffic(row, upload, totals) is not { } value ? Strings.Unavailable :
+                (partial ? "≈ " : "") + (totals ? UsageText.Bytes(value) : ConnectionsView.NetworkRate(value));
+        }
+        return (string.Join("\n", lines), "");
+    }
+
+    private static (string? Context, string Status) FormatRankings(IEnumerable<ConnectionQueryRow> rows,
+        DateTimeOffset sampledAt, bool totals, int seconds)
+    {
         var labelled = rows.Where(row => row.Process is not null).ToArray();
         var receiveLabel = totals ? Strings.ConnectionsReceived : Strings.ConnectionsReceiveRate;
         var sendLabel = totals ? Strings.ConnectionsSent : Strings.ConnectionsSendRate;
@@ -37,19 +78,16 @@ internal static class AiNetworkTraffic
         var sent = Ranked(upload: true, sendLabel);
         if (received.Length == 0 && sent.Length == 0) return (null, Strings.NetworkProcessMonitoringUnavailable);
 
-        var scope = totals
-            ? (seconds == 0 ? Strings.ConnectionsSinceStart : Strings.Format(Strings.GaugePeakWindowMinutes, seconds / 60))
-            : Strings.ConnectionsRateTiming;
         var lines = new List<string>
         {
             Strings.AiNetworkTraffic,
-            Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(capture.Sample.Timestamp))
+            Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(sampledAt))
         };
         lines.AddRange(received.Prepend(receiveLabel));
         if (received.Length == 0) lines.Add(Strings.Unavailable);
         lines.AddRange(sent.Prepend(sendLabel));
         if (sent.Length == 0) lines.Add(Strings.Unavailable);
-        lines.Add(scope);
+        lines.Add(TrafficScope(totals, seconds));
         if (totals)
             lines.Add(Strings.Format(Strings.ConnectionsTrafficCoverage, labelled.Max(row => row.Traffic.CoveredSeconds)));
         return (string.Join("\n", lines), "");
@@ -73,6 +111,10 @@ internal static class AiNetworkTraffic
                 }).ToArray();
         }
     }
+
+    private static string TrafficScope(bool totals, int seconds) => totals
+        ? (seconds == 0 ? Strings.ConnectionsSinceStart : Strings.Format(Strings.GaugePeakWindowMinutes, seconds / 60))
+        : Strings.ConnectionsRateTiming;
 
     private static double? Traffic(ConnectionQueryRow row, bool upload, bool totals)
     {

@@ -2889,7 +2889,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>系统 CPU 捕获规则已保存并启用。</value></data>
   <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>AI 助手可以为系统 CPU 使用率、CPU 温度或主磁盘延迟拟定一条规则。</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>请指定带单位的阈值和 1 至 300 秒的持续时间。</value></data>
-  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>要查看哪个本地日期和时间？请指定今天、昨天或日期（YYYY-MM-DD），并给出一个时间。</value></data>
+  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>要查看哪个本地时间或时间段？请指定今天、昨天或日期（YYYY-MM-DD），并给出同一天的一个或两个时间。</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>要查看哪个时段的应用崩溃？请选择今天、昨天、日期（YYYY-MM-DD）或过去 24 小时。</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>要查看哪个网络时段？要统计总字节数，请选择过去 1–30 分钟或自监控开始以来。</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>早前的快照 · {0}</value></data>

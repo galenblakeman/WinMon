@@ -2901,7 +2901,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Die CPU-Regel wurde gespeichert und aktiviert.</value></data>
   <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Der KI-Assistent kann eine Regel für die System-CPU, die CPU-Temperatur oder die Latenz des primären Datenträgers entwerfen.</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Geben Sie einen Schwellenwert mit Einheit und eine Dauer von 1 bis 300 Sekunden an.</value></data>
-  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>Welches lokale Datum und welche Uhrzeit soll ich prüfen? Geben Sie heute, gestern oder JJJJ-MM-TT und eine Uhrzeit an.</value></data>
+  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>Welche lokale Uhrzeit oder welchen Zeitraum soll ich prüfen? Gib heute, gestern oder JJJJ-MM-TT und eine Uhrzeit oder zwei Uhrzeiten am selben Tag an.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>Welchen Zeitraum soll ich auf Abstürze prüfen? Wählen Sie heute, gestern, ein Datum (JJJJ-MM-TT) oder die letzten 24 Stunden.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>Welchen Netzwerkzeitraum soll ich prüfen? Wählen Sie für die Gesamtzahl der Bytes die letzten 1–30 Minuten oder die Zeit seit Beginn der Überwachung.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Frühere Momentaufnahme · {0}</value></data>

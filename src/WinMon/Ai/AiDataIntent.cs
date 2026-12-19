@@ -10,7 +10,7 @@ internal static partial class AiDataIntent
     internal static string[] Split(string question) => FollowUpQuestion().Split(question)
         .Select((part, index) => index > 0 && SharedVerbTopic().IsMatch(part) ? "show " + part : part).ToArray();
 
-    internal static AiSkillRequest[] IdentifyRequests(string question)
+    internal static AiSkillRequest[] IdentifyRequests(string question, AiMessage[]? prior = null)
     {
         var parts = Split(question);
         if (IsPerformanceOverview(question))
@@ -23,8 +23,27 @@ internal static partial class AiDataIntent
                 return [new(AiDataSources.LivePerformance), new(AiDataSources.SystemHealth)];
         }
         if (parts.Length > AiDataTool.MaxCalls) return [];
-        var requests = parts.Select(Identify).ToArray();
-        return requests.Any(request => request.Sources == AiDataSources.None) ? [] : requests.Distinct().ToArray();
+        var requests = parts.SelectMany(IdentifyClause).ToArray();
+        if (requests.Length > AiDataTool.MaxCalls || requests.Any(request => request.Sources == AiDataSources.None)) return [];
+        return ApplyPreviousPeakMetric(question, requests, prior);
+    }
+
+    internal static IEnumerable<AiSkillRequest> IdentifyClause(string question)
+    {
+        var request = Identify(question);
+        return request is { Sources: AiDataSources.History } && (request.HistoryMinutes is not null || request.HistoryInterval)
+            ? PeakMetrics(question, request.HistoryInterval).Select(metric => request with { Metric = metric })
+            : [request];
+    }
+
+    private static AiSkillRequest[] ApplyPreviousPeakMetric(string question, AiSkillRequest[] requests, AiMessage[]? prior)
+    {
+        if (requests is [{ Sources: AiDataSources.History, HistoryMinutes: not null } rolling] &&
+            RollingHistoryPrompt().IsMatch(question) &&
+            prior is [.., { Role: "user", Content: var earlier }, { Role: "assistant" }] &&
+            IsPeakQuestion(earlier))
+            return PeakMetrics(earlier).Take(AiDataTool.MaxCalls).Select(metric => rolling with { Metric = metric }).ToArray();
+        return requests.Distinct().ToArray();
     }
 
     internal static bool IsPerformanceOverview(string question)
@@ -57,9 +76,14 @@ internal static partial class AiDataIntent
     // Route clear questions even when a small local model does not issue a tool call.
     internal static AiSkillRequest Identify(string question)
     {
+        if (StartupQuestion().IsMatch(question)) return new(AiDataSources.StartupApps);
         if (AiDiskCapacity.Matches(question)) return new(AiDataSources.DiskCapacity);
         if (MemoryPressureQuestion().IsMatch(question)) return new(AiDataSources.MemoryPressure);
         if (GpuMemoryQuestion().IsMatch(question)) return new(AiDataSources.GpuMemory);
+        var service = NamedServiceQuestion().Match(question);
+        if (service.Success)
+            return new(AiDataSources.ServiceUsage, UsageMetric(service.Groups["metric"].Value),
+                Application: (service.Groups["prefix"].Success ? service.Groups["prefix"] : service.Groups["suffix"]).Value.Trim());
         if (IsLiveServiceAdvice(question)) return new(AiDataSources.ServiceUsage);
         if (ServiceRankingQuestion().IsMatch(question) && !AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.ServiceUsage, Memory().IsMatch(question) ? AiSkillMetric.Memory :
@@ -68,6 +92,13 @@ internal static partial class AiDataIntent
         var namedFailure = NamedFailureQuestion().Match(question);
         if (namedFailure.Success)
             return new(AiDataSources.AppCrashes, Application: namedFailure.Groups["app"].Value.Trim());
+        if (AiQuestionRange.MentionsClockWindow(question) &&
+            (HistoryQuestion().IsMatch(question) || PerformanceOverview().IsMatch(question) || HistoryMetricName().IsMatch(question)))
+            return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryInterval: true);
+        if ((RollingHistoryPrompt().IsMatch(question) || IsPeakQuestion(question) ||
+             ExplicitHistoryQuestion().IsMatch(question)) &&
+            AiQuestionRange.RollingHistoryMinutes(question) is { } minutes)
+            return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryMinutes: minutes);
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
         if (ExplicitHistoryQuestion().IsMatch(question) && AiQuestionRange.MentionsTime(question))
@@ -77,6 +108,19 @@ internal static partial class AiDataIntent
         if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
         if (HealthQuestion().IsMatch(question))
             return new(AiQuestionRange.MentionsTime(question) ? AiDataSources.History : AiDataSources.SystemHealth);
+        var traffic = NamedTrafficQuestion().Match(question);
+        if (traffic.Success)
+        {
+            var totals = traffic.Groups["total"].Success || NetworkTotals().IsMatch(question);
+            var name = traffic.Groups["past"].Success ? traffic.Groups["past"] : traffic.Groups["live"];
+            return new(AiDataSources.NetworkTraffic, totals ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate,
+                Application: name.Value.Trim());
+        }
+        var trafficLookup = NamedTrafficLookup().Match(question);
+        if (trafficLookup.Success)
+            return new(AiDataSources.NetworkTraffic,
+                NetworkTotals().IsMatch(question) ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate,
+                Application: trafficLookup.Groups["app"].Value.Trim());
         var app = NamedUsageQuestion().Match(question);
         if (!app.Success) app = NamedUsageLookup().Match(question);
         if (app.Success)
@@ -133,6 +177,30 @@ internal static partial class AiDataIntent
     private static AiSkillMetric UsageMetric(string question) => Memory().IsMatch(question) ? AiSkillMetric.Memory :
         Gpu().IsMatch(question) ? AiSkillMetric.Gpu : Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu;
 
+    private static bool IsPeakQuestion(string question) =>
+        PeakWord().IsMatch(question) && HistoryMetricName().IsMatch(question);
+
+    private static IEnumerable<AiSkillMetric> PeakMetrics(string question, bool overviewWhenUnspecified = false)
+    {
+        var matches = HistoryMetricName().Matches(question);
+        if (matches.Count == 0 && overviewWhenUnspecified)
+            return [AiSkillMetric.Cpu, AiSkillMetric.Commit, AiSkillMetric.DiskLatency, AiSkillMetric.Gpu];
+        return matches.Select(match =>
+            match.Groups.Cast<Group>().Skip(1).First(group => group.Success).Name switch
+            {
+                "memory" => AiSkillMetric.Memory,
+                "gpu" => AiSkillMetric.Gpu,
+                "disk" => AiSkillMetric.Io,
+                "latency" => AiSkillMetric.DiskLatency,
+                "secondLatency" => AiSkillMetric.SecondaryDiskLatency,
+                "paging" => AiSkillMetric.Paging,
+                "commit" => AiSkillMetric.Commit,
+                "cpuTemperature" => AiSkillMetric.CpuTemperature,
+                "gpuTemperature" => AiSkillMetric.GpuTemperature,
+                _ => AiSkillMetric.Cpu
+            }).Distinct().DefaultIfEmpty(AiSkillMetric.Cpu);
+    }
+
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:apps?|applications?|process(?:es)?|programs?)|show|give me|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
     private static partial Regex DirectQuestion();
 
@@ -160,6 +228,32 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:what|which)\s+(?:Windows\s+)?services?\b[^?.!]*\b(?:most|highest|busiest)\b|(?:show(?: me)?|list|rank)\s+(?:the\s+)?(?:top|busiest)\s+(?:\d+\s+)?(?:Windows\s+)?services?\b)", IgnoreCase)]
     private static partial Regex ServiceRankingQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy is|show(?: me)?|check|what is|what['’]s)\s+(?:the\s+)?(?:" +
+        @"(?:Windows\s+)?service\s+(?<prefix>[^?\r\n]{1,120}?)|(?<suffix>[^?\r\n]{1,120}?)\s+(?:Windows\s+)?service)" +
+        @"(?:['’]s)?(?:\s+(?<metric>CPU|memory|RAM|disk|I/O)\b)?(?:\s+usage)?(?:\s+right now)?\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex NamedServiceQuestion();
+
+    internal static string? BareServiceName(string question) =>
+        BareServiceQuestion().Match(question) is { Success: true } match ? match.Groups["service"].Value.Trim() : null;
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?how busy is\s+(?<service>[^?\r\n]{1,120}?)(?:\s+right now)?\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex BareServiceQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:what|which)\s+(?:apps?\s+|programs?\s+)?(?:start|starts|launch|launches|run|runs)\s+(?:automatically\s+)?(?:at|on|after|with|when)\s+(?:sign[\s-]?in|log[\s-]?in|startup|boot|(?:I|Windows|my PC)\s+(?:sign in|log in|starts?|boots?))\b|" +
+        @"(?:show(?:\s+me)?|list|check|summari[sz]e|compare|what|which)\b[^?.!]*\b(?:start[\s-]?up (?:apps?|programs?|entries|load|impact)|sign[\s-]?in (?:apps?|load))\b)", IgnoreCase)]
+    private static partial Regex StartupQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:how much\s+(?:network\s+)?(?:data\s+)?(?<total>did)\s+" +
+        @"(?<past>[^?\r\n]{1,120}?)\s+(?:upload|download|send|receive)\b|" +
+        @"how much\s+(?:network\s+)?(?:data\s+)?is\s+(?<live>[^?\r\n]{1,120}?)\s+(?:uploading|downloading|sending|receiving)\b)", IgnoreCase)]
+    private static partial Regex NamedTrafficQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?: me)?|check|report)\s+(?:the\s+)?network traffic\s+for\s+" +
+        @"(?<app>[^?\r\n]{1,120}?)(?=\s+(?:(?:in|over|during|for)\s+(?:the\s+)?(?:last|past|previous)\s|right now\b|today\b|yesterday\b|since\b)|[?.!]\s*$|\s*$)",
+        IgnoreCase)]
+    private static partial Regex NamedTrafficLookup();
+
 
     [GeneratedRegex(@"\?\s+(?=\S)|(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+(?=(?:is|are|did|which|what|how|why|whether|show|check|list|tell me|give me|can you|(?:my\s+)?(?:disk\s+(?:latency|response time)|(?:cpu|processor)\s+temperature|hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability))\b)", IgnoreCase)]
     private static partial Regex FollowUpQuestion();
@@ -190,6 +284,19 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"\b(?:what happened|(?:recorded|recording|capture|history|readings)\b|what was (?:using|happening|running)|what were (?:the|my)|how busy (?:was|were)|which (?:apps|processes) (?:were|used))\b", IgnoreCase)]
     private static partial Regex HistoryQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:look\s+back(?:\s+(?:over|at))?\s+)?(?:the\s+)?(?:last|past|previous)\s+" +
+        @"(?:\w+\s+(?:min(?:ute)?s?|hours?|hrs?|day)|hour|day)(?:[.,]?\s+today)?\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex RollingHistoryPrompt();
+
+    [GeneratedRegex(@"\b(?:peaks?|spikes?)\b", IgnoreCase)]
+    private static partial Regex PeakWord();
+
+    [GeneratedRegex(@"\b(?:(?<secondLatency>(?:second|secondary)\s+(?:disk|drive)\s+(?:latency|response time))|" +
+        @"(?<latency>(?:disk|drive)\s+(?:latency|response time))|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?)|" +
+        @"(?<gpuTemperature>gpu\s+temp(?:erature)?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory))?)|" +
+        @"(?<paging>paging(?:\s+reads?)?)|(?<memory>memory|ram)|(?<gpu>gpu)|(?<disk>disk)|(?<cpu>cpu))\b", IgnoreCase)]
+    private static partial Regex HistoryMetricName();
 
     [GeneratedRegex(@"\b(?:what happened|what was happening|history|recorded readings)\b", IgnoreCase)]
     private static partial Regex ExplicitHistoryQuestion();

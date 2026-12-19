@@ -335,7 +335,7 @@ public partial class MainWindow
             ? AiDataSources.Both | AiDataSources.HardwareInfo | AiDataSources.NetworkTraffic | AiDataSources.History |
               AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
               AiDataSources.NetworkReliability | AiDataSources.Slowdown | AiDataSources.DiskCapacity |
-              AiDataSources.MemoryPressure | AiDataSources.GpuMemory
+              AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps
             : AiDataSources.None;
         if (_preferences.DataMode == AiDataMode.AutoApprove) offered |= AiDataSources.CurrentReadings;
         var prior = AiConversationContext.Select(_aiConversation, allowData);
@@ -348,7 +348,11 @@ public partial class MainWindow
         var diskCapacity = spike is null && AiDiskCapacity.Matches(dataQuestion);
         var performanceOverview = AiDataIntent.IsPerformanceOverview(dataQuestion);
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] : spike is not null
-            ? [new(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(dataQuestion);
+            ? [new(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(dataQuestion, prior);
+        if (offered.HasFlag(AiDataSources.ServiceUsage) && direct.Length == 0 &&
+            AiDataIntent.BareServiceName(dataQuestion) is { } service &&
+            Session.Services.Find(null)?.Groups.Any(group => group.Services.Any(row => AiServiceUsage.Matches(row, service))) == true)
+            direct = [new(AiDataSources.ServiceUsage, Application: service)];
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
         using var operation = new AiRequestBudget(request.Token, requestClock ?? TimeProvider.System);
         _aiRequest = request;
@@ -551,6 +555,7 @@ public partial class MainWindow
                             AiDataSources.AppUsage or AiDataSources.Both => Strings.AiClarifyUsageRange,
                             AiDataSources.NetworkReliability => Strings.AiClarifyReliabilityRange,
                             AiDataSources.Slowdown => Strings.AiClarifySlowdownRange,
+                            AiDataSources.ServiceUsage => Strings.ServicesUnavailable,
                             _ => Strings.AiClarifyNetworkRange
                         };
                         return null;
@@ -596,9 +601,12 @@ public partial class MainWindow
                         ? null : readLiveSample is null ? Session.LatestFull : readLiveSample();
                     return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, _viewPaused));
                 }
+                if (selection.Sources == AiDataSources.StartupApps)
+                    return RecordSnapshot(await AiStartupApps.ReadAsync(_startupCapture?.Snapshot, operation.Token,
+                        StartupInventoryReaderForFixture));
                 if (selection.Sources == AiDataSources.ServiceUsage)
                     return RecordSnapshot(AiServiceUsage.Capture(_samplingError is null ? Session.Services.Find(null) : null,
-                        now, _viewPaused, selection.Metric));
+                        now, _viewPaused, selection.Metric, selection.Application));
                 if (selection.Sources == AiDataSources.AppCrashes &&
                     range.CrashStart is { } start && range.CrashEnd is { } end)
                 {
@@ -619,8 +627,7 @@ public partial class MainWindow
                 {
                     var selected = spike ?? (range.SlowdownTime is { } at ? new(at, Session.History.Samples) : null);
                     var data = selected is { } recorded
-                        ? AiSlowdown.Capture(recorded.Samples, recorded.Center.AddSeconds(-30),
-                            recorded.Center.AddSeconds(15), recorded.Center, recorded.Metric)
+                        ? AiSlowdown.Capture(recorded)
                         : AiSlowdown.Capture(Session.History.Samples, now.AddSeconds(-30), now);
                     if (data is null && range.SlowdownTime is { } historical)
                         return await ReadWinMonDataAsync(new(AiDataSources.History),
@@ -648,7 +655,9 @@ public partial class MainWindow
                         ? await AiHistorySkill.CaptureLastDayAsync(now, zone, Session.History.Samples, _resourceTrends,
                             operation.Token, loadBackgroundTrends)
                         : await AiHistorySkill.CaptureAsync(range.HistoryTime, now, zone,
-                            Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends);
+                            Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends,
+                            lookbackMinutes: range.HistoryMinutes, peakMetric: selection.Metric,
+                            intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd);
                     historyStatus = result.Status;
                     return RecordSnapshot(result.Context, history: true);
                 }
@@ -660,7 +669,7 @@ public partial class MainWindow
                     var totals = selection.Metric == AiSkillMetric.NetworkTotal;
                     var result = AiNetworkTraffic.Capture(enabled, capture,
                         totals ? Session.Connections.Captures : [], now, totals,
-                        range.NetworkSeconds ?? _preferences.ConnectionTrafficSeconds);
+                        range.NetworkSeconds ?? _preferences.ConnectionTrafficSeconds, selection.Application);
                     networkStatus = result.Status;
                     return RecordSnapshot(result.Context);
                 }

@@ -47,6 +47,28 @@ public sealed class AiNetworkTrafficTests
             .And.Contain($"{Strings.ConnectionsSent}\n1. Fixture Sender").And.Contain("≈"));
     }
 
+    [TestCase("How much did Fixture Sender upload in the last 15 minutes?")]
+    [TestCase("Show network traffic for Fixture Sender over the last 15 minutes")]
+    public void NamedTrafficUsesOnlyTheMatchingAppAndItsCoverage(string question)
+    {
+        var request = AiDataIntent.Identify(question);
+        Assert.That(request, Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, AiSkillMetric.NetworkTotal,
+            Application: "Fixture Sender")));
+        var range = AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc);
+        Assert.That(range?.NetworkSeconds, Is.EqualTo(900));
+        var capture = Fixture();
+        var baseline = capture with
+        {
+            Sample = capture.Sample with { Timestamp = Now.AddMinutes(-2) },
+            Network = capture.Network! with { Processes = capture.Network.Processes.Select(reading =>
+                reading with { ReceivedBytes = 0, SentBytes = 0 }).ToArray() }
+        };
+        var snapshot = AiNetworkTraffic.Capture(true, capture, [baseline, capture], Now, true, 900, request.Application);
+        Assert.That(snapshot.Context, Does.Contain("Fixture Sender").And.Contain("≈")
+            .And.Contain(Strings.Format(Strings.ConnectionsTrafficCoverage, 120))
+            .And.Not.Contain("Fixture Receiver").And.Not.Contain("private"));
+    }
+
     [Test]
     public void NetworkRange_UsesRequestedMinutesInsteadOfConnectionsSetting()
     {

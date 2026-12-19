@@ -5,17 +5,30 @@ using WinMon.Controls;
 namespace WinMon.Ai;
 
 internal sealed record AiSpikeSelection(DateTimeOffset Center, IReadOnlyList<MonitorSample> Samples,
-    CaptureMetric? Metric = null);
+    CaptureMetric? Metric = null, AiSavedIncidentEvidence? Incident = null);
 
 internal static class AiSlowdown
 {
     internal const string AnswerGuidance =
         "Explain the strongest observed evidence for the slowdown and its coverage. Distinguish repeated elevated " +
         "readings from a single peak. Treat paging as context alongside commit use and disk latency. " +
-        "A leading process is an observation, not proof of a cause. State when the evidence is inconclusive.";
+        "A leading process or a nearby event is an observation, not proof of a cause. State when the evidence is inconclusive. " +
+        "Use the before, during and after sample counts. Distinguish process-wide I/O from the saved trace of one volume.";
 
     private sealed record Metric(string Label, string Unit, double? Reference, Func<MonitorSample, double?> Read,
         Func<ProcessUsage, double?>? ReadProcess = null, bool HasByteContributor = false);
+
+    internal static string? Capture(AiSpikeSelection selection)
+    {
+        var start = selection.Center.AddSeconds(-30);
+        var end = selection.Center.AddSeconds(15);
+        var data = Capture(selection.Samples, start, end, selection.Center, selection.Metric);
+        if (selection is not { Incident: { } evidence, Metric: { } metric }) return data;
+        data ??= $"{Strings.AiSlowdown}\n" +
+                 Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end)) +
+                 $"\n{Strings.AiHistoryNoReadings}";
+        return data + "\n\n" + evidence.Format(selection.Center, metric);
+    }
 
     internal static string? Capture(IReadOnlyList<MonitorSample> samples, DateTimeOffset start, DateTimeOffset end,
         DateTimeOffset? selected = null, CaptureMetric? selectedMetric = null)

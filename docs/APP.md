@@ -111,6 +111,14 @@ With readings enabled, Ask AI can use these skills from any tab.
 
 To look up an app outside the usage ranking, ask **“How much CPU did Chrome use today?”** Use its displayed name or executable name. Ask AI shows the recorded coverage and asks for clarification when the requested period is unsupported. For application failures, ask **“Why does chrome.exe keep crashing?”** to see matching crash and hang signatures, including recorded modules, exception codes, and versions when available.
 
+Ask **“Show CPU and GPU peaks over the last hour”** to see both recorded metrics. For a local interval, ask **“Compare disk latency and paging from 14:00 to 14:30 yesterday.”** Ask AI shows each metric’s recorded coverage. Intervals can use today, yesterday, or one ISO date and two local clock times on the same day.
+
+When you open a saved incident in Detailed history, **Explain spike** includes the before, during, and after comparison, nearby saved event metadata with log coverage, and any recorded volume I/O trace that overlaps that part of the incident. The preview includes the trace window and attribution coverage when available.
+
+Ask **“How much did OneDrive upload in the last 15 minutes?”** to look up a named app outside the network ranking. Ask **“How busy is the wuauserv service?”** for its current state and measured host usage. Shared host measurements cover the whole host.
+
+Ask **“What starts at sign-in?”** for enabled and unknown-state startup registrations and the CPU time and process I/O WinMon observed for matching apps. The answer shows the period sampled after WinMon opened. Launch commands and registration paths stay local.
+
 You can combine skills in a question, such as **“Which apps have been crashing, and is the disk slow or the CPU hot?”** WinMon collects the requested readings and shows one cloud approval preview for the combined results.
 
 Ask **“Is my computer performing okay?”** or **“Do you see any performance issues?”** for a live performance and system health overview. In the same chat, **“recent 24”** switches to the last 24 hours of retained resource trends, app usage and application crash records. WinMon reports the recorded coverage for each source.

@@ -33,8 +33,7 @@ public partial class MainWindow
             { Owner = this, TemperatureUnit = _preferences.TemperatureUnit };
         recorder.ConfigureEventsSidebar(_preferences.HistoryEventsCollapsed, _preferences.HistoryEventsRatio);
         recorder.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
-        recorder.ExplainSpikeRequested += async (center, history, metric) =>
-            await ExplainSpikeAsync(new(center, history, metric));
+        recorder.ExplainSpikeRequested += async selection => await ExplainSpikeAsync(selection);
         recorder.CaptureFolder = () => _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
         recorder.EventsSidebarChanged += (collapsed, ratio) => _preferences = _preferences with
         {

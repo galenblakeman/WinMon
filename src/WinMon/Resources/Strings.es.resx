@@ -2901,7 +2901,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Se guardó y activó la regla de captura de CPU.</value></data>
   <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>El asistente puede crear un borrador de regla para la CPU del sistema, la temperatura de la CPU o la latencia del disco principal.</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Indica un umbral con su unidad y una duración de 1 a 300 segundos.</value></data>
-  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>¿Qué fecha y hora locales debo consultar? Indica hoy, ayer o una fecha (AAAA-MM-DD) y una hora.</value></data>
+  <data name="AiClarifyHistoryRange" xml:space="preserve"><value>¿Qué hora o intervalo local debo consultar? Indica hoy, ayer o una fecha (AAAA-MM-DD) con una hora o dos horas del mismo día.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>¿Qué período debo consultar para los bloqueos? Elige hoy, ayer, una fecha (AAAA-MM-DD) o las últimas 24 horas.</value></data>
   <data name="AiClarifyNetworkRange" xml:space="preserve"><value>¿Qué período de red debo consultar? Para los totales de bytes, elige los últimos 1–30 minutos o desde el inicio de la supervisión.</value></data>
   <data name="AiEarlierSnapshot" xml:space="preserve"><value>Captura anterior · {0}</value></data>

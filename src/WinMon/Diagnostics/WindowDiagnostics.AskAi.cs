@@ -779,7 +779,18 @@ internal sealed partial class WindowDiagnostics
             var recorder = window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
             try
             {
-                recorder.Select(window.Session.History.Samples.Count - 1);
+                var selected = new IncidentObservation(spikeSample, null, [], null, null);
+                var start = spikeSample.Timestamp;
+                recorder.OpenRecording(new(IncidentRecording.CurrentVersion, System.Diagnostics.Stopwatch.Frequency,
+                    [new(spikeSample with { Timestamp = start.AddSeconds(-10), TotalCpuPercent = 12 }, null, [], null, null),
+                        selected, new(spikeSample with { Timestamp = start.AddSeconds(10), TotalCpuPercent = 20 }, null, [], null, null)],
+                    CaptureMetric.Cpu, 1)
+                {
+                    WindowsEvents = new([new(start, "AskAiSavedEventFixture", 1000, IncidentEventLevel.Error,
+                        "AskAiPrivateRawMessage")], [new("Application", IncidentEventCoverageStatus.Complete)], false),
+                    DiskTrace = new("C:", IncidentDiskTraceStatus.Recorded, start, start.AddSeconds(4), 2, 4096, 0, 0,
+                        false, [new(123459, 1, "AskAiSavedTraceFixture", 2, 1024, 3072)])
+                }, "Ask AI saved incident fixture");
                 if (!recorder.ExplainSpikeButton.IsVisible || !recorder.ExplainSpikeButton.IsEnabled)
                     throw new InvalidOperationException("The selected History reading did not offer Explain spike.");
                 await CaptureGalleryWindowAsync(recorder, Path.Combine(output, "ask-ai-explain-spike-entry.png"), timeout.Token);
@@ -791,7 +802,11 @@ internal sealed partial class WindowDiagnostics
                 var preview = panel.ReadingValues.Text;
                 if (!preview.Contains(Strings.AiSlowdown, StringComparison.Ordinal) ||
                     !preview.Contains("AskAiSpikeFixture", StringComparison.Ordinal) ||
-                    !preview.Contains(Strings.DetailPagingReads, StringComparison.Ordinal))
+                    !preview.Contains(Strings.DetailPagingReads, StringComparison.Ordinal) ||
+                    !preview.Contains(Strings.FlightRecorderBefore, StringComparison.Ordinal) ||
+                    !preview.Contains("AskAiSavedEventFixture", StringComparison.Ordinal) ||
+                    !preview.Contains("AskAiSavedTraceFixture", StringComparison.Ordinal) ||
+                    preview.Contains("AskAiPrivateRawMessage", StringComparison.Ordinal))
                     throw new InvalidOperationException("Explain spike did not use the selected History evidence.");
                 await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-explain-spike-review.png"), 1, timeout.Token);
                 panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

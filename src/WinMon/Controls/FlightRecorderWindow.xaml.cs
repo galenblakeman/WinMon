@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Microsoft.Win32;
 using MonCore.Monitoring;
+using WinMon.Ai;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 
@@ -76,7 +77,7 @@ internal partial class FlightRecorderWindow : Window
     internal event Action<Task>? SaveStarted;
     internal event Action<Task>? SaveFinished;
     internal event Action<bool, double>? EventsSidebarChanged;
-    internal event Action<DateTimeOffset, IReadOnlyList<MonitorSample>, CaptureMetric>? ExplainSpikeRequested;
+    internal event Action<AiSpikeSelection>? ExplainSpikeRequested;
     internal Func<string>? CaptureFolder { get; set; }
     internal bool EventsCollapsed { get; private set; }
     private double _eventsRatio = 0.5;
@@ -229,8 +230,14 @@ internal partial class FlightRecorderWindow : Window
 
     private void OnExplainSpike(object sender, RoutedEventArgs e)
     {
-        if (Selection is { } sample && !_fileBusy)
-            ExplainSpikeRequested?.Invoke(sample.Timestamp, _samples, SelectedMetric);
+        if (Selection is { } sample && !_fileBusy && ExplainSpikeRequested is { } explain)
+        {
+            var metric = SelectedMetric;
+            var evidence = _openedRecording
+                ? new AiSavedIncidentEvidence(IncidentTimeline.Compare(_samples, sample, metric, _traffic), _events, _diskTrace)
+                : null;
+            explain(new(sample.Timestamp, _samples, metric, evidence));
+        }
     }
 
     internal void SelectTrendMinuteForFixture(DateTimeOffset startUtc)
@@ -1316,7 +1323,7 @@ internal partial class FlightRecorderWindow : Window
         };
     }
 
-    private static string EventLevel(IncidentEventLevel level)
+    internal static string EventLevel(IncidentEventLevel level)
     {
         return level switch
         {
@@ -1368,7 +1375,7 @@ internal partial class FlightRecorderWindow : Window
         Graph.InvalidateVisual();
     }
 
-    private static string FormatEventCoverage(IncidentEventResult result, bool pending)
+    internal static string FormatEventCoverage(IncidentEventResult result, bool pending)
     {
         if (pending) return Strings.Format(Strings.FlightRecorderEventCoverage, Strings.FlightRecorderEventReading);
         var detail = string.Join(Environment.NewLine, result.Coverage.Select(item =>

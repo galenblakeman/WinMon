@@ -6,8 +6,11 @@ namespace WinMon.Ai;
 /// <summary>Resolves supported Ask AI time ranges from the user's question before a skill reads data.</summary>
 internal readonly record struct AiQuestionRange(string? HistoryTime = null, DateTimeOffset? CrashStart = null,
     DateTimeOffset? CrashEnd = null, int? NetworkSeconds = null, DateTimeOffset? ProbeStart = null,
-    DateTimeOffset? ProbeEnd = null, DateTimeOffset? SlowdownTime = null)
+    DateTimeOffset? ProbeEnd = null, DateTimeOffset? SlowdownTime = null, int? HistoryMinutes = null,
+    DateTimeOffset? HistoryStart = null, DateTimeOffset? HistoryEnd = null)
 {
+    internal const int MaxHistoryMinutes = 24 * 60;
+
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private static readonly Regex CalendarDate = new(@"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)", Options);
     private static readonly Regex RelativeDate = new(@"\b(today|yesterday)\b", Options);
@@ -19,11 +22,16 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         @"(?<today>\btoday\b)|(?<week>\bthis week\b)|(?<sevenDays>\b(?:last|past)\s+(?:7|seven)\s+days\b)|" +
         @"(?<session>\b(?:this session|since\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring)\s+started))\b)",
         Options);
-    private static readonly Regex NetworkDuration = new(
+    private static readonly Regex MinuteDuration = new(
         @"\b(?:last|past|previous)\s+(?<minutes>[0-9]+|one|five|ten|fifteen|twenty|thirty)\s+min(?:ute)?s?\b", Options);
+    private static readonly Regex HistoryHour = new(@"\b(?:last|past|previous)\s+(?:(?<hours>\d+|one|two|three|four|five|six)\s+)?hours?\b", Options);
+    private static readonly Regex HistoryDay = new($@"{LastDay}|\b(?:last|past|previous)\s+24\s*hrs?\b", Options);
     private static readonly Regex NetworkSession = new(@"\bsince\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring) started)\b", Options);
-    private static readonly Regex ProbeClockWindow = new(
-        @"\b(?:from|between)\s+(?<start>(?:[01][0-9]|2[0-3]):[0-5][0-9])\s+(?:to|and)\s+(?<end>(?:[01][0-9]|2[0-3]):[0-5][0-9])\b", Options);
+    private const string WindowClock = @"(?:[01]?[0-9]|2[0-3]):[0-5][0-9]";
+    private static readonly Regex ClockWindow = new(
+        $@"(?<![\d:])(?:(?:from\s+)?(?<start>{WindowClock})(?:\s+to\s+|\s*[–—-]\s*)|" +
+        $@"between\s+(?<start>{WindowClock})\s+and\s+)(?<end>{WindowClock})(?![\w:+-])",
+        Options);
     private static readonly Regex EventRelativePeriod = new(@"\b(?:during|while|when)\b", Options);
     private static readonly Regex OtherTime = new(
         @"\b(?:today|yesterday|tomorrow|tonight|(?:last|past|previous|next|this)\s+(?:\d+|\w+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)|seconds?|minutes?|hours?|days?|weeks?|months?|years?|morning|afternoon|evening|night)|" +
@@ -33,6 +41,33 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         @"\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?|\d{1,2}:\d{2}|\b\d+\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b|\b\d{1,2}\s*(?:a|p)\.?\s*m\.?(?!\w)|(?<=[\dT])(?:Z\b|[+-]\d{2}:?\d{2}\b)", Options);
 
     internal static bool MentionsTime(string question) => OtherTime.IsMatch(question);
+
+    internal static bool MentionsClockWindow(string question) => ClockWindow.IsMatch(question);
+
+    internal static int? RollingHistoryMinutes(string question)
+    {
+        if (!TryDate(question, out var date, out var relative, out var rest) || date is not null || relative == "yesterday")
+            return null;
+        var minutes = MinuteDuration.Matches(rest);
+        var hours = HistoryHour.Matches(rest);
+        var days = hours.Count == 0 ? HistoryDay.Matches(rest) : HistoryDay.Matches(HistoryHour.Replace(rest, " "));
+        if (minutes.Count + hours.Count + days.Count != 1 ||
+            OtherTime.IsMatch(HistoryDay.Replace(HistoryHour.Replace(MinuteDuration.Replace(rest, " "), " "), " ")))
+            return null;
+        if (hours.Count == 1)
+        {
+            var hour = hours[0].Groups["hours"].Value;
+            var hourCount = hour.ToLowerInvariant() switch
+            {
+                "" or "one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5, "six" => 6,
+                _ => int.TryParse(hour, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0
+            };
+            return hourCount is >= 1 and <= 24 ? hourCount * 60 : null;
+        }
+        if (days.Count == 1) return MaxHistoryMinutes;
+        var count = ReadMinutes(minutes[0]);
+        return count is >= 1 and <= MaxHistoryMinutes ? count : null;
+    }
 
     internal static AiUsagePeriod? UsagePeriod(string question)
     {
@@ -64,6 +99,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
                 ? new AiQuestionRange()
                 : null;
         }
+        if (request.Sources == AiDataSources.ServiceUsage && request.Application is not null)
+            return ResolveNamedService(prompt);
         if (request.Sources is not (AiDataSources.History or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
             or AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.SystemHealth
             or AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory))
@@ -71,25 +108,45 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
 
         var parts = AiDataIntent.Split(prompt);
         // Prefer the clause that independently named this skill. For model-only routing, use the whole question.
-        var matches = parts.Select(part => (Text: part, Request: AiDataIntent.Identify(part)))
+        var matches = parts.SelectMany(part => AiDataIntent.IdentifyClause(part).Select(selection => (Text: part, Request: selection)))
             .Where(part => part.Request.Sources == request.Sources).ToArray();
         if (request.Sources is AiDataSources.SystemHealth or AiDataSources.DiskCapacity or
             AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
             return matches.Length > 0 || !MentionsTime(prompt) ? new AiQuestionRange() : null;
         var exact = matches.Where(part => part.Request == request).ToArray();
         if (exact.Length == 1) matches = exact;
-        if (matches.Length > 1) return null;
-        var question = matches.Length == 1 ? matches[0].Text : prompt;
+        var matchedClauses = matches.Select(match => match.Text).Distinct().ToArray();
+        if (matchedClauses.Length > 1) return null;
+        var question = matchedClauses.Length == 1 ? matchedClauses[0] : prompt;
         return request.Sources switch
         {
-            AiDataSources.History when request.Period == AiUsagePeriod.Last24Hours =>
-                UsagePeriod(question) == AiUsagePeriod.Last24Hours ? new AiQuestionRange() : null,
-            AiDataSources.History => ResolveHistory(question),
+            AiDataSources.History => ResolveRequestedHistory(request, question, now, zone),
             AiDataSources.AppCrashes => ResolveCrashes(question, now, zone),
             AiDataSources.NetworkReliability => ResolveReliability(question, now, zone),
             AiDataSources.Slowdown => ResolveSlowdown(question, now, zone),
             _ => ResolveNetwork(question, request.Metric)
         };
+    }
+
+    private static AiQuestionRange? ResolveNamedService(string prompt)
+    {
+        var clauses = AiDataIntent.Split(prompt).Where(part =>
+            AiDataIntent.Identify(part) is { Sources: AiDataSources.ServiceUsage, Application: not null }).ToArray();
+        return !MentionsTime(clauses.Length == 1 ? clauses[0] : prompt) ? new AiQuestionRange() : null;
+    }
+
+    private static AiQuestionRange? ResolveRequestedHistory(AiSkillRequest request, string question,
+        DateTimeOffset now, TimeZoneInfo zone)
+    {
+        if (request.Period == AiUsagePeriod.Last24Hours)
+            return UsagePeriod(question) == AiUsagePeriod.Last24Hours ? new AiQuestionRange() : null;
+        if (MentionsClockWindow(question))
+            return !request.HistoryInterval && (request.HistoryMinutes is not null || request.HistoryTime is not null)
+                ? null : ResolveClockWindow(question, now, zone);
+        if (request.HistoryInterval) return null;
+        if (RollingHistoryMinutes(question) is { } minutes)
+            return request.HistoryMinutes is null || request.HistoryMinutes == minutes ? new(HistoryMinutes: minutes) : null;
+        return request.HistoryMinutes is null ? ResolveHistory(question) : null;
     }
 
     private static AiQuestionRange? ResolveHistory(string question)
@@ -158,44 +215,57 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static AiQuestionRange? ResolveReliability(string question, DateTimeOffset now, TimeZoneInfo zone)
     {
         if (!TryDate(question, out var date, out var relative, out var rest)) return null;
-        var windows = ProbeClockWindow.Matches(rest);
+        var windows = ClockWindow.Matches(rest);
         if (windows.Count == 0 && date is null && relative.Length == 0)
         {
             var rolling = ResolveNetwork(question, AiSkillMetric.NetworkTotal, reliability: true);
             return rolling?.NetworkSeconds is null && EventRelativePeriod.IsMatch(question) ? null : rolling;
         }
-        if (windows.Count != 1 || OtherTime.IsMatch(ProbeClockWindow.Replace(rest, " "))) return null;
+        var window = ResolveClockWindow(question, now, zone);
+        return window is { } range ? new(ProbeStart: range.HistoryStart, ProbeEnd: range.HistoryEnd) : null;
+    }
+
+    private static AiQuestionRange? ResolveClockWindow(string question, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        if (!TryDate(question, out var date, out var relative, out var rest)) return null;
+        var windows = ClockWindow.Matches(rest);
+        if (windows.Count != 1 || OtherTime.IsMatch(ClockWindow.Replace(rest, " "))) return null;
+        var window = windows[0];
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var day = date ?? (relative == "yesterday" ? today.AddDays(-1) : today);
-        var window = windows[0];
-        var start = FormattableString.Invariant($"{day:yyyy-MM-dd}T{window.Groups["start"].Value}");
-        var end = FormattableString.Invariant($"{day:yyyy-MM-dd}T{window.Groups["end"].Value}");
+        var start = FormattableString.Invariant($"{day:yyyy-MM-dd}T{window.Groups["start"].Value.PadLeft(5, '0')}");
+        var end = FormattableString.Invariant($"{day:yyyy-MM-dd}T{window.Groups["end"].Value.PadLeft(5, '0')}");
         return AiHistorySkill.TryResolveCenter(start, now, zone, out var first) &&
                AiHistorySkill.TryResolveCenter(end, now, zone, out var last) &&
                last > first && last <= now
-            ? new(ProbeStart: first, ProbeEnd: last)
+            ? new(HistoryStart: first, HistoryEnd: last)
             : null;
     }
 
     private static AiQuestionRange? ResolveNetwork(string question, AiSkillMetric metric, bool reliability = false)
     {
-        var duration = NetworkDuration.Matches(question);
+        var duration = MinuteDuration.Matches(question);
         var sinceStart = NetworkSession.Matches(question);
         if (duration.Count + sinceStart.Count > 1 || reliability && sinceStart.Count > 0 ||
-            OtherTime.IsMatch(NetworkSession.Replace(NetworkDuration.Replace(question, " "), " ")))
+            OtherTime.IsMatch(NetworkSession.Replace(MinuteDuration.Replace(question, " "), " ")))
             return null;
-        if (duration.Count + sinceStart.Count == 0) return new AiQuestionRange();
+        if (duration.Count == 0 && sinceStart.Count == 0) return new AiQuestionRange();
         if (metric != AiSkillMetric.NetworkTotal) return null;
         if (sinceStart.Count == 1) return new(NetworkSeconds: 0);
 
-        var value = duration[0].Groups["minutes"].Value.ToLowerInvariant();
-        var minutes = value switch
+        var minutes = ReadMinutes(duration[0]);
+        return ResolveNetworkMinutes(minutes, reliability);
+    }
+
+    private static AiQuestionRange? ResolveNetworkMinutes(int minutes, bool reliability) =>
+        minutes >= 1 && minutes <= (reliability ? 60 : 30) ? new(NetworkSeconds: minutes * 60) : null;
+
+    private static int ReadMinutes(Match duration) =>
+        duration.Groups["minutes"].Value.ToLowerInvariant() switch
         {
             "one" => 1, "five" => 5, "ten" => 10, "fifteen" => 15, "twenty" => 20, "thirty" => 30,
-            _ => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0
+            var value => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0
         };
-        return minutes >= 1 && minutes <= (reliability ? 60 : 30) ? new(NetworkSeconds: minutes * 60) : null;
-    }
 
     private static bool TryDate(string question, out DateOnly? date, out string relative, out string rest)
     {

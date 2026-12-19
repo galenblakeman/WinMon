@@ -104,3 +104,9 @@ The transcript review follow-up rendered common Markdown with WPF text and put r
 The history dialog groups saved chats by their local update date. Rows open by click or Enter and display up to two lines of the question above the provider and local time. The trash button keeps the existing confirmation before deleting the chat and its snapshots.
 
 Preferences shows a localized setup link and hint below the provider picker for Ollama and LM Studio. Each link opens the provider’s homepage in the default browser. The [WinMon App guide](../APP.md#ask-ai) covers downloading the Windows app and a model, starting the local runner, and testing the connection in WinMon.
+
+### Saved incident evidence and targeted lookups
+
+Explain spike includes the existing Detailed History comparison and the opened recording’s event and volume trace evidence. The projection omits raw event messages, process IDs and paths. Trace counts and coverage describe the trace’s own observation window.
+
+The History tool supports one explicitly bounded local interval or one rolling interval per call, with separate calls for requested metrics. App traffic and service reads accept a name and use the existing grouped traffic and host measurements. Startup reads the existing inventory and opening-window load snapshot. It matches locally by executable path and formats only names, state, CPU time, I/O and observed coverage for the model.

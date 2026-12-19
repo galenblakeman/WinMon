@@ -10,13 +10,18 @@ internal enum AiDataSources
     None = 0, LivePerformance = 1, AppUsage = 2, Both = LivePerformance | AppUsage, HardwareInfo = 4,
     NetworkTraffic = 8, History = 16, AppCrashes = 32, SystemHealth = 64, ServiceUsage = 128,
     NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024,
-    DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192
+    DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192, StartupApps = 16384
 }
 
-internal enum AiSkillMetric { Cpu, Memory, Io, Gpu, NetworkRate, NetworkTotal }
+internal enum AiSkillMetric
+{
+    Cpu, Memory, Io, Gpu, NetworkRate, NetworkTotal, DiskLatency, SecondaryDiskLatency,
+    Paging, Commit, CpuTemperature, GpuTemperature
+}
 internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
-    AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null);
+    AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
+    int? HistoryMinutes = null, bool HistoryInterval = false);
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null);
@@ -32,9 +37,13 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use live_performance for live metrics and ranked processes. Use app_usage for recorded per-app totals. " +
         "For named app usage, pass the application name or executable as stated by the user. " +
         "Use hardware_info for this computer's hardware specifications, including installed CPU, RAM, graphics, and drives. " +
-        "Use network_traffic to rank apps by uploads and downloads. Use network_rate for current rates and network_total for byte totals over the Connections traffic period. " +
-        "Use history for recorded activity around a specific local Windows time. Pass local_time as HH:mm for today, " +
-        "yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. If the time is unclear, ask a question. " +
+        "Use network_traffic for uploads and downloads. Use network_rate for current rates and network_total for byte totals. " +
+        "Pass application for traffic of one named app. " +
+        "Use history for recorded activity and peaks. Make separate calls for different requested metrics. " +
+        "For an explicit local clock interval use history_interval=true; WinMon checks the interval in the question. " +
+        "For a requested rolling range, use window_minutes from 1 to 1440 " +
+        "and metric cpu, memory, gpu, or io for primary disk activity. " +
+        "For a specific time use local_time as HH:mm for today, yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. " +
         "Use app_crashes for recorded application crashes or hangs. Pass application for recorded failure signatures " +
         "for a named app. WinMon resolves the period from the question. " +
         "Use system_health for current disk response times and CPU temperature. " +
@@ -42,7 +51,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use memory_pressure for available RAM, committed memory and paging reads. Use gpu_memory for dedicated and shared GPU memory. " +
         "Use slowdown for a computer that is slow or unresponsive now. " +
         "Use network_reliability for recent lag, latency, or timeout evidence from configured probes. " +
-        "Use service_usage to rank live Windows service hosts by CPU, private memory, or process I/O. Default to CPU. " +
+        "Use service_usage for live Windows service hosts by CPU, private memory, or process I/O. Default to CPU. " +
+        "Pass application with the Windows service name or display name for a named lookup. " +
+        "Use startup_apps for registered sign-in apps and sampled load after WinMon opened. " +
         "Use both to combine live performance and app usage. App usage ranks by CPU time, I/O bytes, or GPU time. " +
         "Use session for unspecified app usage periods. Ask for clarification if the requested period is unsupported " +
         "or unclear. State the observed time range. Answer general questions normally. " +
@@ -56,7 +67,10 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "For the last day or last 24 hours, use last_24_hours. When coverage is partial, label rankings with the recorded period. " +
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
-        "History reads retained observations around local_time. For history omit metric and usage_period. " +
+        "History reads retained observations. Send local_time for a point in time, window_minutes for rolling peaks, " +
+        "or history_interval=true for peaks within an explicit local interval. " +
+        "For peaks, optionally send metric cpu, memory, gpu, io (disk activity), disk_latency, secondary_disk_latency, " +
+        "paging, commit, cpu_temperature, or gpu_temperature. Omit usage_period. " +
         "App Crashes reads the Windows Application log for the requested period. For app_crashes send scope " +
         "and optionally application for matching crash and hang signatures. " +
         "System Health reads current disk latency and CPU temperature. For system_health send only scope. " +
@@ -66,11 +80,16 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Slowdown summarizes recent samples, sustained resource pressure and available process context. Send only scope. " +
         "Network Reliability summarizes retained latency probes for a recent period. Send only scope. " +
         "Service Usage ranks current Windows service hosts. Use metric cpu, memory, or io and omit usage_period. " +
+        "Startup Apps reads enabled and unknown-state entries and observed startup load when available. Send only scope. " +
         "Memory ranking is only available for live performance. Calendar periods use recorded archive data.";
     private const string CurrentReadingsGuidance =
         " Use current_readings for live system-wide metrics, including follow-ups asking for new readings. " +
         "Send only scope. Use live_performance for process rankings.";
-    private static readonly string[] Metrics = ["cpu", "memory", "io", "gpu", "network_rate", "network_total"];
+    private static readonly string[] Metrics =
+    [
+        "cpu", "memory", "io", "gpu", "network_rate", "network_total", "disk_latency", "secondary_disk_latency",
+        "paging", "commit", "cpu_temperature", "gpu_temperature"
+    ];
     private static readonly string[] Periods = ["session", "today", "yesterday", "this_week", "last_seven_days", "last_24_hours"];
 
     internal const int MaxCalls = 4;
@@ -172,8 +191,12 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                     metric = new { type = "string", @enum = Metrics },
                     usage_period = new { type = "string", @enum = Periods },
                     local_time = new { type = "string", description = "History only. Local HH:mm, yesterday HH:mm, or yyyy-MM-ddTHH:mm." },
+                    window_minutes = new { type = "integer", minimum = 1, maximum = AiQuestionRange.MaxHistoryMinutes,
+                        description = "History only. Rolling minutes ending now. Omit local_time." },
+                    history_interval = new { type = "boolean",
+                        description = "History only. True for an explicit clock interval from the question. Omit local_time and window_minutes." },
                     application = new { type = "string", maxLength = 120,
-                        description = "App name or executable from the question. Optional for app_usage or app_crashes." }
+                        description = "App name or executable for app_usage, app_crashes, or network_traffic. For service_usage, use the service name or display name." }
                 },
                 required = new[] { "scope" },
                 additionalProperties = false
@@ -201,6 +224,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                                         "A single paging reading does not establish sustained memory pressure.",
         AiDataSources.GpuMemory => "Report dedicated usage against dedicated capacity and report shared usage separately for the sampled adapter.",
         AiDataSources.ServiceUsage => AiServiceUsage.AnswerGuidance,
+        AiDataSources.StartupApps => AiStartupApps.AnswerGuidance,
         AiDataSources.AppUsage => "Rank apps by the measured metric. Put the recorded duration or date range in the ranking heading. " +
                                   "If coverage is partial, say so before the list and label it as a ranking of recorded activity. " +
                                   "Keep the requested period distinct from the recorded period and avoid repeating full timestamps. " +
@@ -220,8 +244,12 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             AiDataSources.AppCrashes when selection.Application is { } app => new { scope, application = app },
             AiDataSources.HardwareInfo or AiDataSources.AppCrashes or AiDataSources.SystemHealth or
                 AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings or
-                AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory => new { scope },
+                AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory or AiDataSources.StartupApps => new { scope },
+            AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage when selection.Application is { } target =>
+                new { scope, metric, application = target },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage => new { scope, metric },
+            AiDataSources.History when selection.HistoryInterval => new { scope, history_interval = true, metric },
+            AiDataSources.History when selection.HistoryMinutes is { } minutes => new { scope, window_minutes = minutes, metric },
             AiDataSources.History => new { scope, local_time = selection.HistoryTime },
             AiDataSources.AppUsage when selection.Application is { } app =>
                 new { scope, metric, usage_period = Periods[(int)selection.Period], application = app },
@@ -289,6 +317,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             "disk_capacity" => AiDataSources.DiskCapacity,
             "memory_pressure" => AiDataSources.MemoryPressure,
             "gpu_memory" => AiDataSources.GpuMemory,
+            "startup_apps" => AiDataSources.StartupApps,
             "service_usage" => AiDataSources.ServiceUsage,
             "network_reliability" => AiDataSources.NetworkReliability,
             "slowdown" => AiDataSources.Slowdown,
@@ -297,23 +326,20 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (sources == AiDataSources.None || !available.HasFlag(sources)) throw new AiException(AiFailure.Response);
         var properties = root.EnumerateObject().Select(property => property.Name).ToArray();
         if (properties.Length != properties.Distinct().Count() ||
-            properties.Any(name => name is not ("scope" or "metric" or "usage_period" or "local_time" or "application")))
+            properties.Any(name => name is not ("scope" or "metric" or "usage_period" or "local_time" or "application" or "window_minutes" or "history_interval")))
             throw new AiException(AiFailure.Response);
         if (sources == AiDataSources.History)
-        {
-            var time = AiClient.ReadString(root, "local_time");
-            if (properties.Length != 2 || !AiHistorySkill.TryReadTime(time, out _, out _, out _))
-                throw new AiException(AiFailure.Response);
-            return new AiDataCall(pending.Id, new AiSkillRequest(sources, HistoryTime: time));
-        }
+            return new AiDataCall(pending.Id, ReadHistoryRequest(root, properties.Length));
+        if (root.TryGetProperty("window_minutes", out _) || root.TryGetProperty("history_interval", out _))
+            throw new AiException(AiFailure.Response);
         var application = AiClient.ReadString(root, "application")?.Trim();
         if (root.TryGetProperty("application", out _) &&
-            (sources is not (AiDataSources.AppUsage or AiDataSources.AppCrashes) ||
+            (sources is not (AiDataSources.AppUsage or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage) ||
              application is not { Length: > 0 and <= 120 } || application.Any(char.IsControl)))
             throw new AiException(AiFailure.Response);
         if (sources is AiDataSources.AppCrashes or AiDataSources.SystemHealth or
             AiDataSources.NetworkReliability or AiDataSources.Slowdown or AiDataSources.CurrentReadings or
-            AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
+            AiDataSources.DiskCapacity or AiDataSources.MemoryPressure or AiDataSources.GpuMemory or AiDataSources.StartupApps)
         {
             if (properties.Length != (application is null ? 1 : 2)) throw new AiException(AiFailure.Response);
             return new AiDataCall(pending.Id, new AiSkillRequest(sources, Application: application));
@@ -323,13 +349,45 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var period = (AiUsagePeriod)ReadOption(root, "usage_period", Periods);
         var network = sources == AiDataSources.NetworkTraffic;
         if (network && !root.TryGetProperty("metric", out _)) metric = AiSkillMetric.NetworkRate;
-        if (network != (metric is AiSkillMetric.NetworkRate or AiSkillMetric.NetworkTotal) ||
+        if (metric > AiSkillMetric.NetworkTotal ||
+            network != (metric is AiSkillMetric.NetworkRate or AiSkillMetric.NetworkTotal) ||
             sources == AiDataSources.HardwareInfo && metric != AiSkillMetric.Cpu ||
             sources == AiDataSources.ServiceUsage && (metric == AiSkillMetric.Gpu || root.TryGetProperty("usage_period", out _)) ||
             metric == AiSkillMetric.Memory && sources.HasFlag(AiDataSources.AppUsage) ||
             period != AiUsagePeriod.Session && !sources.HasFlag(AiDataSources.AppUsage))
             throw new AiException(AiFailure.Response);
         return new AiDataCall(pending.Id, new AiSkillRequest(sources, metric, period, Application: application));
+    }
+
+    private static AiSkillRequest ReadHistoryRequest(JsonElement root, int propertyCount)
+    {
+        var expected = root.TryGetProperty("metric", out _) ? 3 : 2;
+        if (root.TryGetProperty("history_interval", out var interval))
+        {
+            if (interval.ValueKind != JsonValueKind.True || propertyCount != expected)
+                throw new AiException(AiFailure.Response);
+            return new(AiDataSources.History, ReadHistoryMetric(root), HistoryInterval: true);
+        }
+        if (root.TryGetProperty("window_minutes", out var window))
+        {
+            if (propertyCount != expected ||
+                window.ValueKind != JsonValueKind.Number ||
+                !window.TryGetInt32(out var minutes) || minutes is < 1 or > AiQuestionRange.MaxHistoryMinutes)
+                throw new AiException(AiFailure.Response);
+            return new AiSkillRequest(AiDataSources.History, ReadHistoryMetric(root), HistoryMinutes: minutes);
+        }
+
+        var time = AiClient.ReadString(root, "local_time");
+        if (propertyCount != 2 || !AiHistorySkill.TryReadTime(time, out _, out _, out _))
+            throw new AiException(AiFailure.Response);
+        return new AiSkillRequest(AiDataSources.History, HistoryTime: time);
+    }
+
+    private static AiSkillMetric ReadHistoryMetric(JsonElement root)
+    {
+        var metric = (AiSkillMetric)ReadOption(root, "metric", Metrics);
+        return metric is AiSkillMetric.NetworkRate or AiSkillMetric.NetworkTotal
+            ? throw new AiException(AiFailure.Response) : metric;
     }
 
     private static int ReadOption(JsonElement root, string name, string[] options)
@@ -353,6 +411,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         AiDataSources.DiskCapacity => "disk_capacity",
         AiDataSources.MemoryPressure => "memory_pressure",
         AiDataSources.GpuMemory => "gpu_memory",
+        AiDataSources.StartupApps => "startup_apps",
         AiDataSources.ServiceUsage => "service_usage",
         AiDataSources.NetworkReliability => "network_reliability",
         AiDataSources.Slowdown => "slowdown",
