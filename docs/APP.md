@@ -2,7 +2,7 @@
 
 [All guides](USER-GUIDE.md) · [WinMon CLI](CLI.md) · [WinMon MCP](MCP.md) · [WinMon examples](example/README.md)
 
-[Install](#get-started) · [Charts](#your-system-at-a-glance) · [Activity](#see-the-app-behind-the-processes) · [History](#catch-the-spikeeven-after-it-passes) · [Settings](#make-it-yours)
+[Install and tour](#get-started) · [Charts](#your-system-at-a-glance) · [Activity](#see-the-app-behind-the-processes) · [History](#catch-the-spikeeven-after-it-passes) · [Ask AI](#ask-ai) · [Settings](#make-it-yours)
 
 ## Platform requirements
 
@@ -92,6 +92,8 @@ Use the data button on the left of the Ask AI footer to choose how the selected 
 Use **Suggestions** in the center of the footer to browse questions by topic or see **All prompts**. Selecting an example fills the question box and asks for confirmation if it would replace a draft. Edit the question as needed, then select **Ask AI** to send.
 
 The primary **Inspect selection** suggestion uses the selected row in the active tab. It asks about the running app in **Processes**, the service or service host in **Services**, and CPU time in **Usage**. For a live Usage view it uses the session, and for a single archived day it uses that date. Other Usage views use the last 24 hours. In **Connections**, app rows ask about traffic and rows with a single identifiable local port ask about ownership. In **Startup Apps**, the question targets the selected registration, including disabled entries. Without a selection, the question summarizes the tab. WinMon highlights the first inserted value for editing.
+
+To start from a specific row, right-click it and choose **Ask AI**. WinMon fills the question from the clicked row so you can review and edit it before sending. To start from a time on the chart, select **Explain spike** in Detailed history. [Follow the recorded-spike example](example/README.md#explain-a-recorded-spike-with-ask-ai).
 
 - **Off** keeps WinMon readings out of the conversation.
 - **Review every time** shows a preview before the cloud provider receives fresh readings.

@@ -4,7 +4,7 @@
 
 WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, network and GPU activity on one timeline, then look back at a spike to see which apps and services were active.
 
-[**Download WinMon 6.2.0**](https://github.com/galenblakeman/WinMon/releases/tag/v6.2.0) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
+[**Download WinMon 6.3.0**](https://github.com/galenblakeman/WinMon/releases/tag/v6.3.0) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
 
 **Windows x64 · Signed installer or portable ZIP · No separate .NET installation**
 
@@ -14,9 +14,15 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 [MacMon for macOS](https://github.com/galenblakeman/MacMon) · [LnxMon for Linux](https://github.com/galenblakeman/LnxMon)
 
-## New in 6.1.0
+## New in 6.3.0
 
-Record machine resource history while WinMon is closed with optional background collection, then reopen WinMon to fill recent chart gaps and review seven-day trends. This release also adds automatic GPU stress workload phases, richer selected-interval details, steadier fan readings and a local clock in the CLI live header. [Try background history](docs/example/README.md#review-activity-while-winmon-was-closed) · [Setup and limits](docs/APP.md#background-collection).
+- **Ask questions about this PC.** Enable Ask AI to investigate live readings, app usage, crashes or a recorded spike. Start from a prompt suggestion, an activity row or **Explain spike** in History. Use a local Ollama or LM Studio model, or connect OpenAI or Claude. Cloud providers default to previewing fresh WinMon readings before sending them. [Try an investigation](docs/example/README.md#explain-a-recorded-spike-with-ask-ai)
+- **Learn the dashboard in place.** Open **Help → Guided tour** for a walkthrough of gauges, charts, history, automatic captures or activity tables. You can pause playback, turn on narration and choose whether to keep the view settings you tried. [Start the tour](docs/example/README.md#take-the-guided-tour)
+- **Inspect activity by date and by row.** Pick a day in Usage with the calendar and open **Properties** from Services, Connections or Usage to see more about the selected row. [Review recorded usage](docs/APP.md#daily-and-weekly-usage)
+
+## Background collection
+
+Record machine resource history while WinMon is closed with optional background collection, then reopen WinMon to fill recent chart gaps and review seven-day trends. [Try background history](docs/example/README.md#review-activity-while-winmon-was-closed) · [Setup and limits](docs/APP.md#background-collection).
 
 Resource collection continues when optional service or connection enumeration stalls. Those details may briefly be unavailable under load; late observations are discarded rather than attached to newer readings. Repeated sampling restarts do not accumulate blocked queries. Sleep and other unmeasured intervals still appear as gaps.
 

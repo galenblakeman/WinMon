@@ -2,7 +2,10 @@
 
 [Download WinMon](https://github.com/galenblakeman/WinMon/releases/latest) · [Overview](../../README.md) · [WinMon App guide](../APP.md)
 
+- [Take the guided tour](#take-the-guided-tour)
 - [Find what was busy during a CPU spike](#investigate)
+- [Explain a recorded spike with Ask AI](#explain-a-recorded-spike-with-ask-ai)
+- [Ask about an app’s usage on a specific day](#ask-about-an-apps-usage-on-a-specific-day)
 - [Review activity while WinMon was closed](#review-activity-while-winmon-was-closed)
 - [Record the next spike while you're away](#record-the-next-spike)
 - [Find which app is sending data](#find-which-app-is-sending-data)
@@ -19,6 +22,12 @@
 - [Investigate an incident with a coding agent](#investigate-an-incident-with-a-coding-agent)
 - [Appearance examples](#appearance-examples)
 
+## Take the guided tour
+
+1. In Full view, choose **Help → Guided tour → Start with the basics**. The tour highlights the CPU gauge, chart range and process ranking, then shows how to find a recent peak.
+2. Choose **Pause tour** to try a highlighted control at your own pace, or choose **Read aloud** for narration through the Windows voice. **Resume tour** picks up from the current step.
+3. Finish the tour and choose whether to keep the view settings you tried. To practice one task, choose a topic such as **Charts** or **Automatic captures** from the same Help menu. [Tour controls](../APP.md#get-started)
+
 ## Investigate
 
 ### What was busy during that CPU spike?
@@ -32,6 +41,18 @@
 Expand **Events** to see Windows events near the selected moment. Use **Crashes** to look for recurring failures on the timeline.
 
 If the spike is still on the main chart, [click it to inspect that moment](example_snapshot.png). Use **Pause view** in the chart footer to hold the latest observation, then choose **Resume live** to catch up. The gauges stay live. For an older spike, try **History → Longer trends**. Select the minute peak and use **Open detailed history** if it is still retained, or **Find saved incident** to look for an automatic recording that covers it. [History and retention details](../APP.md#catch-the-spikeeven-after-it-passes).
+
+## Explain a recorded spike with Ask AI
+
+1. [Set up Ask AI](../APP.md#ask-ai). For a local provider, turn WinMon data **On**. For a cloud provider, choose **Review every time** to see which readings would be sent.
+2. Open **History** and select a reading near the spike, or open a saved incident and pick its trigger. Choose **Explain spike**.
+3. If prompted, review the readings and choose **Send data**. Compare the answer with **WinMon data used**. In a saved incident, the snapshot can include the before, during and after comparison, nearby Windows events and an overlapping disk trace if those were recorded. [How Ask AI uses readings](../APP.md#use-the-ask-ai-panel)
+
+## Ask about an app’s usage on a specific day
+
+1. Open **Usage**, set **Period** to **Day**, and pick a date from the calendar. Select a row to see its recorded CPU time, even if the app has exited.
+2. With Ask AI enabled, right-click the row and choose **Ask AI**. The question includes the app and selected date. Edit it if needed, then send it.
+3. Check the recorded coverage in the reply. For an app outside the ranking, type a question such as “How much CPU did `chrome.exe` use yesterday?” [Daily and weekly Usage](../APP.md#daily-and-weekly-usage)
 
 ## Review activity while WinMon was closed
 

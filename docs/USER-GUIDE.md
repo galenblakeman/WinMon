@@ -5,17 +5,17 @@ Choose the product you use. Each has a separate installer and update path.
 
 | Product | Start here |
 | --- | --- |
-| **WinMon App** | [Desktop guide](APP.md): charts, activity, history, captures, settings and updates. |
+| **WinMon App** | [Desktop guide](APP.md) for charts, activity, history, captures, Ask AI, settings and updates. |
 | **WinMon CLI** | [Terminal guide](CLI.md): interactive monitor, commands, reports and incident recording. |
 | **WinMon MCP** | [Agent guide](MCP.md): client registration, diagnostic questions, tools and privacy. |
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
-## In version 6.1.0
+## In version 6.3.0
 
-- [Collect history while the desktop is closed](APP.md#background-collection), then [try the background-history example](example/README.md#review-activity-while-winmon-was-closed).
-- [Review a selected chart interval](APP.md#inspect-recent-history) and [test GPU performance](APP.md#stress-test).
-- [Use the CLI live clock and historical navigation](CLI.md#interactive-monitor).
+- [Take the guided tour](example/README.md#take-the-guided-tour) to learn the dashboard using your own readings.
+- [Set up Ask AI](APP.md#ask-ai) and [work through a recorded spike](example/README.md#explain-a-recorded-spike-with-ask-ai).
+- [Review an app’s recorded usage by date](example/README.md#ask-about-an-apps-usage-on-a-specific-day).
 
 ## Previous guide links
 
