@@ -115,7 +115,7 @@ public sealed class ServiceMenuRoutingCharacterizationTests
         Assert.That(Rows.SelectedItem, Is.SameAs(row));
         Assert.That(Rows.ContextMenu.Items.OfType<MenuItem>().Select(item => item.Header), Is.EqualTo(new[]
         {
-            Strings.ViewServiceProcess, Strings.CopyDetails, Strings.CopyHistory,
+            Strings.ViewServiceProcess, Strings.Properties, Strings.CopyDetails, Strings.CopyHistory,
             Strings.StartService, Strings.StopService, Strings.RestartService
         }));
     }
@@ -173,7 +173,7 @@ public sealed class ServiceMenuRoutingCharacterizationTests
         Assert.That(OpenViaApps(Rows).Handled, Is.True);
         var items = Rows.ContextMenu.Items.OfType<MenuItem>().ToArray();
         Assert.That(items.Select(item => item.IsEnabled),
-            Is.EqualTo(new[] { false, true, true, !historical, false, false }));
+            Is.EqualTo(new[] { false, true, true, true, !historical, false, false }));
         Rows.ContextMenu.IsOpen = false;
         string? copied = null;
         _view.CopyRequested += text => copied = text;

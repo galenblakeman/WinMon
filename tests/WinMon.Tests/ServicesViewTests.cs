@@ -321,27 +321,31 @@ public sealed class ServicesViewTests
         var items = menu.Items.OfType<MenuItem>().ToArray();
         Assert.That(items.Select(i => i.Header), Is.EqualTo(new[]
         {
-            Strings.ViewServiceProcess,
+            Strings.ViewServiceProcess, Strings.Properties,
             Strings.CopyDetails, Strings.CopyHistory, Strings.CaptureAddRuleMenu, Strings.StartService,
             Strings.StopService, Strings.RestartService
         }));
         Assert.That(items.All(i => i.Icon is Path), Is.True);
-        Assert.That(items.Select(i => i.IsEnabled), Is.EqualTo(new[] { true, true, true, true, false, true, true }));
+        Assert.That(items.Select(i => i.IsEnabled), Is.EqualTo(new[] { true, true, true, true, true, false, true, true }));
         rows.SelectedIndex = 1;
         ProcessUsage? process = null;
         ServiceObservation? service = null;
         string? copy = null;
+        (string? Name, string? Details) properties = default;
         view.ProcessRequested += p => process = p;
         view.ActionRequested += (s, _, _) => service = s;
         view.CopyRequested += text => copy = text;
+        view.PropertiesRequested += (name, details) => properties = (name, details);
         items[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         items[1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        items[3].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        items[6].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        items[2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        items[4].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        items[7].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(process, Is.SameAs(frame.Groups[0].Host));
         Assert.That(service?.Name, Is.EqualTo("agent"));
         Assert.That(captureTarget, Is.EqualTo("agent"));
         Assert.That(copy, Does.Contain("Build Agent (agent)"));
+        Assert.That(properties, Is.EqualTo((target.Name, copy)));
     }
 
     [Test]
@@ -391,8 +395,8 @@ public sealed class ServicesViewTests
         view.SetBusy(busy);
         var row = ((ListBox)view.FindName("Rows")).Items.Cast<ServiceDisplayRow>().First();
         var items = view.CreateServiceMenu(row)!.Items.OfType<MenuItem>().ToArray();
-        Assert.That(items.Take(3).All(i => i.IsEnabled), Is.True);
-        Assert.That(items.Skip(3).All(i => !i.IsEnabled), Is.True);
+        Assert.That(items.Take(4).All(i => i.IsEnabled), Is.True);
+        Assert.That(items.Skip(4).All(i => !i.IsEnabled), Is.True);
     }
 
     [Test]
@@ -427,7 +431,7 @@ public sealed class ServicesViewTests
         view.ExpandAll();
         var rows = (ListBox)view.FindName("Rows");
         var host = rows.Items.Cast<ServiceDisplayRow>().First();
-        Assert.That(view.CreateServiceMenu(host)!.Items.OfType<MenuItem>().Skip(3).Any(i => i.IsEnabled), Is.False);
+        Assert.That(view.CreateServiceMenu(host)!.Items.OfType<MenuItem>().Skip(4).Any(i => i.IsEnabled), Is.False);
         var service = rows.Items.Cast<ServiceDisplayRow>().Single(r => r.Service?.Name == "agent");
         Assert.That(view.CreateServiceMenu(service)!.Items.OfType<MenuItem>().Select(item => item.Header),
             Does.Contain(Strings.CaptureAddRuleMenu));
@@ -436,7 +440,7 @@ public sealed class ServicesViewTests
         view.Update(frame, [frame], false);
         view.ExpandAll();
         var worker = rows.Items.Cast<ServiceDisplayRow>().Single(r => r.Key == "process:10:100");
-        Assert.That(view.CreateServiceMenu(worker)!.Items.OfType<MenuItem>().Skip(3).Any(i => i.IsEnabled), Is.False);
+        Assert.That(view.CreateServiceMenu(worker)!.Items.OfType<MenuItem>().Skip(4).Any(i => i.IsEnabled), Is.False);
     }
 
     [Test]

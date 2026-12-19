@@ -88,14 +88,14 @@ public sealed class UsageMenuCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(entries.Select(item => item.Header), Is.EqualTo(new[]
-                { Strings.UsageShowInProcesses, Strings.CopyDetails, Strings.OpenFileLocation }));
-            Assert.That(entries.Select(item => item.IsEnabled), Is.EqualTo(new[] { canShow, true, path && !other }));
+                { Strings.UsageShowInProcesses, Strings.CopyDetails, Strings.OpenFileLocation, Strings.Properties }));
+            Assert.That(entries.Select(item => item.IsEnabled), Is.EqualTo(new[] { canShow, true, path && !other, true }));
             Assert.That(queries, Is.EqualTo(!other && decision != "Missing" ? 1 : 0));
             Assert.That(entries[0].ToolTip, Is.EqualTo(!other && !canShow ? Strings.UsageNotInHistory : null));
             if (!other && !canShow) Assert.That(ToolTipService.GetShowOnDisabled(entries[0]), Is.True);
             Assert.That(menu.IsOpen, Is.False);
             Assert.That(entries.Select(item => ((Path)item.Icon).Data),
-                Is.EqualTo(new[] { ButtonIcon.Process, ButtonIcon.Copy, ButtonIcon.Folder }));
+                Is.EqualTo(new[] { ButtonIcon.Process, ButtonIcon.Copy, ButtonIcon.Folder, ButtonIcon.Info }));
         });
         Click(entries[0]);
         Assert.That(navigated, canShow ? Is.SameAs(app) : Is.Null);

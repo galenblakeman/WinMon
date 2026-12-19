@@ -529,6 +529,8 @@ public partial class UsageView
             () => CopyRequested?.Invoke(UsageText.Details(app, frame)));
         Add(Strings.OpenFileLocation, ButtonIcon.Folder, app.ImagePath.Length > 0 && !other,
             () => OpenLocation(app.ImagePath));
+        Add(Strings.Properties, ButtonIcon.Info, true,
+            () => PropertiesRequested?.Invoke(UsageText.DisplayName(app), UsageText.Details(app, frame)));
         return menu;
 
         MenuItem Add(string label, Geometry icon, bool enabled, Action action)

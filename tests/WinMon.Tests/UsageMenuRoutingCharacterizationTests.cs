@@ -35,8 +35,13 @@ public sealed class UsageMenuRoutingCharacterizationTests
 
         _view = new UsageView();
         _view.CanShowInProcesses = _ => true;
-        _view.PropertiesRequested += (_, _) => Assert.Fail("Menu routing must not open a properties window.");
+        _view.PropertiesRequested += UnexpectedPropertiesRequest;
         _view.ResetRequested += () => Assert.Fail("Menu routing must not reset usage.");
+    }
+
+    private static void UnexpectedPropertiesRequest(string name, string details)
+    {
+        Assert.Fail("Opening the menu or choosing another action must not request properties.");
     }
 
     [TearDown]
@@ -121,13 +126,13 @@ public sealed class UsageMenuRoutingCharacterizationTests
         Assert.That(Rows.ContextMenu, Is.Not.SameAs(placeholder));
         Assert.That(Rows.ContextMenu.IsOpen, Is.True);
         Assert.That(Rows.ContextMenu.Items.OfType<MenuItem>().Select(item => item.Header), Is.EqualTo(new[]
-            { Strings.UsageShowInProcesses, Strings.CopyDetails, Strings.OpenFileLocation }));
+            { Strings.UsageShowInProcesses, Strings.CopyDetails, Strings.OpenFileLocation, Strings.Properties }));
     }
 
     [TestCase("list")]
     [TestCase("row")]
     [TestCase("descendant")]
-    public void RoutedUsageOwnerControlsCopyAndNavigationWithoutChangingTheSelection(string sourceKind)
+    public void RoutedUsageOwnerControlsRowActionsWithoutChangingTheSelection(string sourceKind)
     {
         var alpha = App("alpha");
         var beta = App("beta", 30);
@@ -143,6 +148,7 @@ public sealed class UsageMenuRoutingCharacterizationTests
         };
         string? copied = null;
         AppUsage? navigated = null;
+        (string? Name, string? Details) properties = default;
         _view.CopyRequested += text => copied = text;
         _view.ShowInProcessesRequested += app => navigated = app;
 
@@ -155,7 +161,11 @@ public sealed class UsageMenuRoutingCharacterizationTests
         Rows.SelectedIndex = 1;
         Click(menu, Strings.CopyDetails);
         Click(menu, Strings.UsageShowInProcesses);
+        _view.PropertiesRequested -= UnexpectedPropertiesRequest;
+        _view.PropertiesRequested += (name, details) => properties = (name, details);
+        Click(menu, Strings.Properties);
         Assert.That(copied, Does.StartWith(expected.AppName + Environment.NewLine));
+        Assert.That(properties, Is.EqualTo((expected.AppName, copied)));
         Assert.That(navigated, Is.SameAs(expected));
         Assert.That(Entry(menu, Strings.OpenFileLocation).IsEnabled, Is.False);
     }
@@ -230,7 +240,7 @@ public sealed class UsageMenuRoutingCharacterizationTests
 
         var menu = Rows.ContextMenu;
         Assert.That(menu.Items.OfType<MenuItem>().Select(item => item.IsEnabled),
-            Is.EqualTo(new[] { true, true, false }));
+            Is.EqualTo(new[] { true, true, false, true }));
         menu.IsOpen = false;
         Click(menu, Strings.CopyDetails);
         Assert.That(copied, Does.Contain($"{Strings.ProcessesTab}: 3 ({(archived ? Strings.MissingReading : "2")})"));
@@ -248,7 +258,7 @@ public sealed class UsageMenuRoutingCharacterizationTests
         Assert.That(OpenViaApps(Rows).Handled, Is.True);
 
         Assert.That(Rows.ContextMenu.Items.OfType<MenuItem>().Select(item => item.IsEnabled),
-            Is.EqualTo(new[] { false, true, false }));
+            Is.EqualTo(new[] { false, true, false, true }));
     }
 
     [Test]

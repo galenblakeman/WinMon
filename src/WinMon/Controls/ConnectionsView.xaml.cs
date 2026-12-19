@@ -895,14 +895,19 @@ public partial class ConnectionsView
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(ForegroundProperty, "Text");
 
+        var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
         var details = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
         details.IsEnabled = row.Connections.Count > 0 && _frame?.Available == true;
+        properties.IsEnabled = details.IsEnabled;
         if (details.IsEnabled)
         {
+            var name = row.Name;
             var text = Details(row);
+            properties.Click += (_, _) => PropertiesRequested?.Invoke(name, text);
             details.Click += (_, _) => CopyRequested?.Invoke(text);
         }
 
+        menu.Items.Add(properties);
         menu.Items.Add(details);
 
         var copy = ProcessRow.ActionItem(Strings.CopyTrafficHistory, ButtonIcon.Copy);

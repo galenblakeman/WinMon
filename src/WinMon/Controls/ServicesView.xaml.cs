@@ -717,6 +717,7 @@ public partial class ServicesView
         var process = row.Process;
         var service = row.Service;
         var host = row.Group.Host;
+        var name = row.Name;
         var details = FormatDetails(row);
         var menu = new ContextMenu();
         menu.SetResourceReference(BackgroundProperty, "Raised");
@@ -725,12 +726,15 @@ public partial class ServicesView
         {
             if (process is not null) ProcessRequested?.Invoke(process);
         });
+        Add(Strings.Properties, ButtonIcon.Info, details is not null, () =>
+        {
+            if (details is not null) PropertiesRequested?.Invoke(name, details);
+        });
         Add(Strings.CopyDetails, ButtonIcon.Copy, details is not null, () =>
         {
             if (details is not null) CopyRequested?.Invoke(details);
         });
         var history = _history;
-        var name = row.Name;
         var groupKey = row.Group.Key;
         var identity = row.Key != groupKey && service is null ? process?.Identity : null;
         Add(Strings.CopyHistory, ButtonIcon.Copy, history.Count > 0, () =>

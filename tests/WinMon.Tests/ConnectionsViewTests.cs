@@ -654,5 +654,14 @@ public sealed class ConnectionsViewTests
         Assert.That(properties.Details,
             Does.Contain("192.168.1.25:50000").And.Contain("203.0.113.24:443").And.Contain(owner.ImagePath));
         Assert.That(properties.Details, Does.Contain(Environment.NewLine + Strings.ProcessPathLabel));
+
+        var expected = properties;
+        var menuItem = view.CreateConnectionMenu(view.DisplayedRows.Single())!.Items.OfType<MenuItem>()
+            .Single(item => Equals(item.Header, Strings.Properties));
+        Assert.That(menuItem.IsEnabled, Is.True);
+        view.Update(Frame(Udp), [owner], false);
+        properties = default;
+        menuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.That(properties, Is.EqualTo(expected));
     }
 }

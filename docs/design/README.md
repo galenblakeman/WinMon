@@ -241,6 +241,7 @@ This folder contains the current layout reference, feature design notes and edit
 - [Collapsible activity panel](ACTIVITY-PANEL-COLLAPSE.md), which keeps the tabs and shared Search visible while giving the body’s space to the chart
 
 - [Process file versions](PROCESS-FILE-VERSIONS.md) adds executable versions to Properties and Copy details.
+- [Activity row properties](ACTIVITY-ROW-PROPERTIES.md) adds Properties to the Services, Connections, and Usage row menus.
 
 - [Portable process identity](PORTABLE-PROCESS-IDENTITY.md) defines lifetime domains, executable policies and partial observations.
 
