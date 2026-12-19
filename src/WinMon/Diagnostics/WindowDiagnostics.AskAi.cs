@@ -63,6 +63,13 @@ internal sealed partial class WindowDiagnostics
                 window.UpdateLayout();
                 if (!window.AskAiDock.IsVisible)
                     throw new InvalidOperationException("Ask AI did not open beside the full view.");
+                var close = panel.CloseChat;
+                if (close.Template.FindName("ButtonIcon", close) is not FrameworkElement icon)
+                    throw new InvalidOperationException("The Ask AI close icon was not rendered.");
+                var center = icon.TranslatePoint(new Point(icon.ActualWidth / 2, icon.ActualHeight / 2), close);
+                if (Math.Abs(center.X - close.ActualWidth / 2) > 0.5 ||
+                    Math.Abs(center.Y - close.ActualHeight / 2) > 0.5)
+                    throw new InvalidOperationException("The Ask AI close icon must be centered in its button.");
                 await CaptureGalleryVisualAsync(window, Path.Combine(output, $"ask-ai-{theme.ToLowerInvariant()}.png"),
                     1, cancellationToken);
             }

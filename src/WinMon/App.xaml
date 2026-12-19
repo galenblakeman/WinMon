@@ -865,6 +865,9 @@
                             <Trigger Property="controls:ButtonIcon.Data" Value="{x:Null}">
                                 <Setter TargetName="ButtonIcon" Property="Visibility" Value="Collapsed" />
                             </Trigger>
+                            <Trigger Property="Content" Value="{x:Null}">
+                                <Setter TargetName="ButtonIcon" Property="Margin" Value="0" />
+                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Body" Property="BorderBrush" Value="{DynamicResource Accent}" />
                             </Trigger>
