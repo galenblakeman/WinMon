@@ -19,6 +19,18 @@ public sealed class AiClientTests
     public void LocalEndpointRequiresLoopback(string input, string? expected) =>
         Assert.That(AiEndpoint.Local(input)?.AbsoluteUri, Is.EqualTo(expected));
 
+    [TestCase("127.0.0.1:11435", "http://127.0.0.1:11435/v1/", TestName = "OllamaDefault_UsesConfiguredLoopbackPort")]
+    [TestCase("http://localhost:11435/", "http://127.0.0.1:11435/v1/", TestName = "OllamaDefault_NormalizesHttpAddress")]
+    [TestCase("0.0.0.0:11435", "http://127.0.0.1:11435/v1/", TestName = "OllamaDefault_MapsWildcardToLoopback")]
+    [TestCase("[::]:11435", "http://[::1]:11435/v1/", TestName = "OllamaDefault_MapsIpv6WildcardToLoopback")]
+    [TestCase("localhost", AiEndpoint.Ollama, TestName = "OllamaDefault_BareHostUsesDefaultPort")]
+    [TestCase("http://localhost", "http://127.0.0.1/v1/", TestName = "OllamaDefault_HttpUrlUsesHttpPort")]
+    [TestCase(null, AiEndpoint.Ollama, TestName = "OllamaDefault_FallsBackWhenUnset")]
+    [TestCase("localhost:bad", AiEndpoint.Ollama, TestName = "OllamaDefault_FallsBackForMalformedAddress")]
+    [TestCase("192.0.2.10:11435", AiEndpoint.Ollama, TestName = "OllamaDefault_FallsBackForRemoteAddress")]
+    public void OllamaDefaultResolvesOnlyLocalAddresses(string? host, string expected) =>
+        Assert.That(AiEndpoint.OllamaDefault(host), Is.EqualTo(expected));
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task ReportsTheModelFromTheProviderWithoutSendingPriorDisplayMetadata(bool claude)
@@ -80,7 +92,7 @@ public sealed class AiClientTests
         var settings = new AiPreferences
         {
             Provider = cloud ? AiProvider.OpenAi : AiProvider.Ollama,
-            LocalModel = "local-test", CloudModel = "cloud-test"
+            LocalAddress = AiEndpoint.Ollama, LocalModel = "local-test", CloudModel = "cloud-test"
         };
         var replies = new List<string>();
         await foreach (var text in client.StreamAsync(settings, "fake-key", [new("user", "Question")],
@@ -171,7 +183,7 @@ public sealed class AiClientTests
     {
         using var handler = new Reply("""{"data":[{"id":"one"},{"id":"one"},{"id":"two"}]}""");
         using var http = new HttpClient(handler);
-        var models = await new AiClient(http, http).ListModelsAsync(new AiPreferences { Provider = provider }, key,
+        var models = await new AiClient(http, http).ListModelsAsync(new AiPreferences { Provider = provider, LocalAddress = AiEndpoint.Ollama }, key,
             CancellationToken.None);
         Assert.Multiple(() =>
         {

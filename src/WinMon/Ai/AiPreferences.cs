@@ -7,7 +7,7 @@ public sealed record AiPreferences
     public bool Enabled { get; init; }
     public AiProvider Provider { get; init; }
     public AiProvider LocalRunner { get; init; }
-    public string LocalAddress { get; init; } = AiEndpoint.Ollama;
+    public string LocalAddress { get; init; } = AiEndpoint.Default(AiProvider.Ollama);
     public string LocalModel { get; init; } = "";
     public string CloudModel { get; init; } = "";
     public Guid? CredentialId { get; init; }
@@ -59,7 +59,36 @@ internal static class AiEndpoint
     internal static readonly Uri OpenAi = new("https://api.openai.com/v1/");
     internal static readonly Uri Claude = new("https://api.anthropic.com/v1/");
 
-    internal static string Default(AiProvider runner) => runner == AiProvider.LmStudio ? LmStudio : Ollama;
+    internal static string Default(AiProvider runner) => runner == AiProvider.LmStudio
+        ? LmStudio : OllamaDefault(Environment.GetEnvironmentVariable("OLLAMA_HOST"));
+
+    internal static string OllamaDefault(string? host)
+    {
+        if (string.IsNullOrWhiteSpace(host)) return Ollama;
+        var address = host.Trim();
+        var hasScheme = address.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+        if (hasScheme) address = address["http://".Length..];
+        if (address is "::" or "::1")
+            address = $"[{address}]";
+        else if (address.StartsWith(':') && !address.StartsWith("::", StringComparison.Ordinal))
+            address = "127.0.0.1" + address;
+
+        if (!Uri.TryCreate($"http://{address}", UriKind.Absolute, out var uri) ||
+            uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 ||
+            uri.AbsolutePath is not ("/" or "/v1" or "/v1/") || uri.Port <= 0)
+            return Ollama;
+
+        var authority = address.Split('/', 2)[0];
+        var hasPort = authority.LastIndexOf(':') > authority.LastIndexOf(']');
+        var endpoint = new UriBuilder(uri)
+        {
+            // Ollama uses 11434 for a bare host and the HTTP default for a URL without a port.
+            Port = hasScheme || hasPort ? uri.Port : 11434,
+            Host = uri.Host switch { "0.0.0.0" => "127.0.0.1", "[::]" => "[::1]", _ => uri.Host },
+            Path = "/v1/"
+        };
+        return Local(endpoint.Uri.AbsoluteUri)?.AbsoluteUri ?? Ollama;
+    }
 
     internal static Uri? Local(string? address)
     {

@@ -9,6 +9,33 @@ namespace WinMon.Tests;
 public sealed class PreferenceStoreTests
 {
     [Test]
+    [NonParallelizable]
+    public async Task OllamaAddressUsesEnvironmentWhenMissingAndKeepsSavedUrl()
+    {
+        const string variable = "OLLAMA_HOST";
+        var original = Environment.GetEnvironmentVariable(variable);
+        try
+        {
+            Environment.SetEnvironmentVariable(variable, "127.0.0.1:11435");
+            var store = new PreferenceStore(settingsPath);
+            Assert.That((await store.LoadAsync()).Ai.LocalAddress, Is.EqualTo("http://127.0.0.1:11435/v1/"));
+
+            Directory.CreateDirectory(testDirectory);
+            await File.WriteAllTextAsync(settingsPath, """{"Ai":{"LocalModel":"saved-model"}}""");
+            var loaded = await store.LoadAsync();
+            Assert.That(loaded.Ai.LocalAddress, Is.EqualTo("http://127.0.0.1:11435/v1/"));
+
+            const string saved = "http://127.0.0.1:11434/v1/";
+            await store.SaveAsync(loaded with { Ai = loaded.Ai with { LocalAddress = saved } });
+            Assert.That((await store.LoadAsync()).Ai.LocalAddress, Is.EqualTo(saved));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, original);
+        }
+    }
+
+    [Test]
     public async Task WinMonDataAccessDefaultsOffAndRemembersTheChoice()
     {
         Directory.CreateDirectory(testDirectory);
