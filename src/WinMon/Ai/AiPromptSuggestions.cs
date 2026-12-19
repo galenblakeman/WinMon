@@ -4,31 +4,33 @@ using WinMon.Resources;
 
 namespace WinMon.Ai;
 
-internal enum AiPromptField { None, App, Port, RecentTime, Yesterday }
+internal enum AiPromptField { None, RecentTime, Yesterday }
+
+internal readonly record struct AiSuggestionContext(bool HasPortOwner, bool HasEarlierReadings, int? ListenerPort);
 
 internal sealed record AiPromptSuggestion(string Label, string? Template = null,
-    AiPromptField Field = AiPromptField.None, AiPromptSuggestion[]? Children = null)
+    AiPromptField Field = AiPromptField.None, AiPromptSuggestion[]? Children = null,
+    string? DefaultValue = null, string? Duration = null)
 {
     internal (string Text, int Start, int Length) CreatePrompt(DateTime localNow)
     {
         var template = Template!;
         var value = Field switch
         {
-            AiPromptField.App => Strings.AiSuggestionAppField,
-            AiPromptField.Port => Strings.AiSuggestionPortField,
             AiPromptField.RecentTime => localNow.AddMinutes(-5).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
             AiPromptField.Yesterday => localNow.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            _ => null
+            _ => DefaultValue
         };
         return value is null
             ? (template, template.Length, 0)
-            : (Strings.Format(template, value), template.IndexOf("{0}", StringComparison.Ordinal), value.Length);
+            : (string.Format(CultureInfo.InvariantCulture, template, value, Duration),
+                template.IndexOf("{0}", StringComparison.Ordinal), value.Length);
     }
 }
 
 internal static class AiPromptSuggestions
 {
-    internal static AiPromptSuggestion[] Catalog()
+    internal static AiPromptSuggestion[] Catalog(AiSuggestionContext context = default)
     {
         AiPromptSuggestion[] live =
         [
@@ -39,18 +41,21 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionDiskSpace, Strings.AiSuggestionDiskSpacePrompt),
             new(Strings.AiSuggestionHealth, Strings.AiSuggestionHealthPrompt),
             new(Strings.AiSuggestionHardware, Strings.AiSuggestionHardwarePrompt),
-            new(Strings.AiSuggestionRunningApp, Strings.AiSuggestionRunningAppPrompt, AiPromptField.App)
+            new(Strings.AiSuggestionRunningApp, Strings.AiSuggestionRunningAppPrompt, DefaultValue: Strings.AiSuggestionAppField)
         ];
         AiPromptSuggestion[] activity =
         [
             new(Strings.AiSuggestionTopApps, Strings.AiSuggestionTopAppsPrompt),
-            new(Strings.AiSuggestionAppUsage, Strings.AiSuggestionAppUsagePrompt, AiPromptField.App),
+            new(Strings.AiSuggestionAppUsage, Strings.AiSuggestionAppUsagePrompt, DefaultValue: Strings.AiSuggestionAppField),
             new(Strings.AiSuggestionServices, Strings.AiSuggestionServicesPrompt),
             new(Strings.AiSuggestionStartup, Strings.AiSuggestionStartupPrompt),
             new(Strings.AiSuggestionNetworkTraffic, Strings.AiSuggestionNetworkTrafficPrompt),
             new(Strings.AiSuggestionConnectionQuality, Strings.AiSuggestionConnectionQualityPrompt),
-            new(Strings.AiSuggestionListener, Strings.AiSuggestionListenerPrompt, AiPromptField.Port),
-            new(Strings.AiSuggestionPreviousPid, Strings.AiSuggestionPreviousPidPrompt)
+            new(Strings.AiSuggestionListener, Strings.AiSuggestionListenerPrompt,
+                DefaultValue: context.ListenerPort?.ToString(CultureInfo.InvariantCulture) ?? Strings.AiSuggestionPortField),
+            context.HasPortOwner
+                ? new(Strings.AiSuggestionPreviousPid, Strings.AiSuggestionPreviousPidPrompt)
+                : new(Strings.AiSuggestionTopAppsToday, Strings.AiSuggestionTopAppsTodayPrompt)
         ];
         AiPromptSuggestion[] history =
         [
@@ -58,16 +63,17 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionPeaks, Strings.AiSuggestionPeaksPrompt),
             new(Strings.AiSuggestionHistoryDay, Strings.AiSuggestionHistoryDayPrompt),
             new(Strings.AiSuggestionCrashes, Strings.AiSuggestionCrashesPrompt, AiPromptField.Yesterday),
-            new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, AiPromptField.App),
+            new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, DefaultValue: Strings.AiSuggestionAppField),
             new(Strings.AiSuggestionTemperatureHistory, Strings.AiSuggestionTemperatureHistoryPrompt, AiPromptField.RecentTime)
         ];
-        var diskRule = CaptureRuleSetting.Defaults.First(rule => rule.Metric == CaptureMetric.PrimaryDiskLatency);
+        var rules = CaptureRuleSetting.Defaults;
         AiPromptSuggestion[] capture =
         [
-            new(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt),
-            new(Strings.AiSuggestionDiskRule, string.Format(CultureInfo.InvariantCulture,
-                Strings.AiSuggestionDiskRulePrompt, diskRule.Threshold, diskRule.Seconds)),
-            new(Strings.AiSuggestionEarlierReadings, Strings.AiSuggestionEarlierReadingsPrompt)
+            Capture(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt, CaptureMetric.Cpu),
+            Capture(Strings.AiSuggestionDiskRule, Strings.AiSuggestionDiskRulePrompt, CaptureMetric.PrimaryDiskLatency),
+            context.HasEarlierReadings
+                ? new(Strings.AiSuggestionEarlierReadings, Strings.AiSuggestionEarlierReadingsPrompt)
+                : Capture(Strings.AiSuggestionTemperatureRule, Strings.AiSuggestionTemperatureRulePrompt, CaptureMetric.CpuTemperature)
         ];
 
         return
@@ -79,5 +85,12 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionsCapture, Children: capture),
             new(Strings.AiSuggestionsAll, Children: [.. live, .. activity, .. history, .. capture])
         ];
+
+        AiPromptSuggestion Capture(string label, string prompt, CaptureMetric metric)
+        {
+            var rule = rules.First(rule => rule.Metric == metric);
+            return new(label, prompt, DefaultValue: rule.Threshold.ToString(CultureInfo.InvariantCulture),
+                Duration: rule.Seconds.ToString(CultureInfo.InvariantCulture));
+        }
     }
 }

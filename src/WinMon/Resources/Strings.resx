@@ -3043,8 +3043,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionCpuRule" xml:space="preserve"><value>Draft a CPU capture rule</value></data>
   <data name="AiSuggestionDiskRule" xml:space="preserve"><value>Draft a disk latency capture rule</value></data>
   <data name="AiSuggestionEarlierReadings" xml:space="preserve"><value>Summarize earlier WinMon readings</value></data>
-  <data name="AiSuggestionAppField" xml:space="preserve"><value>[app name]</value></data>
-  <data name="AiSuggestionPortField" xml:space="preserve"><value>[TCP port]</value></data>
+  <data name="AiSuggestionAppField" xml:space="preserve"><value>explorer.exe</value></data>
+  <data name="AiSuggestionPortField" xml:space="preserve"><value>443</value></data>
   <data name="AiSuggestionTopCpuPrompt" xml:space="preserve"><value>Which processes are using the most CPU right now?</value></data>
   <data name="AiSuggestionSlowdownPrompt" xml:space="preserve"><value>Why is my PC slow?</value></data>
   <data name="AiSuggestionMemoryPrompt" xml:space="preserve"><value>Show live memory pressure.</value></data>
@@ -3067,7 +3067,11 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionCrashesPrompt" xml:space="preserve"><value>Which apps crashed on {0}?</value></data>
   <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
   <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
-  <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above 85% for 30 seconds.</value></data>
+  <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above {0}% for {1} seconds.</value></data>
   <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency above {0} ms for {1} seconds.</value></data>
   <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
+  <data name="AiSuggestionTopAppsToday" xml:space="preserve"><value>Top apps today</value></data>
+  <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Draft a CPU temperature capture rule</value></data>
+  <data name="AiSuggestionTopAppsTodayPrompt" xml:space="preserve"><value>What apps used the most CPU today?</value></data>
+  <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for CPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
 </root>

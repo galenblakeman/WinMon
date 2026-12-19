@@ -38,6 +38,7 @@ public partial class AskAiPanel : UserControl
     internal event Action? HistoryRequested;
     internal event Action? StopRequested;
     internal event Action<string>? AskRequested;
+    internal Func<AiSuggestionContext>? ReadSuggestionContext { get; set; }
     internal event Action<AiDataMode>? DataModeChanged;
     internal event Action<bool>? SendApprovalRequested;
     internal event Action<AiCaptureDraft>? EnableDraftRequested;
@@ -211,7 +212,7 @@ public partial class AskAiPanel : UserControl
     private void OnOpenSuggestions(object sender, RoutedEventArgs args)
     {
         if (!Prompt.IsEnabled) return;
-        SuggestionsMenu.ItemsSource = AiPromptSuggestions.Catalog();
+        SuggestionsMenu.ItemsSource = ReadSuggestions();
         SuggestionsMenu.PlacementTarget = Suggestions;
         SuggestionsMenu.IsOpen = true;
     }
@@ -226,7 +227,7 @@ public partial class AskAiPanel : UserControl
         {
             SuggestionsMenu.ItemsSource = suggestion.Children is { } children
                 ? children.Prepend(new AiPromptSuggestion(Strings.AiSuggestionsBack))
-                : AiPromptSuggestions.Catalog();
+                : ReadSuggestions();
             SuggestionsMenu.UpdateLayout();
             (SuggestionsMenu.ItemContainerGenerator.ContainerFromIndex(0) as MenuItem)?.Focus();
             return;
@@ -252,6 +253,8 @@ public partial class AskAiPanel : UserControl
         FocusPrompt();
         Prompt.Select(start, length);
     }
+
+    private AiPromptSuggestion[] ReadSuggestions() => AiPromptSuggestions.Catalog(ReadSuggestionContext?.Invoke() ?? default);
 
     internal void ClearPrompt() => Prompt.Clear();
     internal void FocusPrompt() { if (Prompt.IsEnabled) Prompt.Focus(); }

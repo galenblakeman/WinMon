@@ -216,8 +216,12 @@ public static partial class Strings
     public static string AiSuggestionStartupPrompt => Get(nameof(AiSuggestionStartupPrompt));
     public static string AiSuggestionTemperatureHistory => Get(nameof(AiSuggestionTemperatureHistory));
     public static string AiSuggestionTemperatureHistoryPrompt => Get(nameof(AiSuggestionTemperatureHistoryPrompt));
+    public static string AiSuggestionTemperatureRule => Get(nameof(AiSuggestionTemperatureRule));
+    public static string AiSuggestionTemperatureRulePrompt => Get(nameof(AiSuggestionTemperatureRulePrompt));
     public static string AiSuggestionTopApps => Get(nameof(AiSuggestionTopApps));
     public static string AiSuggestionTopAppsPrompt => Get(nameof(AiSuggestionTopAppsPrompt));
+    public static string AiSuggestionTopAppsToday => Get(nameof(AiSuggestionTopAppsToday));
+    public static string AiSuggestionTopAppsTodayPrompt => Get(nameof(AiSuggestionTopAppsTodayPrompt));
     public static string AiSuggestionTopCpu => Get(nameof(AiSuggestionTopCpu));
     public static string AiSuggestionTopCpuPrompt => Get(nameof(AiSuggestionTopCpuPrompt));
     public static string AiSystemHealth => Get(nameof(AiSystemHealth));

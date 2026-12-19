@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.NetworkInformation;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -55,7 +56,7 @@ public partial class MainWindow
     {
         if (_askAiPanel is null)
         {
-            var panel = new AskAiPanel();
+            var panel = new AskAiPanel { ReadSuggestionContext = ReadAskAiSuggestionContext };
             panel.CloseRequested += () =>
             {
                 CloseAskAi();
@@ -84,6 +85,23 @@ public partial class MainWindow
         ArrangeAskAiDock();
         UpdateAskAi();
         _askAiPanel.FocusPrompt();
+    }
+
+    private AiSuggestionContext ReadAskAiSuggestionContext()
+    {
+        if (_preferences.DataMode == AiDataMode.Off) return default;
+
+        var prior = AiConversationContext.Select(_aiConversation, allowData: true);
+        var capture = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
+        var listener = capture is { Connections.Available: true, Sample.IsGap: false } &&
+                       AiCurrentReadings.IsFresh(capture.Sample, DateTimeOffset.UtcNow)
+            ? capture.Connections.Connections
+                .Where(row => row.Protocol == TransportProtocol.Tcp && row.State == TcpState.Listen &&
+                              row.ProcessId > 0 && row.LocalEndpoint.Port > 0)
+                .Select(row => (int?)row.LocalEndpoint.Port)
+                .Min()
+            : null;
+        return new(prior.LastOrDefault()?.PortOwner is not null, prior.Any(message => message.WinMonData is not null), listener);
     }
 
     private async Task ExplainSpikeAsync(AiSpikeSelection selection)
