@@ -2871,9 +2871,9 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Inicia sesión, crea una clave y pégala arriba.</value></data>
   <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>No se pudo abrir el navegador. Abre {0} para crear una clave.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon no pudo leer el archivo de recopilación en segundo plano para ese momento.</value></data>
-  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Borrador de captura de CPU del sistema</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Borrador de captura · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Regla actual · {0} · {1}</value></data>
-  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU por encima de (%)</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>Por encima de · {0}</value></data>
   <data name="AiCaptureDuration" xml:space="preserve"><value>Durante (segundos)</value></data>
   <data name="AiCaptureEnableRule" xml:space="preserve"><value>Activar regla</value></data>
   <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Abrir Capturas automáticas</value></data>
@@ -2881,6 +2881,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Activar esta regla también activa las capturas automáticas.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>La configuración de captura cambió. Revisa la regla actual y vuelve a confirmar.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Se guardó y activó la regla de captura de CPU.</value></data>
-  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>El asistente puede redactar una regla de captura de CPU del sistema.</value></data>
-  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Indica un umbral de CPU de 1 a 100 % y una duración de 1 a 300 segundos.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>El asistente puede crear un borrador de regla para la CPU del sistema, la temperatura de la CPU o la latencia del disco principal.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Indica un umbral con su unidad y una duración de 1 a 300 segundos.</value></data>
 </root>

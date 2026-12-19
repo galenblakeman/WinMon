@@ -2859,9 +2859,9 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Faça login, crie uma chave e cole-a acima.</value></data>
   <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Não foi possível abrir o navegador. Abra {0} para criar uma chave.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>O WinMon não conseguiu ler o arquivo de coleta em segundo plano para esse horário.</value></data>
-  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Rascunho de captura de CPU do sistema</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Rascunho de captura · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Regra atual · {0} · {1}</value></data>
-  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU acima de (%)</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>Acima de · {0}</value></data>
   <data name="AiCaptureDuration" xml:space="preserve"><value>Por (segundos)</value></data>
   <data name="AiCaptureEnableRule" xml:space="preserve"><value>Ativar regra</value></data>
   <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Abrir Capturas automáticas</value></data>
@@ -2869,6 +2869,6 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Ativar esta regra também ativa as capturas automáticas.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>As configurações mudaram. Revise a regra atual e confirme novamente.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>A regra de captura de CPU foi salva e ativada.</value></data>
-  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>O assistente pode preparar uma regra de captura de CPU do sistema.</value></data>
-  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Informe um limite de CPU de 1 a 100% e uma duração de 1 a 300 segundos.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>O assistente pode criar um rascunho de regra para a CPU do sistema, a temperatura da CPU ou a latência do disco principal.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Informe um limite com a unidade e uma duração de 1 a 300 segundos.</value></data>
 </root>

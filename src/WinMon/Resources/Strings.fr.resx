@@ -2871,9 +2871,9 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Connectez-vous, créez une clé, puis collez-la ci-dessus.</value></data>
   <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Impossible d’ouvrir le navigateur. Ouvrez {0} pour créer une clé.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon n’a pas pu lire l’archive de collecte en arrière-plan pour cette période.</value></data>
-  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Brouillon de capture du processeur système</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Brouillon de capture · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Règle actuelle · {0} · {1}</value></data>
-  <data name="AiCaptureThreshold" xml:space="preserve"><value>Processeur au-dessus de (%)</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>Au-dessus de · {0}</value></data>
   <data name="AiCaptureDuration" xml:space="preserve"><value>Pendant (secondes)</value></data>
   <data name="AiCaptureEnableRule" xml:space="preserve"><value>Activer la règle</value></data>
   <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Ouvrir Captures automatiques</value></data>
@@ -2881,6 +2881,6 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Activer cette règle active aussi les captures automatiques.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Les paramètres ont changé. Vérifiez la règle actuelle et confirmez de nouveau.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>La règle de capture du processeur a été enregistrée et activée.</value></data>
-  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>L’assistant peut préparer une règle de capture du processeur système.</value></data>
-  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Indiquez un seuil de 1 à 100 % et une durée de 1 à 300 secondes.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>L’assistant peut préparer une règle pour le processeur système, sa température ou la latence du disque principal.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Indiquez un seuil avec son unité et une durée de 1 à 300 secondes.</value></data>
 </root>

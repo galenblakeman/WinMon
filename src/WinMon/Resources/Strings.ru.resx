@@ -2859,9 +2859,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Войдите в аккаунт, создайте ключ и вставьте его в поле выше.</value></data>
   <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Не удалось открыть браузер. Откройте {0}, чтобы создать ключ.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon не смог прочитать архив фонового сбора за это время.</value></data>
-  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Черновик правила захвата по загрузке ЦП</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Черновик захвата · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Текущее правило · {0} · {1}</value></data>
-  <data name="AiCaptureThreshold" xml:space="preserve"><value>Загрузка ЦП выше (%)</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>Выше · {0}</value></data>
   <data name="AiCaptureDuration" xml:space="preserve"><value>В течение (с)</value></data>
   <data name="AiCaptureEnableRule" xml:space="preserve"><value>Включить правило</value></data>
   <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Открыть автоматический захват</value></data>
@@ -2869,6 +2869,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Включение этого правила также включает автоматический захват.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Настройки захвата изменились. Проверьте текущее правило и подтвердите снова.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Правило захвата по загрузке ЦП сохранено и включено.</value></data>
-  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>ИИ может подготовить правило захвата по загрузке ЦП системы.</value></data>
-  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Укажите порог загрузки ЦП от 1 до 100 % и длительность от 1 до 300 секунд.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Помощник может подготовить одно правило для загрузки ЦП, температуры ЦП или задержки основного диска.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Укажите порог с единицей измерения и длительность от 1 до 300 секунд.</value></data>
 </root>

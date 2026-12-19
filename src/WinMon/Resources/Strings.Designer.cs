@@ -25,7 +25,6 @@ public static partial class Strings
     public static string AiAllowData => Get(nameof(AiAllowData));
     public static string AiAppCrashes => Get(nameof(AiAppCrashes));
     public static string AiAppUsage => Get(nameof(AiAppUsage));
-    public static string AiCaptureCpuOnly => Get(nameof(AiCaptureCpuOnly));
     public static string AiCaptureCurrent => Get(nameof(AiCaptureCurrent));
     public static string AiCaptureDraftTitle => Get(nameof(AiCaptureDraftTitle));
     public static string AiCaptureDuration => Get(nameof(AiCaptureDuration));
@@ -37,6 +36,7 @@ public static partial class Strings
     public static string AiCaptureReviewAgain => Get(nameof(AiCaptureReviewAgain));
     public static string AiCaptureRuleEnabled => Get(nameof(AiCaptureRuleEnabled));
     public static string AiCaptureThreshold => Get(nameof(AiCaptureThreshold));
+    public static string AiCaptureUnsupportedMetric => Get(nameof(AiCaptureUnsupportedMetric));
     public static string AiChatHistory => Get(nameof(AiChatHistory));
     public static string AiClearHistory => Get(nameof(AiClearHistory));
     public static string AiClearHistoryConfirm => Get(nameof(AiClearHistoryConfirm));

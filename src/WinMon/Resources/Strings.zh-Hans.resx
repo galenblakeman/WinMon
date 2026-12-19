@@ -2859,9 +2859,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiKeyPasteHint" xml:space="preserve"><value>登录并创建密钥，然后将其粘贴到上方。</value></data>
   <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>无法打开浏览器。请打开 {0} 创建密钥。</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon 无法读取该时间的后台收集存档。</value></data>
-  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>系统 CPU 捕获规则草稿</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>捕获规则草稿 · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>当前规则 · {0} · {1}</value></data>
-  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU 高于 (%)</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>高于 · {0}</value></data>
   <data name="AiCaptureDuration" xml:space="preserve"><value>持续时间（秒）</value></data>
   <data name="AiCaptureEnableRule" xml:space="preserve"><value>启用规则</value></data>
   <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>打开自动捕获</value></data>
@@ -2869,6 +2869,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>启用此规则也会开启自动捕获。</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>捕获设置已更改。请查看当前规则并再次确认。</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>系统 CPU 捕获规则已保存并启用。</value></data>
-  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>AI 助手可以起草系统 CPU 捕获规则。</value></data>
-  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>请指定 1 到 100% 的 CPU 阈值和 1 到 300 秒的持续时间。</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>AI 助手可以为系统 CPU 使用率、CPU 温度或主磁盘延迟拟定一条规则。</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>请指定带单位的阈值和 1 至 300 秒的持续时间。</value></data>
 </root>

@@ -134,7 +134,7 @@ internal sealed partial class WindowDiagnostics
             Ai = new AiPreferences { Enabled = true, LocalModel = "fixture" }
         };
         using var handler = new AskAiDataHandler("Fixture", toolChunk:
-            """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"draft","function":{"name":"draft_capture_rule","arguments":"{\"threshold_percent\":92,\"duration_seconds\":120}"}}]}}]}""");
+            """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"draft","function":{"name":"draft_capture_rule","arguments":"{\"threshold\":92,\"duration_seconds\":120}"}}]}}]}""");
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
         try
@@ -147,8 +147,9 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The model's capture proposal was not staged as an editable draft.");
             Click(panel.DiscardDraft);
 
-            await window.AskAiAsync("Capture an incident when CPU stays above 90% for 30 seconds", client).WaitAsync(token);
-            if (!panel.CaptureDraftCard.IsVisible || handler.Payloads.Count != 1 || window.Preferences.AutoCapture.Enabled)
+            await window.AskAiAsync("set auto capture rule for CPU > 95% for 30 sec", client).WaitAsync(token);
+            if (!panel.CaptureDraftCard.IsVisible || panel.DraftThreshold.Text != "95" || panel.DraftDuration.Text != "30" ||
+                handler.Payloads.Count != 1 || window.Preferences.AutoCapture.Enabled)
                 throw new InvalidOperationException("An explicit rule was not drafted locally without changing settings.");
             panel.DraftThreshold.Text = "87";
             panel.DraftDuration.Text = "0";
@@ -164,29 +165,35 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The draft did not require review after capture settings changed.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-capture-rule-draft.png"), 1, token);
             Click(panel.EnableDraft);
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            while (panel.CaptureDraftCard.IsVisible) await Task.Delay(10, timeout.Token);
+            await WaitForSaveAsync();
             var saved = (await window.Store.LoadAsync(token)).AutoCapture;
             var actual = window.Preferences.AutoCapture;
-            var expected = new AiCaptureDraft(87, 3).EnabledRule;
+            var cpu = new AiCaptureDraft(CaptureMetric.Cpu, 87, 3);
             if (!actual.Enabled || !saved.Enabled || actual.CooldownMinutes != 13 || saved.CooldownMinutes != 13 ||
-                AiCaptureDraft.Current(actual) != expected || AiCaptureDraft.Current(saved) != expected)
+                cpu.Current(actual) != cpu.EnabledRule || cpu.Current(saved) != cpu.EnabledRule)
                 throw new InvalidOperationException("The edited rule was not saved and applied with the current capture options.");
+
+            await VerifyAdditionalMetricAsync("Capture an incident when CPU temperature exceeds 85°C for 20 seconds",
+                new(CaptureMetric.CpuTemperature, 85, 20), "°C", "cpu-temperature");
+            await VerifyAdditionalMetricAsync("Capture an incident when primary disk latency exceeds 40 ms for 10 seconds",
+                new(CaptureMetric.PrimaryDiskLatency, 40, 10), "ms", "disk-latency");
 
             var withOtherRule = capture with
             {
                 Rules = [.. capture.Rules, new(CaptureMetric.ApplicationCpu, true, 70, 10) { Target = "renderer.exe" }]
             };
             window.Preferences = window.Preferences with { AutoCapture = withOtherRule };
-            await window.AskAiAsync("Capture an incident when CPU stays above 90% for 30 seconds", client).WaitAsync(token);
+            await window.AskAiAsync("Capture an incident when CPU temperature exceeds 85°C for 20 seconds", client).WaitAsync(token);
+            panel.DraftThreshold.Text = "91";
+            var staged = new AiCaptureDraft(CaptureMetric.CpuTemperature, 91, 20);
             var openedSafely = false;
             _ = window.Dispatcher.BeginInvoke(() =>
             {
                 var dialog = window.OwnedWindows.OfType<SettingsWindow>().SingleOrDefault();
                 if (dialog is null) return;
+                var preferences = dialog.AutoCapture.Read(out _, out _);
                 openedSafely = dialog.Section == SettingsSection.AutomaticCaptures &&
-                               dialog.AutoCapture.EnabledCheckBox.IsChecked == false;
+                               preferences is { Enabled: false } && staged.Current(preferences) == staged.EnabledRule;
                 dialog.Close();
             });
             Click(panel.EnableDraft);
@@ -200,6 +207,35 @@ internal sealed partial class WindowDiagnostics
         }
 
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        async Task WaitForSaveAsync()
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            while (panel.CaptureDraftCard.IsVisible) await Task.Delay(10, timeout.Token);
+        }
+
+        async Task VerifyAdditionalMetricAsync(string prompt, AiCaptureDraft draft, string unit, string screenshot)
+        {
+            var before = window.Preferences.AutoCapture;
+            await window.AskAiAsync(prompt, client).WaitAsync(token);
+            if (!panel.CaptureDraftCard.IsVisible || !((string)panel.CaptureDraftThreshold.Content).Contains(unit, StringComparison.Ordinal) ||
+                panel.DraftThreshold.Text != draft.Threshold.ToString(System.Globalization.CultureInfo.CurrentCulture) ||
+                panel.DraftDuration.Text != draft.Seconds.ToString(System.Globalization.CultureInfo.CurrentCulture) ||
+                handler.Payloads.Count != 1 || !AiCaptureDraft.SameSettings(window.Preferences.AutoCapture, before))
+                throw new InvalidOperationException($"Ask AI did not review the {draft.Metric} draft with its own units.");
+
+            draft = draft with { Threshold = draft.Threshold + 1 };
+            panel.DraftThreshold.Text = draft.Threshold.ToString(System.Globalization.CultureInfo.CurrentCulture);
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, $"ask-ai-capture-draft-{screenshot}.png"), 1, token);
+            Click(panel.EnableDraft);
+            await WaitForSaveAsync();
+            var saved = (await window.Store.LoadAsync(token)).AutoCapture;
+            var expected = draft.Apply(before);
+            if (!AiCaptureDraft.SameSettings(saved, expected) ||
+                !AiCaptureDraft.SameSettings(window.Preferences.AutoCapture, expected))
+                throw new InvalidOperationException($"Ask AI did not save only the edited {draft.Metric} rule.");
+        }
     }
 
     private async Task CaptureAskAiCopyAsync(AskAiPanel panel, AiChatLine[] lines, string output,

@@ -301,12 +301,12 @@ internal sealed partial class AutoCaptureSection : UserControl
         return true;
     }
 
-    internal void PrefillCpuRule(CaptureRuleSetting draft)
+    internal void PrefillBuiltInRule(CaptureRuleSetting draft)
     {
-        var cpu = _rules.First(rule => rule.Metric == CaptureMetric.Cpu);
-        cpu.Enabled.IsChecked = true;
-        SetThresholdText(cpu.Threshold, draft);
-        cpu.Seconds.Text = draft.Seconds.ToString(CultureInfo.CurrentCulture);
+        var row = _rules.First(rule => rule.Metric == draft.Metric);
+        row.Enabled.IsChecked = true;
+        SetThresholdText(row.Threshold, draft);
+        row.Seconds.Text = draft.Seconds.ToString(CultureInfo.CurrentCulture);
         CaptureTabs.SelectedItem = BuiltInTab;
         Loaded += (_, _) => EnabledCheckBox.Focus();
     }
@@ -323,7 +323,7 @@ internal sealed partial class AutoCaptureSection : UserControl
         threshold.Text = (rule.Threshold / (rule.IsNetwork ? 8 : 1)).ToString("G", CultureInfo.CurrentCulture);
     }
 
-    private static string ThresholdSuffix(CaptureRuleSetting rule)
+    internal static string ThresholdSuffix(CaptureRuleSetting rule)
     {
         return rule.Metric switch
         {

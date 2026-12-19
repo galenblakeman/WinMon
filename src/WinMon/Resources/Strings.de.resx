@@ -2871,9 +2871,9 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Melden Sie sich an, erstellen Sie einen Schlüssel und fügen Sie ihn oben ein.</value></data>
   <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Der Browser konnte nicht geöffnet werden. Öffnen Sie {0}, um einen Schlüssel zu erstellen.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon konnte das Archiv der Hintergrundaufzeichnung für diese Zeit nicht lesen.</value></data>
-  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Entwurf für eine CPU-Aufzeichnung</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>Aufzeichnungsentwurf · {0}</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Aktuelle Regel · {0} · {1}</value></data>
-  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU über (%)</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>Über · {0}</value></data>
   <data name="AiCaptureDuration" xml:space="preserve"><value>Für (Sekunden)</value></data>
   <data name="AiCaptureEnableRule" xml:space="preserve"><value>Regel aktivieren</value></data>
   <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Automatische Aufzeichnungen öffnen</value></data>
@@ -2881,6 +2881,6 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Mit dieser Regel werden auch automatische Aufzeichnungen eingeschaltet.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Die Einstellungen wurden geändert. Prüfen Sie die aktuelle Regel und bestätigen Sie erneut.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Die CPU-Regel wurde gespeichert und aktiviert.</value></data>
-  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>Der KI-Assistent kann eine Regel für die System-CPU entwerfen.</value></data>
-  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Geben Sie einen CPU-Schwellenwert von 1 bis 100 % und eine Dauer von 1 bis 300 Sekunden an.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Der KI-Assistent kann eine Regel für die System-CPU, die CPU-Temperatur oder die Latenz des primären Datenträgers entwerfen.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Geben Sie einen Schwellenwert mit Einheit und eine Dauer von 1 bis 300 Sekunden an.</value></data>
 </root>

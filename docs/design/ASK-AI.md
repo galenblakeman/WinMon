@@ -59,7 +59,7 @@ The **History skill** reads retained desktop observations within two minutes of 
 
 Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.
 
-**Capture rule drafting** supports the built-in System CPU rule. The draft card shows the current rule and lets the user edit the proposed threshold and duration before enabling it. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited CPU values staged for review.
+**Capture rule drafting** started with System CPU and now also supports CPU temperature and primary disk latency. The draft card shows the current rule and lets the user edit the proposed threshold in the metric’s units and the duration before enabling it. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited values staged for review.
 
 The divider resizes the panel by mouse or keyboard. WinMon saves the preferred width in Preferences and uses a right-edge overlay when the dashboard and panel cannot fit side by side. The preferred width returns when the window has room.
 

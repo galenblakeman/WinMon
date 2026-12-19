@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using MonCore.Monitoring;
 using WinMon.Ai;
 using WinMon.Controls;
 using WinMon.Preferences;
@@ -16,26 +17,34 @@ public partial class MainWindow
     private AiCaptureReview? CaptureDraftReview()
     {
         if (_captureDraft is not { } draft || _captureDraftReviewed is not { } reviewed) return null;
-        var cpu = AiCaptureDraft.Current(reviewed);
-        var rule = Strings.Format(Strings.AutoCaptureRuleText, Strings.CPU,
-            Strings.Format(Strings.PercentOneDecimal, cpu.Threshold), cpu.Seconds);
-        var current = Strings.Format(Strings.AiCaptureCurrent, cpu.Enabled ? Strings.SettingsOn : Strings.SettingsOff, rule);
-        var needsPreferences = AiCaptureDraft.RequiresPreferences(reviewed);
+        var currentRule = draft.Current(reviewed);
+        var metric = draft.Metric switch
+        {
+            CaptureMetric.CpuTemperature => Strings.DetailCpuTemperature,
+            CaptureMetric.PrimaryDiskLatency => CaptureReportText.MetricName(draft.Metric, new ResourceSample()),
+            _ => Strings.CPU
+        };
+        var rule = Strings.Format(Strings.AutoCaptureRuleText, metric,
+            CaptureReportText.Value(draft.Metric, currentRule.Threshold), currentRule.Seconds);
+        var current = Strings.Format(Strings.AiCaptureCurrent,
+            currentRule.Enabled ? Strings.SettingsOn : Strings.SettingsOff, rule);
+        var needsPreferences = draft.RequiresPreferences(reviewed);
         var notice = needsPreferences ? Strings.AiCaptureOtherRules :
             reviewed.Enabled ? "" : Strings.AiCaptureGlobalEnable;
-        return new(draft, current, notice, needsPreferences, _captureDraftSaving);
+        return new(draft, Strings.Format(Strings.AiCaptureDraftTitle, metric), current, notice, needsPreferences,
+            _captureDraftSaving);
     }
 
     private async Task DraftCaptureRuleAsync(string prompt, AiClient? client, Func<AiPreferences, string?>? readKey)
     {
-        if (!AiCaptureDraft.Supports(prompt))
+        if (AiCaptureDraft.MetricFromPrompt(prompt) is not { } metric)
         {
-            _aiStatus = Strings.AiCaptureCpuOnly;
+            _aiStatus = Strings.AiCaptureUnsupportedMetric;
             UpdateAskAi();
             return;
         }
 
-        if (AiCaptureDraft.FromPrompt(prompt) is { } direct)
+        if (AiCaptureDraft.FromPrompt(prompt, metric) is { } direct)
         {
             ShowCaptureDraft(direct);
             return;
@@ -56,7 +65,7 @@ public partial class MainWindow
             AiCaptureDraft? draft = null;
             // Drafting requires only the current request. It does not read WinMon snapshots or conversation history.
             await foreach (var update in transport.ChatAsync(preferences, key, [new("user", prompt)],
-                               AiDataSources.None, null, operation.Token, draftCaptureRule: true))
+                               AiDataSources.None, null, operation.Token, draftMetric: metric))
                 if (update.DataCall?.CaptureDraft is { } proposed) draft = proposed;
             operation.Token.ThrowIfCancellationRequested();
             if (draft is not null) ShowCaptureDraft(draft);
@@ -105,7 +114,7 @@ public partial class MainWindow
 
     private async Task EnableCaptureDraftAsync(AiCaptureDraft draft)
     {
-        if (IsClosing || _captureDraftSaving || _captureDraft is null || _captureDraftReviewed is not { } reviewed ||
+        if (IsClosing || _captureDraftSaving || _captureDraft?.Metric != draft.Metric || _captureDraftReviewed is not { } reviewed ||
             !draft.IsValid || !SettingsMenuItem.IsEnabled || !_settingsWriteTask.IsCompleted) return;
         var current = _preferences.AutoCapture;
         if (!AiCaptureDraft.SameSettings(current, reviewed))
@@ -121,10 +130,10 @@ public partial class MainWindow
         UpdateAskAi();
         try
         {
-            if (AiCaptureDraft.RequiresPreferences(current))
+            if (draft.RequiresPreferences(current))
             {
-                await ShowSettingsAsync(section: SettingsSection.AutomaticCaptures, cpuDraft: draft.EnabledRule);
-                if (_preferences.AutoCapture.Enabled && AiCaptureDraft.Current(_preferences.AutoCapture).Enabled)
+                await ShowSettingsAsync(section: SettingsSection.AutomaticCaptures, captureDraft: draft.EnabledRule);
+                if (_preferences.AutoCapture.Enabled && draft.Current(_preferences.AutoCapture).Enabled)
                     FinishCaptureDraft();
                 return;
             }

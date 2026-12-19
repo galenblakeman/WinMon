@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using MonCore.Monitoring;
 
 namespace WinMon.Ai;
 
@@ -18,13 +19,10 @@ internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDr
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null);
 
-internal sealed class AiDataTool(AiDataSources available, bool draftCaptureRule = false)
+internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMetric = null)
 {
     private const string Name = "read_winmon_data";
     private const string DraftName = "draft_capture_rule";
-    private const string DraftGuidance =
-        "Draft one System CPU automatic capture rule using the user's requested threshold percent and duration in seconds. " +
-        "Call draft_capture_rule once. The user will review the draft in WinMon. Never claim the rule was enabled.";
     private const string Guidance =
         "You are WinMon's Ask AI assistant. Use earlier WinMon snapshots for follow-up questions about those observations. " +
         "If the question needs fresh or missing WinMon data, request all needed skills together in one reply. " +
@@ -57,12 +55,23 @@ internal sealed class AiDataTool(AiDataSources available, bool draftCaptureRule 
     private readonly SortedDictionary<int, PendingCall> _pending = new();
 
     internal static object RequestBody(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
-        AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, bool draftCaptureRule = false)
+        AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric = null)
     {
         var claude = preferences.Provider == AiProvider.Claude;
-        var includeGuidance = available != AiDataSources.None || exchanges is not null || draftCaptureRule;
+        var draftGuidance = draftMetric switch
+        {
+            CaptureMetric.Cpu => "System CPU utilization in percent",
+            CaptureMetric.CpuTemperature => "CPU temperature in degrees Celsius",
+            CaptureMetric.PrimaryDiskLatency => "primary disk average response time in milliseconds",
+            _ => null
+        };
+        var includeGuidance = available != AiDataSources.None || exchanges is not null || draftGuidance is not null;
         var wireMessages = new List<object>();
-        var system = draftCaptureRule ? DraftGuidance : exchanges is null ? Guidance : Guidance + " " + string.Join(" ",
+        var system = draftGuidance is not null
+            ? $"Draft one automatic capture rule for {draftGuidance}. Use the requested threshold in those units and duration in seconds. " +
+              "Call draft_capture_rule once if both values are specified and the trigger is above the threshold. " +
+              "The user will review the draft in WinMon."
+            : exchanges is null ? Guidance : Guidance + " " + string.Join(" ",
             exchanges.Select(exchange => AnswerGuidance(exchange.Call.Request.Sources)).Distinct());
         if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
         wireMessages.AddRange(messages);
@@ -106,23 +115,24 @@ internal sealed class AiDataTool(AiDataSources available, bool draftCaptureRule 
         if (claude) body["max_tokens"] = 2048;
         if (claude && includeGuidance) body["system"] = system;
         if (preferences.Provider == AiProvider.OpenAi) body["store"] = false;
-        if (draftCaptureRule)
+        if (draftMetric is { } metric && draftGuidance is not null)
         {
             var schema = new
             {
                 type = "object",
                 properties = new
                 {
-                    threshold_percent = new { type = "number", minimum = 1, maximum = 100 },
+                    threshold = new { type = "number", minimum = 1, maximum = CaptureRuleSetting.MaximumThreshold(metric),
+                        description = $"Threshold for {draftGuidance}." },
                     duration_seconds = new { type = "integer", minimum = 1, maximum = 300 }
                 },
-                required = new[] { "threshold_percent", "duration_seconds" },
+                required = new[] { "threshold", "duration_seconds" },
                 additionalProperties = false
             };
             body["tools"] = claude
-                ? new object[] { new { name = DraftName, description = DraftGuidance, input_schema = schema } }
+                ? new object[] { new { name = DraftName, description = system, input_schema = schema } }
                 : new object[] { new { type = "function",
-                    function = new { name = DraftName, description = DraftGuidance, parameters = schema } } };
+                    function = new { name = DraftName, description = system, parameters = schema } } };
         }
         else if (available != AiDataSources.None || claude && exchanges is not null)
         {
@@ -214,12 +224,13 @@ internal sealed class AiDataTool(AiDataSources available, bool draftCaptureRule 
 
     private AiDataCall Complete(PendingCall pending)
     {
-        var name = draftCaptureRule ? DraftName : Name;
+        var name = draftMetric is not null ? DraftName : Name;
         if (!pending.Name.Equals(name.AsSpan()) || pending.Arguments.Length == 0) throw new AiException(AiFailure.Response);
         using var args = JsonDocument.Parse(pending.Arguments.ToString());
         var root = args.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new AiException(AiFailure.Response);
-        if (draftCaptureRule) return new AiDataCall(pending.Id, default, AiCaptureDraft.Read(root));
+        if (draftMetric is { } captureMetric)
+            return new AiDataCall(pending.Id, default, AiCaptureDraft.Read(root, captureMetric));
         var sources = AiClient.ReadString(root, "scope") switch
         {
             "live_performance" => AiDataSources.LivePerformance,
@@ -288,7 +299,7 @@ internal sealed class AiDataTool(AiDataSources available, bool draftCaptureRule 
             throw new AiException(AiFailure.Response);
         if (_pending.TryGetValue(index, out var existing))
             return existing.Id == id ? existing : throw new AiException(AiFailure.Response);
-        if (_pending.Count == (draftCaptureRule ? 1 : MaxCalls) || _pending.Values.Any(call => call.Id == id))
+        if (_pending.Count == (draftMetric is null ? MaxCalls : 1) || _pending.Values.Any(call => call.Id == id))
             throw new AiException(AiFailure.Response);
         var pending = new PendingCall(id);
         _pending.Add(index, pending);

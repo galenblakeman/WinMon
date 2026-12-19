@@ -8,47 +8,72 @@ namespace WinMon.Tests;
 
 public sealed class AiCaptureDraftTests
 {
-    [Test]
-    public void RecognizesExplicitDraftIntentAndValidatesTheCpuCondition()
+    [TestCase("Capture an incident when CPU stays above 90% for 30 seconds", CaptureMetric.Cpu, 90, 30)]
+    [TestCase("set auto capture rule for CPU > 95% for 30 sec", CaptureMetric.Cpu, 95, 30)]
+    [TestCase("Capture an incident when CPU temperature exceeds 85°C for 20 seconds", CaptureMetric.CpuTemperature, 85, 20)]
+    [TestCase("Set a capture rule for primary-disk latency > 42.5 ms for 10 sec", CaptureMetric.PrimaryDiskLatency, 42.5, 10)]
+    public void RecognizesExplicitDraftIntentAndCondition(string prompt, CaptureMetric metric, double threshold, int seconds)
     {
-        const string prompt = "Capture an incident when CPU stays above 90% for 30 seconds";
         Assert.That(AiCaptureDraft.IsRequest(prompt), Is.True);
-        Assert.That(AiCaptureDraft.Supports(prompt), Is.True);
-        Assert.That(AiCaptureDraft.FromPrompt(prompt), Is.EqualTo(new AiCaptureDraft(90, 30)));
+        Assert.That(AiCaptureDraft.MetricFromPrompt(prompt), Is.EqualTo(metric));
+        Assert.That(AiCaptureDraft.FromPrompt(prompt, metric), Is.EqualTo(new AiCaptureDraft(metric, threshold, seconds)));
         Assert.That(AiCaptureDraft.IsRequest("Why did my CPU go above 90% for 30 seconds?"), Is.False);
-        Assert.That(new AiCaptureDraft(0, 30).IsValid, Is.False);
-        Assert.That(new AiCaptureDraft(90, 301).IsValid, Is.False);
+    }
+
+    [Test]
+    public void RejectsUnsupportedScopesAndChecksMetricSpecificLimits()
+    {
+        Assert.That(AiCaptureDraft.MetricFromPrompt("Set a capture rule for secondary disk latency > 40 ms for 10 sec"), Is.Null);
+        Assert.That(AiCaptureDraft.MetricFromPrompt("Set a capture rule for CPU temperature and disk latency"), Is.Null);
+        Assert.That(AiCaptureDraft.MetricFromPrompt("Capture when CPU > 90% or CPU temperature > 85°C"), Is.Null);
+        Assert.That(AiCaptureDraft.MetricFromPrompt("Set a capture rule for primary disk latency below 40 ms"), Is.Null);
+        Assert.That(AiCaptureDraft.FromPrompt("Capture when CPU temp > 85% for 20 seconds", CaptureMetric.CpuTemperature), Is.Null);
+        Assert.That(new AiCaptureDraft(CaptureMetric.Cpu, 101, 30).IsValid, Is.False);
+        Assert.That(new AiCaptureDraft(CaptureMetric.CpuTemperature, 150, 30).IsValid, Is.True);
+        Assert.That(new AiCaptureDraft(CaptureMetric.CpuTemperature, 151, 30).IsValid, Is.False);
+        Assert.That(new AiCaptureDraft(CaptureMetric.PrimaryDiskLatency, 60_000, 30).IsValid, Is.True);
+        Assert.That(new AiCaptureDraft(CaptureMetric.PrimaryDiskLatency, 60_001, 30).IsValid, Is.False);
+        Assert.That(new AiCaptureDraft(CaptureMetric.PrimaryDiskLatency, 0, 30).IsValid, Is.False);
+        Assert.That(new AiCaptureDraft(CaptureMetric.PrimaryDiskLatency, 40, 301).IsValid, Is.False);
     }
 
     [Test]
     public void DraftToolAcceptsOnlyTheTwoValidatedFields()
     {
-        using var input = JsonDocument.Parse("""{"content_block":{"type":"tool_use","id":"draft","name":"draft_capture_rule","input":{"threshold_percent":84.5,"duration_seconds":12}}}""");
-        var draft = new AiDataTool(AiDataSources.None, draftCaptureRule: true);
+        using var input = JsonDocument.Parse("""{"content_block":{"type":"tool_use","id":"draft","name":"draft_capture_rule","input":{"threshold":184.5,"duration_seconds":12}}}""");
+        var draft = new AiDataTool(AiDataSources.None, draftMetric: CaptureMetric.PrimaryDiskLatency);
         draft.ObserveClaude(input.RootElement, "content_block_start");
-        Assert.That(draft.Complete().Single().CaptureDraft, Is.EqualTo(new AiCaptureDraft(84.5, 12)));
+        Assert.That(draft.Complete().Single().CaptureDraft,
+            Is.EqualTo(new AiCaptureDraft(CaptureMetric.PrimaryDiskLatency, 184.5, 12)));
+        var temperature = new AiDataTool(AiDataSources.None, draftMetric: CaptureMetric.CpuTemperature);
+        temperature.ObserveClaude(input.RootElement, "content_block_start");
+        Assert.Throws<AiException>(() => temperature.Complete());
         var readOnly = new AiDataTool(AiDataSources.HardwareInfo);
         readOnly.ObserveClaude(input.RootElement, "content_block_start");
         Assert.Throws<AiException>(() => readOnly.Complete());
 
-        using var invalid = JsonDocument.Parse("""{"threshold_percent":90,"duration_seconds":12,"enabled":true}""");
-        Assert.Throws<AiException>(() => AiCaptureDraft.Read(invalid.RootElement));
+        using var invalid = JsonDocument.Parse("""{"threshold":90,"duration_seconds":12,"enabled":true}""");
+        Assert.Throws<AiException>(() => AiCaptureDraft.Read(invalid.RootElement, CaptureMetric.Cpu));
     }
 
-    [Test]
-    public void GuardsGlobalActivationAndReplacesOnlyTheCpuRule()
+    [TestCase(CaptureMetric.Cpu)]
+    [TestCase(CaptureMetric.CpuTemperature)]
+    [TestCase(CaptureMetric.PrimaryDiskLatency)]
+    public void GuardsGlobalActivationAndReplacesOnlyTheSelectedRule(CaptureMetric metric)
     {
-        var cpu = new CaptureRuleSetting(CaptureMetric.Cpu, false, 90, 10);
-        var memory = new CaptureRuleSetting(CaptureMetric.Memory, true, 95, 5);
-        var reviewed = new AutoCapturePreferences { Rules = [cpu, memory], CooldownMinutes = 13, Notify = true };
-        Assert.That(AiCaptureDraft.RequiresPreferences(reviewed), Is.True);
+        var existingRule = new CaptureRuleSetting(metric, false, 90, 10);
+        var unrelatedRule = new CaptureRuleSetting(
+            metric == CaptureMetric.Cpu ? CaptureMetric.Memory : CaptureMetric.Cpu, true, 95, 5);
+        var reviewed = new AutoCapturePreferences { Rules = [existingRule, unrelatedRule], CooldownMinutes = 13, Notify = true };
+        var draft = new AiCaptureDraft(metric, 81, 3);
+        Assert.That(draft.RequiresPreferences(reviewed), Is.True);
         var active = reviewed with { Enabled = true };
-        Assert.That(AiCaptureDraft.RequiresPreferences(active), Is.False);
+        Assert.That(draft.RequiresPreferences(active), Is.False);
         Assert.That(AiCaptureDraft.SameSettings(active, reviewed), Is.False);
-        Assert.That(AiCaptureDraft.SameSettings(active with { Rules = [cpu, memory] }, active), Is.True);
-        var draft = new AiCaptureDraft(81, 3);
+        Assert.That(AiCaptureDraft.SameSettings(active with { Rules = [existingRule, unrelatedRule] }, active), Is.True);
+        Assert.That(draft.Current(active), Is.EqualTo(existingRule));
         var saved = draft.Apply(active);
-        Assert.That(saved.Rules, Is.EqualTo(new[] { draft.EnabledRule, memory }));
+        Assert.That(saved.Rules, Is.EqualTo(new[] { draft.EnabledRule, unrelatedRule }));
         Assert.That(saved.CooldownMinutes, Is.EqualTo(13));
         Assert.That(saved.Notify, Is.True);
     }

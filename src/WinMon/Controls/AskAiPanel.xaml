@@ -107,13 +107,13 @@
                         Background="{DynamicResource SectionHeaderSurface}" CornerRadius="4" Padding="8"
                         Margin="0,0,0,6" Visibility="Collapsed">
                     <StackPanel>
-                        <TextBlock Text="{Binding [AiCaptureDraftTitle], Source={x:Static resources:Strings.Text}}"
+                        <TextBlock x:Name="CaptureDraftTitle"
                                    FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock x:Name="CurrentCaptureRule" Foreground="{DynamicResource Muted}"
                                    TextWrapping="Wrap" Margin="0,4,0,6" />
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,6,0">
-                                <Label Content="{Binding [AiCaptureThreshold], Source={x:Static resources:Strings.Text}}"
+                                <Label x:Name="CaptureDraftThreshold"
                                        Target="{Binding ElementName=DraftThreshold}" Padding="0,0,0,3" />
                                 <TextBox x:Name="DraftThreshold" MaxLength="12" Padding="4,2"
                                          Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"

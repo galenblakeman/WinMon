@@ -14,7 +14,8 @@ namespace WinMon.Controls;
 internal sealed record AiChatLine(string Speaker, string Text, string? WinMonData, string CopyLabel,
     string? SpeakerTooltip = null);
 internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null);
-internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Current, string Notice, bool NeedsPreferences, bool Saving);
+internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Title, string Current, string Notice,
+    bool NeedsPreferences, bool Saving);
 internal sealed record AiPanelState(AiPreferences Preferences, IReadOnlyList<AiMessage> Messages,
     string PendingReply, string Status, bool Busy, bool AllowWinMonData, AiSendReview? Review, AiCaptureReview? Draft = null);
 
@@ -100,6 +101,9 @@ public partial class AskAiPanel : UserControl
             DraftThreshold.Text = review.Draft.Threshold.ToString(CultureInfo.CurrentCulture);
             DraftDuration.Text = review.Draft.Seconds.ToString(CultureInfo.CurrentCulture);
         }
+        CaptureDraftTitle.Text = review.Title;
+        CaptureDraftThreshold.Content = Strings.Format(Strings.AiCaptureThreshold,
+            AutoCaptureSection.ThresholdSuffix(review.Draft.EnabledRule));
         CurrentCaptureRule.Text = review.Current;
         CaptureDraftNotice.Text = review.Notice;
         EnableDraft.Content = review.NeedsPreferences ? Strings.AiCaptureOpenPreferences : Strings.AiCaptureEnableRule;
@@ -117,7 +121,7 @@ public partial class AskAiPanel : UserControl
             invalid?.Focus();
             return;
         }
-        EnableDraftRequested?.Invoke(new(threshold, seconds));
+        EnableDraftRequested?.Invoke(draft with { Threshold = threshold, Seconds = seconds });
     }
 
     private void OnDiscardDraft(object sender, RoutedEventArgs args) => DiscardDraftRequested?.Invoke();

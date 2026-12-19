@@ -2896,9 +2896,9 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiKeyPasteHint" xml:space="preserve"><value>Sign in, create a key, then paste it above.</value></data>
   <data name="AiKeySetupOpenFailed" xml:space="preserve"><value>Could not open the browser. Open {0} to create a key.</value></data>
   <data name="AiHistoryBackgroundReadFailed" xml:space="preserve"><value>WinMon could not read the background collection archive for that time.</value></data>
-  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>System CPU capture draft</value></data>
+  <data name="AiCaptureDraftTitle" xml:space="preserve"><value>{0} capture draft</value></data>
   <data name="AiCaptureCurrent" xml:space="preserve"><value>Current rule · {0} · {1}</value></data>
-  <data name="AiCaptureThreshold" xml:space="preserve"><value>CPU above (%)</value></data>
+  <data name="AiCaptureThreshold" xml:space="preserve"><value>Above · {0}</value></data>
   <data name="AiCaptureDuration" xml:space="preserve"><value>For (seconds)</value></data>
   <data name="AiCaptureEnableRule" xml:space="preserve"><value>Enable rule</value></data>
   <data name="AiCaptureOpenPreferences" xml:space="preserve"><value>Open Automatic captures</value></data>
@@ -2906,6 +2906,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Enabling this rule also turns on Automatic captures.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Capture settings changed. Review the current rule and confirm again.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>System CPU capture rule saved and enabled.</value></data>
-  <data name="AiCaptureCpuOnly" xml:space="preserve"><value>Ask AI can draft a System CPU capture rule.</value></data>
-  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Specify a CPU threshold from 1 to 100% and a duration from 1 to 300 seconds.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Ask AI can draft one rule for System CPU, CPU temperature, or primary disk latency.</value></data>
+  <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Specify a threshold with its unit and a duration from 1 to 300 seconds.</value></data>
 </root>

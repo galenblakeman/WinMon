@@ -965,13 +965,13 @@ public partial class MainWindow
     }
 
     private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
-        SettingsSection? section = null, CaptureRuleSetting? cpuDraft = null)
+        SettingsSection? section = null, CaptureRuleSetting? captureDraft = null)
     {
         if (IsClosing || !SettingsMenuItem.IsEnabled) return;
         try
         {
             var dialog = CreateSettingsDialog(captureTarget, section);
-            if (cpuDraft is not null) dialog.AutoCapture.PrefillCpuRule(cpuDraft);
+            if (captureDraft is not null) dialog.AutoCapture.PrefillBuiltInRule(captureDraft);
             // Let the shortcut recorder receive WinMon's own combination; Save or the finally block takes it back.
             _hotkeyRetry?.Stop();
             _hotkey?.Unregister();

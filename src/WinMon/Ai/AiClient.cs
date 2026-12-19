@@ -6,6 +6,7 @@ using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using MonCore.Monitoring;
 
 namespace WinMon.Ai;
 
@@ -73,7 +74,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
 
     internal async IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
         IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
-        [EnumeratorCancellation] CancellationToken token, bool draftCaptureRule = false)
+        [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric = null)
     {
         if (preferences.Model.Length == 0) throw new AiException(AiFailure.Model);
         var isClaude = preferences.Provider == AiProvider.Claude;
@@ -88,7 +89,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         using var ownedResponse = response;
         CheckStatus(response.StatusCode);
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false));
-        var tool = available != AiDataSources.None || draftCaptureRule ? new AiDataTool(available, draftCaptureRule) : null;
+        var tool = available != AiDataSources.None || draftMetric is not null ? new AiDataTool(available, draftMetric) : null;
         var remaining = ReplyLimit;
         var finished = false;
         string? reportedModel = null;
@@ -127,7 +128,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         async Task<HttpResponseMessage> SendChatAsync()
         {
             using var request = Request(preferences, key, HttpMethod.Post, isClaude ? "messages" : "chat/completions");
-            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges, draftCaptureRule));
+            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges, draftMetric));
             return await Client(preferences).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                 .ConfigureAwait(false);
         }
