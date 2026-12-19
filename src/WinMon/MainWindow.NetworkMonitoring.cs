@@ -43,7 +43,7 @@ public partial class MainWindow
             var preferences = _preferences with { ProcessNetworkMonitoringEnabled = enabled };
             try
             {
-                await _preferenceStore.SaveAsync(preferences, operation.Token);
+                await _preferenceStore.SaveAsync(WithoutTourPreview(preferences), operation.Token);
             }
             catch
             {
@@ -66,7 +66,7 @@ public partial class MainWindow
         {
             // Removal is independent of the Settings Save button and must survive cancelling the dialog.
             var preferences = _preferences with { ProcessNetworkMonitoringEnabled = false };
-            await _preferenceStore.SaveAsync(preferences, Lifetime.Token);
+            await _preferenceStore.SaveAsync(WithoutTourPreview(preferences), Lifetime.Token);
             _preferences = _preferences with { ProcessNetworkMonitoringEnabled = false };
         }
 

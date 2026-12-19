@@ -2910,4 +2910,50 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>選択したスパイク前後の記録から分かることを説明してください。</value></data>
   <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>「WinMon データを許可」をオンにして、「スパイクを調べる」を再度選択してください。</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>最近のプローブ · {0} – {1} · 試行 {2} 回</value></data>
+  <data name="TourMenu" xml:space="preserve"><value>ガイド付きツアー</value></data>
+  <data name="TourBasics" xml:space="preserve"><value>基本から始める</value></data>
+  <data name="TourGauges" xml:space="preserve"><value>メーター</value></data>
+  <data name="TourCharts" xml:space="preserve"><value>グラフ</value></data>
+  <data name="TourActivity" xml:space="preserve"><value>アクティビティ一覧</value></data>
+  <data name="TourExit" xml:space="preserve"><value>ガイドを終了</value></data>
+  <data name="TourRead" xml:space="preserve"><value>読み上げ</value></data>
+  <data name="TourBack" xml:space="preserve"><value>戻る</value></data>
+  <data name="TourFinish" xml:space="preserve"><value>完了</value></data>
+  <data name="TourProgress" xml:space="preserve"><value>{0} · {1}/{2}</value></data>
+  <data name="TourTemporary" xml:space="preserve"><value>ガイド中の変更は一時的です。</value></data>
+  <data name="TourSpeechUnavailable" xml:space="preserve"><value>Windows の読み上げを利用できません。画面の手順で続けられます。</value></data>
+  <data name="TourKeepPrompt" xml:space="preserve"><value>試した表示設定を保持するか、以前の設定に戻します。</value></data>
+  <data name="TourKeep" xml:space="preserve"><value>変更を保持</value></data>
+  <data name="TourRestore" xml:space="preserve"><value>設定を元に戻す</value></data>
+  <data name="TourReadGauge" xml:space="preserve"><value>CPU メーターの見方</value></data>
+  <data name="TourReadGaugeBody" xml:space="preserve"><value>大きな数字は現在の CPU 使用率、小さな数字は最近のピークです。詳細はマウスを重ねるか Tab で選びます。</value></data>
+  <data name="TourGaugeDetailBody" xml:space="preserve"><value>CPU タイルには現在の使用率が表示されます。マウスを重ねるか Tab で選ぶと最近のピークを確認できます。</value></data>
+  <data name="TourGaugeStyleBody" xml:space="preserve"><value>別のメータースタイルを試します。後で環境設定の外観から変更できます。</value></data>
+  <data name="TourChartRange" xml:space="preserve"><value>最近の動作を広く見る</value></data>
+  <data name="TourChartRangeBody" xml:space="preserve"><value>グラフの下で長い範囲を選びます。WinMon は保持している測定値を表示します。</value></data>
+  <data name="TourPause" xml:space="preserve"><value>一時停止してライブに戻る</value></data>
+  <data name="TourPauseBody" xml:space="preserve"><value>表示を一時停止するとその時点に固定できます。ライブに戻ると新しい値を追えます。</value></data>
+  <data name="TourRank" xml:space="preserve"><value>プロセスを並べ替える</value></data>
+  <data name="TourRankBody" xml:space="preserve"><value>プロセス一覧をメモリ順に並べ替えると、メモリ使用量が多い順に表示されます。</value></data>
+  <data name="TourFilter" xml:space="preserve"><value>一覧を絞り込む</value></data>
+  <data name="TourFilterBody" xml:space="preserve"><value>アプリ名の一部を検索するか、プロセスでアプリのみを選びます。検索を消すと残りも表示されます。</value></data>
+  <data name="TourActions" xml:space="preserve"><value>行の詳細を調べる</value></data>
+  <data name="TourActionsBody" xml:space="preserve"><value>プロセスを選ぶと操作が表示されます。プロパティを開くか、詳細をコピーします。</value></data>
+  <data name="TourTablesBody" xml:space="preserve"><value>サービスでは Windows サービス、接続ではネットワーク、使用状況ではアプリの集計、スタートアップでは登録済みアプリを確認できます。</value></data>
+  <data name="TourPeakBody" xml:space="preserve"><value>ピークを検索して選択中のリソースの最大値に移動し、前後とその時点の測定値を比べます。</value></data>
+  <data name="TourNoHistory" xml:space="preserve"><value>WinMon は測定中です。データがそろったら履歴でピークを検索できます。</value></data>
+  <data name="TourTrendsBody" xml:space="preserve"><value>24 時間または 7 日間を選ぶと WinMon が記録した長期の傾向を確認できます。</value></data>
+  <data name="TourSavedBody" xml:space="preserve"><value>保存済みのインシデントを開いて記録を確認します。保存がなければ一覧は空になります。</value></data>
+  <data name="TourTraceBody" xml:space="preserve"><value>トレースを有効にしていた場合、保存済みディスクインシデントにディスクトレースが含まれます。プロセス一覧とカバレッジで I/O の帰属を確認できます。</value></data>
+  <data name="TourDraft" xml:space="preserve"><value>キャプチャルールを試す</value></data>
+  <data name="TourDraftBody" xml:space="preserve"><value>CPU のしきい値と継続秒数を指定します。次へ進むと練習用のルールを確認できます。</value></data>
+  <data name="TourReview" xml:space="preserve"><value>キャプチャルールを確認</value></data>
+  <data name="TourReviewBody" xml:space="preserve"><value>これは練習用ルールです。実際のルールは環境設定の自動キャプチャで設定します。</value></data>
+  <data name="TourChooseChart" xml:space="preserve"><value>グラフのドロップダウンで「{0}」を選びます。</value></data>
+  <data name="TourChartOverlayBody" xml:space="preserve"><value>リソースの線は同じ時間軸を使います。同じ時刻のピークから、同時に負荷が高かったリソースを確認できます。</value></data>
+  <data name="TourChartHeatmapBody" xml:space="preserve"><value>リソースごとに行が分かれ、色が濃いほど負荷が高いことを表します。同じ時刻の各行を見比べてください。</value></data>
+  <data name="TourChartFocusCpuBody" xml:space="preserve"><value>大きなグラフは CPU 使用率全体、網掛けは Windows カーネルの使用分を表します。グラフの歯車から、ほかのリソースを下の小さいグラフに表示できます。</value></data>
+  <data name="TourStartPlayback" xml:space="preserve"><value>ガイドを再生</value></data>
+  <data name="TourPausePlayback" xml:space="preserve"><value>ガイドを一時停止</value></data>
+  <data name="TourResumePlayback" xml:space="preserve"><value>ガイドを再開</value></data>
 </root>

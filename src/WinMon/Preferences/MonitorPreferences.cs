@@ -164,6 +164,9 @@ public sealed record MonitorPreferences
 
     public bool ChartResourcesCollapsed { get; init; } = true;
 
+    /// <summary>Use the seven-day History range when retained from a guided tour.</summary>
+    public bool HistoryTrendSevenDays { get; init; }
+
     public ResourceChartPreferences[] ChartConfigurations { get; init; } = [];
 
     /// <summary>Configurations for each focused resource, in chart metric order once normalized.</summary>

@@ -2947,4 +2947,50 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Explain what the recorded readings show around the selected spike.</value></data>
   <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Turn on Allow WinMon data, then select Explain spike again.</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Recent probe readings · {0} – {1} · {2} attempts</value></data>
+  <data name="TourMenu" xml:space="preserve"><value>Guided tour</value></data>
+  <data name="TourBasics" xml:space="preserve"><value>Start with the basics</value></data>
+  <data name="TourGauges" xml:space="preserve"><value>Gauges</value></data>
+  <data name="TourCharts" xml:space="preserve"><value>Charts</value></data>
+  <data name="TourActivity" xml:space="preserve"><value>Activity tables</value></data>
+  <data name="TourExit" xml:space="preserve"><value>Exit tour</value></data>
+  <data name="TourRead" xml:space="preserve"><value>Read aloud</value></data>
+  <data name="TourBack" xml:space="preserve"><value>Back</value></data>
+  <data name="TourFinish" xml:space="preserve"><value>Finish</value></data>
+  <data name="TourProgress" xml:space="preserve"><value>{0} · {1} of {2}</value></data>
+  <data name="TourTemporary" xml:space="preserve"><value>Tour adjustments are temporary.</value></data>
+  <data name="TourSpeechUnavailable" xml:space="preserve"><value>Windows speech is unavailable. You can continue with the written steps.</value></data>
+  <data name="TourKeepPrompt" xml:space="preserve"><value>Keep the view adjustments you tried, or restore your previous settings.</value></data>
+  <data name="TourKeep" xml:space="preserve"><value>Keep changes</value></data>
+  <data name="TourRestore" xml:space="preserve"><value>Restore settings</value></data>
+  <data name="TourReadGauge" xml:space="preserve"><value>Read the CPU gauge</value></data>
+  <data name="TourReadGaugeBody" xml:space="preserve"><value>The large number is CPU use now. The small peak number shows how high it went recently. Hover over the gauge or focus it with Tab for details.</value></data>
+  <data name="TourGaugeDetailBody" xml:space="preserve"><value>The CPU tile shows usage now. Hover over it or focus it with Tab for recent peak details.</value></data>
+  <data name="TourGaugeStyleBody" xml:space="preserve"><value>Try a different gauge style. You can change it later in Preferences under Appearance.</value></data>
+  <data name="TourChartRange" xml:space="preserve"><value>See more recent activity</value></data>
+  <data name="TourChartRangeBody" xml:space="preserve"><value>Select a longer range below the chart. WinMon shows the readings it has retained.</value></data>
+  <data name="TourPause" xml:space="preserve"><value>Pause and return to Live</value></data>
+  <data name="TourPauseBody" xml:space="preserve"><value>Select Pause view to hold the chart at one moment. Select Return to live to follow new readings again.</value></data>
+  <data name="TourRank" xml:space="preserve"><value>Rank processes</value></data>
+  <data name="TourRankBody" xml:space="preserve"><value>In Processes, change Sort by to Memory to see which processes are using the most memory.</value></data>
+  <data name="TourFilter" xml:space="preserve"><value>Narrow the list</value></data>
+  <data name="TourFilterBody" xml:space="preserve"><value>Enter part of an app name in Search, or use App Only in Processes. Clear the search to see the rest of the list.</value></data>
+  <data name="TourActions" xml:space="preserve"><value>Inspect a row</value></data>
+  <data name="TourActionsBody" xml:space="preserve"><value>Select a process to see its actions. Open Properties or Copy details to inspect it.</value></data>
+  <data name="TourTablesBody" xml:space="preserve"><value>Try Services for Windows services, Connections for network activity, Usage for app totals, or Startup for registered startup apps.</value></data>
+  <data name="TourPeakBody" xml:space="preserve"><value>Select Find peak to jump to the highest reading for the selected resource. Compare the readings before, during, and after that moment.</value></data>
+  <data name="TourNoHistory" xml:space="preserve"><value>WinMon is still collecting readings. You can return to History and try Find peak when readings are available.</value></data>
+  <data name="TourTrendsBody" xml:space="preserve"><value>Choose 24 hours or 7 days to see the longer trends WinMon has recorded.</value></data>
+  <data name="TourSavedBody" xml:space="preserve"><value>Open a saved incident to review what was recorded. The list can be empty if you have no saved captures.</value></data>
+  <data name="TourTraceBody" xml:space="preserve"><value>A saved disk incident can include a Disk trace tab if tracing was enabled. Its process list and coverage show which I/O could be attributed.</value></data>
+  <data name="TourDraft" xml:space="preserve"><value>Practice setting a capture rule</value></data>
+  <data name="TourDraftBody" xml:space="preserve"><value>Choose a CPU threshold and how many seconds it must hold. Select Next to review your practice rule.</value></data>
+  <data name="TourReview" xml:space="preserve"><value>Review the capture rule</value></data>
+  <data name="TourReviewBody" xml:space="preserve"><value>This is a practice rule. To configure a rule for real, open Preferences and choose Automatic captures.</value></data>
+  <data name="TourChooseChart" xml:space="preserve"><value>In the Chart dropdown, choose {0}.</value></data>
+  <data name="TourChartOverlayBody" xml:space="preserve"><value>The resource lines share a timeline. Look for peaks at the same time to see which resources were busy together.</value></data>
+  <data name="TourChartHeatmapBody" xml:space="preserve"><value>Each resource has its own row. A stronger color means more activity. Compare rows at the same time to see what was busy.</value></data>
+  <data name="TourChartFocusCpuBody" xml:space="preserve"><value>The larger graph shows total CPU use. The shaded area shows the share used by the Windows kernel. Use the chart gear to show other resources in smaller charts below.</value></data>
+  <data name="TourStartPlayback" xml:space="preserve"><value>Play tour</value></data>
+  <data name="TourPausePlayback" xml:space="preserve"><value>Pause tour</value></data>
+  <data name="TourResumePlayback" xml:space="preserve"><value>Resume tour</value></data>
 </root>

@@ -532,6 +532,10 @@ History format 7 persists `ResourceOnly` and continues reading versions 1–6. T
 
 The service's recent snapshot can lag startup by eight seconds. After the first valid desktop observation, startup schedules one catch-up read ten seconds later, bounded to observations after the initially restored checkpoint and no later than that first valid desktop observation. `BackfillResourceHistory` replaces history only; it preserves the running clock offset, latest/full live sample, Usage and live events. A desktop warm-up gap can be replaced only by an actual non-gap service interval covering its timestamp. Existing observations keep their keys, and missing or failed service checkpoints leave genuine gaps. The startup handler removes itself after scheduling; this adds no ongoing service polling. Focused rendering saves `startup-catchup-before.png` and `startup-catchup-after.png` in the desktop test output.
 
+## Guided tour
+
+The Help submenu launches non-modal callouts on the dashboard and History windows. `MainWindow.GuidedTourSteps.cs` defines the anchors and navigation. `TourAdorner` positions the card while leaving the targeted control interactive. The tour uses ordinary app state during each preview and `GuidedTourPreferences` copies only view adjustments and navigation back from its initial snapshot. Narration uses the installed Windows speech voice on demand. The feature smoke includes `tour-submenu.png`, `tour-basics.png`, and `tour-capture-review.png`.
+
 ## Desktop Ask AI
 
 Rolling 24-hour app usage queries read up to 1,440 completed UTC minute totals. At the existing Usage checkpoint, WinMon aggregates timestamped Usage samples and apportions intervals that cross minute boundaries. It writes the minute summaries as bounded compressed JSON about every five minutes and on normal shutdown under the daily archive's writer lock. It excludes missing samples and shows partial coverage for gaps, incomplete readings or the per-minute app limit. Daily totals continue to serve calendar queries.

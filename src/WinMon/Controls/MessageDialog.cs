@@ -6,7 +6,7 @@ namespace WinMon.Controls;
 /// <summary>Application-styled notices and confirmations; file pickers and UAC are OS-owned.</summary>
 internal class MessageDialog : Window
 {
-    internal MessageDialog(string title, string message, string? confirmLabel = null)
+    internal MessageDialog(string title, string message, string? confirmLabel = null, string? dismissLabel = null)
     {
         Title = title;
         Width = 480;
@@ -35,7 +35,7 @@ internal class MessageDialog : Window
 
         var close = new Button
         {
-            Content = confirmLabel is null ? Strings.Close : Strings.Cancel,
+            Content = dismissLabel ?? (confirmLabel is null ? Strings.Close : Strings.Cancel),
             MinWidth = 90, IsCancel = true, IsDefault = true
         };
         ButtonIcon.SetData(close, ButtonIcon.Cancel);

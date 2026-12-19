@@ -82,6 +82,7 @@ public partial class MainWindow
 
     private void ToggleChartView()
     {
+        PauseTourPlayback();
         SetChartPanelCollapsed(false);
         if (SelectedSample is not null)
         {

@@ -691,6 +691,7 @@ public partial class MainWindow
     {
         if (_updatingChartSelectors || !_preferencesLoaded || IsClosing ||
             ChartTypeSelector.SelectedItem is not ComboBoxItem { Tag: ResourceChartChoice choice }) return;
+        if (!_previewingTourChart) PauseTourPlayback();
         _preferences = _preferences.SelectChart(choice.Type, choice.Metric);
         SetChartPanelCollapsed(false);
         RestoreChartControls();
@@ -967,6 +968,7 @@ public partial class MainWindow
         SettingsSection? section = null, CaptureRuleSetting? captureDraft = null)
     {
         if (IsClosing || !SettingsMenuItem.IsEnabled) return;
+        FinishGuidedTour();
         try
         {
             var dialog = CreateSettingsDialog(captureTarget, section);
@@ -1222,6 +1224,7 @@ public partial class MainWindow
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
+        if (OnTourEscape(e)) return;
         HandleWindowKeyDown(e, null);
     }
 
@@ -1366,6 +1369,7 @@ public partial class MainWindow
         }
         finally
         {
+            FinishGuidedTour(offerKeep: false, closing: true);
             await FinishWindowCloseAsync(performanceStop);
         }
     }
@@ -1428,10 +1432,10 @@ public partial class MainWindow
         RememberActivityPanelSize();
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
         var size = SavedFullViewSize(bounds);
-        return _preferences with
+        return WithoutTourPreview(_preferences with
         {
             Width = size.Width, Height = size.Height, Left = bounds.Left, Top = bounds.Top, AlwaysOnTop = Topmost
-        };
+        });
     }
 
     /// <summary>Save preferences synchronously while Windows signs out or shuts down.</summary>

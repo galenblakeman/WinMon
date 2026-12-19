@@ -2910,4 +2910,50 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiExplainSpikePrompt" xml:space="preserve"><value>Wyjaśnij, co pokazują odczyty zarejestrowane wokół wybranego skoku.</value></data>
   <data name="AiExplainSpikeNeedsData" xml:space="preserve"><value>Włącz Zezwalaj na dane WinMon i ponownie wybierz Wyjaśnij skok.</value></data>
   <data name="AiProbeRecentCoverage" xml:space="preserve"><value>Ostatnie próby · {0} – {1} · {2} prób</value></data>
+  <data name="TourMenu" xml:space="preserve"><value>Interaktywny przewodnik</value></data>
+  <data name="TourBasics" xml:space="preserve"><value>Zacznij od podstaw</value></data>
+  <data name="TourGauges" xml:space="preserve"><value>Wskaźniki</value></data>
+  <data name="TourCharts" xml:space="preserve"><value>Wykresy</value></data>
+  <data name="TourActivity" xml:space="preserve"><value>Tabele aktywności</value></data>
+  <data name="TourExit" xml:space="preserve"><value>Zakończ przewodnik</value></data>
+  <data name="TourRead" xml:space="preserve"><value>Czytaj na głos</value></data>
+  <data name="TourBack" xml:space="preserve"><value>Wstecz</value></data>
+  <data name="TourFinish" xml:space="preserve"><value>Zakończ</value></data>
+  <data name="TourProgress" xml:space="preserve"><value>{0} · {1} z {2}</value></data>
+  <data name="TourTemporary" xml:space="preserve"><value>Zmiany w przewodniku są tymczasowe.</value></data>
+  <data name="TourSpeechUnavailable" xml:space="preserve"><value>Mowa systemu Windows jest niedostępna. Możesz kontynuować z instrukcjami tekstowymi.</value></data>
+  <data name="TourKeepPrompt" xml:space="preserve"><value>Zachowaj wypróbowane ustawienia widoku lub przywróć poprzednie.</value></data>
+  <data name="TourKeep" xml:space="preserve"><value>Zachowaj zmiany</value></data>
+  <data name="TourRestore" xml:space="preserve"><value>Przywróć ustawienia</value></data>
+  <data name="TourReadGauge" xml:space="preserve"><value>Odczytaj wskaźnik CPU</value></data>
+  <data name="TourReadGaugeBody" xml:space="preserve"><value>Duża liczba pokazuje bieżące użycie CPU, a mała — ostatni szczyt. Najedź na wskaźnik lub ustaw na nim fokus klawiszem Tab.</value></data>
+  <data name="TourGaugeDetailBody" xml:space="preserve"><value>Kafelek pokazuje bieżące użycie CPU. Najedź na niego lub użyj Tab, aby zobaczyć ostatni szczyt.</value></data>
+  <data name="TourGaugeStyleBody" xml:space="preserve"><value>Wypróbuj inny styl wskaźnika. Później zmienisz go w Preferencjach w sekcji Wygląd.</value></data>
+  <data name="TourChartRange" xml:space="preserve"><value>Zobacz więcej ostatniej aktywności</value></data>
+  <data name="TourChartRangeBody" xml:space="preserve"><value>Wybierz dłuższy zakres pod wykresem. WinMon pokaże zachowane odczyty.</value></data>
+  <data name="TourPause" xml:space="preserve"><value>Wstrzymaj i wróć do widoku na żywo</value></data>
+  <data name="TourPauseBody" xml:space="preserve"><value>Wstrzymaj widok, aby zatrzymać wykres w danej chwili. Wróć do widoku na żywo, aby śledzić nowe odczyty.</value></data>
+  <data name="TourRank" xml:space="preserve"><value>Sortuj procesy</value></data>
+  <data name="TourRankBody" xml:space="preserve"><value>W Procesach sortuj według pamięci, aby zobaczyć procesy, które zużywają jej najwięcej.</value></data>
+  <data name="TourFilter" xml:space="preserve"><value>Zawęź listę</value></data>
+  <data name="TourFilterBody" xml:space="preserve"><value>Wpisz część nazwy aplikacji lub wybierz tylko aplikacje w Procesach. Wyczyść wyszukiwanie, aby zobaczyć pozostałe pozycje.</value></data>
+  <data name="TourActions" xml:space="preserve"><value>Sprawdź wiersz</value></data>
+  <data name="TourActionsBody" xml:space="preserve"><value>Wybierz proces, aby zobaczyć dostępne akcje. Otwórz właściwości lub skopiuj szczegóły.</value></data>
+  <data name="TourTablesBody" xml:space="preserve"><value>Usługi pokazują usługi Windows, Połączenia aktywność sieciową, Użycie sumy aplikacji, a Uruchamianie zarejestrowane aplikacje startowe.</value></data>
+  <data name="TourPeakBody" xml:space="preserve"><value>Znajdź najwyższy odczyt wybranego zasobu. Porównaj wartości przed, w trakcie i po tym momencie.</value></data>
+  <data name="TourNoHistory" xml:space="preserve"><value>WinMon nadal zbiera odczyty. Wróć do historii, gdy będą dostępne, aby znaleźć szczyt.</value></data>
+  <data name="TourTrendsBody" xml:space="preserve"><value>Wybierz 24 godziny lub 7 dni, aby zobaczyć zapisane trendy.</value></data>
+  <data name="TourSavedBody" xml:space="preserve"><value>Otwórz zapisany incydent, aby przejrzeć nagranie. Jeśli nie ma zapisanych zdarzeń, lista może być pusta.</value></data>
+  <data name="TourTraceBody" xml:space="preserve"><value>Zapisany incydent dysku może zawierać ślad, jeśli śledzenie było włączone. Lista procesów i pokrycie pokazują przypisane operacje we/wy.</value></data>
+  <data name="TourDraft" xml:space="preserve"><value>Wypróbuj regułę rejestrowania</value></data>
+  <data name="TourDraftBody" xml:space="preserve"><value>Wybierz próg CPU i czas jego utrzymania w sekundach. Przejdź dalej, aby sprawdzić regułę ćwiczeniową.</value></data>
+  <data name="TourReview" xml:space="preserve"><value>Sprawdź regułę rejestrowania</value></data>
+  <data name="TourReviewBody" xml:space="preserve"><value>To reguła ćwiczeniowa. Prawdziwą regułę ustawisz w Preferencjach w sekcji automatycznego rejestrowania.</value></data>
+  <data name="TourChooseChart" xml:space="preserve"><value>Z menu Wykres wybierz {0}.</value></data>
+  <data name="TourChartOverlayBody" xml:space="preserve"><value>Linie zasobów mają wspólną oś czasu. Szukaj szczytów w tej samej chwili, aby zobaczyć, które zasoby były obciążone jednocześnie.</value></data>
+  <data name="TourChartHeatmapBody" xml:space="preserve"><value>Każdy zasób ma własny wiersz. Intensywniejszy kolor oznacza większą aktywność. Porównaj wiersze w tej samej chwili.</value></data>
+  <data name="TourChartFocusCpuBody" xml:space="preserve"><value>Większy wykres pokazuje całkowite użycie CPU. Zacieniowany obszar to udział jądra Windows. Użyj koła zębatego przy wykresie, aby poniżej pokazać inne zasoby na mniejszych wykresach.</value></data>
+  <data name="TourStartPlayback" xml:space="preserve"><value>Odtwórz przewodnik</value></data>
+  <data name="TourPausePlayback" xml:space="preserve"><value>Wstrzymaj przewodnik</value></data>
+  <data name="TourResumePlayback" xml:space="preserve"><value>Wznów przewodnik</value></data>
 </root>
