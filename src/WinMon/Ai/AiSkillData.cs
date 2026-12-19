@@ -80,6 +80,28 @@ internal static class AiSkillData
                 Strings.Format(Strings.UsageArchiveObserved, observedSeconds) + $" ({archive.TimeZoneId})";
         }
 
+        return FormatAppUsage(apps, coverage, metric);
+    }
+
+    internal static string? RecentAppUsage(UsageHistory history, DateTimeOffset now, AiSkillMetric metric,
+        RollingUsageArchive? archive = null)
+    {
+        if (metric == AiSkillMetric.Memory) return null;
+        archive?.Capture(history, now);
+        var window = archive?.Query(now);
+        var end = window is null ? now : RollingUsageArchive.CompletedMinuteEnd(now);
+        var start = end.AddHours(-24);
+        window ??= history.QueryRecordedWindow(start, end);
+        if (window is null) return null;
+        var requested = Strings.Format(Strings.AiHistoryWindow, Timestamp(start), Timestamp(end));
+        var recorded = Strings.Format(Strings.HistoryCoverageLine, Strings.AiAppUsage,
+            UsageText.Duration(window.Latest - window.Since), $"{Timestamp(window.Since)} – {Timestamp(window.Latest)}");
+        var coverage = window.Complete ? $"{recorded}\n{requested}" : $"{recorded}\n{requested}\n{Strings.UsagePeriodPartial}";
+        return FormatAppUsage(window.Apps, coverage, metric);
+    }
+
+    private static string? FormatAppUsage(IReadOnlyList<AppUsage> apps, string coverage, AiSkillMetric metric)
+    {
         var sort = metric switch
         {
             AiSkillMetric.Io => UsageSort.Io,

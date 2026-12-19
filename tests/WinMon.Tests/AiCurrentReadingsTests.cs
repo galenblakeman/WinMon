@@ -90,15 +90,43 @@ public sealed class AiCurrentReadingsTests
     private static MonitorSample MakeSample(DateTimeOffset at, params ProcessUsage[] processes) =>
         new(at, 80, processes, 0) { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond * 10 };
 
+    [Test]
+    public void LastDayUsageIncludesOnlyCompleteIntervalsInsideTheRollingWindow()
+    {
+        var history = new UsageHistory(capacity: 90_000);
+        var start = Now.AddHours(-24);
+        history.Add(MakeSample(start, new ProcessUsage(1, 1, "EndsAtCutoff", 90)));
+        history.Add(MakeSample(start.AddMilliseconds(500), new ProcessUsage(2, 1, "CrossesCutoff", 90)));
+        history.Add(MakeSample(start.AddSeconds(1), new ProcessUsage(3, 1, "StartsAtCutoff", 5)));
+        history.Add(MakeSample(Now, new ProcessUsage(4, 1, "EndsAtRequest", 8)));
+        history.Add(MakeSample(Now.AddSeconds(1), new ProcessUsage(5, 1, "AfterRequest", 90)));
+
+        var snapshot = AiSkillData.RecentAppUsage(history, Now, AiSkillMetric.Cpu);
+        Assert.That(snapshot, Does.Contain("StartsAtCutoff").And.Contain("EndsAtRequest")
+            .And.Contain(Strings.UsagePeriodPartial)
+            .And.Contain(Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(Now)))
+            .And.Not.Contain("EndsAtCutoff").And.Not.Contain("CrossesCutoff").And.Not.Contain("AfterRequest"));
+    }
+
     [TestCase("How busy is my PC right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What percent of my CPU is in use right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What’s using the most CPU right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What’s using the most memory right now?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Memory, (int)AiUsagePeriod.Session)]
     [TestCase("Which processes are using the most memory?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Memory, (int)AiUsagePeriod.Session)]
     [TestCase("Show top processes by CPU.", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Is there any services I should disable?", (int)AiDataSources.ServiceUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Which Windows services can I stop?", (int)AiDataSources.ServiceUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Disable the Windows Update service.", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Tell me about my processes usage?", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
+    [TestCase("Show my processes’ memory usage.", (int)AiDataSources.LivePerformance, (int)AiSkillMetric.Memory, (int)AiUsagePeriod.Session)]
+    [TestCase("Show process usage by CPU time today.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Today)]
+    [TestCase("What is process usage?", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("Show live performance and app usage.", (int)AiDataSources.Both, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What apps have been using my computer the most?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("Which apps used the most CPU today?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Today)]
+    [TestCase("Give me top 5 apps over last day", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Last24Hours)]
+    [TestCase("Show the top 5 apps over the last 24 hours.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Last24Hours)]
+    [TestCase("Give me the top 5 apps by disk I/O for the previous calendar day.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Io, (int)AiUsagePeriod.Yesterday)]
     [TestCase("Which apps used the most disk I/O this week?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Io, (int)AiUsagePeriod.ThisWeek)]
     [TestCase("Which apps used the most GPU yesterday?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Gpu, (int)AiUsagePeriod.Yesterday)]
     [TestCase("Show app usage for the last seven days.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.LastSevenDays)]

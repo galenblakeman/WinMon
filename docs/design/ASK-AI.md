@@ -57,6 +57,16 @@ The **History skill** reads retained desktop observations within two minutes of 
 
 **System Health** answers current disk latency and CPU temperature questions using the desktop session and fresh CPU sensor reading. The snapshot compares measurements with WinMon’s default capture thresholds for context and shows unavailable readings explicitly.
 
+**Service Usage** ranks up to five live Windows service hosts by CPU, private memory, or process I/O. CPU is the default for general service usage questions. It uses the latest Services frame and puts each shared host on one row with its combined reading. Cloud requests preview the snapshot for approval.
+
+Questions about which services to disable route to the same service-host snapshot. A short confirmation such as “proceed” resumes that question if the preceding reply used no WinMon data. The answer guidance explains the limits of using a usage snapshot to assess whether a service is safe to disable.
+
+Process usage questions can use direct routing to the live process ranking without model tool support. With data access on, a short confirmation such as “Proceed” can resume the immediately preceding process usage question when the previous reply used no WinMon data.
+
+A general performance check can send live readings and system health together. A short “recent 24” reply to that question reads completed minute trends, retained app totals and application crash records for the rolling day. The trend summary uses the source with more recorded minutes and shows its coverage. Both paths use the usual data toggle and cloud approval.
+
+App usage interprets “over last day” as a rolling 24-hour window ending at the latest completed UTC minute. WinMon checkpoints minute totals built from timestamped Usage samples and restores them on restart. The snapshot states the actual window and reports partial coverage while the archive builds up or when readings are missing. Calendar dates still use the daily archive.
+
 Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.
 
 **Capture rule drafting** started with System CPU and now also supports CPU temperature and primary disk latency. The draft card shows the current rule and lets the user edit the proposed threshold in the metric’s units and the duration before enabling it. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited values staged for review.

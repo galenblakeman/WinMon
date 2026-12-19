@@ -7,9 +7,12 @@ namespace WinMon;
 public partial class MainWindow
 {
     private UsageArchive? _usageArchive;
+    private RollingUsageArchive _rollingUsage = new();
+    private bool _rollingUsageWritable = true;
     private FileStream? _usageArchiveLock;
     private Task _usageArchiveWrite = Task.CompletedTask;
     private long? _lastUsageArchiveWrite;
+    private long? _lastRollingUsageWrite;
     private bool _usageArchiveError;
 
     private async Task LoadUsageArchiveAsync()
@@ -21,6 +24,7 @@ public partial class MainWindow
             _usageArchiveLock = new FileStream(_preferenceStore.UsageArchivePath + ".lock", FileMode.OpenOrCreate,
                 FileAccess.ReadWrite, FileShare.None);
             _usageArchive = await UsageArchive.LoadAsync(_preferenceStore.UsageArchivePath, Lifetime.Token);
+            await LoadRollingUsageAsync();
         }
         catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
         {
@@ -34,6 +38,19 @@ public partial class MainWindow
             _usageArchiveLock?.Dispose();
             _usageArchiveLock = null;
             Trace.TraceError("Usage archive could not be loaded; existing file preserved: {0}", ex);
+        }
+    }
+
+    private async Task LoadRollingUsageAsync()
+    {
+        try
+        {
+            _rollingUsage = await RollingUsageArchive.LoadAsync(_preferenceStore.RollingUsageArchivePath, Lifetime.Token);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+        {
+            _rollingUsageWritable = false;
+            Trace.TraceError("Rolling usage archive could not be loaded; existing file preserved: {0}", ex);
         }
     }
 
@@ -59,7 +76,8 @@ public partial class MainWindow
         }
 
         var state = _usageArchive.Export();
-        _usageArchiveWrite = Task.Run(() => UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, state));
+        var rolling = CaptureRollingUsage();
+        _usageArchiveWrite = Task.Run(() => SaveUsageCheckpointsAsync(state, rolling));
     }
 
     private async Task SaveUsageArchiveAsync()
@@ -80,6 +98,7 @@ public partial class MainWindow
         if (_usageArchive is null || _usageArchiveLock is null) return Task.CompletedTask;
         var previous = _usageArchiveWrite;
         var state = _usageArchive.Export();
+        var rolling = CaptureRollingUsage(final: true);
         _usageArchiveWrite = Task.Run(async () =>
         {
             try
@@ -91,8 +110,36 @@ public partial class MainWindow
                 Trace.TraceError("Usage archive checkpoint failed: {0}", ex);
             }
 
-            await UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, state).ConfigureAwait(false);
+            await SaveUsageCheckpointsAsync(state, rolling).ConfigureAwait(false);
         });
         return _usageArchiveWrite;
+    }
+
+    private RollingUsageArchive.State? CaptureRollingUsage(bool final = false)
+    {
+        _rollingUsage.Capture(Session.UsageHistory, DateTimeOffset.UtcNow);
+        if (!_rollingUsageWritable) return null;
+        var now = UsageArchiveClock.GetTimestamp();
+        if (!final && _lastRollingUsageWrite is { } last &&
+            UsageArchiveClock.GetElapsedTime(last, now) < TimeSpan.FromMinutes(5))
+            return null;
+        var state = _rollingUsage.Export();
+        if (state.Minutes.Length == 0) return null;
+        _lastRollingUsageWrite = now;
+        return state;
+    }
+
+    private async Task SaveUsageCheckpointsAsync(UsageArchiveState daily, RollingUsageArchive.State? rolling)
+    {
+        await UsageArchive.SaveAsync(_preferenceStore.UsageArchivePath, daily).ConfigureAwait(false);
+        if (rolling is not { Minutes.Length: > 0 }) return;
+        try
+        {
+            await RollingUsageArchive.SaveAsync(_preferenceStore.RollingUsageArchivePath, rolling).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Trace.TraceError("Rolling usage archive checkpoint failed: {0}", ex);
+        }
     }
 }

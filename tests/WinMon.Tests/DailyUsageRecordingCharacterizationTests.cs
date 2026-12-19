@@ -123,6 +123,39 @@ public sealed partial class SessionEndCharacterizationTests
         Assert.That(PersistedDailySeconds(), Is.EqualTo(1));
     }
 
+    [Test]
+    public void RollingUsageSharesTheCheckpointLockAndSavesPendingMinutesOnExit()
+    {
+        LoadOwnedDailyArchive();
+        var clock = new UsageClock();
+        _window.UsageArchiveClock = clock;
+        var end = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow).AddMinutes(-5);
+        var record = DailyRecorder();
+
+        RecordMinute(end);
+        Complete(DailyCheckpoint);
+        Assert.That(SavedMinutes(), Is.EqualTo(1));
+
+        clock.Elapsed = TimeSpan.FromMinutes(1);
+        RecordMinute(end.AddMinutes(1));
+        Complete(DailyCheckpoint);
+        Assert.That(SavedMinutes(), Is.EqualTo(1));
+
+        Complete(_window.SaveUsageArchiveForFixtureAsync());
+        Assert.That(SavedMinutes(), Is.EqualTo(2));
+
+        int SavedMinutes() => Complete(RollingUsageArchive.LoadAsync(_store.RollingUsageArchivePath, CancellationToken.None))
+            .Export().Minutes.Length;
+
+        void RecordMinute(DateTimeOffset timestamp)
+        {
+            var sample = new MonitorSample(timestamp, 42, [new ProcessUsage(1, 1, "CheckpointApp", 42)], 0)
+                { IntervalSeconds = 60, IntervalCpuTicks = TimeSpan.TicksPerSecond * 60 };
+            _window.Session.UsageHistory.Add(sample);
+            record(sample);
+        }
+    }
+
     [TestCase(-1L)]
     [TestCase(0L)]
     [TestCase(1L)]

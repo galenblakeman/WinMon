@@ -534,6 +534,10 @@ The service's recent snapshot can lag startup by eight seconds. After the first 
 
 ## Desktop Ask AI
 
+Rolling 24-hour app usage queries read up to 1,440 completed UTC minute totals. At the existing Usage checkpoint, WinMon aggregates timestamped Usage samples and apportions intervals that cross minute boundaries. It writes the minute summaries as bounded compressed JSON about every five minutes and on normal shutdown under the daily archive's writer lock. It excludes missing samples and shows partial coverage for gaps, incomplete readings or the per-minute app limit. Daily totals continue to serve calendar queries.
+
+The Service Usage skill reads the latest fresh frame already collected by the Services monitor. It ranks up to five service hosts by observed CPU, private memory, or process I/O. The feature smoke uses a shared-host fixture and verifies that the service snapshot reaches the scripted provider after approval.
+
 The full dashboard lazily creates the docked `AskAiPanel` on first open. The window owns conversation and cancellation and uses the provider saved in Preferences. Streaming transport updates the panel at most every 100 ms during a response and finishes on the dispatcher. The panel works independently of MonitorSession and the sampling loop. Hiding the full dashboard closes the panel and cancels the request.
 
 The Ask AI divider stores its preferred width through `MonitorPreferences.AskAiPanelWidth`. Mouse drag previews are transient until release. The dock reserves 820 DIPs for the dashboard and at least 308 DIPs for Ask AI, including the divider. Opening the dock raises the window minimum to 1,128 DIPs. The panel uses the preferred width when space allows and narrows as the window approaches that minimum. Closing the dock restores the dashboard minimum.

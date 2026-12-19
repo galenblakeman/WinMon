@@ -55,16 +55,7 @@ internal static class AiHistorySkill
         var requestedEnd = center + Radius;
         var end = requestedEnd <= now ? requestedEnd : now;
 
-        var metrics = new Metric[]
-        {
-            new(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu),
-            new(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
-            new(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
-            new($"{Strings.Disk} · {Strings.GaugeDetailsLatency}", CaptureMetric.PrimaryDiskLatency,
-                ResourceTrendMetric.PrimaryDiskLatency, "ms"),
-            new(Strings.DetailCpuTemperature, CaptureMetric.CpuTemperature, ResourceTrendMetric.CpuTemperature, "°C"),
-            new(Strings.GPU, CaptureMetric.Gpu, ResourceTrendMetric.Gpu)
-        };
+        var metrics = Metrics();
 
         var heading = Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(requestedEnd, zone));
         var recent = DescribeRecent(samples, start, center, end, metrics, zone);
@@ -111,6 +102,54 @@ internal static class AiHistorySkill
         }
     }
 
+    internal static async Task<(string? Context, string Status)> CaptureLastDayAsync(DateTimeOffset now,
+        TimeZoneInfo zone, IReadOnlyList<MonitorSample> samples, ResourceTrendArchive trends, CancellationToken token,
+        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null)
+    {
+        token.ThrowIfCancellationRequested();
+        var end = RollingUsageArchive.CompletedMinuteEnd(now);
+        var start = end.AddHours(-24);
+        var metrics = Metrics();
+        var evidence = DescribeTrends(trends, start, null, end, metrics, zone);
+        var recent = evidence is null ? DescribeRecent(samples, start, end, end, metrics, zone) : null;
+        var status = Strings.AiHistoryNoReadings;
+        if (readBackgroundTrends is not null && (evidence?.RecordedMinutes ?? 0) < 24 * 60)
+        {
+            try
+            {
+                var archive = await readBackgroundTrends(token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                var background = DescribeTrends(archive, start, null, end, metrics, zone, background: true);
+                if (background is not null && background.RecordedMinutes > (evidence?.RecordedMinutes ?? 0))
+                    evidence = background;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
+                                          or ArgumentException)
+            {
+                Trace.TraceWarning("Ask AI could not read background history: {0}", error.Message);
+                status = Strings.AiHistoryBackgroundReadFailed;
+            }
+        }
+
+        token.ThrowIfCancellationRequested();
+        evidence ??= recent;
+        if (evidence is null) return (null, status);
+        var title = evidence.Background ? $"{Strings.History} · {Strings.BackgroundCollectionTitle}" : Strings.History;
+        var heading = Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone));
+        return ($"{title}\n{heading}\n{evidence.Text}", "");
+    }
+
+    private static Metric[] Metrics() =>
+    [
+        new(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu),
+        new(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
+        new(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
+        new($"{Strings.Disk} · {Strings.GaugeDetailsLatency}", CaptureMetric.PrimaryDiskLatency,
+            ResourceTrendMetric.PrimaryDiskLatency, "ms"),
+        new(Strings.DetailCpuTemperature, CaptureMetric.CpuTemperature, ResourceTrendMetric.CpuTemperature, "°C"),
+        new(Strings.GPU, CaptureMetric.Gpu, ResourceTrendMetric.Gpu)
+    ];
+
     private static HistoryEvidence? DescribeRecent(IReadOnlyList<MonitorSample> samples, DateTimeOffset start,
         DateTimeOffset center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false)
     {
@@ -156,7 +195,7 @@ internal static class AiHistorySkill
     }
 
     private static HistoryEvidence? DescribeTrends(ResourceTrendArchive archive, DateTimeOffset start,
-        DateTimeOffset center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false)
+        DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false)
     {
         var buckets = archive.GetBuckets(end, end - start);
         var lines = new List<string>();
@@ -173,7 +212,8 @@ internal static class AiHistorySkill
             var peak = values.Max(value => value.Maximum);
             lines.Add($"{metric.Label} · {Strings.Format(Strings.AiHistoryMetric, Format(metric, average), Format(metric, peak))} " +
                       $"· {Strings.Format(Strings.ConnectionsTrafficCoverage, seconds)}");
-            coversTime |= buckets.Any(bucket => bucket.StartUtc <= center && bucket.StartUtc.AddMinutes(1) > center &&
+            coversTime |= center is { } instant && buckets.Any(bucket => bucket.StartUtc <= instant &&
+                bucket.StartUtc.AddMinutes(1) > instant &&
                 bucket.Values.GetValueOrDefault(metric.Archived)?.Average is { } value && double.IsFinite(value));
         }
 
@@ -181,7 +221,9 @@ internal static class AiHistorySkill
         var lastEnd = buckets[^1].StartUtc.AddMinutes(1);
         lines.Insert(0, Strings.Format(Strings.AiHistoryTrendCoverage, Stamp(buckets[0].StartUtc, zone),
             Stamp(lastEnd < end ? lastEnd : end, zone), buckets.Count));
-        return new(string.Join("\n", lines), coversTime, background);
+        var recordedMinutes = buckets.Count(bucket => metrics.Any(metric =>
+            bucket.Values.GetValueOrDefault(metric.Archived)?.Average is { } average && double.IsFinite(average)));
+        return new(string.Join("\n", lines), coversTime, background, recordedMinutes);
     }
 
     private static string Stamp(DateTimeOffset value, TimeZoneInfo zone) =>
@@ -192,5 +234,5 @@ internal static class AiHistorySkill
         : $"{value:0.0} {metric.Unit}";
 
     private sealed record Metric(string Label, CaptureMetric Recent, ResourceTrendMetric Archived, string Unit = "");
-    private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background);
+    private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background, int RecordedMinutes = 0);
 }

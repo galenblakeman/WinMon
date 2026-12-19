@@ -641,6 +641,29 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The cloud provider did not receive the reviewed health snapshot.");
 
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            payloadCount = handler.Payloads.Count;
+            var serviceHost = new ProcessUsage(123, 1, "svchost.exe", 14.5);
+            var serviceSample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 18, [serviceHost], 0);
+            ServiceObservation[] services = [new("Alpha", "Alpha service", 4, 123, 0), new("Beta", "Beta service", 4, 123, 0)];
+            window.Session.Record(serviceSample, serviceSample,
+                new ServiceFrame(serviceSample, [new("shared", services, serviceHost, [serviceHost])]));
+            var serviceRequest = window.AskAiAsync("Which services are using my computer the most?", client, _ => "demo-key");
+            await WaitForReviewAsync(serviceRequest);
+            var servicePreview = panel.ReadingValues.Text;
+            if (handler.Payloads.Count != payloadCount ||
+                !servicePreview.Contains(Strings.Format(Strings.SharedServiceHost, "svchost.exe", 123), StringComparison.Ordinal) ||
+                !servicePreview.Contains("Alpha service, Beta service", StringComparison.Ordinal) ||
+                !servicePreview.Contains(Strings.Format(Strings.PercentOneDecimal, 14.5), StringComparison.Ordinal))
+                throw new InvalidOperationException("Ask AI did not review the shared service-host CPU ranking.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-service-usage-review.png"), 1, timeout.Token);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await serviceRequest.WaitAsync(timeout.Token);
+            using var serviceSent = JsonDocument.Parse(handler.Payloads[payloadCount]);
+            if (!serviceSent.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString()!
+                    .EndsWith(servicePreview, StringComparison.Ordinal))
+                throw new InvalidOperationException("The cloud provider did not receive the reviewed service snapshot.");
+
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             using var combinedHandler = new AskAiDataHandler(reply, toolChunk:
                 """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"crashes","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"app_crashes\"}"}},{"index":1,"id":"health","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"system_health\"}"}}]}}]}""");
             using var combinedHttp = new HttpClient(combinedHandler);

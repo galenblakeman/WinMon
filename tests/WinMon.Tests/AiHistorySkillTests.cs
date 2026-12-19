@@ -85,6 +85,22 @@ public sealed class AiHistorySkillTests
     }
 
     [Test]
+    public async Task LastDayUsesOnlyCompletedMinutesInsideTheWindow()
+    {
+        var history = new ResourceTrendArchive();
+        var end = RollingUsageArchive.CompletedMinuteEnd(Now);
+        history.Add(Sample(end.AddHours(-24), 99));
+        history.Add(Sample(end.AddHours(-24).AddSeconds(1), 67));
+        history.Add(Sample(end.AddSeconds(1), 98));
+
+        var result = await AiHistorySkill.CaptureLastDayAsync(end.AddSeconds(15), Zone, [], history, CancellationToken.None);
+        Assert.That(result.Context, Does.Contain(Strings.Format(Strings.AiHistoryMetric,
+                Strings.Format(Strings.PercentOneDecimal, 67), Strings.Format(Strings.PercentOneDecimal, 67)))
+            .And.Not.Contain(Strings.Format(Strings.PercentOneDecimal, 99))
+            .And.Not.Contain(Strings.Format(Strings.PercentOneDecimal, 98)));
+    }
+
+    [Test]
     public async Task UsesTheBackgroundMinuteWhenDesktopSamplesOnlyCoverAnEdge()
     {
         var machine = new ResourceTrendArchive();

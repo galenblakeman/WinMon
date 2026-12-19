@@ -1,0 +1,189 @@
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
+using NUnit.Framework;
+using WinMon.Ai;
+using WinMon.Resources;
+
+namespace WinMon.Tests;
+
+public sealed partial class MainWindowWorkflowCharacterizationTests
+{
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AskAiProcessUsageSuppliesReadingsWithoutAnOllamaToolCall(bool resume)
+    {
+        const string question = "Tell me about my processes usage?";
+        const string processName = "AskAiProcessUsageFixture";
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = !resume,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        if (resume)
+        {
+            FinishWindowCheck(window.AskAiAsync(question, client, _ => null,
+                () => throw new InvalidOperationException("A disabled data switch allowed a read.")));
+            window.Preferences = window.Preferences with { AllowWinMonData = true };
+        }
+
+        FinishWindowCheck(window.AskAiAsync(resume ? "Proceed" : question, client, _ => null, () =>
+            new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 29,
+                [new ProcessUsage(1234, 1, processName, 23)], 0) { IntervalSeconds = 1 }));
+
+        Assert.That(handler.Payloads, Has.Count.EqualTo(resume ? 2 : 1));
+        using var request = JsonDocument.Parse(handler.Payloads[^1]);
+        Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
+        var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(prompt, Does.Contain(processName).And.Contain("23.0%"));
+        if (resume)
+            Assert.That(prompt, Does.Contain("Answer the user's previous question now"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AskAiLastDayUsesRetainedIntervalsWithoutSubstitutingCalendarTotals(bool hasRecentUsage)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        var archive = new UsageArchive(TimeZoneInfo.Utc);
+        var now = DateTimeOffset.UtcNow;
+        archive.Add(new MonitorSample(now.UtcDateTime.Date.AddHours(-12), 90, [new ProcessUsage(10, 1, "CalendarOnlyApp", 90)], 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond * 10 });
+        window.DailyUsageArchive = archive;
+        if (hasRecentUsage)
+        {
+            var apps = Enumerable.Range(1, 6)
+                .Select(index => new ProcessUsage(index, 1, $"RetainedApp{index}", 7 - index)).ToArray();
+            var detailedHistory = new UsageHistory();
+            var end = RollingUsageArchive.CompletedMinuteEnd(now.AddHours(-23));
+            detailedHistory.Add(new MonitorSample(end, 30, apps, 0)
+                { IntervalSeconds = 60, IntervalCpuTicks = TimeSpan.TicksPerSecond * 60 });
+            window.RollingUsageForFixture.Capture(detailedHistory, end);
+        }
+
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        FinishWindowCheck(window.AskAiAsync("Give me top 5 apps over last day", new AiClient(http, http), _ => null));
+
+        if (!hasRecentUsage)
+        {
+            Assert.That(handler.Payloads, Is.Empty);
+            return;
+        }
+        using var request = JsonDocument.Parse(handler.Payloads.Single());
+        Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
+        var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(prompt, Does.Contain(Strings.UsagePeriodPartial)
+            .And.Contain("RetainedApp1").And.Contain("RetainedApp5")
+            .And.Not.Contain("RetainedApp6").And.Not.Contain("CalendarOnlyApp"));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AskAiPerformanceOverviewAndRecent24UseSnapshotsWithoutModelTools(bool startWithData)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = startWithData,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        FinishWindowCheck(window.AskAiAsync("Is my computer performing okay? Anything I should changes?", client, _ => null,
+            () => startWithData ? new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 43, [], 0)
+            {
+                Resources = new ResourceSample { DiskName = "C:", DiskResponseSeconds = 0.017 }
+            } : throw new InvalidOperationException("Data was disabled for the initial question.")));
+        using var liveRequest = JsonDocument.Parse(handler.Payloads.Single());
+        Assert.That(liveRequest.RootElement.TryGetProperty("tools", out _), Is.False);
+        var livePrompt = liveRequest.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        if (startWithData)
+            Assert.That(livePrompt, Does.Contain("43%").And.Contain(Strings.AiSystemHealth));
+
+        window.Preferences = window.Preferences with { AllowWinMonData = true };
+        var retained = new ResourceTrendArchive();
+        retained.Add(new MonitorSample(DateTimeOffset.UtcNow.AddHours(-23), 76, [], 0)
+            { IntervalSeconds = 1 });
+        FinishWindowCheck(window.AskAiAsync("recent 24", client, _ => null,
+            readBackgroundTrends: _ => Task.FromResult(retained), readCrashes: (start, _, _) =>
+                new CrashEventResult([], new("Application", IncidentEventCoverageStatus.Complete), false, start.AddDays(-1))));
+        using var dayRequest = JsonDocument.Parse(handler.Payloads[1]);
+        Assert.That(dayRequest.RootElement.TryGetProperty("tools", out _), Is.False);
+        var dayPrompt = dayRequest.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(dayPrompt, Does.Contain("76.0%").And.Contain(Strings.AiCrashNoEvents));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AskAiServiceAdviceUsesSharedHostReadingsWithoutModelTools(bool resume)
+    {
+        const string question = "Is there any services I should disable?";
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = !resume,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        if (resume)
+        {
+            FinishWindowCheck(window.AskAiAsync(question, client, _ => null));
+            window.Preferences = window.Preferences with { AllowWinMonData = true };
+        }
+
+        var host = new ProcessUsage(123, 1, "svchost.exe", 14.5);
+        var sample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 18, [host], 0);
+        ServiceObservation[] services = [new("Alpha", "Alpha service", 4, 123, 0), new("Beta", "Beta service", 4, 123, 0)];
+        window.Session.Record(sample, sample, new ServiceFrame(sample, [new("shared", services, host, [host])]));
+
+        FinishWindowCheck(window.AskAiAsync(resume ? "proceed" : question, client, _ => null));
+
+        Assert.That(handler.Payloads, Has.Count.EqualTo(resume ? 2 : 1));
+        using var request = JsonDocument.Parse(handler.Payloads[^1]);
+        Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
+        var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(prompt, Does.Contain(Strings.Format(Strings.SharedServiceHost, "svchost.exe", 123))
+            .And.Contain("Alpha service, Beta service").And.Contain("14.5%")
+            .And.Contain("a usage snapshot cannot establish whether a service is safe to disable"));
+        if (resume)
+            Assert.That(prompt, Does.Contain("Answer the user's previous question now"));
+    }
+
+    private sealed class UsageReplyHandler : HttpMessageHandler
+    {
+        internal List<string> Payloads { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Payloads.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """
+                    data: {"choices":[{"delta":{"content":"Would you like to proceed?"}}]}
+
+                    data: [DONE]
+                    """)
+            };
+        }
+    }
+}

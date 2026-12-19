@@ -13,6 +13,11 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static readonly Regex Clock = new(
         @"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", Options);
     private static readonly Regex LastDay = new(@"\b(?:last|past|previous)\s+(?:24\s*hours?|(?:one|1)\s+day|day)\b", Options);
+    private static readonly Regex UsageTime = new(
+        $@"{LastDay}|(?<yesterday>\b(?:yesterday|(?:last|previous)\s+calendar\s+day)\b)|" +
+        @"(?<today>\btoday\b)|(?<week>\bthis week\b)|(?<sevenDays>\b(?:last|past)\s+(?:7|seven)\s+days\b)|" +
+        @"(?<session>\b(?:this session|since\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring)\s+started))\b)",
+        Options);
     private static readonly Regex NetworkDuration = new(
         @"\b(?:last|past|previous)\s+(?<minutes>[0-9]+|one|five|ten|fifteen|twenty|thirty)\s+min(?:ute)?s?\b", Options);
     private static readonly Regex NetworkSession = new(@"\bsince\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring) started)\b", Options);
@@ -24,6 +29,18 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         @"\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?|\d{1,2}:\d{2}|\b\d+\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b|\b\d{1,2}\s*(?:a|p)\.?\s*m\.?(?!\w)|(?<=[\dT])(?:Z\b|[+-]\d{2}:?\d{2}\b)", Options);
 
     internal static bool MentionsTime(string question) => OtherTime.IsMatch(question);
+
+    internal static AiUsagePeriod? UsagePeriod(string question)
+    {
+        var periods = UsageTime.Matches(question);
+        if (periods.Count > 1 || OtherTime.IsMatch(UsageTime.Replace(question, " "))) return null;
+        if (periods.Count == 0 || periods[0].Groups["session"].Success) return AiUsagePeriod.Session;
+        var period = periods[0];
+        if (period.Groups["yesterday"].Success) return AiUsagePeriod.Yesterday;
+        if (period.Groups["today"].Success) return AiUsagePeriod.Today;
+        if (period.Groups["week"].Success) return AiUsagePeriod.ThisWeek;
+        return period.Groups["sevenDays"].Success ? AiUsagePeriod.LastSevenDays : AiUsagePeriod.Last24Hours;
+    }
 
     /// <summary>Returns null when the requested range needs clarification.</summary>
     internal static AiQuestionRange? Resolve(AiSkillRequest request, string prompt, DateTimeOffset now, TimeZoneInfo zone)
@@ -38,6 +55,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         var question = matches.Length == 1 ? matches[0] : prompt;
         return request.Sources switch
         {
+            AiDataSources.History when request.Period == AiUsagePeriod.Last24Hours =>
+                UsagePeriod(question) == AiUsagePeriod.Last24Hours ? new AiQuestionRange() : null,
             AiDataSources.History => ResolveHistory(question),
             AiDataSources.AppCrashes => ResolveCrashes(question, now, zone),
             _ => ResolveNetwork(question, request.Metric)

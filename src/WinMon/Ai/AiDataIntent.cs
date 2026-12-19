@@ -12,14 +12,52 @@ internal static partial class AiDataIntent
     internal static AiSkillRequest[] IdentifyRequests(string question)
     {
         var parts = Split(question);
+        if (IsPerformanceOverview(question))
+        {
+            var period = AiQuestionRange.UsagePeriod(parts[0]);
+            if (period == AiUsagePeriod.Last24Hours)
+                return [new(AiDataSources.History, Period: AiUsagePeriod.Last24Hours),
+                    new(AiDataSources.AppUsage, Period: AiUsagePeriod.Last24Hours), new(AiDataSources.AppCrashes)];
+            if (period == AiUsagePeriod.Session)
+                return [new(AiDataSources.LivePerformance), new(AiDataSources.SystemHealth)];
+        }
         if (parts.Length > AiDataTool.MaxCalls) return [];
         var requests = parts.Select(Identify).ToArray();
         return requests.Any(request => request.Sources == AiDataSources.None) ? [] : requests.Distinct().ToArray();
     }
 
+    internal static bool IsPerformanceOverview(string question)
+    {
+        var parts = Split(question);
+        return PerformanceOverview().IsMatch(parts[0]) &&
+               (parts.Length == 1 || parts.Length == 2 && PerformanceAdvice().IsMatch(parts[1]));
+    }
+
+    internal static string? PerformanceDayFollowUp(string prompt, AiMessage[] prior) =>
+        PerformanceDayReply().IsMatch(prompt) &&
+        prior is [.., { Role: "user", Content: var question }, { Role: "assistant" }] &&
+        IsPerformanceOverview(question) && AiQuestionRange.UsagePeriod(Split(question)[0]) == AiUsagePeriod.Session
+            ? "How has my computer been performing over the last 24 hours?"
+            : null;
+
+    internal static string? ConfirmedUsageQuestion(string prompt, AiMessage[] prior)
+    {
+        if (!UsageConfirmation().IsMatch(prompt) || prior is not
+            [.., { Role: "user", Content: var question }, { Role: "assistant", WinMonData: null, UsesWinMonContext: false }])
+            return null;
+        return ProcessUsageQuestion().IsMatch(question) || IsLiveServiceAdvice(question) ? question : null;
+    }
+
+    private static bool IsLiveServiceAdvice(string question) =>
+        ServiceAdviceQuestion().IsMatch(question) && !AiQuestionRange.MentionsTime(question);
+
     // Route clear questions even when a small local model does not issue a tool call.
     internal static AiSkillRequest Identify(string question)
     {
+        if (IsLiveServiceAdvice(question)) return new(AiDataSources.ServiceUsage);
+        if (ServiceRankingQuestion().IsMatch(question) && !AiQuestionRange.MentionsTime(question))
+            return new(AiDataSources.ServiceUsage, Memory().IsMatch(question) ? AiSkillMetric.Memory :
+                Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu);
         if (CrashQuestion().IsMatch(question)) return new(AiDataSources.AppCrashes);
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
@@ -27,13 +65,20 @@ internal static partial class AiDataIntent
             return new(AiDataSources.History);
         if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
         if (HealthQuestion().IsMatch(question)) return new(AiDataSources.SystemHealth);
-        if (!DirectQuestion().IsMatch(question)) return default;
+        var processUsage = ProcessUsageQuestion().IsMatch(question);
+        if (!processUsage && !DirectQuestion().IsMatch(question)) return default;
         if (NetworkRanking().IsMatch(question))
             return new(AiDataSources.NetworkTraffic,
                 NetworkTotals().IsMatch(question) ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate);
         var metric = Memory().IsMatch(question) ? AiSkillMetric.Memory :
             Gpu().IsMatch(question) ? AiSkillMetric.Gpu : Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu;
         var period = Period(question);
+        if (processUsage)
+        {
+            if (period != AiUsagePeriod.Session || UsageTotals().IsMatch(question))
+                return metric == AiSkillMetric.Memory ? default : new(AiDataSources.AppUsage, metric, period);
+            return AiQuestionRange.MentionsTime(question) ? default : new(AiDataSources.LivePerformance, metric);
+        }
         var live = LiveReadings().IsMatch(question) ||
                    CurrentTime().IsMatch(question) && ResourceQuestion().IsMatch(question);
         var ranked = AppRanking().IsMatch(question);
@@ -66,16 +111,32 @@ internal static partial class AiDataIntent
         return Yesterday().IsMatch(question) ? $"yesterday {time}" : time;
     }
 
-    private static AiUsagePeriod Period(string question)
-    {
-        if (LastSevenDays().IsMatch(question)) return AiUsagePeriod.LastSevenDays;
-        if (ThisWeek().IsMatch(question)) return AiUsagePeriod.ThisWeek;
-        if (Yesterday().IsMatch(question)) return AiUsagePeriod.Yesterday;
-        return Today().IsMatch(question) ? AiUsagePeriod.Today : AiUsagePeriod.Session;
-    }
+    private static AiUsagePeriod Period(string question) =>
+        AiQuestionRange.UsagePeriod(question) ?? AiUsagePeriod.Session;
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:apps?|applications?|process(?:es)?|programs?)|show|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:apps?|applications?|process(?:es)?|programs?)|show|give me|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
     private static partial Regex DirectQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:is\s+(?:my|this)\s+(?:computer|pc|machine|system)\s+(?:performing|running)\s+(?:okay|ok|well|normally)|how\s+(?:is|has)\s+(?:my|this)\s+(?:computer|pc|machine|system)\s+(?:been\s+)?(?:performing|running))\b", IgnoreCase)]
+    private static partial Regex PerformanceOverview();
+
+    [GeneratedRegex(@"^\s*(?:anything\s+I\s+should\s+(?:changes?|do)|what\s+should\s+I\s+change)\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex PerformanceAdvice();
+
+    [GeneratedRegex(@"^\s*(?:the\s+)?(?:(?:most\s+)?recent|last|past)\s+24(?:\s*(?:hours?|hrs?|h))?\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex PerformanceDayReply();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:tell me about|what is|what['’]s)\s+my\s+|(?:show(?: me)?|check|report|summari[sz]e|analy[sz]e)\s+(?:(?:my|the|current|live)\s+)*)(?:process(?:es)?['’]?(?:\s+(?:cpu|gpu|memory|ram|disk|i/o))?\s+usage|usage\s+(?:by|of|for)\s+(?:my\s+)?process(?:es)?)\b", IgnoreCase)]
+    private static partial Regex ProcessUsageQuestion();
+
+    [GeneratedRegex(@"^\s*(?:proceed|go ahead|yes(?:,? please)?)\s*[.!]?\s*$", IgnoreCase)]
+    private static partial Regex UsageConfirmation();
+
+    [GeneratedRegex(@"^\s*(?:(?:is|are)\s+there\s+(?:any\s+)?(?:Windows\s+)?services?\s+(?:that\s+)?I\s+(?:should|can|could)\s+(?:disable|stop|turn off)|(?:which|what)\s+(?:Windows\s+)?services?\s+(?:should|can|could)\s+I\s+(?:disable|stop|turn off)|(?:should|can|could)\s+I\s+(?:disable|stop|turn off)\s+(?:any|some)\s+(?:Windows\s+)?services?)\b", IgnoreCase)]
+    private static partial Regex ServiceAdviceQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:what|which)\s+(?:Windows\s+)?services?\b[^?.!]*\b(?:most|highest|busiest)\b|(?:show(?: me)?|list|rank)\s+(?:the\s+)?(?:top|busiest)\s+(?:\d+\s+)?(?:Windows\s+)?services?\b)", IgnoreCase)]
+    private static partial Regex ServiceRankingQuestion();
 
     [GeneratedRegex(@"\?\s+(?=\S)|(?:,\s*|\s+)and\s+(?=(?:is|are|did|which|what|how|show|check|list)\b)", IgnoreCase)]
     private static partial Regex FollowUpQuestion();
@@ -131,12 +192,6 @@ internal static partial class AiDataIntent
     private static partial Regex Gpu();
     [GeneratedRegex(@"\b(?:disk|i/o)\b", IgnoreCase)]
     private static partial Regex Io();
-    [GeneratedRegex(@"\btoday\b", IgnoreCase)]
-    private static partial Regex Today();
     [GeneratedRegex(@"\byesterday\b", IgnoreCase)]
     private static partial Regex Yesterday();
-    [GeneratedRegex(@"\bthis week\b", IgnoreCase)]
-    private static partial Regex ThisWeek();
-    [GeneratedRegex(@"\b(?:last|past) (?:7|seven) days\b", IgnoreCase)]
-    private static partial Regex LastSevenDays();
 }

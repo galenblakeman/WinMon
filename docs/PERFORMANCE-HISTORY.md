@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Rolling app usage archive (December 19, 2026)
+
+A Release .NET 10.0.405 synthetic recording with 850 processes across 150 app identities compared detailed Usage history alone with the same stream plus one rollup per minute. Median time was 0.0222 ms per sample for detailed history and 0.0429 ms with rollups across seven paired 1,800-sample batches per case. A complete day of 150 apps queried in 25.1 ms and saved off the UI thread in 205.4 ms, producing a 1,616,604-byte compressed checkpoint. Desktop WinMon batches rolling checkpoint writes at five-minute intervals and on normal shutdown. These measurements omit native collectors and WPF rendering.
+
 ## Ask AI dock with the panel closed (December 17, 2026)
 
 The WPF dashboard keeps the assistant unloaded until the user opens it. Compare the same 850-process synthetic live-render scenario at `33ee9bf3` and with the phase 1 dock code, using Release on .NET 10.0.16. Four paired runs alternated order, used `--live-only --without-logging`, warmed 400 frames, and measured seven batches of 60 frames per run.

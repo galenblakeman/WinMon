@@ -187,7 +187,37 @@ public sealed class UsageHistory
         return period;
     }
 
-    private UsagePeriod BuildPeriod(IReadOnlyList<Frame> frames, bool complete)
+    /// <summary>Return complete sample intervals contained in a wall-clock window.</summary>
+    public UsagePeriod? QueryRecordedWindow(DateTimeOffset start, DateTimeOffset end)
+    {
+        var frames = _frames.Where(frame => frame.Valid && frame.IntervalSeconds > 0 &&
+                frame.Key.Timestamp <= end && frame.IntervalSeconds <= (frame.Key.Timestamp - start).TotalSeconds)
+            .OrderBy(frame => frame.Key.Timestamp).ToArray();
+        if (frames.Length == 0) return null;
+        var complete = frames[0].Key.Timestamp - TimeSpan.FromSeconds(frames[0].IntervalSeconds) == start &&
+                       frames[^1].Key.Timestamp == end;
+        return BuildPeriod(frames, complete);
+    }
+
+    internal (UsagePeriod Period, double ObservedSeconds, bool CpuComplete)? RollUpMinute(DateTimeOffset start)
+    {
+        var end = start.AddMinutes(1);
+        var frames = _frames.Where(frame => frame.Valid && frame.IntervalSeconds is > 0 and <= 60 &&
+            frame.Key.Timestamp > start && frame.Key.Timestamp.AddSeconds(-frame.IntervalSeconds) < end).ToArray();
+        if (frames.Length == 0) return null;
+        var observed = frames.Sum(frame => OverlapSeconds(frame, start, end));
+        return (BuildPeriod(frames, false, (start, end)), Math.Min(60, observed), frames.All(frame => frame.CpuComplete));
+    }
+
+    private static double OverlapSeconds(Frame frame, DateTimeOffset start, DateTimeOffset end)
+    {
+        var from = frame.Key.Timestamp.AddSeconds(-frame.IntervalSeconds);
+        var until = frame.Key.Timestamp < end ? frame.Key.Timestamp : end;
+        return (until - (from > start ? from : start)).TotalSeconds;
+    }
+
+    private UsagePeriod BuildPeriod(IReadOnlyList<Frame> frames, bool complete,
+        (DateTimeOffset Start, DateTimeOffset End)? clip = null)
     {
         var entries = new Dictionary<string, Entry>(_identityPolicy.Comparer);
         var busy = 0d;
@@ -198,9 +228,10 @@ public sealed class UsageHistory
         {
             complete &= frame.Valid && frame.CpuComplete;
             if (previous is not null && frame.StartMoment > previous.Key.Moment + 0.000001) complete = false;
-            busy += frame.MachineBusyTicks;
-            attributed += frame.AttributedTicks;
-            AccumulatePeriodFrame(entries, frame, end);
+            var fraction = clip is { } bounds ? OverlapSeconds(frame, bounds.Start, bounds.End) / frame.IntervalSeconds : 1;
+            busy += frame.MachineBusyTicks * fraction;
+            attributed += frame.AttributedTicks * fraction;
+            AccumulatePeriodFrame(entries, frame, end, fraction);
             previous = frame;
         }
 
@@ -210,7 +241,7 @@ public sealed class UsageHistory
             complete);
     }
 
-    private static void AccumulatePeriodFrame(Dictionary<string, Entry> entries, Frame frame, SampleKey end)
+    private static void AccumulatePeriodFrame(Dictionary<string, Entry> entries, Frame frame, SampleKey end, double fraction)
     {
         var atEnd = frame.Key.Equals(end);
         foreach (var observation in frame.Observations)
@@ -221,7 +252,7 @@ public sealed class UsageHistory
                 if (!entries.TryGetValue(key, out entry)) entries.Add(key, entry = new Entry(key));
             }
 
-            entry.Add(observation, frame.Key, atEnd);
+            entry.Add(observation, frame.Key, atEnd, fraction);
         }
     }
 
@@ -258,16 +289,16 @@ public sealed class UsageHistory
         private SampleKey? _lastActive;
         private readonly HashSet<ProcessLifetimeIdentity> _lifetimesSeen = [];
 
-        public void Add(Observation observation, SampleKey sample, bool atEnd)
+        public void Add(Observation observation, SampleKey sample, bool atEnd, double fraction)
         {
             var owner = observation.Owner;
             if (_lifetimesSeen.Add(owner.Identity)) _lifetimes++;
             if (atEnd) _running++;
             UpdateMetadata(owner);
             _isApp |= owner.IsApp;
-            _cpu += observation.CpuTicks;
-            _io += observation.IoBytes;
-            if (observation.GpuSeconds is { } gpu) _gpu = (_gpu ?? 0) + gpu;
+            _cpu += observation.CpuTicks * fraction;
+            _io += observation.IoBytes * fraction;
+            if (observation.GpuSeconds is { } gpu) _gpu = (_gpu ?? 0) + gpu * fraction;
             if (observation.CpuTicks > 0 || observation.IoBytes > 0 || observation.GpuSeconds > 0)
                 _lastActive = sample;
         }
