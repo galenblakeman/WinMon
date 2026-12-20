@@ -82,6 +82,7 @@ internal static partial class AiDiskCapacity
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:do\s+I\s+need\s+more\s+disk\s+space|" +
         @"(?:are|is)\s+(?:any\s+of\s+)?(?:my|the)\s+(?:local\s+)?(?:disks?|drives?|volumes?)\s+(?:(?:getting|nearly|almost)\s+full|full|(?:running\s+)?low\s+on\s+(?:disk\s+)?space|running\s+out\s+of\s+(?:disk\s+)?space)|" +
         @"how\s+much\s+(?:free\s+(?:disk\s+)?space|disk\s+space)\s+(?:do\s+I\s+have|is\s+left)|" +
+        @"how\s+much\s+(?:(?:free|disk)\s+)?space\s+is\s+left\s+on\s+my\s+(?:disks?|drives?|volumes?|ssd)|" +
         @"(?:show(?:\s+me)?|check|list)\s+(?:my\s+)?(?:free\s+(?:disk\s+)?space|disk\s+(?:space|capacity))(?:\s+on\s+my\s+(?:disks?|drives?|volumes?))?)(?:\s+right\s+now)?\s*[?.!]?\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Question();

@@ -159,3 +159,9 @@ Review mode previews a chat that contains a reply WinMon wrote from local incide
 Live questions that name the network together with CPU, memory, disk or GPU collect every named ranking. Network drives, adapters and service accounts no longer route to app traffic.
 
 Claude tool continuations originally offered only the skills already called and put answer guidance in the system text. Both changed the prompt ahead of Claude's thinking. Continuations now repeat the original system text and tools, replay the complete assistant turn, and place the guidance after the tool results.
+
+### Question routing tests
+
+`AiQuestionRoutingTests` lists realistic questions with the reads that `AiDataIntent.IdentifyRequests` starts for each one. It covers every directly routed skill, combined questions, time ranges, general questions and near misses. An empty result sends the question to the model, which can still request a read. Each skill's own fixture keeps its wording variants and range checks.
+
+Writing the table exposed questions that started the wrong read, and these now route correctly. A frozen computer or video call checks for a slowdown instead of searching crashes for an app named “my PC”. Network drives, shares and printers, Internet Explorer and Bluetooth no longer read network probes. Instructions, definitions and buying advice collect nothing. A live or recorded app ranking that names several resources reads each one, and app questions about “data” rank network traffic.
