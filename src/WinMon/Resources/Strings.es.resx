@@ -2802,7 +2802,16 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiKey" xml:space="preserve"><value>Clave de API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Quitar la clave de API guardada</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Los mensajes se envían a {0}. El uso se factura a tu cuenta de API.</value></data>
-  <data name="AiTestConnection" xml:space="preserve"><value>Probar conexión</value></data>
+  <data name="AiLoadModels" xml:space="preserve"><value>Cargar modelos</value></data>
+  <data name="AiRefreshModels" xml:space="preserve"><value>Actualizar modelos</value></data>
+  <data name="AiLoadingModels" xml:space="preserve"><value>Cargando modelos…</value></data>
+  <data name="AiLoadModelsPrompt" xml:space="preserve"><value>Carga los modelos para ver las opciones</value></data>
+  <data name="AiAvailableModels" xml:space="preserve"><value>Modelos disponibles: {0}</value></data>
+  <data name="AiNoModelsReturned" xml:space="preserve"><value>El proveedor no devolvió ningún modelo.</value></data>
+  <data name="AiModelMissingFromList" xml:space="preserve"><value>Tu modelo actual no aparece en la lista.</value></data>
+  <data name="AiRecommendedModel" xml:space="preserve"><value>{0} (recomendado)</value></data>
+  <data name="AiEnterModelManually" xml:space="preserve"><value>Introducir el ID del modelo manualmente</value></data>
+  <data name="AiChooseModelFromList" xml:space="preserve"><value>Elegir de la lista de modelos</value></data>
   <data name="AiAddressInvalid" xml:space="preserve"><value>Introduce una dirección HTTP de bucle local que termine en /v1.</value></data>
   <data name="AiKeyProblem" xml:space="preserve"><value>Comprueba la clave de API del proveedor en Configuración.</value></data>
   <data name="AiModelProblem" xml:space="preserve"><value>Elige un modelo de chat disponible.</value></data>
@@ -2811,7 +2820,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>El proveedor devolvió una respuesta incompleta o incompatible.</value></data>
   <data name="AiQuestionReplyProblem" xml:space="preserve"><value>El modelo no devolvió una respuesta útil. Edita tu pregunta y selecciona «{0}» para volver a intentarlo o elige otro modelo en Preferencias.</value></data>
   <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>El modelo no devolvió una respuesta útil. Abre «{0}» para ver los datos recopilados por WinMon.</value></data>
-  <data name="AiConnectionOk" xml:space="preserve"><value>Conexión establecida. Elige un modelo de chat de la lista.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Nuevo chat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Haz una pregunta</value></data>
   <data name="AiStop" xml:space="preserve"><value>Detener</value></data>

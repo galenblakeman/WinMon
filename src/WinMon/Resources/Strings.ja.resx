@@ -2790,7 +2790,16 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiKey" xml:space="preserve"><value>API キー</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>保存済みの API キーを削除</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>メッセージは {0} に送信され、使用量に応じて API アカウントに課金されます。</value></data>
-  <data name="AiTestConnection" xml:space="preserve"><value>接続をテスト</value></data>
+  <data name="AiLoadModels" xml:space="preserve"><value>モデルを読み込む</value></data>
+  <data name="AiRefreshModels" xml:space="preserve"><value>モデル一覧を更新</value></data>
+  <data name="AiLoadingModels" xml:space="preserve"><value>モデルを読み込み中…</value></data>
+  <data name="AiLoadModelsPrompt" xml:space="preserve"><value>モデルを読み込むと選択肢が表示されます</value></data>
+  <data name="AiAvailableModels" xml:space="preserve"><value>利用可能なモデル: {0}</value></data>
+  <data name="AiNoModelsReturned" xml:space="preserve"><value>プロバイダーからモデルが返されませんでした。</value></data>
+  <data name="AiModelMissingFromList" xml:space="preserve"><value>現在のモデルは一覧にありません。</value></data>
+  <data name="AiRecommendedModel" xml:space="preserve"><value>{0}（推奨）</value></data>
+  <data name="AiEnterModelManually" xml:space="preserve"><value>モデル ID を手動で入力</value></data>
+  <data name="AiChooseModelFromList" xml:space="preserve"><value>モデル一覧から選択</value></data>
   <data name="AiAddressInvalid" xml:space="preserve"><value>末尾が /v1 の HTTP ループバックアドレスを入力してください。</value></data>
   <data name="AiKeyProblem" xml:space="preserve"><value>設定でプロバイダーの API キーを確認してください。</value></data>
   <data name="AiModelProblem" xml:space="preserve"><value>利用可能なチャットモデルを選択してください。</value></data>
@@ -2799,7 +2808,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiResponseProblem" xml:space="preserve"><value>プロバイダーから不完全または未対応の応答が返されました。</value></data>
   <data name="AiQuestionReplyProblem" xml:space="preserve"><value>モデルから有効な回答が得られませんでした。質問を編集して「{0}」を選ぶか、設定で別のモデルを選んでください。</value></data>
   <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>モデルから有効な回答が得られませんでした。「{0}」を開くと、WinMon が収集した測定値を確認できます。</value></data>
-  <data name="AiConnectionOk" xml:space="preserve"><value>接続しました。一覧からチャットモデルを選択してください。</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>新しいチャット</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>質問を入力</value></data>
   <data name="AiStop" xml:space="preserve"><value>停止</value></data>

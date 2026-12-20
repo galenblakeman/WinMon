@@ -2790,7 +2790,16 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiKey" xml:space="preserve"><value>Klucz API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Usuń zapisany klucz API</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Wiadomości są wysyłane do {0}. Koszt użycia jest naliczany na koncie API.</value></data>
-  <data name="AiTestConnection" xml:space="preserve"><value>Sprawdź połączenie</value></data>
+  <data name="AiLoadModels" xml:space="preserve"><value>Wczytaj modele</value></data>
+  <data name="AiRefreshModels" xml:space="preserve"><value>Odśwież listę modeli</value></data>
+  <data name="AiLoadingModels" xml:space="preserve"><value>Wczytywanie modeli…</value></data>
+  <data name="AiLoadModelsPrompt" xml:space="preserve"><value>Wczytaj modele, aby zobaczyć dostępne opcje</value></data>
+  <data name="AiAvailableModels" xml:space="preserve"><value>Dostępne modele: {0}</value></data>
+  <data name="AiNoModelsReturned" xml:space="preserve"><value>Dostawca nie zwrócił żadnych modeli.</value></data>
+  <data name="AiModelMissingFromList" xml:space="preserve"><value>Bieżącego modelu nie ma na liście.</value></data>
+  <data name="AiRecommendedModel" xml:space="preserve"><value>{0} (zalecany)</value></data>
+  <data name="AiEnterModelManually" xml:space="preserve"><value>Wpisz identyfikator modelu ręcznie</value></data>
+  <data name="AiChooseModelFromList" xml:space="preserve"><value>Wybierz z listy modeli</value></data>
   <data name="AiAddressInvalid" xml:space="preserve"><value>Wpisz adres HTTP pętli zwrotnej zakończony ciągiem /v1.</value></data>
   <data name="AiKeyProblem" xml:space="preserve"><value>Sprawdź klucz API dostawcy w ustawieniach.</value></data>
   <data name="AiModelProblem" xml:space="preserve"><value>Wybierz dostępny model czatu.</value></data>
@@ -2799,7 +2808,6 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>Dostawca zwrócił niepełną lub nieobsługiwaną odpowiedź.</value></data>
   <data name="AiQuestionReplyProblem" xml:space="preserve"><value>Model nie zwrócił użytecznej odpowiedzi. Zmień pytanie i wybierz „{0}”, aby spróbować ponownie, lub wybierz inny model w ustawieniach.</value></data>
   <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>Model nie zwrócił użytecznej odpowiedzi. Otwórz „{0}”, aby wyświetlić dane zebrane przez WinMon.</value></data>
-  <data name="AiConnectionOk" xml:space="preserve"><value>Połączono. Wybierz model czatu z listy.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Nowy czat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Zadaj pytanie</value></data>
   <data name="AiStop" xml:space="preserve"><value>Zatrzymaj</value></data>

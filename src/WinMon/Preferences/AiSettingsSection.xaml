@@ -98,15 +98,24 @@
             <TextBlock x:Name="CloudNote" Visibility="Collapsed" TextWrapping="Wrap"
                        Foreground="{DynamicResource Muted}" Margin="0,0,0,12" />
         </StackPanel>
-        <Label Content="{x:Static resources:Strings.AiModel}" Target="{Binding ElementName=Model}" Padding="0,0,0,4" />
-        <TextBox x:Name="Model" MaxLength="256" Margin="0,0,0,10" Padding="6,4"
-                 Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
-                 BorderBrush="{DynamicResource Line}" />
-        <ComboBox x:Name="Models" SelectionChanged="OnModelSelected" Visibility="Collapsed" Margin="0,0,0,10"
-                  AutomationProperties.Name="{x:Static resources:Strings.AiModel}" />
-        <Button x:Name="TestButton" Click="OnTest" Content="{x:Static resources:Strings.AiTestConnection}"
+        <Button x:Name="LoadModelsButton" Click="OnLoadModels" Content="{x:Static resources:Strings.AiLoadModels}"
                 HorizontalAlignment="Left" />
         <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,6,0,0"
                    AutomationProperties.LiveSetting="Polite" />
+        <Label x:Name="ModelLabel" Content="{x:Static resources:Strings.AiModel}"
+               Target="{Binding ElementName=Models}" Margin="0,10,0,0" Padding="0,0,0,4" />
+        <ComboBox x:Name="Models" SelectedValuePath="Tag" SelectionChanged="OnModelSelected" IsEnabled="False"
+                  AutomationProperties.LabeledBy="{Binding ElementName=ModelLabel}" />
+        <TextBox x:Name="Model" MaxLength="256" Padding="6,4" MinHeight="32" Visibility="Collapsed"
+                 TextChanged="OnManualModelChanged" AutomationProperties.LabeledBy="{Binding ElementName=ModelLabel}"
+                 Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
+                 BorderBrush="{DynamicResource Line}" />
+        <TextBlock x:Name="ModelStatus" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                   AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap">
+            <Hyperlink x:Name="ModelModeLink" Foreground="{DynamicResource Accent}" Click="OnModelModeChanged">
+                <Run x:Name="ModelModeLabel" Text="{x:Static resources:Strings.AiEnterModelManually}" />
+            </Hyperlink>
+        </TextBlock>
     </StackPanel>
 </UserControl>

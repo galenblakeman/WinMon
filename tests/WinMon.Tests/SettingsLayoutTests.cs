@@ -121,6 +121,7 @@ public sealed class SettingsLayoutTests
         section.Provider.SelectedValue = AiProvider.UnslothDesktop;
         section.EnabledCheck.IsChecked = true;
         section.Address.Text = "http://localhost:8888";
+        ToggleManualModel(section);
         section.Model.Text = "unsloth-model";
         Assert.That(section.Validate(out var invalid, out _), Is.False);
         Assert.That(invalid, Is.SameAs(section.Key));
@@ -128,47 +129,101 @@ public sealed class SettingsLayoutTests
         section.Provider.SelectedValue = AiProvider.Jan;
         Assert.That(section.Address.Text, Is.EqualTo(AiEndpoint.Jan));
         Assert.That(section.Key.Password, Is.Empty);
+        ToggleManualModel(section);
         section.Model.Text = "jan-model";
         section.Provider.SelectedValue = AiProvider.UnslothDesktop;
 
         Assert.That(section.Model.Text, Is.EqualTo("unsloth-model"));
         Assert.That(section.Validate(out _, out _), Is.True);
-        await section.TestConnectionAsync((preferences, key, _) =>
+        await section.LoadModelsAsync((preferences, key, _) =>
         {
             Assert.That(preferences.LocalAddress, Is.EqualTo("http://localhost:8888"));
             Assert.That(key, Is.EqualTo("unsloth-test-key"));
             return Task.FromResult(new[] { "unsloth-model" });
         });
-        Assert.That(section.Status.Text, Is.EqualTo(Strings.AiConnectionOk));
+        Assert.That(section.Status.Text, Is.EqualTo(Strings.Format(Strings.AiAvailableModels, 1)));
         Assert.That(section.Read().SelectProvider(AiProvider.Jan).Model, Is.EqualTo("jan-model"));
         Assert.That(section.ReadCredentialChanges().UnslothDesktop, Is.EqualTo("unsloth-test-key"));
     }
 
     [Test]
-    public async Task AiIgnoresConnectionTestResultsForAnEditedAddress()
+    public async Task AiIgnoresModelLoadResultsAfterAddressEditsEvenIfTheAddressReturns()
     {
         var section = new AiSettingsSection(new AiPreferences { LocalAddress = AiEndpoint.Ollama });
         var response = new TaskCompletionSource<string[]>();
-        var test = section.TestConnectionAsync((preferences, _, _) =>
+        var load = section.LoadModelsAsync((preferences, _, _) =>
         {
             Assert.That(preferences.LocalAddress, Is.EqualTo(AiEndpoint.Ollama));
             return response.Task;
         });
         section.Address.Text = AiEndpoint.LmStudio;
-        response.SetResult(["old-endpoint-model"]);
-        await test;
-
-        Assert.That(section.Status.Text, Is.Empty);
-        Assert.That(section.Models.ItemsSource, Is.Null);
-        Assert.That(section.Model.Text, Is.Empty);
-
-        await section.TestConnectionAsync((_, _, _) => Task.FromResult(new[] { "new-endpoint-model" }));
-        Assert.That(section.Status.Text, Is.EqualTo(Strings.AiConnectionOk));
-        Assert.That(section.Model.Text, Is.EqualTo("new-endpoint-model"));
         section.Address.Text = AiEndpoint.Ollama;
+        response.SetResult(["old-endpoint-model"]);
+        await load;
+
         Assert.That(section.Status.Text, Is.Empty);
-        Assert.That(section.Models.ItemsSource, Is.Null);
+        Assert.That(section.Models.IsEnabled, Is.False);
+        Assert.That(section.Read().Model, Is.Empty);
+
+        await section.LoadModelsAsync((_, _, _) => Task.FromResult(new[] { "new-endpoint-model" }));
+        Assert.That(section.Status.Text, Is.EqualTo(Strings.Format(Strings.AiAvailableModels, 1)));
+        Assert.That(section.Models.SelectedValue, Is.EqualTo("new-endpoint-model"));
+        Assert.That(section.Read().Model, Is.EqualTo("new-endpoint-model"));
+        section.Address.Text = AiEndpoint.LmStudio;
+        Assert.That(section.Status.Text, Is.Empty);
+        Assert.That(section.Models.IsEnabled, Is.False);
+        Assert.That(section.Models.SelectedValue, Is.EqualTo("new-endpoint-model"));
     }
+
+    [TestCase(AiProvider.OpenAi, "gpt-5.4-mini")]
+    [TestCase(AiProvider.Claude, "claude-haiku-5-5")]
+    public async Task AiOffersAvailableCloudRecommendationsWithoutChangingTheConfiguredModel(AiProvider provider,
+        string recommendation)
+    {
+        var section = new AiSettingsSection(new AiPreferences { Provider = provider });
+        Assert.That(section.Models.IsEnabled, Is.False);
+        Assert.That(section.LoadModelsButton.Content, Is.EqualTo(Strings.AiLoadModels));
+
+        await section.LoadModelsAsync((_, _, _) => Task.FromResult(new[] { "other", recommendation }));
+
+        Assert.That(section.LoadModelsButton.Content, Is.EqualTo(Strings.AiRefreshModels));
+        Assert.That(section.Read().Model, Is.Empty);
+        var choices = section.Models.Items.Cast<ComboBoxItem>().Where(item => item.IsEnabled).ToArray();
+        Assert.That(choices[0].Content, Is.EqualTo(Strings.Format(Strings.AiRecommendedModel, recommendation)));
+        section.Models.SelectedValue = recommendation;
+        Assert.That(section.Read().Model, Is.EqualTo(recommendation));
+
+        await section.LoadModelsAsync((_, _, _) => Task.FromResult(new[] { "other" }));
+
+        Assert.That(section.Models.SelectedValue, Is.EqualTo(recommendation));
+        Assert.That(section.Read().Model, Is.EqualTo(recommendation));
+        Assert.That(section.ModelStatus.Text, Is.EqualTo(Strings.AiModelMissingFromList));
+        section.Models.SelectedValue = "other";
+        Assert.That(section.ModelStatus.Text, Is.Empty);
+    }
+
+    [Test]
+    public async Task AiManualEntryRemainsAvailableAfterEmptyAndFailedLoads()
+    {
+        var section = new AiSettingsSection(new AiPreferences());
+        await section.LoadModelsAsync((_, _, _) => Task.FromResult(Array.Empty<string>()));
+        Assert.That(section.Status.Text, Is.EqualTo(Strings.AiNoModelsReturned));
+        ToggleManualModel(section);
+        Assert.That(section.Models.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(section.Model.Visibility, Is.EqualTo(Visibility.Visible));
+        section.Model.Text = "manual-model";
+
+        await section.LoadModelsAsync((_, _, _) => throw new AiException(AiFailure.Authentication));
+        Assert.That(section.Status.Text, Is.EqualTo(Strings.AiKeyProblem));
+        Assert.That(section.Read().Model, Is.EqualTo("manual-model"));
+        ToggleManualModel(section);
+        Assert.That(section.Models.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(section.Model.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(section.Models.SelectedValue, Is.EqualTo("manual-model"));
+    }
+
+    private static void ToggleManualModel(AiSettingsSection section) =>
+        section.ModelModeLink.RaiseEvent(new RoutedEventArgs(Hyperlink.ClickEvent));
 
     [Test]
     public void AiShowsTheRemovalCheckboxOnlyForTheSelectedProvidersSavedKey()
@@ -212,6 +267,7 @@ public sealed class SettingsLayoutTests
             Assert.That(section.Read().ActiveCredentialId, Is.EqualTo(openAiId));
             Assert.That(section.KeySetupLink.NavigateUri.AbsoluteUri, Is.EqualTo("https://platform.openai.com/api-keys"));
             section.Key.Password = "openai-draft";
+            ToggleManualModel(section);
             section.Model.Text = "openai-updated";
             section.Provider.SelectedValue = AiProvider.Claude;
             Assert.Multiple(() =>
@@ -221,6 +277,7 @@ public sealed class SettingsLayoutTests
                 Assert.That(section.Key.Password, Is.Empty);
                 Assert.That(section.KeySetupLink.NavigateUri.AbsoluteUri, Is.EqualTo("https://platform.claude.com/keys/api-keys"));
             });
+            ToggleManualModel(section);
             section.Model.Text = "claude-updated";
             section.Key.Password = "claude-draft";
             section.Provider.SelectedValue = AiProvider.Ollama;

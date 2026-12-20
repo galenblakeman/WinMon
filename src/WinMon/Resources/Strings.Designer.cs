@@ -25,6 +25,7 @@ public static partial class Strings
     public static string AiAppCrashes => Get(nameof(AiAppCrashes));
     public static string AiAppUsage => Get(nameof(AiAppUsage));
     public static string AiAutoSendEvidence => Get(nameof(AiAutoSendEvidence));
+    public static string AiAvailableModels => Get(nameof(AiAvailableModels));
     public static string AiCaptureCurrent => Get(nameof(AiCaptureCurrent));
     public static string AiCaptureDraftTitle => Get(nameof(AiCaptureDraftTitle));
     public static string AiCaptureDuration => Get(nameof(AiCaptureDuration));
@@ -42,6 +43,7 @@ public static partial class Strings
     public static string AiChartViewData => Get(nameof(AiChartViewData));
     public static string AiChatHistory => Get(nameof(AiChatHistory));
     public static string AiChatRetention => Get(nameof(AiChatRetention));
+    public static string AiChooseModelFromList => Get(nameof(AiChooseModelFromList));
     public static string AiClarifyCrashRange => Get(nameof(AiClarifyCrashRange));
     public static string AiClarifyHistoryRange => Get(nameof(AiClarifyHistoryRange));
     public static string AiClarifyNetworkRange => Get(nameof(AiClarifyNetworkRange));
@@ -53,7 +55,6 @@ public static partial class Strings
     public static string AiCloudNote => Get(nameof(AiCloudNote));
     public static string AiCloudProviderDescription => Get(nameof(AiCloudProviderDescription));
     public static string AiCloudProviders => Get(nameof(AiCloudProviders));
-    public static string AiConnectionOk => Get(nameof(AiConnectionOk));
     public static string AiConnectionProblem => Get(nameof(AiConnectionProblem));
     public static string AiCopyQuestion => Get(nameof(AiCopyQuestion));
     public static string AiCopyResponse => Get(nameof(AiCopyResponse));
@@ -84,6 +85,7 @@ public static partial class Strings
     public static string AiDiskCapacityUnavailable => Get(nameof(AiDiskCapacityUnavailable));
     public static string AiEarlierSnapshot => Get(nameof(AiEarlierSnapshot));
     public static string AiEnable => Get(nameof(AiEnable));
+    public static string AiEnterModelManually => Get(nameof(AiEnterModelManually));
     public static string AiExplainSpike => Get(nameof(AiExplainSpike));
     public static string AiExplainSpikeNeedsData => Get(nameof(AiExplainSpikeNeedsData));
     public static string AiExplainSpikePrompt => Get(nameof(AiExplainSpikePrompt));
@@ -139,12 +141,16 @@ public static partial class Strings
     public static string AiLivePerformance => Get(nameof(AiLivePerformance));
     public static string AiLlamaCppSetupNote => Get(nameof(AiLlamaCppSetupNote));
     public static string AiLmStudioSetupNote => Get(nameof(AiLmStudioSetupNote));
+    public static string AiLoadingModels => Get(nameof(AiLoadingModels));
+    public static string AiLoadModels => Get(nameof(AiLoadModels));
+    public static string AiLoadModelsPrompt => Get(nameof(AiLoadModelsPrompt));
     public static string AiLocalPort => Get(nameof(AiLocalPort));
     public static string AiLocalPortOwnerLimit => Get(nameof(AiLocalPortOwnerLimit));
     public static string AiLocalProviderDescription => Get(nameof(AiLocalProviderDescription));
     public static string AiLocalProviders => Get(nameof(AiLocalProviders));
     public static string AiLocalSetupLink => Get(nameof(AiLocalSetupLink));
     public static string AiModel => Get(nameof(AiModel));
+    public static string AiModelMissingFromList => Get(nameof(AiModelMissingFromList));
     public static string AiModelProblem => Get(nameof(AiModelProblem));
     public static string AiNamedFailureNoEvents => Get(nameof(AiNamedFailureNoEvents));
     public static string AiNetworkReliability => Get(nameof(AiNetworkReliability));
@@ -152,6 +158,7 @@ public static partial class Strings
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
     public static string AiNoLocalPortOwner => Get(nameof(AiNoLocalPortOwner));
+    public static string AiNoModelsReturned => Get(nameof(AiNoModelsReturned));
     public static string AiOllamaSetupNote => Get(nameof(AiOllamaSetupNote));
     public static string AiOptionalKey => Get(nameof(AiOptionalKey));
     public static string AiPortLookupNeedsData => Get(nameof(AiPortLookupNeedsData));
@@ -178,6 +185,7 @@ public static partial class Strings
     public static string AiReadingsUnavailable => Get(nameof(AiReadingsUnavailable));
     public static string AiReadingsWhilePaused => Get(nameof(AiReadingsWhilePaused));
     public static string AiReadingsWithoutAnalysis => Get(nameof(AiReadingsWithoutAnalysis));
+    public static string AiRecommendedModel => Get(nameof(AiRecommendedModel));
     public static string AiRecordingActive => Get(nameof(AiRecordingActive));
     public static string AiRecordingConfirm => Get(nameof(AiRecordingConfirm));
     public static string AiRecordingNeedsData => Get(nameof(AiRecordingNeedsData));
@@ -188,6 +196,7 @@ public static partial class Strings
     public static string AiRecordingSaveFailed => Get(nameof(AiRecordingSaveFailed));
     public static string AiRecordingSaving => Get(nameof(AiRecordingSaving));
     public static string AiRecordingStart => Get(nameof(AiRecordingStart));
+    public static string AiRefreshModels => Get(nameof(AiRefreshModels));
     public static string AiRemoveKey => Get(nameof(AiRemoveKey));
     public static string AiReplyHistorySaveFailed => Get(nameof(AiReplyHistorySaveFailed));
     public static string AiResponseProblem => Get(nameof(AiResponseProblem));
@@ -307,7 +316,6 @@ public static partial class Strings
     public static string AiSystemHealth => Get(nameof(AiSystemHealth));
     public static string AiSystemHealthUnavailable => Get(nameof(AiSystemHealthUnavailable));
     public static string AiTemperatureHistoryGaps => Get(nameof(AiTemperatureHistoryGaps));
-    public static string AiTestConnection => Get(nameof(AiTestConnection));
     public static string AiTokenUsageUnavailable => Get(nameof(AiTokenUsageUnavailable));
     public static string AiUnslothAddressInvalid => Get(nameof(AiUnslothAddressInvalid));
     public static string AiUnslothSetupNote => Get(nameof(AiUnslothSetupNote));

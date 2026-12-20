@@ -2802,7 +2802,16 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiKey" xml:space="preserve"><value>Clé API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Supprimer la clé API enregistrée</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Les messages sont envoyés à {0}. L’utilisation est facturée sur votre compte API.</value></data>
-  <data name="AiTestConnection" xml:space="preserve"><value>Tester la connexion</value></data>
+  <data name="AiLoadModels" xml:space="preserve"><value>Charger les modèles</value></data>
+  <data name="AiRefreshModels" xml:space="preserve"><value>Actualiser les modèles</value></data>
+  <data name="AiLoadingModels" xml:space="preserve"><value>Chargement des modèles…</value></data>
+  <data name="AiLoadModelsPrompt" xml:space="preserve"><value>Chargez les modèles pour voir les options</value></data>
+  <data name="AiAvailableModels" xml:space="preserve"><value>Modèles disponibles : {0}</value></data>
+  <data name="AiNoModelsReturned" xml:space="preserve"><value>Le fournisseur n’a renvoyé aucun modèle.</value></data>
+  <data name="AiModelMissingFromList" xml:space="preserve"><value>Votre modèle actuel est absent de la liste.</value></data>
+  <data name="AiRecommendedModel" xml:space="preserve"><value>{0} (recommandé)</value></data>
+  <data name="AiEnterModelManually" xml:space="preserve"><value>Saisir l’identifiant du modèle manuellement</value></data>
+  <data name="AiChooseModelFromList" xml:space="preserve"><value>Choisir dans la liste des modèles</value></data>
   <data name="AiAddressInvalid" xml:space="preserve"><value>Saisissez une adresse HTTP de bouclage se terminant par /v1.</value></data>
   <data name="AiKeyProblem" xml:space="preserve"><value>Vérifiez la clé API du fournisseur dans les paramètres.</value></data>
   <data name="AiModelProblem" xml:space="preserve"><value>Choisissez un modèle de discussion disponible.</value></data>
@@ -2811,7 +2820,6 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>Le fournisseur a renvoyé une réponse incomplète ou incompatible.</value></data>
   <data name="AiQuestionReplyProblem" xml:space="preserve"><value>Le modèle n’a pas fourni de réponse exploitable. Modifiez votre question et sélectionnez « {0} » pour réessayer, ou choisissez un autre modèle dans les préférences.</value></data>
   <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>Le modèle n’a pas fourni de réponse exploitable. Ouvrez « {0} » pour voir les mesures recueillies par WinMon.</value></data>
-  <data name="AiConnectionOk" xml:space="preserve"><value>Connexion établie. Choisissez un modèle de discussion dans la liste.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Nouvelle discussion</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Poser une question</value></data>
   <data name="AiStop" xml:space="preserve"><value>Arrêter</value></data>

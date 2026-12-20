@@ -2827,7 +2827,16 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiKey" xml:space="preserve"><value>API key</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Remove saved API key</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Chat messages go to {0}. Your API account is billed for usage.</value></data>
-  <data name="AiTestConnection" xml:space="preserve"><value>Test connection</value></data>
+  <data name="AiLoadModels" xml:space="preserve"><value>Load models</value></data>
+  <data name="AiRefreshModels" xml:space="preserve"><value>Refresh models</value></data>
+  <data name="AiLoadingModels" xml:space="preserve"><value>Loading models…</value></data>
+  <data name="AiLoadModelsPrompt" xml:space="preserve"><value>Load models to see available options</value></data>
+  <data name="AiAvailableModels" xml:space="preserve"><value>Available models: {0}</value></data>
+  <data name="AiNoModelsReturned" xml:space="preserve"><value>The provider returned no models.</value></data>
+  <data name="AiModelMissingFromList" xml:space="preserve"><value>Your current model is missing from the list.</value></data>
+  <data name="AiRecommendedModel" xml:space="preserve"><value>{0} (Recommended)</value></data>
+  <data name="AiEnterModelManually" xml:space="preserve"><value>Enter model ID manually</value></data>
+  <data name="AiChooseModelFromList" xml:space="preserve"><value>Choose from model list</value></data>
   <data name="AiAddressInvalid" xml:space="preserve"><value>Enter a loopback HTTP address ending in /v1.</value></data>
   <data name="AiKeyProblem" xml:space="preserve"><value>Check the provider’s API key in Settings.</value></data>
   <data name="AiModelProblem" xml:space="preserve"><value>Choose an available chat model.</value></data>
@@ -2836,7 +2845,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiResponseProblem" xml:space="preserve"><value>The provider returned an incomplete or unsupported response.</value></data>
   <data name="AiQuestionReplyProblem" xml:space="preserve"><value>The model did not return a usable answer. Edit your question and select {0} to try again, or choose another model in Preferences.</value></data>
   <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>The model did not return a usable answer. Open {0} to see what WinMon collected.</value></data>
-  <data name="AiConnectionOk" xml:space="preserve"><value>Connected. Choose a chat model from the list.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>New chat</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Ask a question</value></data>
   <data name="AiStop" xml:space="preserve"><value>Stop</value></data>

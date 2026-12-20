@@ -2790,7 +2790,16 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiKey" xml:space="preserve"><value>API 密钥</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>移除已保存的 API 密钥</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>聊天消息会发送给 {0}。用量将计入你的 API 账户。</value></data>
-  <data name="AiTestConnection" xml:space="preserve"><value>测试连接</value></data>
+  <data name="AiLoadModels" xml:space="preserve"><value>加载模型</value></data>
+  <data name="AiRefreshModels" xml:space="preserve"><value>刷新模型列表</value></data>
+  <data name="AiLoadingModels" xml:space="preserve"><value>正在加载模型…</value></data>
+  <data name="AiLoadModelsPrompt" xml:space="preserve"><value>加载模型以查看可用选项</value></data>
+  <data name="AiAvailableModels" xml:space="preserve"><value>可用模型：{0}</value></data>
+  <data name="AiNoModelsReturned" xml:space="preserve"><value>提供商未返回任何模型。</value></data>
+  <data name="AiModelMissingFromList" xml:space="preserve"><value>当前模型不在列表中。</value></data>
+  <data name="AiRecommendedModel" xml:space="preserve"><value>{0}（推荐）</value></data>
+  <data name="AiEnterModelManually" xml:space="preserve"><value>手动输入模型 ID</value></data>
+  <data name="AiChooseModelFromList" xml:space="preserve"><value>从模型列表中选择</value></data>
   <data name="AiAddressInvalid" xml:space="preserve"><value>请输入以 /v1 结尾的 HTTP 回环地址。</value></data>
   <data name="AiKeyProblem" xml:space="preserve"><value>请在设置中检查提供商的 API 密钥。</value></data>
   <data name="AiModelProblem" xml:space="preserve"><value>请选择可用的聊天模型。</value></data>
@@ -2799,7 +2808,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiResponseProblem" xml:space="preserve"><value>提供商返回了不完整或不受支持的响应。</value></data>
   <data name="AiQuestionReplyProblem" xml:space="preserve"><value>模型未返回可用的回答。请修改问题并选择“{0}”重试，或在首选项中选择其他模型。</value></data>
   <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>模型未返回可用的回答。打开“{0}”可查看 WinMon 收集的数据。</value></data>
-  <data name="AiConnectionOk" xml:space="preserve"><value>已连接。请从列表中选择聊天模型。</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>新建聊天</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>输入问题</value></data>
   <data name="AiStop" xml:space="preserve"><value>停止</value></data>

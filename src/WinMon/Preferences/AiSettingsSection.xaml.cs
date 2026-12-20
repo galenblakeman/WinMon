@@ -20,7 +20,8 @@ public partial class AiSettingsSection : UserControl
     private readonly Dictionary<AiProvider, string?> _credentialChanges = [];
     private readonly Func<AiPreferences, bool> _hasSavedKey;
     private AiPreferences _draft;
-    private CancellationTokenSource? _test;
+    private CancellationTokenSource? _modelLoad;
+    private string[]? _availableModels;
 
     internal event Action<bool>? EnabledChanged;
     internal bool IsOn => EnabledCheck.IsChecked == true;
@@ -45,7 +46,9 @@ public partial class AiSettingsSection : UserControl
         RemoveKey.Unchecked += (_, _) => ClearConnectionResult();
         Unloaded += (_, _) =>
         {
-            _test?.Cancel();
+            if (_modelLoad is null) return;
+            CancelModelLoad();
+            UpdateLoadStatus(ModelLoadResult());
         };
     }
 
@@ -108,9 +111,9 @@ public partial class AiSettingsSection : UserControl
         {
             { IsCloud: false } when (state.Enabled || state.LocalAddress.Length != 0) &&
                 AiEndpoint.Local(state.LocalAddress, state.Provider) is null => (Address, AddressError(state.Provider)),
-            { Enabled: true, Model.Length: 0 } => (Model, Strings.AiModelProblem),
             { Enabled: true, RequiresKey: true } when keyChange == "" ||
                 (state.ActiveCredentialId is null && keyChange is null) => (Key, Strings.AiKeyProblem),
+            { Enabled: true, Model.Length: 0 } => (ModelInput(), Strings.AiModelProblem),
             _ => (null, null)
         };
         (invalid, error) = validation;
@@ -123,7 +126,6 @@ public partial class AiSettingsSection : UserControl
     private void OnProviderChanged(object sender, SelectionChangedEventArgs args)
     {
         if (Provider.SelectedValue is not AiProvider selected) return;
-        _test?.Cancel();
         if (args.RemovedItems.Count != 0)
         {
             if (_draft.SupportsKey) _credentialChanges[_draft.Provider] = SelectedKeyChange();
@@ -141,6 +143,7 @@ public partial class AiSettingsSection : UserControl
         UpdateKeySetup(selected);
         Model.Text = _draft.Model;
         ClearConnectionResult();
+        ShowManualModel(false);
     }
 
     private void UpdateLocalSetup(AiProvider selected)
@@ -194,59 +197,144 @@ public partial class AiSettingsSection : UserControl
 
     private void ClearConnectionResult()
     {
-        Models.ItemsSource = null;
-        Models.Visibility = Visibility.Collapsed;
-        Status.Text = "";
+        CancelModelLoad();
+        _availableModels = null;
+        UpdateLoadStatus("");
+        UpdateModelPicker();
     }
 
-    private async void OnTest(object sender, RoutedEventArgs args) =>
-        await TestConnectionAsync(AiClient.Shared.ListModelsAsync);
-
-    internal async Task TestConnectionAsync(Func<AiPreferences, string?, CancellationToken, Task<string[]>> listModels)
+    private void CancelModelLoad()
     {
-        if (_test is not null) return;
+        var pending = _modelLoad;
+        _modelLoad = null;
+        pending?.Cancel();
+    }
+
+    private void UpdateLoadStatus(string status)
+    {
+        LoadModelsButton.IsEnabled = _modelLoad is null;
+        LoadModelsButton.Content = _availableModels is null ? Strings.AiLoadModels : Strings.AiRefreshModels;
+        Status.Text = status;
+        Status.Visibility = status.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void OnLoadModels(object sender, RoutedEventArgs args) =>
+        await LoadModelsAsync(AiClient.Shared.ListModelsAsync);
+
+    internal async Task LoadModelsAsync(Func<AiPreferences, string?, CancellationToken, Task<string[]>> listModels)
+    {
+        if (_modelLoad is not null) return;
         using var operation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        _test = operation;
-        TestButton.IsEnabled = false;
-        ClearConnectionResult();
+        _modelLoad = operation;
+        UpdateLoadStatus(Strings.AiLoadingModels);
         var state = Read();
         var keyChange = state.SupportsKey ? SelectedKeyChange() : null;
+        var status = "";
         try
         {
             var key = state.SupportsKey ? keyChange ?? AiCredentials.Read(state) : null;
             var models = await listModels(state, key, operation.Token);
-            if (operation.IsCancellationRequested || !MatchesCurrentConnection()) return;
-            ApplyConnectionModels(models);
+            if (_modelLoad != operation) return;
+            operation.Token.ThrowIfCancellationRequested();
+            _availableModels = models;
+            if (!state.IsCloud && models.Length == 1 && Model.Visibility == Visibility.Collapsed &&
+                AiPreferences.CleanModel(Model.Text).Length == 0)
+                Model.Text = models[0];
+            UpdateModelPicker();
+            status = ModelLoadResult();
         }
         catch (Exception ex) when (AiText.IsRequestFailure(ex))
         {
-            if (IsLoaded && MatchesCurrentConnection()) Status.Text = AiText.Error(ex);
+            status = ex is AiException { Failure: AiFailure.Configuration }
+                ? AddressError(state.Provider) : AiText.Error(ex);
         }
         finally
         {
-            _test = null;
-            TestButton.IsEnabled = true;
+            if (_modelLoad == operation)
+            {
+                _modelLoad = null;
+                UpdateLoadStatus(status);
+            }
         }
-
-        bool MatchesCurrentConnection() => state.Provider == _draft.Provider &&
-            (!state.SupportsKey || keyChange == SelectedKeyChange()) &&
-            (state.IsCloud || state.LocalAddress == Address.Text.Trim());
     }
 
-    private void ApplyConnectionModels(string[] models)
+    private string ModelLoadResult() => _availableModels switch
     {
-        var currentModel = AiPreferences.CleanModel(Model.Text);
-        Models.ItemsSource = models;
-        Models.Visibility = models.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        if (models.Contains(currentModel)) Models.SelectedItem = currentModel;
-        else if (currentModel.Length == 0 && models.Length == 1) Models.SelectedIndex = 0;
-        Status.Text = models.Length == 0 || currentModel.Length != 0 && !models.Contains(currentModel)
-            ? Strings.AiModelProblem
-            : Strings.AiConnectionOk;
+        null => "",
+        [] => Strings.AiNoModelsReturned,
+        { } models => Strings.Format(Strings.AiAvailableModels, models.Length)
+    };
+
+    private void UpdateModelPicker()
+    {
+        var current = AiPreferences.CleanModel(Model.Text);
+        var models = _availableModels ?? [];
+        var recommended = RecommendedModel(models);
+        var items = new List<ComboBoxItem>();
+        if (current.Length == 0)
+            items.Add(new ComboBoxItem
+            {
+                Tag = "",
+                Content = models.Length == 0 ? Strings.AiLoadModelsPrompt : Strings.AiModelProblem,
+                IsEnabled = false,
+                Focusable = false
+            });
+        else if (!models.Contains(current, StringComparer.Ordinal))
+            items.Add(new ComboBoxItem { Tag = current, Content = current });
+        if (recommended is not null)
+            items.Add(new ComboBoxItem { Tag = recommended, Content = Strings.Format(Strings.AiRecommendedModel, recommended) });
+        items.AddRange(models.Where(model => model != recommended)
+            .Select(model => new ComboBoxItem { Tag = model, Content = model }));
+        Models.SelectedIndex = -1;
+        Models.ItemsSource = items;
+        Models.SelectedValue = current;
+        Models.IsEnabled = models.Length > 0;
+        UpdateModelStatus();
+    }
+
+    private string? RecommendedModel(string[] models)
+    {
+        string[] preferred = _draft.Provider switch
+        {
+            AiProvider.OpenAi => ["gpt-5.4-mini", "gpt-5.4-mini-2026-03-17"],
+            AiProvider.Claude => ["claude-haiku-5-5", "claude-haiku-4-5", "claude-haiku-4-5-20251001"],
+            _ => []
+        };
+        return preferred.FirstOrDefault(model => models.Contains(model, StringComparer.Ordinal));
+    }
+
+    private void UpdateModelStatus()
+    {
+        var model = AiPreferences.CleanModel(Model.Text);
+        var missing = model.Length > 0 && _availableModels is { } models &&
+            !models.Contains(model, StringComparer.Ordinal);
+        ModelStatus.Text = missing ? Strings.AiModelMissingFromList : "";
+        ModelStatus.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private Control ModelInput() => Model.Visibility == Visibility.Visible ? Model :
+        Models.IsEnabled ? Models : LoadModelsButton;
+
+    private void ShowManualModel(bool manual)
+    {
+        Models.Visibility = manual ? Visibility.Collapsed : Visibility.Visible;
+        Model.Visibility = manual ? Visibility.Visible : Visibility.Collapsed;
+        ModelLabel.Target = manual ? Model : Models;
+        ModelModeLabel.Text = manual ? Strings.AiChooseModelFromList : Strings.AiEnterModelManually;
+    }
+
+    private void OnModelModeChanged(object sender, RoutedEventArgs args)
+    {
+        var manual = Model.Visibility == Visibility.Collapsed;
+        ShowManualModel(manual);
+        if (!manual) UpdateModelPicker();
+        ModelInput().Focus();
     }
 
     private void OnModelSelected(object sender, SelectionChangedEventArgs args)
     {
-        if (Models.SelectedItem is string model) Model.Text = model;
+        if (Models.SelectedValue is string { Length: > 0 } model) Model.Text = model;
     }
+
+    private void OnManualModelChanged(object sender, TextChangedEventArgs args) => UpdateModelStatus();
 }

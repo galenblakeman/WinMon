@@ -2790,7 +2790,16 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiKey" xml:space="preserve"><value>Ключ API</value></data>
   <data name="AiRemoveKey" xml:space="preserve"><value>Удалить сохранённый ключ API</value></data>
   <data name="AiCloudNote" xml:space="preserve"><value>Сообщения отправляются в {0}. Плата за использование начисляется на вашем аккаунте API.</value></data>
-  <data name="AiTestConnection" xml:space="preserve"><value>Проверить подключение</value></data>
+  <data name="AiLoadModels" xml:space="preserve"><value>Загрузить модели</value></data>
+  <data name="AiRefreshModels" xml:space="preserve"><value>Обновить список моделей</value></data>
+  <data name="AiLoadingModels" xml:space="preserve"><value>Загрузка моделей…</value></data>
+  <data name="AiLoadModelsPrompt" xml:space="preserve"><value>Загрузите модели, чтобы увидеть доступные варианты</value></data>
+  <data name="AiAvailableModels" xml:space="preserve"><value>Доступные модели: {0}</value></data>
+  <data name="AiNoModelsReturned" xml:space="preserve"><value>Поставщик не вернул ни одной модели.</value></data>
+  <data name="AiModelMissingFromList" xml:space="preserve"><value>Текущей модели нет в списке.</value></data>
+  <data name="AiRecommendedModel" xml:space="preserve"><value>{0} (рекомендуется)</value></data>
+  <data name="AiEnterModelManually" xml:space="preserve"><value>Ввести идентификатор модели вручную</value></data>
+  <data name="AiChooseModelFromList" xml:space="preserve"><value>Выбрать из списка моделей</value></data>
   <data name="AiAddressInvalid" xml:space="preserve"><value>Введите локальный адрес HTTP, оканчивающийся на /v1.</value></data>
   <data name="AiKeyProblem" xml:space="preserve"><value>Проверьте ключ API поставщика в настройках.</value></data>
   <data name="AiModelProblem" xml:space="preserve"><value>Выберите доступную модель для чата.</value></data>
@@ -2799,7 +2808,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiResponseProblem" xml:space="preserve"><value>Поставщик вернул неполный или неподдерживаемый ответ.</value></data>
   <data name="AiQuestionReplyProblem" xml:space="preserve"><value>Модель не дала пригодного ответа. Измените вопрос и выберите «{0}», чтобы повторить попытку, или выберите другую модель в настройках.</value></data>
   <data name="AiReadingsWithoutAnalysis" xml:space="preserve"><value>Модель не дала пригодного ответа. Откройте «{0}», чтобы просмотреть данные, собранные WinMon.</value></data>
-  <data name="AiConnectionOk" xml:space="preserve"><value>Подключено. Выберите модель для чата из списка.</value></data>
   <data name="AiNewChat" xml:space="preserve"><value>Новый чат</value></data>
   <data name="AiQuestion" xml:space="preserve"><value>Задайте вопрос</value></data>
   <data name="AiStop" xml:space="preserve"><value>Остановить</value></data>

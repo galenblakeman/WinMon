@@ -628,6 +628,9 @@ internal sealed partial class WindowDiagnostics
             settings.UpdateLayout();
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "ask-ai-lm-studio-preferences.png"), 1, cancellationToken);
+            await settings.AiSettings.LoadModelsAsync((_, _, _) => Task.FromResult(new[] { "qwen2.5:1.5b" }));
+            await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                Path.Combine(output, "ask-ai-local-model-loaded.png"), 1, cancellationToken);
             foreach (var (provider, name) in new[]
             {
                 (AiProvider.Jan, "jan"), (AiProvider.UnslothDesktop, "unsloth"), (AiProvider.LlamaCpp, "llama-cpp")
@@ -643,6 +646,23 @@ internal sealed partial class WindowDiagnostics
             settings.UpdateLayout();
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "ask-ai-openai-preferences.png"), 1, cancellationToken);
+            await settings.AiSettings.LoadModelsAsync((_, _, _) =>
+                Task.FromResult(new[] { "gpt-5.4-mini", "other-model" }));
+            var modelPicker = settings.AiSettings.Models;
+            var modelMenuPath = Path.Combine(output, "ask-ai-cloud-model-menu.png");
+            if (ShouldCaptureGalleryImage(modelMenuPath))
+            {
+                modelPicker.IsDropDownOpen = true;
+                try
+                {
+                    await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
+                    if (modelPicker.Template.FindName("PART_Popup", modelPicker) is not Popup { Child: FrameworkElement menu })
+                        throw new InvalidOperationException("The Ask AI model menu did not open.");
+                    menu.UpdateLayout();
+                    await CaptureVisualAsync(menu, modelMenuPath, 1, cancellationToken);
+                }
+                finally { modelPicker.IsDropDownOpen = false; }
+            }
             settings.AiSettings.EnabledCheck.IsChecked = false;
             VerifyNavigationStatus(Strings.SettingsOff);
             settings.AiSettings.Provider.SelectedValue = AiProvider.Claude;
