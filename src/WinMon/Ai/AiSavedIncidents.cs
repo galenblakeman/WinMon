@@ -238,7 +238,7 @@ internal static partial class AiSavedIncidents
         }
     }
 
-    private static string IdFor(FlightRecorderWindow.SavedIncidentRow file)
+    internal static string IdFor(FlightRecorderWindow.SavedIncidentRow file)
     {
         // Local file identities survive a new search and change when the file is replaced.
         var identity = FormattableString.Invariant($"{file.Path.ToUpperInvariant()}\n{file.LastWriteUtc.Ticks}");

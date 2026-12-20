@@ -3100,4 +3100,14 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>В этом интервале нет записанных попыток проверки связи.</value></data>
+  <data name="AiRecordingActive" xml:space="preserve"><value>Запись в течение {0} с. Чтобы отменить запись, нажмите «Остановить».</value></data>
+  <data name="AiRecordingConfirm" xml:space="preserve"><value>Записать показания WinMon за следующие {0} с и сохранить их локально как инцидент?</value></data>
+  <data name="AiRecordingNeedsData" xml:space="preserve"><value>Чтобы записать инцидент, включите показания в меню «Данные WinMon».</value></data>
+  <data name="AiRecordingNoReadings" xml:space="preserve"><value>Во время записи WinMon не получил показаний. Инцидент не сохранён.</value></data>
+  <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
+  <data name="AiRecordingRange" xml:space="preserve"><value>Выберите длительность записи от 1 до {0} с.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Инцидент #{0} сохранён. Для анализа откройте «История → Сохранённые инциденты».</value></data>
+  <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon не удалось сохранить инцидент.</value></data>
+  <data name="AiRecordingSaving" xml:space="preserve"><value>Сохранение инцидента…</value></data>
+  <data name="AiRecordingStart" xml:space="preserve"><value>Начать запись</value></data>
 </root>

@@ -3112,4 +3112,14 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>Aucune tentative de sonde n’a été enregistrée sur cette période.</value></data>
+  <data name="AiRecordingActive" xml:space="preserve"><value>Enregistrement pendant {0} secondes. Sélectionnez Arrêter pour annuler l’enregistrement.</value></data>
+  <data name="AiRecordingConfirm" xml:space="preserve"><value>Enregistrer les relevés de WinMon pendant les {0} prochaines secondes dans un incident local ?</value></data>
+  <data name="AiRecordingNeedsData" xml:space="preserve"><value>Activez les relevés dans Données WinMon pour enregistrer un incident.</value></data>
+  <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon n’a reçu aucun relevé pendant l’enregistrement. Aucun incident n’a été enregistré.</value></data>
+  <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
+  <data name="AiRecordingRange" xml:space="preserve"><value>Choisissez une durée comprise entre 1 et {0} secondes.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Incident nº {0} enregistré. Ouvrez Historique → Incidents enregistrés pour l’analyser.</value></data>
+  <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon n’a pas pu enregistrer l’incident.</value></data>
+  <data name="AiRecordingSaving" xml:space="preserve"><value>Enregistrement de l’incident…</value></data>
+  <data name="AiRecordingStart" xml:space="preserve"><value>Démarrer l’enregistrement</value></data>
 </root>

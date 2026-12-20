@@ -119,6 +119,8 @@ With WinMon data enabled, Ask AI can read up to seven days of retained resource 
 
 Ask AI can find saved captures by resource and date and compare two specific incidents by ID. Choose a metric both recordings contain to compare incidents with different triggers. [Search and compare recordings](docs/APP.md#use-the-ask-ai-panel)
 
+Ask “Record the next 60 seconds” and select **Start recording** to save the live readings as a local incident. Open it from **History → Saved incidents** to analyze the recording. [Record an incident](docs/APP.md#use-the-ask-ai-panel)
+
 Ask AI slowdown diagnosis checks resource pressure, network probes, and per-app traffic over the same period and shows coverage for each source. [Investigate a slowdown](docs/APP.md#use-the-ask-ai-panel)
 
 ## Use WinMon from a terminal or coding agent

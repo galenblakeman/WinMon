@@ -48,6 +48,7 @@ internal sealed partial class WindowDiagnostics
             await CaptureAskAiHistoryAsync(panel, output, cancellationToken);
             await CaptureAskAiHistoryLayoutAsync(output, cancellationToken);
             await CaptureAskAiRuleDraftAsync(panel, output, cancellationToken);
+            await CaptureAskAiRecordingConfirmationAsync(panel, client, output, cancellationToken);
             await CaptureAskAiChartsAsync(panel, output, cancellationToken);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (panel.Transcript.HasItems)
@@ -63,6 +64,26 @@ internal sealed partial class WindowDiagnostics
             window.Preferences = original;
             window.Width = width;
             window.ApplyTheme();
+        }
+    }
+
+    private async Task CaptureAskAiRecordingConfirmationAsync(AskAiPanel panel, AiClient client, string output,
+        CancellationToken token)
+    {
+        var original = window.Preferences;
+        window.Preferences = original.WithAiDataMode(AiDataMode.Review);
+        var pending = window.AskAiAsync("Record the next 60 seconds", client);
+        try
+        {
+            if (!panel.ReadingPreview.IsVisible || !Equals(panel.ApproveReadings.Content, Strings.AiRecordingStart))
+                throw new InvalidOperationException("Ask AI did not show the recording confirmation.");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-recording-confirmation.png"), 1, token);
+        }
+        finally
+        {
+            panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await pending.WaitAsync(token);
+            window.Preferences = original;
         }
     }
 

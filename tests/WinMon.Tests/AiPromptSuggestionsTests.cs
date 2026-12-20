@@ -66,9 +66,11 @@ public sealed class AiPromptSuggestionsTests
             VerifyDraft(catalog, Strings.AiSuggestionCpuRule, CaptureMetric.Cpu);
             VerifyDraft(catalog, Strings.AiSuggestionDiskRule, CaptureMetric.PrimaryDiskLatency);
             VerifyDraft(catalog, Strings.AiSuggestionTemperatureRule, CaptureMetric.CpuTemperature);
+            Get(catalog, Strings.AiRecordingStart, "60");
             Assert.That(catalog.Select(item => item.Label), Is.EquivalentTo(direct.Select(item => item.Label).Concat(
                 [Strings.AiSuggestionDiskSpace, Strings.AiSuggestionRunningApp, Strings.AiSuggestionListener,
-                    Strings.AiSuggestionCpuRule, Strings.AiSuggestionDiskRule, Strings.AiSuggestionTemperatureRule])));
+                    Strings.AiSuggestionCpuRule, Strings.AiSuggestionDiskRule, Strings.AiSuggestionTemperatureRule,
+                    Strings.AiRecordingStart])));
         });
     }
 

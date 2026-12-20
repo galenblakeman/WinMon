@@ -3100,4 +3100,14 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>W tym przedziale nie zarejestrowano prób sondowania.</value></data>
+  <data name="AiRecordingActive" xml:space="preserve"><value>Rejestrowanie przez {0} s. Wybierz Zatrzymaj, aby odrzucić zapis.</value></data>
+  <data name="AiRecordingConfirm" xml:space="preserve"><value>Rejestrować odczyty WinMon przez następne {0} s i zapisać je lokalnie jako incydent?</value></data>
+  <data name="AiRecordingNeedsData" xml:space="preserve"><value>Włącz odczyty w danych WinMon, aby zarejestrować incydent.</value></data>
+  <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon nie odebrał odczytów podczas rejestrowania. Nie zapisano incydentu.</value></data>
+  <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
+  <data name="AiRecordingRange" xml:space="preserve"><value>Wybierz czas rejestrowania od 1 do {0} s.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Zapisano incydent #{0}. Aby go przeanalizować, otwórz Historia → Zapisane incydenty.</value></data>
+  <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon nie mógł zapisać incydentu.</value></data>
+  <data name="AiRecordingSaving" xml:space="preserve"><value>Zapisywanie incydentu…</value></data>
+  <data name="AiRecordingStart" xml:space="preserve"><value>Rozpocznij rejestrowanie</value></data>
 </root>

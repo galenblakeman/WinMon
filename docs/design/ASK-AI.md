@@ -138,6 +138,12 @@ The Ask AI reply card shows a collapsed token count below its evidence. Expandin
 
 Ask AI searches the same retained capture folder as History and gives each result an ID tied to the saved file version. Comparisons accept two IDs or use the newest matches. They use the same resource summary calculation as MCP. When the recordings have different triggers or saved metrics, Ask AI can list their common measurements locally and retain the pair for a metric-only follow-up. The comparison summary uses the existing data approval flow.
 
+### Bounded recording
+
+The desktop recognizes a request such as “Record the next 60 seconds” locally. It requires WinMon data access and an explicit **Start recording** click in every data mode. A monotonic timer ends the 1–300 second window even if sampling stalls. The recorder retains live observations timestamped within that window and aligns any available per-app traffic to its exact sample. It preserves gaps, drops endpoint flows, and uses the CPU peak as the initial selection when available. Windows event and disk trace coverage remain unavailable in these recordings.
+
+The command landed in Ask AI and the Capture suggestions. It writes an ordinary incident bundle atomically to the configured capture folder and returns the same ID as saved incident search. Cancellation during collection and windows without readings leave no incident.
+
 ### Slowdown correlation
 
 One slowdown snapshot aligns resource pressure, ICMP probe attempts, and per-app counter changes to the selected time window. Each source reports its own observed coverage. Saved incidents supply their own evidence. The existing review flow handles the combined snapshot.

@@ -409,9 +409,9 @@ public partial class MainWindow
     }
 
     private async Task<bool> ApproveAiSendAsync(AiSendReview review, AiMessage[] turn,
-        CancellationTokenSource request, AiRequestBudget operation)
+        CancellationTokenSource request, AiRequestBudget? operation = null)
     {
-        operation.Pause();
+        operation?.Pause();
         var approval = new TaskCompletionSource<(bool Approved, bool AutoSend)>(TaskCreationOptions.RunContinuationsAsynchronously);
         _aiSendApproval = approval;
         _aiReview = review;
@@ -421,7 +421,7 @@ public partial class MainWindow
             var (approved, autoSend) = await approval.Task.WaitAsync(request.Token);
             if (!approved) request.Cancel();
             request.Token.ThrowIfCancellationRequested();
-            operation.Start();
+            operation?.Start();
             return autoSend;
         }
         finally
@@ -472,6 +472,11 @@ public partial class MainWindow
     {
         var preferences = _preferences.Ai;
         if (!CanAskAi(preferences, prompt)) return;
+        if (spike is null && AskAiIncidentRecordingPrompt().Match(prompt) is { Success: true } recording)
+        {
+            await RecordAskAiIncidentAsync(prompt, recording, requestClock ?? TimeProvider.System);
+            return;
+        }
         if (AiCaptureDraft.IsRequest(prompt))
         {
             await DraftCaptureRuleAsync(prompt, client, readKey);

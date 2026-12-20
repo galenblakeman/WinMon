@@ -134,12 +134,12 @@ public partial class MainWindow
             .Where(capture => SampleKey.Of(capture.Sample).Moment <= end && capture.Network is { AllProcesses: false })
             .Take(limit).Select(capture => capture with
             {
-                Connections = null, Network = capture.Network! with
-                {
-                    Flows = [], CurrentFlows = null
-                }
+                Connections = null, Network = WithoutIncidentEndpoints(capture.Network!)
             }).ToArray();
     }
+
+    private static ProcessNetworkFrame WithoutIncidentEndpoints(ProcessNetworkFrame traffic) =>
+        traffic with { Flows = [], CurrentFlows = null };
 
     private static IEnumerable<T> NewestFirst<T>(IReadOnlyList<T> items)
     {

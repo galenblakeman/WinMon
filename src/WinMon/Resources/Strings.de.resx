@@ -3112,4 +3112,14 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>In diesem Zeitraum wurden keine Prüfversuche aufgezeichnet.</value></data>
+  <data name="AiRecordingActive" xml:space="preserve"><value>Aufzeichnung für {0} Sekunden. Wählen Sie „Stopp“, um die Aufzeichnung zu verwerfen.</value></data>
+  <data name="AiRecordingConfirm" xml:space="preserve"><value>Die nächsten {0} Sekunden der WinMon-Messwerte aufzeichnen und lokal als Vorfall speichern?</value></data>
+  <data name="AiRecordingNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um einen Vorfall aufzuzeichnen.</value></data>
+  <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon hat während der Aufzeichnung keine Messwerte erhalten. Es wurde kein Vorfall gespeichert.</value></data>
+  <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
+  <data name="AiRecordingRange" xml:space="preserve"><value>Wählen Sie eine Aufzeichnungsdauer von 1 bis {0} Sekunden.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Vorfall #{0} gespeichert. Öffnen Sie „Verlauf → Gespeicherte Vorfälle“, um ihn zu analysieren.</value></data>
+  <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon konnte den Vorfall nicht speichern.</value></data>
+  <data name="AiRecordingSaving" xml:space="preserve"><value>Vorfall wird gespeichert …</value></data>
+  <data name="AiRecordingStart" xml:space="preserve"><value>Aufzeichnung starten</value></data>
 </root>

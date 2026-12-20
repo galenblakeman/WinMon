@@ -5,6 +5,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using WinMon.Ai;
 using WinMon.Preferences;
@@ -23,7 +24,8 @@ internal sealed record AiChatLine(string Speaker, string Text, string? WinMonDat
     public string? UsageRequests { get; init; }
     public string? UsageStatus { get; init; }
 }
-internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null, bool IsSnapshot = false);
+internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null,
+    bool IsSnapshot = false, Geometry? ActionIcon = null);
 internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Title, string Current, string Notice,
     bool NeedsPreferences, bool Saving);
 internal sealed record AiPanelState(AiPreferences Preferences, IReadOnlyList<AiMessage> Messages,
@@ -199,6 +201,7 @@ public partial class AskAiPanel : UserControl
         ReviewNotice.Text = state.Review?.Notice ?? "";
         ReviewNotice.Visibility = state.Review?.Notice is null ? Visibility.Collapsed : Visibility.Visible;
         ApproveReadings.Content = state.Review?.Action ?? Strings.AiSendData;
+        ButtonIcon.SetData(ApproveReadings, state.Review?.ActionIcon ?? ButtonIcon.Send);
     }
 
     internal void UpdateDataMode(AiPreferences preferences, AiDataMode mode)

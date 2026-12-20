@@ -3100,4 +3100,14 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>この時間範囲には記録されたプローブ試行がありません。</value></data>
+  <data name="AiRecordingActive" xml:space="preserve"><value>{0} 秒間の記録中です。記録を破棄するには［停止］を選択してください。</value></data>
+  <data name="AiRecordingConfirm" xml:space="preserve"><value>今後 {0} 秒間の WinMon の測定値を記録し、インシデントとしてローカルに保存しますか？</value></data>
+  <data name="AiRecordingNeedsData" xml:space="preserve"><value>WinMon データで測定値を有効にすると、インシデントを記録できます。</value></data>
+  <data name="AiRecordingNoReadings" xml:space="preserve"><value>記録中に WinMon が測定値を受信しなかったため、インシデントは保存されませんでした。</value></data>
+  <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
+  <data name="AiRecordingRange" xml:space="preserve"><value>記録時間を 1～{0} 秒の範囲で指定してください。</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>インシデント #{0} を保存しました。分析するには［履歴］→［保存済みインシデント］を開いてください。</value></data>
+  <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon はインシデントを保存できませんでした。</value></data>
+  <data name="AiRecordingSaving" xml:space="preserve"><value>インシデントを保存中…</value></data>
+  <data name="AiRecordingStart" xml:space="preserve"><value>記録を開始</value></data>
 </root>

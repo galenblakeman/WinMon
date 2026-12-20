@@ -77,6 +77,7 @@ internal static class AiPromptSuggestions
         var rules = CaptureRuleSetting.Defaults;
         AiPromptSuggestion[] capture =
         [
+            new(Strings.AiRecordingStart, Strings.AiRecordingPrompt, DefaultValue: "60"),
             Capture(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt, CaptureMetric.Cpu),
             Capture(Strings.AiSuggestionDiskRule, Strings.AiSuggestionDiskRulePrompt, CaptureMetric.PrimaryDiskLatency),
             context.HasEarlierReadings

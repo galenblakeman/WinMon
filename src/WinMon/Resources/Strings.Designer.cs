@@ -176,6 +176,16 @@ public static partial class Strings
     public static string AiReadingsUnavailable => Get(nameof(AiReadingsUnavailable));
     public static string AiReadingsWhilePaused => Get(nameof(AiReadingsWhilePaused));
     public static string AiReadingsWithoutAnalysis => Get(nameof(AiReadingsWithoutAnalysis));
+    public static string AiRecordingActive => Get(nameof(AiRecordingActive));
+    public static string AiRecordingConfirm => Get(nameof(AiRecordingConfirm));
+    public static string AiRecordingNeedsData => Get(nameof(AiRecordingNeedsData));
+    public static string AiRecordingNoReadings => Get(nameof(AiRecordingNoReadings));
+    public static string AiRecordingPrompt => Get(nameof(AiRecordingPrompt));
+    public static string AiRecordingRange => Get(nameof(AiRecordingRange));
+    public static string AiRecordingSaved => Get(nameof(AiRecordingSaved));
+    public static string AiRecordingSaveFailed => Get(nameof(AiRecordingSaveFailed));
+    public static string AiRecordingSaving => Get(nameof(AiRecordingSaving));
+    public static string AiRecordingStart => Get(nameof(AiRecordingStart));
     public static string AiRemoveKey => Get(nameof(AiRemoveKey));
     public static string AiReplyHistorySaveFailed => Get(nameof(AiReplyHistorySaveFailed));
     public static string AiResponseProblem => Get(nameof(AiResponseProblem));

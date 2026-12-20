@@ -3100,4 +3100,14 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>此时间范围内没有记录到任何探测尝试。</value></data>
+  <data name="AiRecordingActive" xml:space="preserve"><value>正在录制，时长为 {0} 秒。选择“停止”即可丢弃录制。</value></data>
+  <data name="AiRecordingConfirm" xml:space="preserve"><value>要录制接下来 {0} 秒的 WinMon 读数并在本地保存为事件吗？</value></data>
+  <data name="AiRecordingNeedsData" xml:space="preserve"><value>请在 WinMon 数据中启用读数，以录制事件。</value></data>
+  <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon 在录制期间没有收到任何读数，未保存事件。</value></data>
+  <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
+  <data name="AiRecordingRange" xml:space="preserve"><value>请选择 1 到 {0} 秒的录制时长。</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>已保存事件 #{0}。打开“历史记录 → 已保存事件”进行分析。</value></data>
+  <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon 无法保存事件。</value></data>
+  <data name="AiRecordingSaving" xml:space="preserve"><value>正在保存事件…</value></data>
+  <data name="AiRecordingStart" xml:space="preserve"><value>开始录制</value></data>
 </root>
