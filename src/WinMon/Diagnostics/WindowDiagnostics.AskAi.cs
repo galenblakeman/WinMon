@@ -386,6 +386,19 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The Ask AI close icon must be centered in its button.");
             await CaptureGalleryVisualAsync(window, Path.Combine(output, $"ask-ai-{theme.ToLowerInvariant()}.png"),
                 1, cancellationToken);
+            if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter reply ||
+                reply.ContentTemplate.FindName("MessageUsage", reply) is not Expander
+                    { IsVisible: true, IsExpanded: false, Header: TextBlock header } breakdown ||
+                header.Text != Strings.Format(Strings.AiUsageTokens, 2318) ||
+                panel.ChatTokenTotal.Text != Strings.Format(Strings.AiUsageChatTotal, 2318) ||
+                panel.ChatTokenTotal.TranslatePoint(new Point(0, panel.ChatTokenTotal.ActualHeight), panel.Prompt).Y > 0)
+                throw new InvalidOperationException("Ask AI did not show collapsed reply usage and a chat total above the prompt.");
+            if (theme == "Dark")
+            {
+                breakdown.IsExpanded = true;
+                await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-usage-expanded.png"), 1, cancellationToken);
+                breakdown.IsExpanded = false;
+            }
         }
     }
 
@@ -1125,7 +1138,8 @@ internal sealed partial class WindowDiagnostics
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             using var combinedHandler = new AskAiDataHandler(reply, toolChunk:
-                """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"crashes","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"app_crashes\"}"}},{"index":1,"id":"health","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"system_health\"}"}}]}}]}""");
+                """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"crashes","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"app_crashes\"}"}},{"index":1,"id":"health","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"system_health\"}"}}]}}]}""",
+                reportUsage: true);
             using var combinedHttp = new HttpClient(combinedHandler);
             var combinedClient = new AiClient(combinedHttp, combinedHttp);
             var combinedRequest = window.AskAiAsync("Can you compare application failures and system responsiveness?",
@@ -1155,6 +1169,10 @@ internal sealed partial class WindowDiagnostics
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await combinedRequest.WaitAsync(timeout.Token);
             VerifyCombinedContinuation(combinedHandler, combinedPreview);
+            if (panel.Transcript.ItemsSource is not AiChatLine[] lines ||
+                lines[^1].UsageHeader != Strings.Format(Strings.AiUsageTokens, 24) ||
+                lines[^1].UsageRequests != Strings.Format(Strings.AiUsageRequests, 2))
+                throw new InvalidOperationException("Ask AI did not combine usage from both model requests.");
         }
 
         static void VerifyCombinedContinuation(AskAiDataHandler combinedHandler, string combinedPreview)
@@ -1564,7 +1582,8 @@ internal sealed partial class WindowDiagnostics
         return null;
     }
 
-    private sealed class AskAiDataHandler(string reply, bool callTool = true, string? toolChunk = null) : HttpMessageHandler
+    private sealed class AskAiDataHandler(string reply, bool callTool = true, string? toolChunk = null,
+        bool reportUsage = false) : HttpMessageHandler
     {
         internal List<string> Payloads { get; } = [];
 
@@ -1577,9 +1596,12 @@ internal sealed partial class WindowDiagnostics
             var chunk = callTool && body.RootElement.TryGetProperty("tools", out _)
                 ? toolChunk ?? """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"both\"}"}}]}}]}"""
                 : JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = reply } } } });
+            var usage = reportUsage
+                ? """data: {"choices":[],"usage":{"prompt_tokens":9,"completion_tokens":3}}""" + "\n\n"
+                : "";
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent($"data: {chunk}\n\ndata: [DONE]\n")
+                Content = new StringContent($"data: {chunk}\n\n{usage}data: [DONE]\n")
             };
         }
     }
@@ -1602,6 +1624,8 @@ internal sealed partial class WindowDiagnostics
             Content = new StringContent(
                 """
                 data: {"model":"demo-resolved","choices":[{"delta":{"content":"**Physical memory** is installed `RAM` in use.\n\n- **Committed memory** is memory Windows has promised to back with RAM or the page file."}}]}
+
+                data: {"choices":[],"usage":{"prompt_tokens":1940,"completion_tokens":378}}
 
                 data: [DONE]
                 """)

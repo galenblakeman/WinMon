@@ -58,7 +58,8 @@ public sealed class AiClientTests
         AiMessage[] messages =
         [
             new("user", "Previous question"),
-            new("assistant", "Previous answer") { Origin = new("previous-model", "previous-provider") },
+            new("assistant", "Previous answer")
+                { Origin = new("previous-model", "previous-provider"), Usage = new(123, 456, 1, 1) },
             new("user", "Question")
         ];
         var updates = new List<AiChatUpdate>();
@@ -72,8 +73,45 @@ public sealed class AiClientTests
                 Is.EqualTo(new[] { "resolved-model" }));
             Assert.That(string.Concat(updates.Select(update => update.Text)), Is.EqualTo("Answer"));
             Assert.That(handler.Body, Does.Contain("requested-model").And.Contain("Previous answer")
-                .And.Not.Contain("previous-model").And.Not.Contain("previous-provider"));
+                .And.Not.Contain("previous-model").And.Not.Contain("previous-provider").And.Not.Contain("456"));
         });
+    }
+
+    [TestCase(AiProvider.OpenAi)]
+    [TestCase(AiProvider.Ollama)]
+    [TestCase(AiProvider.LmStudio)]
+    [TestCase(AiProvider.Claude)]
+    public async Task ReadsFinalUsageOncePerModelResponse(AiProvider provider)
+    {
+        var sse = provider == AiProvider.Claude ? """
+            data: {"type":"message_start","message":{"usage":{"input_tokens":40,"cache_read_input_tokens":6,"cache_creation_input_tokens":4,"output_tokens":1}}}
+            data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Answer"}}
+            data: {"type":"message_delta","usage":{"output_tokens":4}}
+            data: {"type":"message_delta","usage":{"output_tokens":8}}
+            data: {"type":"message_stop"}
+            """ : """
+            data: {"choices":[{"delta":{"content":"Answer"}}],"usage":null}
+            data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":null}
+            data: {"choices":[],"usage":{"prompt_tokens":50,"completion_tokens":8}}
+            data: [DONE]
+            """;
+        using var handler = new Reply(sse);
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        var preferences = new AiPreferences
+        {
+            Provider = provider, LocalModel = "test", CloudModel = "test", ClaudeModel = "test"
+        };
+        var usage = new List<AiTokenUsage>();
+        await foreach (var update in client.ChatAsync(preferences, "test-key", [new("user", "Question")],
+                           AiDataSources.None, null, CancellationToken.None))
+            if (update.Usage is { } reported) usage.Add(reported);
+
+        Assert.That(usage, Is.EqualTo(new[] { new AiTokenUsage(50, 8, 1, 1) }));
+        using var request = JsonDocument.Parse(handler.Body!);
+        var hasStreamOptions = request.RootElement.TryGetProperty("stream_options", out var streamOptions);
+        Assert.That(hasStreamOptions, Is.EqualTo(provider != AiProvider.Claude));
+        if (hasStreamOptions) Assert.That(streamOptions.GetProperty("include_usage").GetBoolean(), Is.True);
     }
 
     [TestCase(false)]

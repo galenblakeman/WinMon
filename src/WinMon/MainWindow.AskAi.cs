@@ -495,6 +495,7 @@ public partial class MainWindow
                           $"Treat these readings as historical.\n\n{earlierData}"
             };
         var response = new StringBuilder();
+        var turnUsage = default(AiTokenUsage);
         var responseModel = preferences.Model;
         var refresh = Stopwatch.StartNew();
         var networkStatus = Strings.NetworkProcessMonitoringUnavailable;
@@ -533,7 +534,8 @@ public partial class MainWindow
                     _aiStatus = unavailable;
                     return;
                 }
-                await SaveAskAiTurnAsync(turn, new("assistant", localSnapshot) { WinMonData = localSnapshot, PortOwner = portOwner },
+                await SaveAskAiTurnAsync(turn, new("assistant", localSnapshot)
+                    { WinMonData = localSnapshot, PortOwner = portOwner, Usage = default(AiTokenUsage) },
                     _aiLastProvider, conversationVersion);
             }
 
@@ -682,7 +684,8 @@ public partial class MainWindow
                     SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
                     SnapshotAutoApproval = autoApproved ? preferences.Provider : null,
                     UsesWinMonContext = prior.Any(message => message.WinMonData is not null || message.UsesWinMonContext),
-                    Origin = showReadingsWithoutAnalysis ? null : new AiReplyOrigin(responseModel, preferences.ProviderName)
+                    Origin = showReadingsWithoutAnalysis ? null : new AiReplyOrigin(responseModel, preferences.ProviderName),
+                    Usage = turnUsage
                 }, preferences.Provider, conversationVersion);
             }
 
@@ -899,17 +902,26 @@ public partial class MainWindow
                 operation.Token.ThrowIfCancellationRequested();
                 responseModel = preferences.Model;
                 var requested = new List<AiDataCall>();
-                await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, exchanges,
-                                   operation.Token))
+                var requestUsage = default(AiTokenUsage);
+                try
                 {
-                    operation.Token.ThrowIfCancellationRequested();
-                    if (update.Model is { } model) responseModel = model;
-                    if (update.DataCall is { } dataCall) requested.Add(dataCall);
-                    if (update.Text is not { } text) continue;
-                    response.Append(text);
-                    if (refresh.Elapsed < AiRefreshInterval) continue;
-                    UpdateAskAi(turn, response.ToString());
-                    refresh.Restart();
+                    await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, exchanges,
+                                       operation.Token))
+                    {
+                        operation.Token.ThrowIfCancellationRequested();
+                        if (update.Usage is { } usage) requestUsage += usage;
+                        if (update.Model is { } model) responseModel = model;
+                        if (update.DataCall is { } dataCall) requested.Add(dataCall);
+                        if (update.Text is not { } text) continue;
+                        response.Append(text);
+                        if (refresh.Elapsed < AiRefreshInterval) continue;
+                        UpdateAskAi(turn, response.ToString());
+                        refresh.Restart();
+                    }
+                }
+                finally
+                {
+                    turnUsage += requestUsage.Requests == 0 ? AiTokenUsage.Unavailable : requestUsage;
                 }
                 return requested.ToArray();
             }

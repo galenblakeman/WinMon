@@ -2876,6 +2876,15 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiReviewUsage" xml:space="preserve"><value>App-Nutzung an {0} senden?</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>Frage kopieren</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>Antwort kopieren</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>{0:N0} Token</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>{0:N0} gemeldete Token</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>{0:N0} Eingabe · {1:N0} Ausgabe</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>1 Modellanfrage</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>{0:N0} Modellanfragen</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>Chat gesamt · {0:N0} Token</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>Gemeldete Chat-Summe · {0:N0} Token</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>Keine Modell-Token verbraucht</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>Tokenverbrauch nicht verfügbar</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>Chatverlauf</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Verlauf löschen</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Alle gespeicherten Chats und ihre WinMon-Momentaufnahmen löschen?</value></data>

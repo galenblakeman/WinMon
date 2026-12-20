@@ -2901,6 +2901,15 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiReviewUsage" xml:space="preserve"><value>Send app usage data to {0}?</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>Copy question</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>Copy response</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>{0:N0} tokens</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>{0:N0} reported tokens</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>{0:N0} input · {1:N0} output</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>1 model request</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>{0:N0} model requests</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>Chat total · {0:N0} tokens</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>Reported chat total · {0:N0} tokens</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>No model tokens used</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>Token usage unavailable</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>Chat history</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Clear history</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Clear all saved chats and their WinMon snapshots?</value></data>

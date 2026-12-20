@@ -2864,6 +2864,15 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiReviewUsage" xml:space="preserve"><value>アプリの使用状況を {0} に送信しますか？</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>質問をコピー</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>回答をコピー</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>{0:N0} トークン</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>報告済み {0:N0} トークン</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>入力 {0:N0} · 出力 {1:N0}</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>モデルへのリクエスト 1 件</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>モデルへのリクエスト {0:N0} 件</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>チャット合計 · {0:N0} トークン</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>チャットの報告済み合計 · {0:N0} トークン</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>モデルのトークンは未使用</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>トークン使用量を取得できません</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>チャット履歴</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>履歴を消去</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>保存済みのチャットとその WinMon スナップショットをすべて消去しますか？</value></data>

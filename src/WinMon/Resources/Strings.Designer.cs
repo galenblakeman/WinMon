@@ -241,6 +241,15 @@ public static partial class Strings
     public static string AiTemperatureHistoryCoverage => Get(nameof(AiTemperatureHistoryCoverage));
     public static string AiTemperatureHistoryGaps => Get(nameof(AiTemperatureHistoryGaps));
     public static string AiTestConnection => Get(nameof(AiTestConnection));
+    public static string AiTokenUsageUnavailable => Get(nameof(AiTokenUsageUnavailable));
+    public static string AiUsageBreakdown => Get(nameof(AiUsageBreakdown));
+    public static string AiUsageChatTotal => Get(nameof(AiUsageChatTotal));
+    public static string AiUsageNoModel => Get(nameof(AiUsageNoModel));
+    public static string AiUsageOneRequest => Get(nameof(AiUsageOneRequest));
+    public static string AiUsageReportedChatTotal => Get(nameof(AiUsageReportedChatTotal));
+    public static string AiUsageReportedTokens => Get(nameof(AiUsageReportedTokens));
+    public static string AiUsageRequests => Get(nameof(AiUsageRequests));
+    public static string AiUsageTokens => Get(nameof(AiUsageTokens));
     public static string AiUsageUnavailable => Get(nameof(AiUsageUnavailable));
     public static string AiWaiting => Get(nameof(AiWaiting));
     public static string AiYou => Get(nameof(AiYou));

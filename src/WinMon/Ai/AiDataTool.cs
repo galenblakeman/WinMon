@@ -25,7 +25,8 @@ internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMet
     int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null);
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
-internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null);
+internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null,
+    AiTokenUsage? Usage = null);
 
 internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMetric = null)
 {
@@ -99,7 +100,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     internal static object RequestBody(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
         AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric = null,
-        bool stream = true)
+        bool stream = true, bool includeUsage = true)
     {
         var claude = preferences.Provider == AiProvider.Claude;
         var draftGuidance = DescribeDraftMetric(draftMetric);
@@ -117,6 +118,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (claude) body["max_tokens"] = 2048;
         if (claude && includeGuidance) body["system"] = system;
         if (preferences.Provider == AiProvider.OpenAi) body["store"] = false;
+        if (!claude && stream && includeUsage) body["stream_options"] = new { include_usage = true };
         AddToolDefinitions(body, available, exchanges, draftMetric, draftGuidance, system, claude);
         if (claude && exchanges is not null) body["tool_choice"] = new { type = "none" };
         return body;

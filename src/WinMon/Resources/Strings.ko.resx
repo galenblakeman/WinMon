@@ -2864,6 +2864,15 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiReviewUsage" xml:space="preserve"><value>앱 사용량 데이터를 {0}에 보내시겠습니까?</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>질문 복사</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>응답 복사</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>토큰 {0:N0}개</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>보고된 토큰 {0:N0}개</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>입력 {0:N0}개 · 출력 {1:N0}개</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>모델 요청 1회</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>모델 요청 {0:N0}회</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>채팅 합계 · 토큰 {0:N0}개</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>보고된 채팅 합계 · 토큰 {0:N0}개</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>모델 토큰을 사용하지 않음</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>토큰 사용량을 확인할 수 없음</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>채팅 기록</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>기록 지우기</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>저장된 모든 채팅과 WinMon 스냅샷을 지우시겠습니까?</value></data>

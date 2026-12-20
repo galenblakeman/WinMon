@@ -39,6 +39,8 @@ public sealed class AiChatHistoryTests
         {
             var history = new AiChatHistory(path);
             var first = Chat(AiProvider.Ollama, "Hardware question", "WinMon hardware snapshot");
+            var usage = new AiTokenUsage(1940, 378, 2, 1);
+            first.Messages[1] = AiSavedMessage.From(first.Messages[1].Restore() with { Usage = usage });
             var second = Chat(AiProvider.OpenAi, "General question") with { Updated = first.Updated.AddMinutes(1) };
             await history.SaveAsync(first);
             await history.SaveAsync(second);
@@ -48,6 +50,8 @@ public sealed class AiChatHistoryTests
             var reply = chats[1].Messages[1].Restore();
             Assert.That(reply.WinMonData, Is.EqualTo("WinMon hardware snapshot"));
             Assert.That(reply.Origin, Is.EqualTo(new AiReplyOrigin("fixture-model", "Ollama")));
+            Assert.That(reply.Usage, Is.EqualTo(usage));
+            Assert.That(chats[0].Messages[1].Restore().Usage, Is.Null);
 
             var label = new AiSnapshotLabel("Hardware Info", "Inventory collected · 2026-12-19 09:15:00 +00:00");
             var approved = first.Messages[1] with { SnapshotApproval = AiProvider.Claude, SnapshotLabels = [label] };

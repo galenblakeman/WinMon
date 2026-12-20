@@ -125,3 +125,7 @@ The flyout opens with common questions, four topic groups, and a full list of 25
 **Inspect selection** uses the active tab and reads the same selected row shown by its action drawer. App selections can also prefill the app-specific suggestions. A connection app row uses per-app traffic, while a row with one identifiable local protocol and port uses the direct port-owner read. A selected service host uses its PID, with resource measurements attributed to the host. Startup entry inspection filters the inventory before ranking and includes disabled matches. Tab overviews reuse the existing skills when there is no usable selection.
 
 The row menus in Processes, Services, Connections, Usage, and Startup Apps prepend **Ask AI** and a separator when the feature is enabled. The menu captures its row's prompt before results can refresh. Clicking the item opens the panel and uses the same highlighting and draft replacement flow as Suggestions. The item is temporarily disabled during a request or capture-rule review.
+
+### Token usage
+
+The Ask AI reply card shows a collapsed token count below its evidence. Expanding it reveals input and output tokens and the number of model requests. The chat total sits above the prompt and is reconstructed from the saved replies. WinMon marks partial totals as reported usage and shows whether a new reply used no model or came back without usage data. The chat total covers replies in the transcript.

@@ -2876,6 +2876,15 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiReviewUsage" xml:space="preserve"><value>Envoyer l’utilisation des applications à {0} ?</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>Copier la question</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>Copier la réponse</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>{0:N0} jetons</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>{0:N0} jetons déclarés</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>{0:N0} en entrée · {1:N0} en sortie</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>1 requête au modèle</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>{0:N0} requêtes au modèle</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>Total de la conversation · {0:N0} jetons</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>Total déclaré de la conversation · {0:N0} jetons</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>Aucun jeton de modèle utilisé</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>Utilisation des jetons indisponible</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>Historique des conversations</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Effacer l’historique</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Effacer toutes les conversations enregistrées et leurs instantanés WinMon ?</value></data>

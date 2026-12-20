@@ -2864,6 +2864,15 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiReviewUsage" xml:space="preserve"><value>Wysłać dane o użyciu aplikacji do {0}?</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>Kopiuj pytanie</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>Kopiuj odpowiedź</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>Tokeny · {0:N0}</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>Zgłoszone tokeny · {0:N0}</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>Wejście {0:N0} · wyjście {1:N0}</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>1 żądanie do modelu</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>Liczba żądań do modelu · {0:N0}</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>Suma tokenów w czacie · {0:N0}</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>Zgłoszona suma tokenów w czacie · {0:N0}</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>Model nie zużył tokenów</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>Dane o zużyciu tokenów są niedostępne</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>Historia rozmów</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Wyczyść historię</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Wyczyścić wszystkie zapisane rozmowy i ich migawki WinMon?</value></data>

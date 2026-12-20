@@ -2864,6 +2864,15 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiReviewUsage" xml:space="preserve"><value>Отправить данные использования приложений в {0}?</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>Копировать вопрос</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>Копировать ответ</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>Токены · {0:N0}</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>Учтённые токены · {0:N0}</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>Вход · {0:N0}, выход · {1:N0}</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>1 запрос к модели</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>Запросы к модели · {0:N0}</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>Всего токенов в чате · {0:N0}</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>Всего учтённых токенов в чате · {0:N0}</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>Токены модели не использовались</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>Данные о расходе токенов недоступны</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>История чатов</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>Очистить историю</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>Удалить все сохранённые чаты и их снимки WinMon?</value></data>

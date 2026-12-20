@@ -2864,6 +2864,15 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiReviewUsage" xml:space="preserve"><value>将应用使用数据发送给 {0}？</value></data>
   <data name="AiCopyQuestion" xml:space="preserve"><value>复制问题</value></data>
   <data name="AiCopyResponse" xml:space="preserve"><value>复制回答</value></data>
+  <data name="AiUsageTokens" xml:space="preserve"><value>{0:N0} 个令牌</value></data>
+  <data name="AiUsageReportedTokens" xml:space="preserve"><value>已报告 {0:N0} 个令牌</value></data>
+  <data name="AiUsageBreakdown" xml:space="preserve"><value>输入 {0:N0} · 输出 {1:N0}</value></data>
+  <data name="AiUsageOneRequest" xml:space="preserve"><value>1 次模型请求</value></data>
+  <data name="AiUsageRequests" xml:space="preserve"><value>{0:N0} 次模型请求</value></data>
+  <data name="AiUsageChatTotal" xml:space="preserve"><value>聊天总计 · {0:N0} 个令牌</value></data>
+  <data name="AiUsageReportedChatTotal" xml:space="preserve"><value>已报告的聊天总计 · {0:N0} 个令牌</value></data>
+  <data name="AiUsageNoModel" xml:space="preserve"><value>未使用模型令牌</value></data>
+  <data name="AiTokenUsageUnavailable" xml:space="preserve"><value>无法获取令牌用量</value></data>
   <data name="AiChatHistory" xml:space="preserve"><value>聊天历史</value></data>
   <data name="AiClearHistory" xml:space="preserve"><value>清除历史</value></data>
   <data name="AiClearHistoryConfirm" xml:space="preserve"><value>清除所有已保存的聊天及其 WinMon 快照吗？</value></data>

@@ -123,6 +123,37 @@
                                                 </ItemsControl>
                                             </StackPanel>
                                         </Expander>
+                                        <Expander x:Name="MessageUsage" Foreground="{DynamicResource Muted}"
+                                                  IsExpanded="False" Margin="0,6,0,0">
+                                            <Expander.Header>
+                                                <TextBlock Text="{Binding UsageHeader}" TextWrapping="Wrap" />
+                                            </Expander.Header>
+                                            <Expander.Style>
+                                                <Style TargetType="Expander">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding UsageHeader}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Expander.Style>
+                                            <StackPanel Margin="20,3,0,0">
+                                                <TextBlock Text="{Binding UsageBreakdown}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding UsageRequests}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Expander>
+                                        <TextBlock Text="{Binding UsageStatus}" Foreground="{DynamicResource Muted}"
+                                                   TextWrapping="Wrap" Margin="0,6,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding UsageStatus}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </StackPanel>
                                 </Border>
                                 <DataTemplate.Triggers>
@@ -199,6 +230,8 @@
                         </WrapPanel>
                     </StackPanel>
                 </Border>
+                <TextBlock x:Name="ChatTokenTotal" Foreground="{DynamicResource Muted}"
+                           TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed" />
                 <Grid x:Name="Composer">
                     <TextBox x:Name="Prompt" MaxLength="4000" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="48"
                              MaxHeight="110" VerticalScrollBarVisibility="Auto" PreviewKeyDown="OnPromptKeyDown"

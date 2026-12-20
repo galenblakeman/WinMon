@@ -45,6 +45,9 @@ internal sealed record AiMessage(
 
     [JsonIgnore]
     internal AiReplyOrigin? Origin { get; init; }
+
+    [JsonIgnore]
+    internal AiTokenUsage? Usage { get; init; }
 }
 
 internal sealed class AiClient(HttpClient local, HttpClient cloud)
@@ -95,6 +98,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         IReadOnlyList<AiMessage> messages, [EnumeratorCancellation] CancellationToken token)
     {
         var hasText = false;
+        var hasUsage = false;
         await using (var stream = ReadChatStreamAsync(preferences, null, messages, AiDataSources.None, null, token, null)
                          .GetAsyncEnumerator(token))
         {
@@ -111,6 +115,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
 
                 var update = stream.Current;
                 hasText |= !string.IsNullOrWhiteSpace(update.Text);
+                hasUsage |= update.Usage.HasValue;
                 yield return update;
             }
         }
@@ -131,7 +136,10 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
             throw new AiException(AiFailure.Response);
 
         var model = AiPreferences.CleanModel(ReadString(root, "model"));
-        yield return new AiChatUpdate(text.Length <= ReplyLimit ? text : text[..ReplyLimit], Model: model.Length > 0 ? model : null);
+        var usage = CompletionUsage(root);
+        yield return new AiChatUpdate(text.Length <= ReplyLimit ? text : text[..ReplyLimit],
+            Model: model.Length > 0 ? model : null,
+            Usage: hasUsage ? usage : usage.ReportedRequests > 0 ? AiTokenUsage.Unavailable + usage : null);
     }
 
     private async IAsyncEnumerable<AiChatUpdate> ReadChatStreamAsync(AiPreferences preferences, string? key,
@@ -150,19 +158,26 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
 
         async Task<HttpResponseMessage> OpenStreamAsync()
         {
-            var initial = await SendChatAsync().ConfigureAwait(false);
+            var initial = await SendChatAsync(includeUsage: true).ConfigureAwait(false);
+            // Older local servers can reject stream_options. Only retry a rejected request.
+            if (!preferences.IsCloud && initial.StatusCode == HttpStatusCode.BadRequest)
+            {
+                initial.Dispose();
+                initial = await SendChatAsync(includeUsage: false).ConfigureAwait(false);
+            }
             // Some local model templates reject any tools. Keep ordinary text chat available for them.
             if (available == AiDataSources.None || preferences.IsCloud || initial.StatusCode != HttpStatusCode.BadRequest)
                 return initial;
             initial.Dispose();
             available = AiDataSources.None;
-            return await SendChatAsync().ConfigureAwait(false);
+            return await SendChatAsync(includeUsage: false).ConfigureAwait(false);
         }
 
-        async Task<HttpResponseMessage> SendChatAsync()
+        async Task<HttpResponseMessage> SendChatAsync(bool includeUsage)
         {
             using var request = Request(preferences, key, HttpMethod.Post, isClaude ? "messages" : "chat/completions");
-            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges, draftMetric));
+            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges,
+                draftMetric, includeUsage: includeUsage));
             return await Client(preferences).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                 .ConfigureAwait(false);
         }
@@ -173,6 +188,9 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
     {
         var remaining = ReplyLimit;
         var finished = false;
+        var usage = AiTokenUsage.Unavailable;
+        long? claudeInput = null;
+        long? claudeOutput = null;
         string? reportedModel = null;
         while (await ReadSseDataAsync(reader, token).ConfigureAwait(false) is { } payload)
         {
@@ -183,6 +201,10 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
             }
             using var chunk = ReadStreamDocument(payload);
             var root = chunk.RootElement;
+            if (isClaude)
+                ObserveClaudeUsage(root, ref claudeInput, ref claudeOutput);
+            else if (CompletionUsage(root) is { ReportedRequests: > 0 } reported)
+                usage = reported;
             var model = StreamModel(root, isClaude);
             if (model.Length > 0 && model != reportedModel)
             {
@@ -194,12 +216,45 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
             if (text is not { Length: > 0 }) continue;
             yield return new AiChatUpdate(text.Length <= remaining ? text : text[..remaining]);
             remaining -= text.Length;
-            if (remaining <= 0) yield break;
+            if (remaining <= 0)
+            {
+                if (usage.ReportedRequests > 0) yield return new AiChatUpdate(Usage: usage);
+                yield break;
+            }
         }
 
         if (!finished) throw new AiException(AiFailure.Response);
+        if (isClaude && claudeInput is { } input && claudeOutput is { } output)
+            usage = new(input, output, 1, 1);
+        if (usage.ReportedRequests > 0) yield return new AiChatUpdate(Usage: usage);
         foreach (var call in tool?.Complete() ?? []) yield return new AiChatUpdate(DataCall: call);
     }
+
+    private static AiTokenUsage CompletionUsage(JsonElement root) =>
+        root.TryGetProperty("usage", out var usage) &&
+        TokenCount(usage, "prompt_tokens") is { } input && TokenCount(usage, "completion_tokens") is { } output
+            ? new(input, output, 1, 1) : AiTokenUsage.Unavailable;
+
+    private static void ObserveClaudeUsage(JsonElement root, ref long? input, ref long? output)
+    {
+        var eventType = ReadString(root, "type");
+        if (eventType == "message_start" && root.TryGetProperty("message", out var message))
+            root = message;
+        else if (eventType != "message_delta")
+            return;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("usage", out var usage)) return;
+
+        if (TokenCount(usage, "input_tokens") is { } fresh)
+            input = fresh + (long)(TokenCount(usage, "cache_read_input_tokens") ?? 0) +
+                    (TokenCount(usage, "cache_creation_input_tokens") ?? 0);
+        // The output count at message_start is provisional. Deltas report cumulative output.
+        if (eventType == "message_delta" && TokenCount(usage, "output_tokens") is { } generated)
+            output = generated;
+    }
+
+    private static int? TokenCount(JsonElement usage, string field) =>
+        usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(field, out var count) &&
+        count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var value) && value >= 0 ? value : null;
 
     private static async ValueTask<string?> ReadSseDataAsync(StreamReader reader, CancellationToken token)
     {

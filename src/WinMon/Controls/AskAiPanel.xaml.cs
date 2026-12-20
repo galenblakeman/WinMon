@@ -17,6 +17,10 @@ internal sealed record AiChatLine(string Speaker, string Text, string? WinMonDat
     bool IsReply = false)
 {
     public bool HasEvidence => WinMonData is not null || EarlierSnapshots is { Length: > 0 };
+    public string? UsageHeader { get; init; }
+    public string? UsageBreakdown { get; init; }
+    public string? UsageRequests { get; init; }
+    public string? UsageStatus { get; init; }
 }
 internal sealed record AiSendReview(string Title, string Text, string Action, string? Notice = null, bool IsSnapshot = false);
 internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Title, string Current, string Notice,
@@ -58,6 +62,7 @@ public partial class AskAiPanel : UserControl
         if (!ReferenceEquals(_messages, state.Messages))
         {
             _messages = state.Messages;
+            var chatUsage = default(AiTokenUsage);
             Transcript.ItemsSource = state.Messages.Select((message, index) =>
             {
                 if (message.Role == "user")
@@ -67,10 +72,26 @@ public partial class AskAiPanel : UserControl
                 var autoApproval = message.SnapshotAutoApproval is { } provider
                     ? Strings.Format(Strings.AiAutoSendEvidence, AiPreferences.CloudName(provider))
                     : null;
-                return new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
+                chatUsage += message.Usage ?? AiTokenUsage.Unavailable;
+                var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
                     Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(state.Messages, index), autoApproval,
                     IsReply: true);
+                return message.Usage switch
+                {
+                    null => line,
+                    { Requests: 0 } => line with { UsageStatus = Strings.AiUsageNoModel },
+                    { ReportedRequests: 0 } => line with { UsageStatus = Strings.AiTokenUsageUnavailable },
+                    { } usage => line with
+                    {
+                        UsageHeader = Strings.Format(usage.IsPartial ? Strings.AiUsageReportedTokens : Strings.AiUsageTokens, usage.Total),
+                        UsageBreakdown = Strings.Format(Strings.AiUsageBreakdown, usage.Input, usage.Output),
+                        UsageRequests = usage.Requests == 1 ? Strings.AiUsageOneRequest :
+                            Strings.Format(Strings.AiUsageRequests, usage.Requests)
+                    }
+                };
             }).ToArray();
+            ChatTokenTotal.Text = chatUsage.ReportedRequests == 0 ? "" :
+                Strings.Format(chatUsage.IsPartial ? Strings.AiUsageReportedChatTotal : Strings.AiUsageChatTotal, chatUsage.Total);
         }
 
         if (!string.Equals(_shownPendingReply, state.PendingReply, StringComparison.Ordinal))
@@ -108,6 +129,8 @@ public partial class AskAiPanel : UserControl
         Prompt.IsEnabled = Ask.IsEnabled;
         Suggestions.IsEnabled = Prompt.IsEnabled;
         Composer.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
+        ChatTokenTotal.Visibility = state.Draft is null && ChatTokenTotal.Text.Length > 0
+            ? Visibility.Visible : Visibility.Collapsed;
         NewChat.IsEnabled = preferences.Enabled && state.Draft?.Saving != true;
         ChatHistory.IsEnabled = preferences.Enabled && !state.Busy && state.Draft?.Saving != true;
     }
