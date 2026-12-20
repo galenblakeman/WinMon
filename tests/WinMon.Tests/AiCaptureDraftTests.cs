@@ -61,7 +61,7 @@ public sealed class AiCaptureDraftTests
     public void RecognizesExplicitDraftIntentAndCondition(string prompt, CaptureMetric metric, double threshold, int seconds)
     {
         Assert.That(AiCaptureDraft.IsRequest(prompt), Is.True);
-        Assert.That(AiCaptureDraft.MetricFromPrompt(prompt), Is.EqualTo(metric));
+        Assert.That(AiCaptureDraft.ScopeFromPrompt(prompt)?.Metric, Is.EqualTo(metric));
         Assert.That(AiCaptureDraft.FromPrompt(prompt, metric), Is.EqualTo(new AiCaptureDraft(metric, threshold, seconds)));
         Assert.That(AiCaptureDraft.IsRequest("Why did my CPU go above 90% for 30 seconds?"), Is.False);
     }
@@ -73,7 +73,7 @@ public sealed class AiCaptureDraftTests
     [TestCase("Capture when CPU usage for notepad++.exe exceeds 125% for 15 seconds", "notepad++.exe")]
     public void BindsNamedCpuDraftToTheExecutableInThePrompt(string prompt, string target)
     {
-        Assert.That(AiCaptureDraft.MetricFromPrompt(prompt), Is.EqualTo(CaptureMetric.ApplicationCpu));
+        Assert.That(AiCaptureDraft.ScopeFromPrompt(prompt)?.Metric, Is.EqualTo(CaptureMetric.ApplicationCpu));
         var actual = AiCaptureDraft.FromPrompt(prompt, CaptureMetric.ApplicationCpu);
         Assert.That(actual, Is.EqualTo(new AiCaptureDraft(CaptureMetric.ApplicationCpu, 125, 15, target)));
         Assert.That(actual!.IsValid, Is.True);
@@ -85,7 +85,7 @@ public sealed class AiCaptureDraftTests
     [TestCase("Capture when GPU temperature exceeds 90°C and memory pressure exceeds 92%")]
     public void AmbiguousOrInvalidTargetsDoNotFallBackToSystemCpu(string prompt)
     {
-        Assert.That(AiCaptureDraft.MetricFromPrompt(prompt), Is.Null);
+        Assert.That(AiCaptureDraft.ScopeFromPrompt(prompt)?.Metric, Is.Null);
     }
 
     [Test]
@@ -97,7 +97,7 @@ public sealed class AiCaptureDraftTests
         var defaults = CaptureRuleSetting.Defaults.Single(rule => rule.Metric == CaptureMetric.PrimaryDiskLatency);
 
         Assert.That(AiCaptureDraft.IsRequest(text), Is.True);
-        Assert.That(AiCaptureDraft.MetricFromPrompt(text), Is.EqualTo(defaults.Metric));
+        Assert.That(AiCaptureDraft.ScopeFromPrompt(text)?.Metric, Is.EqualTo(defaults.Metric));
         Assert.That(AiCaptureDraft.FromPrompt(text, defaults.Metric),
             Is.EqualTo(new AiCaptureDraft(defaults.Metric, defaults.Threshold, defaults.Seconds)));
     }
@@ -105,10 +105,10 @@ public sealed class AiCaptureDraftTests
     [Test]
     public void RejectsUnsupportedScopesAndChecksMetricSpecificLimits()
     {
-        Assert.That(AiCaptureDraft.MetricFromPrompt("Set a capture rule for secondary disk latency > 40 ms for 10 sec"), Is.Null);
-        Assert.That(AiCaptureDraft.MetricFromPrompt("Set a capture rule for CPU temperature and disk latency"), Is.Null);
-        Assert.That(AiCaptureDraft.MetricFromPrompt("Capture when CPU > 90% or CPU temperature > 85°C"), Is.Null);
-        Assert.That(AiCaptureDraft.MetricFromPrompt("Set a capture rule for primary disk latency below 40 ms"), Is.Null);
+        Assert.That(AiCaptureDraft.ScopeFromPrompt("Set a capture rule for secondary disk latency > 40 ms for 10 sec")?.Metric, Is.Null);
+        Assert.That(AiCaptureDraft.ScopeFromPrompt("Set a capture rule for CPU temperature and disk latency")?.Metric, Is.Null);
+        Assert.That(AiCaptureDraft.ScopeFromPrompt("Capture when CPU > 90% or CPU temperature > 85°C")?.Metric, Is.Null);
+        Assert.That(AiCaptureDraft.ScopeFromPrompt("Set a capture rule for primary disk latency below 40 ms")?.Metric, Is.Null);
         Assert.That(AiCaptureDraft.FromPrompt("Capture when CPU temp > 85% for 20 seconds", CaptureMetric.CpuTemperature), Is.Null);
         Assert.That(new AiCaptureDraft(CaptureMetric.Cpu, 101, 30).IsValid, Is.False);
         Assert.That(new AiCaptureDraft(CaptureMetric.CpuTemperature, 150, 30).IsValid, Is.True);

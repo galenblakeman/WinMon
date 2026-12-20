@@ -45,8 +45,6 @@ internal sealed partial record AiCaptureDraft(CaptureMetric Metric, double Thres
     internal CaptureRuleSetting EnabledRule => new(Metric, true, Threshold, Seconds) { Target = Target };
     internal static bool IsRequest(string prompt) => Request().IsMatch(prompt);
 
-    internal static CaptureMetric? MetricFromPrompt(string prompt) => ScopeFromPrompt(prompt)?.Metric;
-
     internal static (CaptureMetric Metric, string Target)? ScopeFromPrompt(string prompt)
     {
         if (UnsupportedCondition().IsMatch(prompt)) return null;

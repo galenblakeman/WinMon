@@ -284,7 +284,7 @@ public sealed class AiPromptSuggestionsTests
         var defaults = CaptureRuleSetting.Defaults.Single(rule => rule.Metric == metric);
         var (text, _, _) = Get(catalog, label, defaults.Threshold.ToString(CultureInfo.InvariantCulture));
         Assert.That(AiCaptureDraft.IsRequest(text), Is.True, text);
-        Assert.That(AiCaptureDraft.MetricFromPrompt(text), Is.EqualTo(metric), text);
+        Assert.That(AiCaptureDraft.ScopeFromPrompt(text)?.Metric, Is.EqualTo(metric), text);
         Assert.That(AiCaptureDraft.FromPrompt(text, metric),
             Is.EqualTo(new AiCaptureDraft(metric, defaults.Threshold, defaults.Seconds)), text);
     }
