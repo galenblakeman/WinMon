@@ -502,7 +502,9 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:show|list|pull|get|summari[sz]e)\s+(?:me\s+)?(?:my\s+)?hardware (?:info(?:rmation)?|spec(?:ification)?s?)\b|(?:what|which|show|list|can you)\b[^?.!]*\b(?:my|this)\s+(?:computer|pc|machine)(?:['’]s)?\s+(?:hardware|specs)\b|(?:what|which) (?:cpu|processor|gpu|graphics card|motherboard)\s+(?:do I have|is installed)\b|how much (?:ram|memory)\s+(?:is installed|do I have)\b)", IgnoreCase)]
     private static partial Regex HardwareQuestion();
 
-    [GeneratedRegex(@"\b(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*\b(?:(?:sending|sent)\s+or\s+(?:receiving|received)|(?:receiving|received)\s+or\s+(?:sending|sent)|network (?:traffic|data|bandwidth)|bandwidth|upload\w*|download\w*|(?:sending|receiving|sent|received)\s+(?:the most|data|bytes|traffic))\b|\b(?:network traffic|upload\w*|download\w*|bandwidth)\b[^?.!]*\b(?:by|per|for)\s+(?:apps?|process(?:es)?|programs?)\b", IgnoreCase)]
+    [GeneratedRegex(@"\b(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*\b(?:(?:sending|sent)\s+or\s+(?:receiving|received)|(?:receiving|received)\s+or\s+(?:sending|sent)|network (?:traffic|data|bandwidth)|bandwidth|upload\w*|download\w*|(?:sending|receiving|sent|received)\s+(?:the most|data|bytes|traffic))\b|\b(?:network (?:traffic|usage)|upload\w*|download\w*|bandwidth)\b[^?.!]*\b(?:by|per|for)\s+(?:apps?|process(?:es)?|programs?)\b|" +
+        @"\b(?:(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*|what(?:['’]s| is)\s+)\bus(?:e|es|ed|ing)\s+(?:(?:up|all|most|of|the|my)\s+)*(?:network|internet|wi-?fi|bandwidth)\b|" +
+        @"\b(?:apps|applications|processes|programs)\s+by\s+network\b", IgnoreCase)]
     private static partial Regex NetworkRanking();
 
     [GeneratedRegex(@"\b(?:totals?|total bytes|sent|received|uploaded|downloaded|since start|(?:last|past|previous) \w+ min(?:ute)?s?|since (?:the )?(?:session start|winmon started|monitoring started))\b", IgnoreCase)]

@@ -21,6 +21,27 @@ public sealed class AiNetworkTrafficTests
             totals ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate)));
     }
 
+    [TestCase("Which apps are using the network right now?", false)]
+    [TestCase("Which processes are using the most internet?", false)]
+    [TestCase("What's using all my bandwidth?", false)]
+    [TestCase("What is using the Wi-Fi right now?", false)]
+    [TestCase("Show top apps by network usage", false)]
+    [TestCase("Show network usage by app", false)]
+    [TestCase("Which apps used the most network in the last 10 minutes?", true)]
+    public void NetworkUseQuestionsRankTrafficInsteadOfCpu(string question, bool totals)
+    {
+        var request = AiDataIntent.IdentifyRequests(question).Single();
+        Assert.That(request, Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic,
+            totals ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate)));
+        Assert.That(AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc), Is.Not.Null);
+    }
+
+    [TestCase("Which apps are using the most CPU while the network is slow?")]
+    [TestCase("Which processes are using the most CPU right now?")]
+    public void NetworkMentionsKeepTheRequestedCpuRanking(string question) =>
+        Assert.That(AiDataIntent.IdentifyRequests(question).Single(),
+            Is.EqualTo(new AiSkillRequest(AiDataSources.LivePerformance, AiSkillMetric.Cpu)));
+
     [Test]
     public void UsesGroupedConnectionsCountersAndRanksTheTwoDirectionsSeparately()
     {
@@ -95,6 +116,7 @@ public sealed class AiNetworkTrafficTests
     }
 
     [TestCase("Which apps downloaded the most bytes yesterday?", TestName = "NetworkRange_CalendarDayNeedsClarification")]
+    [TestCase("Which apps used the most network today?", TestName = "NetworkRange_NetworkUseTodayNeedsClarification")]
     [TestCase("Which apps downloaded the most bytes in the last 45 minutes?", TestName = "NetworkRange_OverLimitNeedsClarification")]
     public void NetworkRange_UnsupportedPeriodAsksForClarification(string question)
     {
