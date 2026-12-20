@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 
@@ -58,7 +59,7 @@ internal sealed class AiChatHistory(string path)
         lock (_gate)
         {
             MigrateLegacyHistory();
-            var remaining = Prune().Where(file => file.Name != FileName(chatId)).Select(ReadChat).ToArray();
+            var remaining = Prune().Where(file => file.Name != FileName(chatId)).Select(TryReadChat).OfType<AiSavedChat>().ToArray();
             DeleteIfPresent(ChatPath(chatId) + ".tmp");
             DeleteIfPresent(ChatPath(chatId));
             return remaining;
@@ -97,7 +98,7 @@ internal sealed class AiChatHistory(string path)
         return files.Take(MaxSavedChats).ToArray();
     }
 
-    private AiSavedChat[] ReadRecent() => Prune().Select(ReadChat).ToArray();
+    private AiSavedChat[] ReadRecent() => Prune().Select(TryReadChat).OfType<AiSavedChat>().ToArray();
 
     private void Write(AiSavedChat chat)
     {
@@ -120,11 +121,19 @@ internal sealed class AiChatHistory(string path)
         }
     }
 
-    private static AiSavedChat ReadChat(FileInfo file)
+    // Leave a damaged chat on disk and keep the others available.
+    private static AiSavedChat? TryReadChat(FileInfo file)
     {
-        using var stream = file.OpenRead();
-        var chat = JsonSerializer.Deserialize<AiSavedChat>(stream);
-        return Valid(chat) && file.Name == FileName(chat.Id) ? chat : throw new JsonException();
+        AiSavedChat? chat = null;
+        try
+        {
+            using var stream = file.OpenRead();
+            chat = JsonSerializer.Deserialize<AiSavedChat>(stream);
+        }
+        catch (JsonException) { }
+        if (Valid(chat) && file.Name == FileName(chat.Id)) return chat;
+        Trace.TraceWarning("Ask AI skipped a damaged saved chat: {0}", file.Name);
+        return null;
     }
 
     private void MigrateLegacyHistory()

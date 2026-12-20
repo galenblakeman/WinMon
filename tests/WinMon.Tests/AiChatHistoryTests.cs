@@ -209,6 +209,30 @@ public sealed class AiChatHistoryTests
         }
     }
 
+    [Test]
+    public async Task ADamagedChatLeavesTheOthersAvailable()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var history = new AiChatHistory(path);
+            var kept = Chat(AiProvider.Ollama, "Kept");
+            var removed = Chat(AiProvider.Ollama, "Removed");
+            var damaged = Chat(AiProvider.Ollama, "Damaged");
+            foreach (var chat in new[] { kept, removed, damaged }) await history.SaveAsync(chat);
+            await File.WriteAllTextAsync(ChatPath(path, damaged.Id), "{");
+
+            Assert.That((await history.ReadAsync()).Select(chat => chat.Id), Is.EquivalentTo(new[] { kept.Id, removed.Id }));
+            Assert.That((await history.DeleteAsync(removed.Id)).Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
+            Assert.That(File.Exists(ChatPath(path, damaged.Id)), Is.True);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private static string ChatPath(string legacyPath, Guid id) =>
         Path.Combine(Path.ChangeExtension(legacyPath, null), id.ToString("N") + ".json");
 
