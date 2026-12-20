@@ -1,6 +1,6 @@
 # Charts in Ask AI replies
 
-**Status** · CPU utilization, CPU and GPU temperature history, and app usage implemented
+**Status** · CPU utilization, CPU and GPU temperatures, disk latency, and app usage implemented
 
 Ask AI can include a chart when a user asks to plot data or when a chart helps explain a trend, compare values, or rank apps. The same reply format works with Ollama, LM Studio, Jan, Unsloth Desktop, llama.cpp, OpenAI, and Claude.
 
@@ -39,4 +39,4 @@ The chart sits below the reply text and above **WinMon data used**. It fits the 
 
 ## What landed
 
-CPU utilization and temperature timelines use up to 120 points. Temperature charts reuse the snapshot's retained minute peaks, show Celsius, and break at a missing minute or a sensor change. An explicit request for both temperatures attaches both when readings are available, even if the model omits a chart marker. App usage uses the existing skill's top five rows. Chart points stay local and are saved with the reply. Disk latency, crash, free-space, and user-supplied data charts are future extensions.
+CPU utilization, temperature, and disk latency timelines use up to 120 points. Temperature charts show Celsius and disk latency charts show milliseconds. These charts reuse the snapshot's retained minute peaks and break at a missing minute or a change of sensor or drive. Explicit requests for both temperatures or both disk latencies attach both charts when readings are available, even if the model omits a chart marker. App usage uses the existing skill's top five rows. Chart points stay local and are saved with the reply. Crash, free-space, and user-supplied data charts are future extensions.

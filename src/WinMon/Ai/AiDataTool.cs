@@ -56,7 +56,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "For CPU temperature, GPU temperature, or disk latency today, yesterday, last week, or the last seven days, " +
         "use history_interval=true and the requested metric: cpu_temperature, gpu_temperature, disk_latency, or secondary_disk_latency. " +
         "For a requested rolling range, use window_minutes from 1 to 1440. Use cpu_temperature or gpu_temperature for " +
-        "temperature, cpu or gpu for utilization, memory for RAM, or io for primary disk activity. " +
+        "temperature, disk_latency or secondary_disk_latency for response times, cpu or gpu for utilization, " +
+        "memory for RAM, or io for primary disk activity. " +
         "For a specific time use local_time as HH:mm for today, yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. " +
         "Use app_crashes for recorded application crashes or hangs. Pass application for recorded failure signatures " +
         "for a named app. WinMon resolves the period from the question. " +

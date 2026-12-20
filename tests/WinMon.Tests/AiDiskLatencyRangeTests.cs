@@ -1,5 +1,7 @@
 using System.Net.Http;
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
@@ -70,8 +72,9 @@ public sealed class AiDiskLatencyRangeTests(string topic)
         var recent = Sample(Now.AddHours(-2).AddSeconds(15));
         var trends = new ResourceTrendArchive();
         trends.Add(old);
+        var charts = new List<AiReplyChart>();
         var (context, _) = await AiHistorySkill.CaptureAsync(null, Now, Zone, [old, recent], trends,
-            peakMetric: Metric, intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd);
+            peakMetric: Metric, intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd, addChart: charts.Add);
 
         var value = Metric == AiSkillMetric.DiskLatency ? "4.0 ms" : "13.0 ms";
         var other = Metric == AiSkillMetric.DiskLatency ? "13.0 ms" : "4.0 ms";
@@ -79,6 +82,12 @@ public sealed class AiDiskLatencyRangeTests(string topic)
                 "2026-12-12 12:00:00 -06:00", "2026-12-19 12:00:00 -06:00"))
             .And.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:08", "167:59:52"))
             .And.Contain(value).And.Not.Contain(other));
+        var chart = charts.Single();
+        Assert.That((chart.Start, chart.End), Is.EqualTo((range.HistoryStart, range.HistoryEnd)));
+        Assert.That(chart.BucketMinutes, Is.GreaterThan(1));
+        Assert.That(chart.Coverage, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:08", "167:59:52")));
+        Assert.That(chart.Points.Select(point => (point.Value, point.StartsSegment)),
+            Is.EqualTo(Enumerable.Repeat((Metric == AiSkillMetric.DiskLatency ? 4d : 13d, true), 2)));
     }
 
     internal static MonitorSample Sample(DateTimeOffset at) => new(at, null, [], 0)
@@ -104,6 +113,54 @@ public sealed class AiDiskLatencyRangeTests(string topic)
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
+    [Test]
+    [SetCulture("en-US")]
+    public void AskAiChartPlotsBothDiskLatenciesAcrossProviders([Values] AiProvider provider)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = (window.Preferences with { Ai = ChartProvider(provider) }).WithAiDataMode(AiDataMode.Review);
+        var trends = new ResourceTrendArchive();
+        var start = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow).AddMinutes(-6).AddSeconds(20);
+        var sample = AiDiskLatencyRangeTests.Sample(start);
+        trends.Add(sample with
+        {
+            Resources = sample.Resources with { DiskResponseSeconds = 0, SecondaryDiskResponseSeconds = null }
+        });
+        trends.Add(sample with { Timestamp = start.AddMinutes(1) });
+        trends.Add(sample with { Timestamp = start.AddMinutes(3) });
+        using var handler = new ChartReplyHandler(provider, "Here are the recorded disk response times.\n[[chart:primary-disk-latency]]");
+        using var http = new HttpClient(handler);
+
+        const string question = "Plot primary and secondary disk latency over the last hour";
+        Assert.That(AiDataIntent.IdentifyRequests(question).Select(request => request.Metric), Is.EqualTo(new[]
+            { AiSkillMetric.DiskLatency, AiSkillMetric.SecondaryDiskLatency }));
+        var pending = window.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
+            readBackgroundTrends: _ => Task.FromResult(trends));
+        if (window.Preferences.Ai.IsCloud)
+        {
+            Assert.That(handler.Payload, Is.Null);
+            Assert.That(panel.ReadingValues.Text, Does.Contain("4.0 ms").And.Contain("13.0 ms").And.Not.Contain("[[chart:"));
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        FinishWindowCheck(pending);
+
+        Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
+        Assert.That(handler.Payload!.Contains("[[chart:primary-disk-latency]]", StringComparison.Ordinal) &&
+            handler.Payload.Contains("[[chart:secondary-disk-latency]]", StringComparison.Ordinal), Is.True);
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var views = reply.Charts!;
+        Assert.That(views.Select(view => view.Chart.Metric), Is.EqualTo(new[]
+            { AiChartMetric.PrimaryDiskLatency, AiChartMetric.SecondaryDiskLatency }));
+        Assert.That(views[0].Chart.Points.Select(point => (point.Value, point.StartsSegment)),
+            Is.EqualTo(new[] { (0d, true), (4d, false), (4d, true) }));
+        Assert.That(views[1].Chart.Points.Select(point => (point.Value, point.StartsSegment)),
+            Is.EqualTo(new[] { (13d, true), (13d, true) }));
+        Assert.That(views[1].TopTick, Is.EqualTo("20 ms"));
+        Assert.That(views[1].Rows[0].Description, Does.Contain("D:").And.Contain("13 ms"));
+    }
+
     [TestCase("disk latency", "4.0 ms")]
     [TestCase("secondary disk latency", "13.0 ms")]
     [SetCulture("en-US")]

@@ -996,7 +996,8 @@ public partial class MainWindow
     }
 
     private static bool SupportsHistoryChart(AiSkillMetric metric) =>
-        metric is AiSkillMetric.Cpu or AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature;
+        metric is AiSkillMetric.Cpu or AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
+            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency;
 
     private static AiDataSources OfferedAiSources(AiDataMode mode)
     {

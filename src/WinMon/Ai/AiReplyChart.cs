@@ -5,7 +5,7 @@ using WinMon.Resources;
 
 namespace WinMon.Ai;
 
-internal enum AiChartMetric { CpuHistory, AppCpuTime, AppGpuTime, AppIo, CpuTemperature, GpuTemperature }
+internal enum AiChartMetric { CpuHistory, AppCpuTime, AppGpuTime, AppIo, CpuTemperature, GpuTemperature, PrimaryDiskLatency, SecondaryDiskLatency }
 
 internal sealed record AiChartPoint(double Value, DateTimeOffset? Time = null, string? Label = null,
     bool StartsSegment = false);
@@ -18,12 +18,15 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
     internal const int MaxCategories = 10;
 
     internal bool IsTemperature => Metric is AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature;
-    internal bool IsTimeline => Metric == AiChartMetric.CpuHistory || IsTemperature;
+    internal bool IsDiskLatency => Metric is AiChartMetric.PrimaryDiskLatency or AiChartMetric.SecondaryDiskLatency;
+    internal bool IsTimeline => Metric == AiChartMetric.CpuHistory || IsTemperature || IsDiskLatency;
     internal string Id => Metric switch
     {
         AiChartMetric.CpuHistory => "cpu-history",
         AiChartMetric.CpuTemperature => "cpu-temperature",
         AiChartMetric.GpuTemperature => "gpu-temperature",
+        AiChartMetric.PrimaryDiskLatency => "primary-disk-latency",
+        AiChartMetric.SecondaryDiskLatency => "secondary-disk-latency",
         _ => "app-usage"
     };
     [JsonIgnore]
@@ -32,6 +35,8 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
         AiChartMetric.CpuHistory => $"{Strings.History} · {Strings.CPU}",
         AiChartMetric.CpuTemperature => $"{Strings.History} · {Strings.DetailCpuTemperature}",
         AiChartMetric.GpuTemperature => $"{Strings.History} · {Strings.GPU} · {Strings.DetailTemperature}",
+        AiChartMetric.PrimaryDiskLatency => $"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailAverageResponse}",
+        AiChartMetric.SecondaryDiskLatency => $"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailAverageResponse}",
         AiChartMetric.AppCpuTime => $"{Strings.AiAppUsage} · {Strings.UsageCpuTime}",
         AiChartMetric.AppGpuTime => $"{Strings.AiAppUsage} · {Strings.UsageGpuTime}",
         _ => $"{Strings.AiAppUsage} · {Strings.IO}"
@@ -119,8 +124,8 @@ internal static partial class AiChartReply
         if (!streaming && explicitRequest)
         {
             if (charts.Count == 0 && offered.Count == 1) charts.Add(offered.Values.Single());
-            if (offered.Count == 2 && offered.Values.All(chart => chart.IsTemperature) &&
-                offered.Values.Select(chart => chart.Metric).Distinct().Count() == 2)
+            if (offered.Count == 2 && (offered.Values.All(chart => chart.IsTemperature) ||
+                offered.Values.All(chart => chart.IsDiskLatency)) && offered.Values.Select(chart => chart.Metric).Distinct().Count() == 2)
                 charts.AddRange(offered.Values.Except(charts));
         }
         return (string.Join('\n', prose), [.. charts]);

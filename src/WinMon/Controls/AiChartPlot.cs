@@ -31,6 +31,7 @@ internal sealed class AiChartView(AiReplyChart chart)
         {
             AiChartMetric.CpuHistory => (point.Value / 100).ToString("P1"),
             AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => $"{point.Value:0.0} °C",
+            AiChartMetric.PrimaryDiskLatency or AiChartMetric.SecondaryDiskLatency => Strings.Format(Strings.NetworkProbeMilliseconds, point.Value),
             AiChartMetric.AppIo => UsageText.Bytes(point.Value),
             _ => $"{point.Value:0.##} {Strings.AutoCaptureSecondsUnit}"
         }, point.Value)).ToArray();
@@ -42,11 +43,21 @@ internal sealed class AiChartView(AiReplyChart chart)
         return point.Label is { } label ? $"{timestamp} · {label}" : timestamp;
     }
 
-    private string FormatTick(double value) => Chart.IsTemperature
-        ? Strings.Format(Strings.TemperatureCelsiusValue, value) : (value / 100).ToString("P0");
+    private string FormatTick(double value)
+    {
+        if (Chart.IsTemperature) return Strings.Format(Strings.TemperatureCelsiusValue, value);
+        if (Chart.IsDiskLatency) return Strings.Format(Strings.NetworkProbeMilliseconds, value);
+        return (value / 100).ToString("P0");
+    }
 
     private static (double Bottom, double Top) GetTimelineScale(AiReplyChart chart)
     {
+        if (chart.IsDiskLatency)
+        {
+            var maximum = Math.Max(0.2, chart.Points.Max(point => point.Value));
+            var step = Math.Pow(10, Math.Floor(Math.Log10(maximum)));
+            return (0, Math.Min(double.MaxValue, Math.Ceiling(maximum / step) * step));
+        }
         if (!chart.IsTemperature) return (0, 100);
         var bottom = Math.Floor(chart.Points.Min(point => point.Value) / 10) * 10;
         var top = Math.Ceiling(chart.Points.Max(point => point.Value) / 10) * 10;
@@ -88,7 +99,7 @@ public sealed class AiChartPlot : FrameworkElement
         foreach (var reading in chart.Points)
         {
             var point = new Point(3 + width * (reading.Time!.Value - start).TotalSeconds / duration,
-                3 + height * (top - reading.Value) / (top - bottom));
+                3 + height * ((top - reading.Value) / (top - bottom)));
             if (previous is { } from && !reading.StartsSegment) drawingContext.DrawLine(line, from, point);
             drawingContext.DrawEllipse(Stroke, null, point, 2, 2);
             previous = point;

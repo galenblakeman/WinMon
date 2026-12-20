@@ -57,7 +57,8 @@ internal static class AiHistorySkill
         var start = center - Radius;
         var requestedEnd = center + Radius;
         var end = requestedEnd <= now ? requestedEnd : now;
-        if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature)
+        if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
+            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency)
             return await CaptureRollingPeaksAsync(start, end, zone, samples, trends, peakMetric,
                 token, readBackgroundSamples, readBackgroundTrends, addChart: addChart).ConfigureAwait(false);
 
@@ -148,11 +149,19 @@ internal static class AiHistorySkill
             _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
         };
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
-        var chartCpu = addChart is not null && metric.Recent == CaptureMetric.Cpu;
+        AiChartMetric? chartMetric = metric.Recent switch
+        {
+            CaptureMetric.Cpu => AiChartMetric.CpuHistory,
+            CaptureMetric.PrimaryDiskLatency => AiChartMetric.PrimaryDiskLatency,
+            CaptureMetric.SecondaryDiskLatency => AiChartMetric.SecondaryDiskLatency,
+            _ => null
+        };
+        var chartRequested = addChart is not null && chartMetric is not null;
+        var chartCpu = chartRequested && chartMetric == AiChartMetric.CpuHistory;
         var isDiskLatency = CaptureRules.IsDiskLatency(metric.Recent);
         var coverage = isDiskLatency || chartCpu ? new Dictionary<DateTimeOffset, double>() : null;
-        var hasDesktopCpu = false;
-        var hasBackgroundCpu = false;
+        var hasDesktopChart = false;
+        var hasBackgroundChart = false;
         AddSamples(samples, background: false);
         AddTrends(trends, background: false);
         var status = Strings.AiHistoryNoReadings;
@@ -179,9 +188,10 @@ internal static class AiHistorySkill
                 $"{Strings.History} · {metric.Label}\n\n{Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone))}" +
                 $"\n\n{coverageLine}\n\n{status}");
 
-        if (chartCpu && BuildCpuChart(start, end, zone, coverage!.Values.Sum(), hasDesktopCpu, hasBackgroundCpu,
-                peaks.Select(pair => (pair.Key, pair.Value.Value))) is { } cpuChart)
-            addChart!(cpuChart);
+        if (addChart is not null && chartMetric is { } plotted &&
+            BuildTimelineChart(plotted, start, end, zone, coverage!.Values.Sum(), hasDesktopChart, hasBackgroundChart,
+                RollingChartPoints(peaks, isDiskLatency)) is { } chart)
+            addChart(chart);
         return (FormatRollingPeaks(peaks, start, end, zone, metric, coverageLine), "");
 
         void AddSamples(IReadOnlyList<MonitorSample> source, bool background)
@@ -256,10 +266,10 @@ internal static class AiHistorySkill
 
         void Keep(DateTimeOffset minute, RollingPeak candidate)
         {
-            if (chartCpu)
+            if (chartRequested)
             {
-                hasDesktopCpu |= !candidate.Background;
-                hasBackgroundCpu |= candidate.Background;
+                hasDesktopChart |= !candidate.Background;
+                hasBackgroundChart |= candidate.Background;
             }
             if (!peaks.TryGetValue(minute, out var previous) || candidate.Value > previous.Value ||
                 candidate.Value == previous.Value && candidate.At is not null &&
@@ -271,6 +281,18 @@ internal static class AiHistorySkill
 
         bool ValidValue(double value) => double.IsFinite(value) &&
             (metric.Unit.Length == 0 ? value is >= 0 and <= 100 : value >= (metric.Unit == "°C" ? -273.15 : 0));
+    }
+
+    private static IEnumerable<AiChartPoint> RollingChartPoints(Dictionary<DateTimeOffset, RollingPeak> peaks, bool diskLatency)
+    {
+        string? previousDisk = null;
+        foreach (var (minute, peak) in peaks.OrderBy(pair => pair.Key))
+        {
+            var disk = diskLatency ? peak.Device : null;
+            yield return new(peak.Value, minute, disk is { Length: > 0 } ? AiSkillData.PublicName(disk) : null,
+                StartsSegment: !string.Equals(previousDisk, disk, StringComparison.OrdinalIgnoreCase));
+            previousDisk = disk;
+        }
     }
 
     private static string FormatRollingPeaks(Dictionary<DateTimeOffset, RollingPeak> peaks, DateTimeOffset start,

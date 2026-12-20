@@ -86,7 +86,9 @@ internal sealed partial class WindowDiagnostics
                 {
                     CpuTemperature = new(Guid.Empty, "demo-cpu", "CPU", "demo-package", "Package", 42 + value / 3, "demo"),
                     GpuId = "demo-gpu", GpuName = "Demo GPU",
-                    GpuThermals = [new("demo-gpu", "Demo GPU", 48 + value / 3, null, null, null, null)]
+                    GpuThermals = [new("demo-gpu", "Demo GPU", 48 + value / 3, null, null, null, null)],
+                    DiskName = "C:", DiskResponseSeconds = value / 10_000,
+                    SecondaryDiskName = "D:", SecondaryDiskResponseSeconds = value / 4_000
                 }
             });
         }
@@ -104,6 +106,10 @@ internal sealed partial class WindowDiagnostics
                 "The CPU package briefly reached 72.3 °C.", AiChartMetric.CpuTemperature);
             await CaptureAsync("gpu-temperature", $"Plot GPU temperature from 12:00 to 13:00 on {day:yyyy-MM-dd}",
                 "The GPU briefly reached 78.3 °C.", AiChartMetric.GpuTemperature);
+            await CaptureAsync("primary-disk-latency", $"Plot primary disk latency from 12:00 to 13:00 on {day:yyyy-MM-dd}",
+                "The primary disk briefly reached 9.1 ms.", AiChartMetric.PrimaryDiskLatency);
+            await CaptureAsync("secondary-disk-latency", $"Plot secondary disk latency from 12:00 to 13:00 on {day:yyyy-MM-dd}",
+                "The secondary disk briefly reached 22.8 ms.", AiChartMetric.SecondaryDiskLatency);
             await CaptureAsync("usage", $"Plot the top apps by CPU time on {day:yyyy-MM-dd}",
                 "Build Worker used the most CPU time.", AiChartMetric.AppCpuTime);
         }
