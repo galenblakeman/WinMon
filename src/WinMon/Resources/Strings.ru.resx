@@ -2906,7 +2906,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Включение этого правила также включает автоматический захват.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Настройки захвата изменились. Проверьте текущее правило и подтвердите снова.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Правило захвата по загрузке ЦП сохранено и включено.</value></data>
-  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Помощник может подготовить одно правило для загрузки ЦП, температуры ЦП или задержки основного диска.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Помощник может подготовить одно правило для загрузки ЦП системой или указанным приложением, температуры ЦП или ГП, выделенной памяти, операций чтения при подкачке или задержки основного диска.</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Укажите порог с единицей измерения и длительность от 1 до 300 секунд.</value></data>
   <data name="AiClarifyHistoryRange" xml:space="preserve"><value>Какое местное время или интервал проверить? Укажите сегодня, вчера или дату (ГГГГ-ММ-ДД) и одно или два времени одного дня.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>За какой период проверить сбои приложений? Выберите сегодня, вчера, дату (ГГГГ-ММ-ДД) или последние 24 часа.</value></data>

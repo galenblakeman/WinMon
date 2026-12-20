@@ -973,7 +973,7 @@ public partial class MainWindow
         try
         {
             var dialog = CreateSettingsDialog(captureTarget, section);
-            if (captureDraft is not null) dialog.AutoCapture.PrefillBuiltInRule(captureDraft);
+            if (captureDraft is not null) dialog.AutoCapture.PrefillRule(captureDraft);
             // Let the shortcut recorder receive WinMon's own combination; Save or the finally block takes it back.
             _hotkeyRetry?.Stop();
             _hotkey?.Unregister();

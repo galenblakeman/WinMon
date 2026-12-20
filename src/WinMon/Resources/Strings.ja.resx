@@ -2906,7 +2906,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>このルールを有効にすると自動キャプチャもオンになります。</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>キャプチャ設定が変更されました。現在のルールを確認して、もう一度承認してください。</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>システム CPU のキャプチャルールを保存して有効にしました。</value></data>
-  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>AI アシスタントは、システム CPU、CPU 温度、またはプライマリディスクの遅延に対するルールを 1 件作成できます。</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>AI アシスタントは、システムまたは指定アプリの CPU 使用率、CPU または GPU の温度、コミット済みメモリ、ページング読み取り、またはプライマリディスクの遅延に対するルールを 1 件作成できます。</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>単位付きのしきい値と、1～300 秒の継続時間を指定してください。</value></data>
   <data name="AiClarifyHistoryRange" xml:space="preserve"><value>確認する現地時刻または時間帯を指定してください。今日、昨日、または日付（YYYY-MM-DD）と、同じ日の時刻を 1 つまたは 2 つ入力してください。</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>どの期間のクラッシュを確認しますか？今日、昨日、日付（YYYY-MM-DD）、または過去24時間を指定してください。</value></data>

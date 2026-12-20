@@ -2943,7 +2943,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Enabling this rule also turns on Automatic captures.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Capture settings changed. Review the current rule and confirm again.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>System CPU capture rule saved and enabled.</value></data>
-  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Ask AI can draft one rule for System CPU, CPU temperature, or primary disk latency.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Ask AI can draft one rule for system or named-app CPU, CPU or GPU temperature, memory commit, paging reads, or primary disk latency.</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Specify a threshold with its unit and a duration from 1 to 300 seconds.</value></data>
   <data name="AiClarifyHistoryRange" xml:space="preserve"><value>Which local time or interval should I check? Use today, yesterday, or YYYY-MM-DD with one time or two times on the same date.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>Which crash period should I check? Choose today, yesterday, a date (YYYY-MM-DD), or the last 24 hours.</value></data>

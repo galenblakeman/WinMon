@@ -301,13 +301,24 @@ internal sealed partial class AutoCaptureSection : UserControl
         return true;
     }
 
-    internal void PrefillBuiltInRule(CaptureRuleSetting draft)
+    internal void PrefillRule(CaptureRuleSetting draft)
     {
-        var row = _rules.First(rule => rule.Metric == draft.Metric);
-        row.Enabled.IsChecked = true;
-        SetThresholdText(row.Threshold, draft);
-        row.Seconds.Text = draft.Seconds.ToString(CultureInfo.CurrentCulture);
-        CaptureTabs.SelectedItem = BuiltInTab;
+        if (draft.IsTargeted)
+        {
+            var rules = AutoCapturePreferences.WithRule(_orderedSettings, draft);
+            _orderedSettings.Clear();
+            _orderedSettings.AddRange(rules);
+            RefreshTargetRows();
+            CaptureTabs.SelectedItem = TargetsTab;
+        }
+        else
+        {
+            var row = _rules.First(rule => rule.Metric == draft.Metric);
+            row.Enabled.IsChecked = true;
+            SetThresholdText(row.Threshold, draft);
+            row.Seconds.Text = draft.Seconds.ToString(CultureInfo.CurrentCulture);
+            CaptureTabs.SelectedItem = BuiltInTab;
+        }
         Loaded += (_, _) => EnabledCheckBox.Focus();
     }
 

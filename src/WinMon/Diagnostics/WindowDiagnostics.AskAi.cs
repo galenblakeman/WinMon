@@ -615,8 +615,18 @@ internal sealed partial class WindowDiagnostics
                 new(CaptureMetric.CpuTemperature, 85, 20), "°C", "cpu-temperature");
             await VerifyAdditionalMetricAsync("Capture an incident when primary disk latency exceeds 40 ms for 10 seconds",
                 new(CaptureMetric.PrimaryDiskLatency, 40, 10), "ms", "disk-latency");
+            await VerifyAdditionalMetricAsync("Capture when GPU temperature exceeds 85°C for 20 seconds",
+                new(CaptureMetric.GpuTemperature, 85, 20), "°C", "gpu-temperature");
+            await VerifyAdditionalMetricAsync("Capture when memory pressure goes above 92% for 20 seconds",
+                new(CaptureMetric.CommitUtilizationPercent, 92, 20), "%", "memory-pressure");
+            await VerifyAdditionalMetricAsync("Capture when editor.exe CPU exceeds 125% for 15 seconds",
+                new(CaptureMetric.ApplicationCpu, 125, 15, "editor.exe"), Strings.AutoCapturePercentOfCore, "app-cpu");
 
-            await VerifyDraftWithOtherEnabledRuleAsync();
+            await VerifyDraftWithOtherEnabledRuleAsync("Capture an incident when CPU temperature exceeds 85°C for 20 seconds",
+                new(CaptureMetric.CpuTemperature, 91, 20));
+            Click(panel.DiscardDraft);
+            await VerifyDraftWithOtherEnabledRuleAsync("Capture when editor.exe CPU exceeds 125% for 15 seconds",
+                new(CaptureMetric.ApplicationCpu, 126, 15, "editor.exe"));
         }
         finally
         {
@@ -671,16 +681,15 @@ internal sealed partial class WindowDiagnostics
             Click(panel.DiscardDraft);
         }
 
-        async Task VerifyDraftWithOtherEnabledRuleAsync()
+        async Task VerifyDraftWithOtherEnabledRuleAsync(string prompt, AiCaptureDraft staged)
         {
             var withOtherRule = capture with
             {
                 Rules = [.. capture.Rules, new(CaptureMetric.ApplicationCpu, true, 70, 10) { Target = "renderer.exe" }]
             };
             window.Preferences = window.Preferences with { AutoCapture = withOtherRule };
-            await window.AskAiAsync("Capture an incident when CPU temperature exceeds 85°C for 20 seconds", client).WaitAsync(token);
-            panel.DraftThreshold.Text = "91";
-            var staged = new AiCaptureDraft(CaptureMetric.CpuTemperature, 91, 20);
+            await window.AskAiAsync(prompt, client).WaitAsync(token);
+            panel.DraftThreshold.Text = staged.Threshold.ToString(System.Globalization.CultureInfo.CurrentCulture);
             var openedSafely = false;
             _ = window.Dispatcher.BeginInvoke(() =>
             {
@@ -688,7 +697,8 @@ internal sealed partial class WindowDiagnostics
                 if (dialog is null) return;
                 var preferences = dialog.AutoCapture.Read(out _, out _);
                 openedSafely = dialog.Section == SettingsSection.AutomaticCaptures &&
-                               preferences is { Enabled: false } && staged.Current(preferences) == staged.EnabledRule;
+                               preferences is { Enabled: false } && staged.Current(preferences) == staged.EnabledRule &&
+                               preferences.Rules.Contains(withOtherRule.Rules[^1]);
                 dialog.Close();
             });
             Click(panel.EnableDraft);
@@ -712,6 +722,7 @@ internal sealed partial class WindowDiagnostics
             if (!panel.CaptureDraftCard.IsVisible || !((string)panel.CaptureDraftThreshold.Content).Contains(unit, StringComparison.Ordinal) ||
                 panel.DraftThreshold.Text != draft.Threshold.ToString(System.Globalization.CultureInfo.CurrentCulture) ||
                 panel.DraftDuration.Text != draft.Seconds.ToString(System.Globalization.CultureInfo.CurrentCulture) ||
+                !panel.CaptureDraftTitle.Text.Contains(draft.Target, StringComparison.Ordinal) ||
                 handler.Payloads.Count != 1 || !AiCaptureDraft.SameSettings(window.Preferences.AutoCapture, before))
                 throw new InvalidOperationException($"Ask AI did not review the {draft.Metric} draft with its own units.");
 

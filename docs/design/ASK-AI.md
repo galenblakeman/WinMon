@@ -91,7 +91,7 @@ App usage interprets “over last day” as a rolling 24-hour window ending at t
 
 Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.
 
-**Capture rule drafting** started with System CPU and now also supports CPU temperature and primary disk latency. The draft card shows the current rule and lets the user edit the proposed threshold in the metric’s units and the duration before enabling it. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited values staged for review.
+**Capture rule drafting** supports system CPU, CPU and GPU temperatures, primary disk latency, commit utilization, paging reads, and named-app CPU. The draft card shows the current rule and lets the user edit the threshold and duration. Named-app drafts match the executable from the user's question and preserve other app rules. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited values staged for review.
 
 The divider resizes the panel by mouse or keyboard. WinMon saves the preferred width in Preferences.
 

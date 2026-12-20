@@ -142,7 +142,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     {
         CaptureMetric.Cpu => "System CPU utilization in percent",
         CaptureMetric.CpuTemperature => "CPU temperature in degrees Celsius",
+        CaptureMetric.GpuTemperature => "GPU temperature in degrees Celsius",
         CaptureMetric.PrimaryDiskLatency => "primary disk average response time in milliseconds",
+        CaptureMetric.CommitUtilizationPercent => "system memory commit utilization in percent of the commit limit",
+        CaptureMetric.PagingReadsPerSecond => "system paging reads per second",
+        CaptureMetric.ApplicationCpu => "the named executable's CPU usage in percent of one logical core",
         _ => null
     };
 

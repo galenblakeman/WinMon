@@ -21,8 +21,8 @@ public partial class MainWindow
         var metric = draft.Metric switch
         {
             CaptureMetric.CpuTemperature => Strings.DetailCpuTemperature,
-            CaptureMetric.PrimaryDiskLatency => CaptureReportText.MetricName(draft.Metric, new ResourceSample()),
-            _ => Strings.CPU
+            CaptureMetric.ApplicationCpu => $"{Strings.CPU} · {draft.Target}",
+            _ => CaptureReportText.MetricName(draft.Metric, new ResourceSample())
         };
         var rule = Strings.Format(Strings.AutoCaptureRuleText, metric,
             CaptureReportText.Value(draft.Metric, currentRule.Threshold), currentRule.Seconds);
@@ -37,22 +37,22 @@ public partial class MainWindow
 
     private async Task DraftCaptureRuleAsync(string prompt, AiClient? client, Func<AiPreferences, string?>? readKey)
     {
-        if (AiCaptureDraft.MetricFromPrompt(prompt) is not { } metric)
+        if (AiCaptureDraft.ScopeFromPrompt(prompt) is not { } scope)
         {
             _aiStatus = Strings.AiCaptureUnsupportedMetric;
             UpdateAskAi();
             return;
         }
 
-        if (AiCaptureDraft.FromPrompt(prompt, metric) is { } direct)
+        if (AiCaptureDraft.FromPrompt(prompt, scope.Metric) is { } direct)
         {
             ShowCaptureDraft(direct);
             return;
         }
-        await RequestCaptureDraftAsync(prompt, metric, client, readKey);
+        await RequestCaptureDraftAsync(prompt, scope, client, readKey);
     }
 
-    private async Task RequestCaptureDraftAsync(string prompt, CaptureMetric metric, AiClient? client,
+    private async Task RequestCaptureDraftAsync(string prompt, (CaptureMetric Metric, string Target) scope, AiClient? client,
         Func<AiPreferences, string?>? readKey)
     {
         var preferences = _preferences.Ai;
@@ -66,10 +66,10 @@ public partial class MainWindow
         try
         {
             var key = (readKey ?? AiCredentials.Read)(preferences);
-            var draft = await ReadCaptureDraftAsync(client ?? AiClient.Shared, preferences, key, prompt, metric,
+            var draft = await ReadCaptureDraftAsync(client ?? AiClient.Shared, preferences, key, prompt, scope.Metric,
                 operation.Token);
             operation.Token.ThrowIfCancellationRequested();
-            if (draft is not null) ShowCaptureDraft(draft);
+            if (draft is not null) ShowCaptureDraft(draft with { Target = scope.Target });
             else _aiStatus = Strings.AiCaptureNeedsCondition;
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
@@ -135,6 +135,12 @@ public partial class MainWindow
             UpdateAskAi();
             return;
         }
+        if (!draft.HasRoom(current))
+        {
+            _aiStatus = Strings.Format(Strings.CaptureScopedRuleLimit, AutoCapturePreferences.MaxTargetsPerMetric);
+            UpdateAskAi();
+            return;
+        }
 
         _captureDraftSaving = true;
         _aiStatus = "";
@@ -164,7 +170,7 @@ public partial class MainWindow
 
     private AutoCapturePreferences? ReviewedCapturePreferences(AiCaptureDraft draft)
     {
-        if (IsClosing || _captureDraftSaving || _captureDraft?.Metric != draft.Metric || _captureDraftReviewed is not { } reviewed ||
+        if (IsClosing || _captureDraftSaving || _captureDraft?.SameScope(draft) != true || _captureDraftReviewed is not { } reviewed ||
             !draft.IsValid || !SettingsMenuItem.IsEnabled || !_settingsWriteTask.IsCompleted) return null;
         return reviewed;
     }

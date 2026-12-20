@@ -2918,7 +2918,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Activer cette règle active aussi les captures automatiques.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Les paramètres ont changé. Vérifiez la règle actuelle et confirmez de nouveau.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>La règle de capture du processeur a été enregistrée et activée.</value></data>
-  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>L’assistant peut préparer une règle pour le processeur système, sa température ou la latence du disque principal.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>L’assistant peut préparer une règle pour l’utilisation du processeur par le système ou une application nommée, la température du processeur ou du GPU, la mémoire allouée, les lectures de pagination ou la latence du disque principal.</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Indiquez un seuil avec son unité et une durée de 1 à 300 secondes.</value></data>
   <data name="AiClarifyHistoryRange" xml:space="preserve"><value>Quelle heure ou quel intervalle local dois-je consulter ? Indiquez aujourd’hui, hier ou une date (AAAA-MM-JJ), avec une heure ou deux heures du même jour.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>Quelle période dois-je vérifier pour les plantages ? Choisissez aujourd’hui, hier, une date (AAAA-MM-JJ) ou les dernières 24 heures.</value></data>

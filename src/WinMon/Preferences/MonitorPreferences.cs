@@ -376,6 +376,21 @@ public sealed record AutoCapturePreferences
 
     public bool TraceDiskIo { get; init; }
 
+    internal static CaptureRuleSetting[] WithRule(IEnumerable<CaptureRuleSetting> rules, CaptureRuleSetting rule)
+    {
+        var updated = rules.ToList();
+        var index = updated.FindIndex(existing => existing.Metric == rule.Metric &&
+            (!rule.IsTargeted || string.Equals(existing.Target, rule.Target, StringComparison.OrdinalIgnoreCase)));
+        if (rule.IsTargeted && index < 0)
+            index = updated.FindIndex(existing => existing.Metric == rule.Metric && string.IsNullOrWhiteSpace(existing.Target));
+        if (index >= 0) updated[index] = rule;
+        else if (rule.IsTargeted) updated.Add(rule);
+        else updated.Insert(0, rule);
+        if (rule.IsTargeted)
+            updated.RemoveAll(existing => existing.Metric == rule.Metric && string.IsNullOrWhiteSpace(existing.Target));
+        return updated.ToArray();
+    }
+
     /// <summary>A copy with distinct scoped targets, missing metrics at their defaults, and the cooldown in range.</summary>
     internal AutoCapturePreferences Normalized()
     {

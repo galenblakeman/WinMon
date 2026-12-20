@@ -2918,7 +2918,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiCaptureGlobalEnable" xml:space="preserve"><value>Mit dieser Regel werden auch automatische Aufzeichnungen eingeschaltet.</value></data>
   <data name="AiCaptureReviewAgain" xml:space="preserve"><value>Die Einstellungen wurden geändert. Prüfen Sie die aktuelle Regel und bestätigen Sie erneut.</value></data>
   <data name="AiCaptureRuleEnabled" xml:space="preserve"><value>Die CPU-Regel wurde gespeichert und aktiviert.</value></data>
-  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Der KI-Assistent kann eine Regel für die System-CPU, die CPU-Temperatur oder die Latenz des primären Datenträgers entwerfen.</value></data>
+  <data name="AiCaptureUnsupportedMetric" xml:space="preserve"><value>Der KI-Assistent kann eine Regel für die CPU-Auslastung des Systems oder einer benannten App, die CPU- oder GPU-Temperatur, die Commit-Auslastung, Auslagerungslesevorgänge oder die Latenz des primären Datenträgers entwerfen.</value></data>
   <data name="AiCaptureNeedsCondition" xml:space="preserve"><value>Geben Sie einen Schwellenwert mit Einheit und eine Dauer von 1 bis 300 Sekunden an.</value></data>
   <data name="AiClarifyHistoryRange" xml:space="preserve"><value>Welche lokale Uhrzeit oder welchen Zeitraum soll ich prüfen? Gib heute, gestern oder JJJJ-MM-TT und eine Uhrzeit oder zwei Uhrzeiten am selben Tag an.</value></data>
   <data name="AiClarifyCrashRange" xml:space="preserve"><value>Welchen Zeitraum soll ich auf Abstürze prüfen? Wählen Sie heute, gestern, ein Datum (JJJJ-MM-TT) oder die letzten 24 Stunden.</value></data>
