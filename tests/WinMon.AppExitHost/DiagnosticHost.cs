@@ -125,7 +125,7 @@ internal static class DiagnosticHost
                 [
                     _window, output, RunsMode(selected, "features"), RunsMode(selected, "snapshots"),
                     RunsMode(selected, "search"), RunsMode(selected, "compact"), RunsMode(selected, "examples"),
-                    RunsMode(selected, "charts"), RunsMode(selected, "gauges")
+                    RunsMode(selected, "charts"), RunsMode(selected, "gauges"), false
                 ];
             Operation = (Task)method.Invoke(this, arguments)!;
         }
