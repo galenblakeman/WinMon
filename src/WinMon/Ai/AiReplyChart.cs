@@ -7,7 +7,8 @@ namespace WinMon.Ai;
 
 internal enum AiChartMetric
 {
-    CpuHistory, AppCpuTime, AppGpuTime, AppIo, CpuTemperature, GpuTemperature, PrimaryDiskLatency, SecondaryDiskLatency, AppCrashCount
+    CpuHistory, AppCpuTime, AppGpuTime, AppIo, CpuTemperature, GpuTemperature, PrimaryDiskLatency, SecondaryDiskLatency, AppCrashCount,
+    PagingReads, CommitUtilization, GpuUtilization
 }
 
 internal sealed record AiChartPoint(double Value, DateTimeOffset? Time = null, string? Label = null,
@@ -16,13 +17,14 @@ internal sealed record AiChartPoint(double Value, DateTimeOffset? Time = null, s
 internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiChartPoint[] Points,
     DateTimeOffset? Start = null, DateTimeOffset? End = null, int BucketMinutes = 0)
 {
-    internal const int MaxCharts = 2;
+    internal const int MaxCharts = 3;
     internal const int MaxTimePoints = 120;
     internal const int MaxCategories = 10;
 
     internal bool IsTemperature => Metric is AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature;
     internal bool IsDiskLatency => Metric is AiChartMetric.PrimaryDiskLatency or AiChartMetric.SecondaryDiskLatency;
-    internal bool IsTimeline => Metric == AiChartMetric.CpuHistory || IsTemperature || IsDiskLatency;
+    internal bool IsTimeline => Metric is AiChartMetric.CpuHistory or AiChartMetric.PagingReads or
+        AiChartMetric.CommitUtilization or AiChartMetric.GpuUtilization || IsTemperature || IsDiskLatency;
     internal string Id => Metric switch
     {
         AiChartMetric.CpuHistory => "cpu-history",
@@ -31,6 +33,9 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
         AiChartMetric.PrimaryDiskLatency => "primary-disk-latency",
         AiChartMetric.SecondaryDiskLatency => "secondary-disk-latency",
         AiChartMetric.AppCrashCount => "app-crashes",
+        AiChartMetric.PagingReads => "paging-reads",
+        AiChartMetric.CommitUtilization => "memory-commit",
+        AiChartMetric.GpuUtilization => "gpu-utilization",
         _ => "app-usage"
     };
     [JsonIgnore]
@@ -44,6 +49,9 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
         AiChartMetric.AppCpuTime => $"{Strings.AiAppUsage} · {Strings.UsageCpuTime}",
         AiChartMetric.AppGpuTime => $"{Strings.AiAppUsage} · {Strings.UsageGpuTime}",
         AiChartMetric.AppCrashCount => Strings.AiAppCrashes,
+        AiChartMetric.PagingReads => $"{Strings.History} · {Strings.DetailPagingReads}",
+        AiChartMetric.CommitUtilization => $"{Strings.History} · {Strings.FlightRecorderTrendCommitUtilization}",
+        AiChartMetric.GpuUtilization => $"{Strings.History} · {Strings.AiReadingsGpuEngine}",
         _ => $"{Strings.AiAppUsage} · {Strings.IO}"
     };
 
@@ -55,7 +63,7 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
 
     private static bool ValidValue(AiChartMetric metric, double value) => metric switch
     {
-        AiChartMetric.CpuHistory => value is >= 0 and <= 100,
+        AiChartMetric.CpuHistory or AiChartMetric.GpuUtilization => value is >= 0 and <= 100,
         AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => ThermalHistory.IsTemperature(value),
         AiChartMetric.AppCrashCount => value is >= 1 and <= int.MaxValue && value == Math.Truncate(value),
         _ => double.IsFinite(value) && value >= 0
@@ -130,8 +138,8 @@ internal static partial class AiChartReply
         if (!streaming && explicitRequest)
         {
             if (charts.Count == 0 && offered.Count == 1) charts.Add(offered.Values.Single());
-            if (offered.Count == 2 && (offered.Values.All(chart => chart.IsTemperature) ||
-                offered.Values.All(chart => chart.IsDiskLatency)) && offered.Values.Select(chart => chart.Metric).Distinct().Count() == 2)
+            if (offered.Count is > 1 and <= AiReplyChart.MaxCharts && offered.Values.All(chart => chart.IsTimeline) &&
+                offered.Values.Select(chart => chart.Metric).Distinct().Count() == offered.Count)
                 charts.AddRange(offered.Values.Except(charts));
         }
         return (string.Join('\n', prose), [.. charts]);

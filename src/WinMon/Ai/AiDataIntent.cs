@@ -104,9 +104,9 @@ internal static partial class AiDataIntent
             if (AiQuestionRange.HistoryRangeReply(question) is not null) continue;
             var metric = IdentifyRequests(question) switch
             {
-                [{ SupportsDayAndWeekHistory: true, Metric: var requestedMetric }] => requestedMetric,
                 [{ Sources: AiDataSources.SystemHealth }] or [{ Sources: AiDataSources.History, HistoryTime: not null }]
-                    => DayAndWeekTopic(question),
+                    => HistoryTopic(question),
+                [{ IsResourceHistory: true, Metric: var requestedMetric }] => requestedMetric,
                 _ => null
             };
             return metric switch
@@ -115,6 +115,12 @@ internal static partial class AiDataIntent
                 AiSkillMetric.GpuTemperature => $"GPU temperature {range}",
                 AiSkillMetric.DiskLatency => $"disk latency {range}",
                 AiSkillMetric.SecondaryDiskLatency => $"secondary disk latency {range}",
+                AiSkillMetric.Cpu => $"CPU usage {range}",
+                AiSkillMetric.Gpu => $"GPU utilization {range}",
+                AiSkillMetric.Memory => $"RAM usage {range}",
+                AiSkillMetric.Commit => $"memory commit {range}",
+                AiSkillMetric.Paging => $"paging reads {range}",
+                AiSkillMetric.Io => $"primary disk activity {range}",
                 _ => null
             };
         }
@@ -191,25 +197,26 @@ internal static partial class AiDataIntent
         var namedFailure = NamedFailureQuestion().Match(question);
         if (namedFailure.Success)
             return new(AiDataSources.AppCrashes, Application: namedFailure.Groups["app"].Value.Trim());
-        var cpuHistory = ChartCpuUsage().IsMatch(question) && !ChartAppUsage().IsMatch(question);
+        var historyTopic = HistoryTopic(question);
         if (AiQuestionRange.MentionsClockWindow(question) &&
             (HistoryQuestion().IsMatch(question) || PerformanceOverview().IsMatch(question) || HistoryMetricName().IsMatch(question)))
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryInterval: true);
-        var dayAndWeekMetric = DayAndWeekTopic(question);
         if ((RollingHistoryPrompt().IsMatch(question) || IsPeakQuestion(question) ||
              ExplicitHistoryQuestion().IsMatch(question) || HealthQuestion().IsMatch(question) ||
-             dayAndWeekMetric is not null || cpuHistory) &&
+             historyTopic is not null) &&
             AiQuestionRange.RollingHistoryMinutes(question) is { } minutes)
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryMinutes: minutes);
-        if (dayAndWeekMetric is { } chartMetric && AiChartReply.ExplicitRequest().IsMatch(question) &&
+        if (historyTopic is { } chartMetric && AiChartReply.ExplicitRequest().IsMatch(question) &&
             AiQuestionRange.ResolveHistory(question) is { HistoryTime: { } chartTime })
             return new(AiDataSources.History, Metric: chartMetric, HistoryTime: chartTime);
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
-        if (cpuHistory && AiQuestionRange.ResolveHistory(question) is { HistoryTime: { } cpuTime })
-            return new(AiDataSources.History, HistoryTime: cpuTime);
-        if (dayAndWeekMetric is { } metric && AiQuestionRange.MentionsTime(question))
-            return new(AiDataSources.History, metric);
+        if (historyTopic is { } pointMetric && AiQuestionRange.ResolveHistory(question) is { HistoryTime: { } pointTime })
+            return new(AiDataSources.History, pointMetric, HistoryTime: pointTime);
+        if (historyTopic is { } metric && AiQuestionRange.MentionsTime(question))
+            return new(AiDataSources.History, metric, HistoryInterval: true);
+        if (IsPeakQuestion(question) && AiQuestionRange.MentionsTime(question))
+            return new(AiDataSources.History, PeakMetrics(question).First(), HistoryInterval: true);
         if (ExplicitHistoryQuestion().IsMatch(question) && AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.History);
         return default;
@@ -222,10 +229,13 @@ internal static partial class AiDataIntent
         DiskLatencyTopic + @")?\s+and\s+primary)\s+" + DiskLatencyTopic + @"\b", IgnoreCase)]
     private static partial Regex CombinedDiskLatencies();
 
-    private static AiSkillMetric? DayAndWeekTopic(string question)
+    private static AiSkillMetric? HistoryTopic(string question)
     {
         var match = DayAndWeekTrendQuestion().Match(question);
-        if (!match.Success || GpuDetailsQuestion().IsMatch(question)) return null;
+        if (GpuDetailsQuestion().IsMatch(question)) return null;
+        if (!match.Success)
+            return HistoryResourceTopic().IsMatch(question) && !ChartAppUsage().IsMatch(question) &&
+                   !NamedUsageLookup().IsMatch(question) ? PeakMetrics(question).First() : null;
         if (match.Groups["latency"].Success)
             return match.Groups["secondary"].Success ? AiSkillMetric.SecondaryDiskLatency : AiSkillMetric.DiskLatency;
         return match.Groups["gpu"].Success ? AiSkillMetric.GpuTemperature : AiSkillMetric.CpuTemperature;
@@ -275,8 +285,13 @@ internal static partial class AiDataIntent
         return request.Sources.HasFlag(AiDataSources.AppUsage) ? request with { UsageDate = usageDate } : request;
     }
 
-    [GeneratedRegex(@"\b(?:cpu|processor)\s+(?:usage|utili[sz]ation|load|history)\b", IgnoreCase)]
-    private static partial Regex ChartCpuUsage();
+    [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?" +
+        @"(?:(?:show(?:\s+me)?|plot|graph|chart|report|check|get|summari[sz]e|compare|how\s+(?:did|has|was|is)|what\s+(?:was|is))\s+)?" +
+        @"(?:(?:the|my|system)\s+)*(?:cpu|processor|gpu|graphics card|memory|ram|paging(?:\s+reads?)?|" +
+        @"(?:memory\s+)?commit(?:ted)?(?:\s+(?:memory|charge))?|(?:primary\s+)?disk\s+activity)" +
+        @"(?:\s+(?:usage|utili[sz]ation|load|history|rates?|reads per second))?" +
+        @"(?=\s*(?:$|[,.?!]|\b(?:and|over|in|for|during|from|between|on|at|today|yesterday|last|past|previous|change|vary|trend|perform)\b))", IgnoreCase)]
+    private static partial Regex HistoryResourceTopic();
 
     [GeneratedRegex(@"\b(?:(?:apps?|applications?)\s+usage|(?:top|ranked)\s+(?:\d+\s+)?(?:apps|applications))\b", IgnoreCase)]
     private static partial Regex ChartAppUsage();
@@ -450,7 +465,7 @@ internal static partial class AiDataIntent
     private static partial Regex HistoryQuestion();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:look\s+back(?:\s+(?:over|at))?\s+)?(?:the\s+)?(?:last|past|previous)\s+" +
-        @"(?:\w+\s+(?:min(?:ute)?s?|hours?|hrs?|day)|hour|day)(?:[.,]?\s+today)?\s*[?.!]?\s*$", IgnoreCase)]
+        @"(?:\w+\s+(?:min(?:ute)?s?|hours?|hrs?|days?)|hour|day)(?:[.,]?\s+today)?\s*[?.!]?\s*$", IgnoreCase)]
     private static partial Regex RollingHistoryPrompt();
 
     [GeneratedRegex(@"\b(?:peaks?|spikes?)\b", IgnoreCase)]
@@ -458,8 +473,8 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"\b(?:(?<secondLatency>(?:second|secondary)\s+" + DiskLatencyTopic + @")|" +
         @"(?<latency>" + DiskLatencyTopic + @")|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?s?)|" +
-        @"(?<gpuTemperature>gpu\s+temp(?:erature)?s?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory))?)|" +
-        @"(?<paging>paging(?:\s+reads?)?)|(?<memory>memory|ram)|(?<gpu>gpu)|(?<disk>disk)|(?<cpu>cpu))\b", IgnoreCase)]
+        @"(?<gpuTemperature>gpu\s+temp(?:erature)?s?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory|charge))?)|" +
+        @"(?<paging>paging(?:\s+reads?)?)|(?<memory>memory|ram)|(?<gpu>gpu|graphics card)|(?<disk>disk)|(?<cpu>cpu|processor))\b", IgnoreCase)]
     private static partial Regex HistoryMetricName();
 
     [GeneratedRegex(@"\b(?:what happened|what was happening|history|recorded readings)\b", IgnoreCase)]

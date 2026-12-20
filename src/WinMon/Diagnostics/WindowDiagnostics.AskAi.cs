@@ -86,6 +86,9 @@ internal sealed partial class WindowDiagnostics
                 {
                     CpuTemperature = new(Guid.Empty, "demo-cpu", "CPU", "demo-package", "Package", 42 + value / 3, "demo"),
                     GpuId = "demo-gpu", GpuName = "Demo GPU",
+                    GpuPercent = value * 0.8,
+                    PagingReadsPerSecond = value / 4,
+                    CommittedBytes = (ulong)(30 + value / 2), CommitLimitBytes = 100,
                     GpuThermals = [new("demo-gpu", "Demo GPU", 48 + value / 3, null, null, null, null)],
                     DiskName = "C:", DiskResponseSeconds = value / 10_000,
                     SecondaryDiskName = "D:", SecondaryDiskResponseSeconds = value / 4_000
@@ -110,6 +113,12 @@ internal sealed partial class WindowDiagnostics
                 "The primary disk briefly reached 9.1 ms.", AiChartMetric.PrimaryDiskLatency);
             await CaptureAsync("secondary-disk-latency", $"Plot secondary disk latency from 12:00 to 13:00 on {day:yyyy-MM-dd}",
                 "The secondary disk briefly reached 22.8 ms.", AiChartMetric.SecondaryDiskLatency);
+            await CaptureAsync("paging-reads", "Plot paging reads over the last seven days",
+                "The highest recorded paging rate was 22.8 reads/s.", AiChartMetric.PagingReads);
+            await CaptureAsync("memory-commit", "Plot memory commit over the last seven days",
+                "Recorded commit stayed below its limit.", AiChartMetric.CommitUtilization);
+            await CaptureAsync("gpu-utilization", "Plot GPU utilization over the last seven days",
+                "GPU utilization briefly reached 72.8%.", AiChartMetric.GpuUtilization);
             await CaptureAsync("usage", $"Plot the top apps by CPU time on {day:yyyy-MM-dd}",
                 "Build Worker used the most CPU time.", AiChartMetric.AppCpuTime);
             await CaptureAsync("app-crashes", $"Plot app crash history on {day:yyyy-MM-dd}",

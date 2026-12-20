@@ -156,7 +156,8 @@ public sealed class AiHistorySkillTests
     [TestCase(10, true)]
     [TestCase(0, false)]
     [TestCase(1440, true)]
-    [TestCase(1441, false)]
+    [TestCase(10080, true)]
+    [TestCase(10081, false)]
     public void ToolCallsValidateRollingHistoryMinutes(int minutes, bool valid)
     {
         using var block = JsonDocument.Parse(JsonSerializer.Serialize(new

@@ -26,9 +26,7 @@ internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMet
     int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null,
     int? ProcessId = null)
 {
-    internal bool SupportsDayAndWeekHistory => Sources == AiDataSources.History &&
-        Metric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
-            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency;
+    internal bool IsResourceHistory => Sources == AiDataSources.History && Period != AiUsagePeriod.Last24Hours;
 }
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
@@ -53,11 +51,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use process_history for retained observations of a specific PID or executable over a requested time range. " +
         "Use saved_incidents to list saved captures or compare the last two matching captures. Send only scope. " +
         "For an explicit local clock interval use history_interval=true; WinMon checks the interval in the question. " +
-        "For CPU temperature, GPU temperature, or disk latency today, yesterday, last week, or the last seven days, " +
-        "use history_interval=true and the requested metric: cpu_temperature, gpu_temperature, disk_latency, or secondary_disk_latency. " +
-        "For a requested rolling range, use window_minutes from 1 to 1440. Use cpu_temperature or gpu_temperature for " +
+        "For resource history today, yesterday, or last calendar week, use history_interval=true and the requested metric. " +
+        "For a requested rolling range, use window_minutes from 1 to 10080. Use cpu_temperature or gpu_temperature for " +
         "temperature, disk_latency or secondary_disk_latency for response times, cpu or gpu for utilization, " +
-        "memory for RAM, or io for primary disk activity. " +
+        "memory for RAM, commit for committed memory as a percentage of the limit, paging for paging reads per second, " +
+        "or io for primary disk activity. " +
         "For a specific time use local_time as HH:mm for today, yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. " +
         "Use app_crashes for recorded application crashes or hangs. Pass application for recorded failure signatures " +
         "for a named app. WinMon resolves the period from the question. " +
@@ -85,7 +83,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Process History reads retained observations for one process. Send pid or application with an executable name. WinMon resolves the time range from the question. " +
         "Saved Incidents finds matching captures or compares the latest two using filters from the question. Send only scope. " +
         "History reads retained observations. Send local_time for a point in time, window_minutes for rolling peaks, " +
-        "or history_interval=true for peaks within an explicit local interval or for temperature or disk latency over a calendar day, " +
+        "or history_interval=true for peaks within an explicit local interval or over a calendar day, " +
         "the previous calendar week, or a rolling seven days. " +
         "For peaks, optionally send metric cpu, memory, gpu, io (disk activity), disk_latency, secondary_disk_latency, " +
         "paging, commit, cpu_temperature, or gpu_temperature. Omit usage_period. " +

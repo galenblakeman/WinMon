@@ -58,7 +58,8 @@ internal static class AiHistorySkill
         var requestedEnd = center + Radius;
         var end = requestedEnd <= now ? requestedEnd : now;
         if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
-            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency)
+            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
+            AiSkillMetric.Commit or AiSkillMetric.Gpu)
             return await CaptureRollingPeaksAsync(start, end, zone, samples, trends, peakMetric,
                 token, readBackgroundSamples, readBackgroundTrends, addChart: addChart).ConfigureAwait(false);
 
@@ -136,7 +137,7 @@ internal static class AiHistorySkill
         var metric = peakMetric switch
         {
             AiSkillMetric.Memory => new Metric(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
-            AiSkillMetric.Gpu => new Metric(Strings.GPU, CaptureMetric.Gpu, ResourceTrendMetric.Gpu),
+            AiSkillMetric.Gpu => new Metric(Strings.AiReadingsGpuEngine, CaptureMetric.Gpu, ResourceTrendMetric.Gpu),
             AiSkillMetric.Io => new Metric(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
             AiSkillMetric.DiskLatency => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailAverageResponse}",
                 CaptureMetric.PrimaryDiskLatency, ResourceTrendMetric.PrimaryDiskLatency, "ms"),
@@ -154,24 +155,27 @@ internal static class AiHistorySkill
             CaptureMetric.Cpu => AiChartMetric.CpuHistory,
             CaptureMetric.PrimaryDiskLatency => AiChartMetric.PrimaryDiskLatency,
             CaptureMetric.SecondaryDiskLatency => AiChartMetric.SecondaryDiskLatency,
+            CaptureMetric.PagingReadsPerSecond => AiChartMetric.PagingReads,
+            CaptureMetric.CommitUtilizationPercent => AiChartMetric.CommitUtilization,
+            CaptureMetric.Gpu => AiChartMetric.GpuUtilization,
             _ => null
         };
         var chartRequested = addChart is not null && chartMetric is not null;
-        var chartCpu = chartRequested && chartMetric == AiChartMetric.CpuHistory;
         var isDiskLatency = CaptureRules.IsDiskLatency(metric.Recent);
-        var coverage = isDiskLatency || chartCpu ? new Dictionary<DateTimeOffset, double>() : null;
+        var deviceChart = isDiskLatency || metric.Recent == CaptureMetric.Gpu;
+        var coverage = new Dictionary<DateTimeOffset, double>();
         var hasDesktopChart = false;
         var hasBackgroundChart = false;
         AddSamples(samples, background: false);
         AddTrends(trends, background: false);
         var status = Strings.AiHistoryNoReadings;
-        if (isDiskLatency ? MissingSeconds() > 0.01 : peaks.Count < (end - start).TotalMinutes)
+        if (MissingSeconds() > 0.01 || peaks.Count == 0)
         {
             try
             {
                 if (readBackgroundTrends is not null)
                     AddTrends(await readBackgroundTrends(token).ConfigureAwait(false), background: true);
-                if (readBackgroundSamples is not null && (isDiskLatency ? MissingSeconds() > 0.01 : peaks.Count == 0))
+                if (readBackgroundSamples is not null && (MissingSeconds() > 0.01 || peaks.Count == 0))
                     AddSamples(await readBackgroundSamples(token).ConfigureAwait(false), background: true);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
@@ -182,21 +186,21 @@ internal static class AiHistorySkill
             }
         }
         token.ThrowIfCancellationRequested();
-        var coverageLine = isDiskLatency ? FormatDurationCoverage(end - start, MissingSeconds()) : null;
+        var coverageLine = FormatDurationCoverage(end - start, MissingSeconds());
         if (peaks.Count == 0)
-            return (null, coverageLine is null ? status :
+            return (null,
                 $"{Strings.History} · {metric.Label}\n\n{Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone))}" +
                 $"\n\n{coverageLine}\n\n{status}");
 
         if (addChart is not null && chartMetric is { } plotted &&
-            BuildTimelineChart(plotted, start, end, zone, coverage!.Values.Sum(), hasDesktopChart, hasBackgroundChart,
-                RollingChartPoints(peaks, isDiskLatency)) is { } chart)
+            BuildTimelineChart(plotted, start, end, zone, coverage.Values.Sum(), hasDesktopChart, hasBackgroundChart,
+                RollingChartPoints(peaks, deviceChart)) is { } chart)
             addChart(chart);
         return (FormatRollingPeaks(peaks, start, end, zone, metric, coverageLine), "");
 
         void AddSamples(IReadOnlyList<MonitorSample> source, bool background)
         {
-            var sampleCoverage = coverage is null ? null : new ResourceTrendArchive();
+            var sampleCoverage = new ResourceTrendArchive();
             foreach (var sample in source)
             {
                 if (sample.IsGap || !InRange(sample.Timestamp) ||
@@ -210,30 +214,17 @@ internal static class AiHistorySkill
                     _ => ""
                 };
                 Keep(RollingUsageArchive.CompletedMinuteEnd(sample.Timestamp),
-                    new(value, sample.Timestamp, device, background ? null : sample, background));
-                if (sampleCoverage is not null && sample.Timestamp > start)
-                {
-                    if (chartCpu)
-                    {
-                        sampleCoverage.Add(CpuOnly(sample, start));
-                        continue;
-                    }
-                    var resources = sample.Resources;
-                    sampleCoverage.Add(sample with
-                    {
-                        TotalCpuPercent = null,
-                        IntervalSeconds = Math.Min(sample.IntervalSeconds, (sample.Timestamp - start).TotalSeconds),
-                        Resources = metric.Recent == CaptureMetric.PrimaryDiskLatency
-                            ? new ResourceSample { DiskName = resources.DiskName, DiskResponseSeconds = resources.DiskResponseSeconds }
-                            : new ResourceSample
-                            {
-                                SecondaryDiskName = resources.SecondaryDiskName,
-                                SecondaryDiskResponseSeconds = resources.SecondaryDiskResponseSeconds
-                            }
-                    });
-                }
+                    new(value, sample.Timestamp, device, background ? null : sample, background,
+                        metric.Recent == CaptureMetric.Gpu ? sample.Resources.GpuId : device));
+                if (sample.Timestamp > start)
+                    sampleCoverage.Add(metric.Recent == CaptureMetric.Cpu ? CpuOnly(sample, start) :
+                        sample with
+                        {
+                            TotalCpuPercent = null,
+                            IntervalSeconds = Math.Min(sample.IntervalSeconds, (sample.Timestamp - start).TotalSeconds),
+                            Resources = CoverageResources(sample.Resources, metric.Recent)
+                        });
             }
-            if (sampleCoverage is null) return;
             foreach (var bucket in sampleCoverage.GetBuckets(end, end - start))
                 if (bucket.Values.TryGetValue(metric.Archived, out var reading))
                     KeepCoverage(bucket.StartUtc, reading.ObservedSeconds);
@@ -251,18 +242,17 @@ internal static class AiHistorySkill
                 if (bucket.StartUtc >= start && bucket.StartUtc.AddMinutes(1) <= end)
                     KeepCoverage(bucket.StartUtc, reading.ObservedSeconds);
                 var minute = at is { } knownTime ? RollingUsageArchive.CompletedMinuteEnd(knownTime) : bucket.StartUtc;
-                Keep(minute, new(reading.Maximum, at, reading.DeviceLabel, null, background));
+                Keep(minute, new(reading.Maximum, at, reading.DeviceLabel, null, background, reading.DeviceId, reading.IsBreak));
             }
         }
 
         // Minute archives report duration without its exact placement. Overlapping sources may describe the same samples.
         void KeepCoverage(DateTimeOffset minute, double seconds)
         {
-            if (coverage is not null)
-                coverage[minute] = Math.Max(seconds, coverage.GetValueOrDefault(minute));
+            coverage[minute] = Math.Max(seconds, coverage.GetValueOrDefault(minute));
         }
 
-        double MissingSeconds() => Math.Max(0, (end - start).TotalSeconds - coverage!.Values.Sum());
+        double MissingSeconds() => Math.Max(0, (end - start).TotalSeconds - coverage.Values.Sum());
 
         void Keep(DateTimeOffset minute, RollingPeak candidate)
         {
@@ -274,24 +264,45 @@ internal static class AiHistorySkill
             if (!peaks.TryGetValue(minute, out var previous) || candidate.Value > previous.Value ||
                 candidate.Value == previous.Value && candidate.At is not null &&
                 (previous.At is null || candidate.At > previous.At))
-                peaks[minute] = candidate;
+                peaks[minute] = candidate with { StartsSegment = candidate.StartsSegment || previous?.StartsSegment == true };
+            else if (candidate.StartsSegment)
+                peaks[minute] = previous with { StartsSegment = true };
         }
 
         bool InRange(DateTimeOffset time) => time >= start && (time < end || includeEnd && time == end);
 
         bool ValidValue(double value) => double.IsFinite(value) &&
-            (metric.Unit.Length == 0 ? value is >= 0 and <= 100 : value >= (metric.Unit == "°C" ? -273.15 : 0));
+            value >= 0 && (metric.Unit.Length > 0 || metric.Recent == CaptureMetric.CommitUtilizationPercent || value <= 100);
     }
 
-    private static IEnumerable<AiChartPoint> RollingChartPoints(Dictionary<DateTimeOffset, RollingPeak> peaks, bool diskLatency)
+    private static ResourceSample CoverageResources(ResourceSample resources, CaptureMetric metric) => metric switch
     {
-        string? previousDisk = null;
+        CaptureMetric.Memory => new() { TotalMemoryBytes = resources.TotalMemoryBytes, UsedMemoryBytes = resources.UsedMemoryBytes },
+        CaptureMetric.Gpu => new() { GpuId = resources.GpuId, GpuName = resources.GpuName, GpuPercent = resources.GpuPercent },
+        CaptureMetric.PrimaryDisk => new() { DiskName = resources.DiskName, DiskActivePercent = resources.DiskActivePercent },
+        CaptureMetric.PrimaryDiskLatency => new() { DiskName = resources.DiskName, DiskResponseSeconds = resources.DiskResponseSeconds },
+        CaptureMetric.SecondaryDiskLatency => new()
+        {
+            SecondaryDiskName = resources.SecondaryDiskName, SecondaryDiskResponseSeconds = resources.SecondaryDiskResponseSeconds
+        },
+        CaptureMetric.PagingReadsPerSecond => new() { PagingReadsPerSecond = resources.PagingReadsPerSecond },
+        CaptureMetric.CommitUtilizationPercent => new()
+        {
+            CommittedBytes = resources.CommittedBytes, CommitLimitBytes = resources.CommitLimitBytes
+        },
+        _ => new()
+    };
+
+    private static IEnumerable<AiChartPoint> RollingChartPoints(Dictionary<DateTimeOffset, RollingPeak> peaks, bool deviceChart)
+    {
+        string? previousDevice = null;
         foreach (var (minute, peak) in peaks.OrderBy(pair => pair.Key))
         {
-            var disk = diskLatency ? peak.Device : null;
-            yield return new(peak.Value, minute, disk is { Length: > 0 } ? AiSkillData.PublicName(disk) : null,
-                StartsSegment: !string.Equals(previousDisk, disk, StringComparison.OrdinalIgnoreCase));
-            previousDisk = disk;
+            var label = deviceChart && peak.Device.Length > 0 ? AiSkillData.PublicName(peak.Device) : null;
+            var device = deviceChart ? peak.DeviceId : null;
+            yield return new(peak.Value, minute, label, StartsSegment: peak.StartsSegment ||
+                !string.Equals(previousDevice, device, StringComparison.OrdinalIgnoreCase));
+            previousDevice = device;
         }
     }
 
@@ -586,6 +597,7 @@ internal static class AiHistorySkill
         : $"{value:0.0} {metric.Unit}";
 
     private sealed record Metric(string Label, CaptureMetric Recent, ResourceTrendMetric Archived, string Unit = "");
-    private sealed record RollingPeak(double Value, DateTimeOffset? At, string Device, MonitorSample? Sample, bool Background);
+    private sealed record RollingPeak(double Value, DateTimeOffset? At, string Device, MonitorSample? Sample, bool Background,
+        string DeviceId, bool StartsSegment = false);
     private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background, AiReplyChart? Chart);
 }

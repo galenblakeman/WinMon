@@ -16,8 +16,8 @@ internal sealed class AiChartView(AiReplyChart chart)
     public string Title => Chart.Title;
     public string Coverage => Chart.Coverage;
     public bool IsTimeline => Chart.IsTimeline;
-    public string Start => Chart.Start?.LocalDateTime.ToString("t") ?? "";
-    public string End => Chart.End?.LocalDateTime.ToString("t") ?? "";
+    public string Start => Boundary(Chart.Start);
+    public string End => Boundary(Chart.End);
     public string Aggregation => Strings.Format(Strings.AiChartBucketPeak, Chart.BucketMinutes);
     public string Summary => $"{Title}\n{Coverage}" + (IsTimeline ? $"\n{Aggregation}" : "");
     public string TopTick => FormatTick(TimelineScale.Top);
@@ -29,7 +29,9 @@ internal sealed class AiChartView(AiReplyChart chart)
         PointLabel(point),
         chart.Metric switch
         {
-            AiChartMetric.CpuHistory => (point.Value / 100).ToString("P1"),
+            AiChartMetric.CpuHistory or AiChartMetric.CommitUtilization or AiChartMetric.GpuUtilization =>
+                (point.Value / 100).ToString("P1"),
+            AiChartMetric.PagingReads => $"{point.Value:0.##} {Strings.CaptureReadsPerSecond}",
             AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => $"{point.Value:0.0} °C",
             AiChartMetric.PrimaryDiskLatency or AiChartMetric.SecondaryDiskLatency => Strings.Format(Strings.NetworkProbeMilliseconds, point.Value),
             AiChartMetric.AppIo => UsageText.Bytes(point.Value),
@@ -44,21 +46,27 @@ internal sealed class AiChartView(AiReplyChart chart)
         return point.Label is { } label ? $"{timestamp} · {label}" : timestamp;
     }
 
+    private string Boundary(DateTimeOffset? value) =>
+        value?.LocalDateTime.ToString(Chart.Start?.LocalDateTime.Date == Chart.End?.LocalDateTime.Date ? "t" : "d") ?? "";
+
     private string FormatTick(double value)
     {
         if (Chart.IsTemperature) return Strings.Format(Strings.TemperatureCelsiusValue, value);
         if (Chart.IsDiskLatency) return Strings.Format(Strings.NetworkProbeMilliseconds, value);
+        if (Chart.Metric == AiChartMetric.PagingReads) return $"{value:0.##} {Strings.CaptureReadsPerSecond}";
         return (value / 100).ToString("P0");
     }
 
     private static (double Bottom, double Top) GetTimelineScale(AiReplyChart chart)
     {
-        if (chart.IsDiskLatency)
+        if (chart.IsDiskLatency || chart.Metric == AiChartMetric.PagingReads)
         {
             var maximum = Math.Max(0.2, chart.Points.Max(point => point.Value));
             var step = Math.Pow(10, Math.Floor(Math.Log10(maximum)));
             return (0, Math.Min(double.MaxValue, Math.Ceiling(maximum / step) * step));
         }
+        if (chart.Metric == AiChartMetric.CommitUtilization)
+            return (0, Math.Clamp(Math.Ceiling(chart.Points.Max(point => point.Value) / 10) * 10, 100, double.MaxValue));
         if (!chart.IsTemperature) return (0, 100);
         var bottom = Math.Floor(chart.Points.Min(point => point.Value) / 10) * 10;
         var top = Math.Ceiling(chart.Points.Max(point => point.Value) / 10) * 10;

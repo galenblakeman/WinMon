@@ -1,6 +1,6 @@
 # Charts in Ask AI replies
 
-**Status** · CPU utilization, CPU and GPU temperatures, disk latency, app usage, and app crashes implemented
+**Status** · CPU and GPU utilization, paging reads, memory commit, CPU and GPU temperatures, disk latency, app usage, and app crashes implemented
 
 Ask AI can include a chart when a user asks to plot data or when a chart helps explain a trend, compare values, or rank apps. The same reply format works with Ollama, LM Studio, Jan, Unsloth Desktop, llama.cpp, OpenAI, and Claude.
 
@@ -39,4 +39,4 @@ The chart sits below the reply text and above **WinMon data used**. It fits the 
 
 ## What landed
 
-CPU utilization, temperature, and disk latency timelines use up to 120 points. Temperature charts show Celsius and disk latency charts show milliseconds. These charts reuse the snapshot's retained minute peaks and break at a missing minute or a change of sensor or drive. Explicit requests for both temperatures or both disk latencies attach both charts when readings are available, even if the model omits a chart marker. App usage uses the existing skill's top five rows. App crash charts rank up to ten apps by recorded crash count, show the requested window and Application log coverage, and omit hangs. Chart points stay local and are saved with the reply. Free-space and user-supplied data charts are future extensions.
+Resource timelines use up to 120 points and cover up to seven rolling days. They use the snapshot's retained peaks and break at missing observations or a recorded sensor, drive, or adapter change. Paging uses reads per second. Commit is a percentage of the sampled limit, and its scale accommodates recorded values above 100%. An explicit request can attach up to three different resource timelines from available data even if the model omits chart markers. App usage uses the existing skill's top five rows. App crash charts rank up to ten apps by recorded crash count, show the requested window and Application log coverage, and omit hangs. Chart points stay local and are saved with the reply. Free-space and user-supplied data charts are future extensions.

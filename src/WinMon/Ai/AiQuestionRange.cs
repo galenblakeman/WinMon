@@ -10,7 +10,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     DateTimeOffset? HistoryStart = null, DateTimeOffset? HistoryEnd = null, DateOnly? UsageDate = null,
     AiSavedIncidentQuery? SavedIncidents = null)
 {
-    internal const int MaxHistoryMinutes = 24 * 60;
+    private const int MinutesPerDay = 24 * 60;
+    internal const int MaxHistoryMinutes = 7 * MinutesPerDay;
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private static readonly Regex CalendarDate = new(@"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)", Options);
@@ -19,7 +20,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static readonly Regex Clock = new(
         @"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", Options);
     private static readonly Regex LastDay = new(@"\b(?:last|past|previous)\s+(?:24\s*hours?|(?:one|1)\s+day|day)\b", Options);
-    private static readonly Regex LastSevenDays = new(@"\b(?:last|past)\s+(?:7|seven)\s+days\b", Options);
+    private static readonly Regex LastSevenDays = new(@"\b(?:last|past|previous)\s+(?:7|seven)\s+days\b", Options);
     private static readonly Regex UsageTime = new(
         $@"{LastDay}|(?<yesterday>\b(?:yesterday|(?:last|previous)\s+calendar\s+day)\b)|" +
         $@"(?<today>\btoday\b)|(?<week>\bthis week\b)|(?<sevenDays>{LastSevenDays})|" +
@@ -29,10 +30,12 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         @"\b(?:last|past|previous)\s+(?<minutes>[0-9]+|one|five|ten|fifteen|twenty|thirty)\s+min(?:ute)?s?\b", Options);
     private static readonly Regex HistoryHour = new(@"\b(?:last|past|previous)\s+(?:(?<hours>\d+|one|two|three|four|five|six)\s+)?hours?\b", Options);
     private static readonly Regex HistoryDay = new($@"{LastDay}|\b(?:last|past|previous)\s+24\s*hrs?\b", Options);
+    private static readonly Regex HistorySeveralDays = new(
+        @"\b(?:last|past|previous)\s+(?<days>[2-6]|two|three|four|five|six)\s+days\b", Options);
     private static readonly Regex LastCalendarWeek = new(@"\b(?:last|previous)\s+(?:calendar\s+)?week\b", Options);
     private static readonly Regex RangeReply = new(
         $@"^\s*(?:(?:and|how about|what about|now|show(?: me)?)\s+)?(?:for\s+|over\s+)?(?:the\s+)?" +
-        $@"(?<range>{HistoryDay}|{LastCalendarWeek}|{LastSevenDays}|{RelativeDate})\s*[?.!]?\s*$", Options);
+        $@"(?<range>{MinuteDuration}|{HistoryHour}|{HistoryDay}|{HistorySeveralDays}|{LastCalendarWeek}|{LastSevenDays}|{RelativeDate})\s*[?.!]?\s*$", Options);
     private static readonly Regex NetworkSession = new(@"\bsince\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring) started)\b", Options);
     private const string WindowClock = @"(?:[01]?[0-9]|2[0-3]):[0-5][0-9]";
     private static readonly Regex ClockWindow = new(
@@ -59,8 +62,10 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         var minutes = MinuteDuration.Matches(rest);
         var hours = HistoryHour.Matches(rest);
         var days = hours.Count == 0 ? HistoryDay.Matches(rest) : HistoryDay.Matches(HistoryHour.Replace(rest, " "));
-        if (minutes.Count + hours.Count + days.Count != 1 ||
-            OtherTime.IsMatch(HistoryDay.Replace(HistoryHour.Replace(MinuteDuration.Replace(rest, " "), " "), " ")))
+        var severalDays = HistorySeveralDays.Matches(rest);
+        var remainder = HistoryDay.Replace(HistoryHour.Replace(MinuteDuration.Replace(rest, " "), " "), " ");
+        if (minutes.Count + hours.Count + days.Count + severalDays.Count != 1 ||
+            OtherTime.IsMatch(HistorySeveralDays.Replace(remainder, " ")))
             return null;
         if (hours.Count == 1)
         {
@@ -70,9 +75,15 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
                 "" or "one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5, "six" => 6,
                 _ => int.TryParse(hour, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0
             };
-            return hourCount is >= 1 and <= 24 ? hourCount * 60 : null;
+            return hourCount is >= 1 and <= MaxHistoryMinutes / 60 ? hourCount * 60 : null;
         }
-        if (days.Count == 1) return MaxHistoryMinutes;
+        if (days.Count == 1) return MinutesPerDay;
+        if (severalDays.Count == 1)
+            return (severalDays[0].Groups["days"].Value.ToLowerInvariant() switch
+            {
+                "two" => 2, "three" => 3, "four" => 4, "five" => 5, "six" => 6,
+                var number => int.Parse(number, CultureInfo.InvariantCulture)
+            }) * MinutesPerDay;
         var count = ReadMinutes(minutes[0]);
         return count is >= 1 and <= MaxHistoryMinutes ? count : null;
     }
@@ -184,10 +195,12 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         if (MentionsClockWindow(question))
             return !request.HistoryInterval && (request.HistoryMinutes is not null || request.HistoryTime is not null)
                 ? null : ResolveClockWindow(question, now, zone);
-        if (!request.HistoryInterval && RollingHistoryMinutes(question) is { } minutes)
+        if (request.HistoryTime is null && RollingHistoryMinutes(question) is { } minutes)
             return request.HistoryMinutes is null || request.HistoryMinutes == minutes ? new(HistoryMinutes: minutes) : null;
-        if (request.HistoryMinutes is not null) return null;
-        return (request.HistoryInterval ? null : ResolveHistory(question)) ?? (request.SupportsDayAndWeekHistory
+        if (request.HistoryMinutes is { } requested)
+            return requested == MaxHistoryMinutes && LastSevenDays.IsMatch(question)
+                ? ResolveExtendedHistoryWindow(question, now, zone) : null;
+        return (request.HistoryInterval ? null : ResolveHistory(question)) ?? (request.IsResourceHistory
             ? ResolveExtendedHistoryWindow(question, now, zone) : null);
     }
 
@@ -230,7 +243,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         if (target.Sources != AiDataSources.ProcessHistory || target.ProcessId != request.ProcessId ||
             !string.Equals(target.Application, request.Application, StringComparison.OrdinalIgnoreCase)) return null;
         if (MentionsClockWindow(question)) return ResolveClockWindow(question, now, zone);
-        return RollingHistoryMinutes(question) is { } minutes
+        return RollingHistoryMinutes(question) is { } minutes and <= MinutesPerDay
             ? new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now) : null;
     }
 
@@ -297,7 +310,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static AiQuestionRange? ResolveSlowdown(string question, DateTimeOffset now, TimeZoneInfo zone)
     {
         if (MentionsClockWindow(question)) return ResolveClockWindow(question, now, zone);
-        if (RollingHistoryMinutes(question) is { } minutes)
+        if (RollingHistoryMinutes(question) is { } minutes and <= MinutesPerDay)
             return new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now);
         if (!OtherTime.IsMatch(question)) return new AiQuestionRange();
         if (ResolveHistory(question)?.HistoryTime is not { } time ||

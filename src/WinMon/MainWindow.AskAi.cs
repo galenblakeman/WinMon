@@ -524,6 +524,8 @@ public partial class MainWindow
             var autoApproved = false;
             var snapshotLabels = new List<AiSnapshotLabel>();
             var chartOffers = new Dictionary<string, AiReplyChart>(StringComparer.Ordinal);
+            Task<IReadOnlyList<MonitorSample>>? historyBackgroundSamples = null;
+            Task<ResourceTrendArchive>? historyBackgroundTrends = null;
             var explicitChart = AiChartReply.ExplicitRequest().IsMatch(prompt);
             var requestedChartData = false;
             if (direct.Length > 0 && !await PrepareDirectDataAsync()) return;
@@ -613,7 +615,8 @@ public partial class MainWindow
                 if (results is null) return false;
                 if (results.All(result => !result.HasData))
                 {
-                    if (direct is [{ SupportsDayAndWeekHistory: true }])
+                    if (direct is [{ IsResourceHistory: true } history] &&
+                        (history.HistoryTime is null || history.Metric != AiSkillMetric.Cpu && SupportsHistoryChart(history.Metric)))
                     {
                         await SaveAskAiTurnAsync(turn, new("assistant", results[0].Text)
                             { UsesWinMonContext = true, Usage = default(AiTokenUsage) }, _aiLastProvider,
@@ -635,7 +638,7 @@ public partial class MainWindow
                     if (intent.IsFollowUp) guidance = $"{intent.Question}\n{guidance}";
                 }
                 else if (intent.IsFollowUp)
-                    guidance = direct is [{ SupportsDayAndWeekHistory: true }]
+                    guidance = direct is [{ IsResourceHistory: true }]
                         ? $"Answer this question using the newly collected WinMon snapshot: {intent.Question}\n{guidance}"
                         : "Answer the user's previous question now using this WinMon snapshot. " + guidance;
                 outbound[^1] = user with
@@ -907,11 +910,12 @@ public partial class MainWindow
             {
                 var canReadBackground = !_diagnosticMode && BackgroundTrendReader.Supported;
                 Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples = canReadBackground
-                    ? token => ReadBackgroundRecentSamplesAsync(now, RecentResourceHistory.RetentionSeconds, token)
+                    ? token => historyBackgroundSamples ??= ReadBackgroundRecentSamplesAsync(now, RecentResourceHistory.RetentionSeconds, token)
                     : null;
-                var loadBackgroundTrends = readBackgroundTrends;
-                if (loadBackgroundTrends is null && canReadBackground)
-                    loadBackgroundTrends = token => Task.Run(() => LoadBackgroundArchiveAsync(token), token);
+                Func<CancellationToken, Task<ResourceTrendArchive>>? loadBackgroundTrends = readBackgroundTrends is not null || canReadBackground
+                    ? token => historyBackgroundTrends ??= readBackgroundTrends is { } read
+                        ? read(token) : Task.Run(() => LoadBackgroundArchiveAsync(token), token)
+                    : null;
                 var result = selection.Period == AiUsagePeriod.Last24Hours
                     ? await AiHistorySkill.CaptureLastDayAsync(now, zone, Session.History.Samples, _resourceTrends,
                         operation.Token, loadBackgroundTrends, OfferChart)
@@ -1030,7 +1034,8 @@ public partial class MainWindow
 
     private static bool SupportsHistoryChart(AiSkillMetric metric) =>
         metric is AiSkillMetric.Cpu or AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
-            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency;
+            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
+            AiSkillMetric.Commit or AiSkillMetric.Gpu;
 
     private static AiDataSources OfferedAiSources(AiDataMode mode)
     {
