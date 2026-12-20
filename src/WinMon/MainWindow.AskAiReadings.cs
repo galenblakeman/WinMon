@@ -133,7 +133,7 @@ public partial class MainWindow
             return results;
         }
 
-        private void OfferChart(AiReplyChart chart)
+        internal void OfferChart(AiReplyChart chart)
         {
             if (!chart.IsValid()) return;
             var id = chart.Id;

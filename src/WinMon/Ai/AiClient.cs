@@ -52,6 +52,14 @@ internal sealed record AiMessage(
     [JsonIgnore]
     internal bool UsesWinMonContext { get; init; }
 
+    /// <summary>The provider's answer was cut off or missing, so the question can be retried.</summary>
+    [JsonIgnore]
+    internal bool Incomplete { get; init; }
+
+    /// <summary>When WinMon collected the readings for this reply, which is earlier than the reply after a retry.</summary>
+    [JsonIgnore]
+    internal DateTimeOffset? ReadingsAt { get; init; }
+
     [JsonIgnore]
     internal AiReplyOrigin? Origin { get; init; }
 

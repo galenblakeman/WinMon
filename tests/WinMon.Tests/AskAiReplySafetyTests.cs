@@ -74,6 +74,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(new CutOffHandler());
         FinishWindowCheck(window.AskAiAsync("Tell me a joke", new AiClient(http, http), _ => "key"));
         Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Is.EqualTo($"Partial\n\n{Strings.AiReplyCutOff}"));
+
+        var cutOff = Conversation(ui)[^1];
+        FinishWindowCheck(window.RetryAskAiAsync(reply: true, new AiClient(http, http), _ => "key"));
+        Assert.That(Conversation(ui)[^1], Is.SameAs(cutOff), "Another cut-off answer is no better than the first.");
+        Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiRetryKeptReply));
+        Assert.That(Retry(ui, AiProvider.OpenAi, reply: true, Says("The whole joke.")).Payloads, Has.Count.EqualTo(1));
+        Assert.That(Conversation(ui)[^1].Content, Is.EqualTo("The whole joke."));
     }
 
     [Test]

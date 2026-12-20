@@ -81,6 +81,19 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
+                                        <Button x:Name="RetryReply" Content="{Binding [AiRetryHistory], Source={x:Static resources:Strings.Text}}"
+                                                HorizontalAlignment="Left" Margin="0,8,0,0" Padding="6,4"
+                                                IsEnabled="{Binding IsEnabled, ElementName=Ask}" Click="OnRetryReply">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CanRetry}" Value="False">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <ItemsControl x:Name="ReplyCharts" ItemsSource="{Binding Charts}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -190,6 +203,18 @@
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
+                                                <TextBlock Text="{Binding ReadingsCollected}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource Muted}" Margin="0,4,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ReadingsCollected}" Value="{x:Null}">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                                 <TextBlock Text="{Binding WinMonData}" TextWrapping="Wrap" Margin="0,4,0,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
@@ -271,6 +296,9 @@
             <StackPanel Grid.Row="2">
                 <TextBlock x:Name="Status" AutomationProperties.LiveSetting="Polite"
                            TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,6" />
+                <Button x:Name="RetryQuestion" Content="{Binding [AiRetryHistory], Source={x:Static resources:Strings.Text}}"
+                        HorizontalAlignment="Left" Margin="0,0,0,6" Padding="6,4" Visibility="Collapsed"
+                        IsEnabled="{Binding IsEnabled, ElementName=Ask}" Click="OnRetryQuestion" />
                 <Border x:Name="ReadingPreview" BorderBrush="{DynamicResource Line}" BorderThickness="1"
                         Background="{DynamicResource SectionHeaderSurface}" CornerRadius="4" Padding="8"
                         Margin="0,0,0,6" Visibility="Collapsed">

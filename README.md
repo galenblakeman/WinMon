@@ -131,6 +131,8 @@ With OpenAI or Claude, ask about this PC in any language. The model chooses the 
 
 For open questions, Ask AI can read in up to three steps, such as finding a CPU spike in History and then checking which process caused it. **Review every time** asks before each step sends new readings to a cloud provider. [Combine readings](docs/APP.md#use-the-ask-ai-panel)
 
+If a reply is cut off, has readings without analysis, or fails, select **Retry**. It reuses the readings already collected, even after you switch models. [Retry a reply](docs/APP.md#use-the-ask-ai-panel)
+
 Ask AI slowdown diagnosis checks resource pressure, network probes, and per-app traffic over the same period and shows coverage for each source. [Investigate a slowdown](docs/APP.md#use-the-ask-ai-panel)
 
 ## Use WinMon from a terminal or coding agent

@@ -168,7 +168,9 @@ For open questions, the model can take up to three rounds of readings before it 
 
 Ask **“Is my computer performing okay?”** or **“Do you see any performance issues?”** for a live performance and system health overview. In the same chat, **“recent 24”** switches to the last 24 hours of retained resource trends, app usage and application crash records. WinMon reports the recorded coverage for each source.
 
-If a model cannot produce a usable answer, open **WinMon data used** to see any readings collected for the question. If there are no readings to show, the question stays in the prompt so you can edit and retry it or switch models in Preferences.
+If a model cannot produce a usable answer, open **WinMon data used** to see any readings collected for the question. If there are no readings to show, the question stays in the prompt so you can edit it or switch models in Preferences.
+
+Select **Retry** under the latest reply when it was cut off or has readings without analysis, or next to the status message when a question failed. You can switch the model or provider first. A retry uses the readings already collected for the question, and **WinMon data used** shows when they were collected. A different cloud provider receives them only after you review and approve them, including in **Auto**. The earlier reply stays until a better one is ready, and anything you have typed since is kept. To use fresh readings, ask the question again.
 
 Ask **“Are there any services I should disable?”** to review current service-host activity. Shared services appear under one combined host measurement. A usage reading alone cannot establish whether a service is safe to disable.
 

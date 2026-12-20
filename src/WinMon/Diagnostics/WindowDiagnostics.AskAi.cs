@@ -49,6 +49,7 @@ internal sealed partial class WindowDiagnostics
             await CaptureAskAiHistoryLayoutAsync(output, cancellationToken);
             await CaptureAskAiRuleDraftAsync(panel, output, cancellationToken);
             await CaptureAskAiRecordingConfirmationAsync(panel, client, output, cancellationToken);
+            await CaptureAskAiRetryAsync(panel, output, cancellationToken);
             await CaptureAskAiChartsAsync(panel, output, cancellationToken);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (panel.Transcript.HasItems)
@@ -83,6 +84,39 @@ internal sealed partial class WindowDiagnostics
         {
             panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await pending.WaitAsync(token);
+            window.Preferences = original;
+        }
+    }
+
+    private async Task CaptureAskAiRetryAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var original = window.Preferences;
+        using var emptyHttp = new HttpClient(new AskAiDataHandler("", toolChunk:
+            """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"current","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"live_performance\"}"}}]}}]}"""));
+        using var failingHttp = new HttpClient(new AskAiFailingHandler());
+        try
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = (original with
+            {
+                Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi, CloudModel = "demo", CredentialId = Guid.NewGuid() }
+            }).WithAiDataMode(AiDataMode.AutoApprove);
+            await window.AskAiAsync("How does it look now?", new AiClient(emptyHttp, emptyHttp), _ => "demo-key",
+                () => new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 53.7, [], 0) { IntervalSeconds = 1 }).WaitAsync(token);
+            await window.AskAiAsync("Tell me more about paging", new AiClient(failingHttp, failingHttp), _ => "demo-key").WaitAsync(token);
+            window.UpdateLayout();
+            if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter reply ||
+                reply.ContentTemplate.FindName("RetryReply", reply) is not Button { IsVisible: true, IsEnabled: true } ||
+                reply.ContentTemplate.FindName("MessageEvidence", reply) is not Expander evidence ||
+                !panel.RetryQuestion.IsVisible)
+                throw new InvalidOperationException("Ask AI did not offer Retry for readings without analysis and a failed question. " +
+                    $"Failed question: {panel.RetryQuestion.IsVisible}, replies: {panel.Transcript.Items.Count}, status: {panel.Status.Text}");
+            evidence.IsExpanded = true;
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-retry.png"), 1, token);
+        }
+        finally
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.Preferences = original;
         }
     }
@@ -1863,6 +1897,12 @@ internal sealed partial class WindowDiagnostics
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
             throw new InvalidOperationException("The Ask AI smoke request should have been canceled.");
         }
+    }
+
+    private sealed class AskAiFailingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromException<HttpResponseMessage>(new HttpRequestException("The scripted provider is unreachable."));
     }
 
     private sealed class AskAiDemoHandler : HttpMessageHandler

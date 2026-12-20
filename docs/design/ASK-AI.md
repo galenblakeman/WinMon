@@ -190,6 +190,18 @@ Local providers keep the full keyword routing, since small models may not call t
 
 WinMon validates each period. It must have started in the past and fall within the seven days of retained history. Slowdown accepts up to a day, and network totals must end now and cover 1 to 30 minutes. An unusable period falls back to an English one in the question. Otherwise the model receives the clarification text and can correct the call. The snapshot states the period that was read, so Review mode shows it before anything is sent. App usage keeps `usage_period` and `usage_date`, which already work in any language.
 
+### Retry
+
+**Retry** appears under the latest reply when the provider cut it off or WinMon saved readings without analysis. It also appears beside the status message after a failed request, including a failed capture rule draft. A stopped reply has no Retry, because the prompt still holds the question.
+
+A retry sends the earlier chat, the question and the readings already collected for it. The model is told when WinMon collected them and receives no tools, so old and new readings are not mixed in one answer. The reply shows the same collection time under **WinMon data used**. A question that collected nothing runs again from the start.
+
+The earlier reply leaves the chat only when a complete answer arrives. An answer that is cut off again replaces readings without analysis, but not another cut-off answer. The reply's token count includes the requests of the reply it replaced.
+
+The same provider can receive its approved readings again without another review. A different cloud provider always gets the existing review with the readings in it. Auto mode does not skip that review, because it covers fresh readings rather than ones collected for another provider. With WinMon data off, a question that has readings cannot be retried.
+
+A failed question and its readings stay in memory until the next question, another chat or exit. Charts that the model never chose are not kept with a saved reply, so a later retry can only show the ones that were.
+
 ### Directly routed questions
 
 Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.
