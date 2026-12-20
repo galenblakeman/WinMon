@@ -99,9 +99,22 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test]
+    [TestCase("“Analyze incident #F021BB58”")]
+    [TestCase("Analyze incident #F021BB58“")]
+    [TestCase("‘Analyze incident #F021BB58.’")]
+    [TestCase("“Analyze incident #F021BB58”.")]
+    public void AskAiResolvesQuotedIncidentAnalysis(string prompt)
+    {
+        var request = AiDataIntent.IdentifyRequests(prompt).Single();
+        Assert.That(request.Sources, Is.EqualTo(AiDataSources.SavedIncidents));
+        var query = AiQuestionRange.Resolve(request, prompt, DateTimeOffset.UtcNow, TimeZoneInfo.Utc)?.SavedIncidents;
+        Assert.That(query?.AnalysisId, Is.EqualTo("F021BB58"));
+    }
+
+    [TestCase("")]
+    [TestCase("”")]
     [SetCulture("en-US")]
-    public void AskAiAnalyzesOnlyTheRequestedIncidentAfterCloudApproval()
+    public void AskAiAnalyzesOnlyTheRequestedIncidentAfterCloudApproval(string trailingQuote)
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
@@ -123,7 +136,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         descriptor.AddValueChanged(panel.ReadingPreview, observe);
         try
         {
-            var pending = window.AskAiAsync($"Analyze incident #{id}", client, _ => "key");
+            var pending = window.AskAiAsync($"Analyze incident #{id}{trailingQuote}", client, _ => "key");
             FinishWindowCheck(Task.WhenAny(visible.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(panel.ReadingValues.Text, Does.Contain($"#{id}").And.Contain("87.0%")

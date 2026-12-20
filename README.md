@@ -123,7 +123,7 @@ Use **Suggestions** to investigate a slowdown at a specific time or a choppy vid
 
 Ask AI can find saved captures by resource and date and compare two specific incidents by ID. Choose a metric both recordings contain to compare incidents with different triggers. [Search and compare recordings](docs/APP.md#use-the-ask-ai-panel)
 
-Ask “Record the next 60 seconds” and select **Start recording** to save the live readings as a local incident. Ask “Analyze incident” with the returned ID, or reopen the recording from **History → Saved incidents**. [Record an incident](docs/APP.md#use-the-ask-ai-panel)
+Ask “Record the next 60 seconds” and select **Start recording** to save the live readings as a local incident. Paste the quoted **Analyze incident** prompt from the confirmation, or reopen the recording from **History → Saved incidents**. [Record an incident](docs/APP.md#use-the-ask-ai-panel)
 
 Ask AI slowdown diagnosis checks resource pressure, network probes, and per-app traffic over the same period and shows coverage for each source. [Investigate a slowdown](docs/APP.md#use-the-ask-ai-panel)
 
