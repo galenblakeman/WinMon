@@ -18,4 +18,4 @@ Process I/O includes file, network, and device operations. The window shows inde
 
 ## What landed
 
-The mockup’s top gauges became a compact text readout with metric titles in the dashboard meter colors. The native window opens from Processes, Usage, and individual Services rows. It shares the existing sampler and chart renderer, and WinMon subscribes to updates only while a pop-out is open.
+The mockup’s top gauges became a compact text readout with metric titles in the dashboard meter colors. The native window opens from Processes, Usage, and individual Services rows, and from **More** in the Processes action bar. It shares the existing sampler and chart renderer, and WinMon subscribes to updates only while a pop-out is open.

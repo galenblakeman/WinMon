@@ -19,7 +19,13 @@ internal sealed partial class WindowDiagnostics
             fixture.Show();
             fixture.RefreshPresentation();
             var primary = fixture.Processes.Rows.First(row => row.Visibility == Visibility.Visible);
-            using var process = OpenProcess(primary, PopOutTargetKind.Process);
+            var selected = fixture.Session.LatestFull!.Processes.Single(process => process.ProcessId == 12000);
+            fixture.Processes.SelectProcess(selected, false);
+            fixture.Preferences = fixture.Preferences with { Ai = fixture.Preferences.Ai with { Enabled = false } };
+            var more = fixture.Processes.ProcessActions.CreateMoreMenu()!;
+            if (more.Items.OfType<MenuItem>().Any(item => Equals(item.Header, Strings.AskAi)))
+                throw new InvalidOperationException("The Processes More menu showed Ask AI while it was disabled.");
+            using var process = InvokeMonitor(more, PopOutTargetKind.Process);
             if (process.Window.Chart.VisibleMetrics != 27 ||
                 process.Window.Target.Lifetime.ProcessId != 12000)
                 throw new InvalidOperationException("The individual monitor did not show the selected lifetime.");
@@ -103,6 +109,19 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("A shared host was reported as individual service utilization.");
             await CaptureWindowContentAsync(shared.Window, Path.Combine(output, "pop-out-service-shared.png"),
                 cancellationToken);
+
+            fixture.ProcessesTab.IsChecked = true;
+            fixture.Processes.IndividualChip.IsChecked = true;
+            fixture.Processes.SelectProcess(selected, false);
+            fixture.Preferences = fixture.Preferences with { Ai = fixture.Preferences.Ai with { Enabled = true } };
+            var askAi = fixture.Processes.ProcessActions.CreateMoreMenu()!.Items.OfType<MenuItem>()
+                .Single(item => Equals(item.Header, Strings.AskAi));
+            askAi.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await fixture.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background,
+                cancellationToken);
+            if (!askAi.IsEnabled || fixture.AskAiContent.Content is not AskAiPanel panel ||
+                panel.Prompt.SelectedText != "browser.exe")
+                throw new InvalidOperationException("The Processes More menu did not prefill Ask AI for the selection.");
         }
         finally
         {

@@ -113,6 +113,7 @@ public partial class ProcessesView
         _actionDependencies = actionDependencies;
         InitializeComponent();
         ProcessActions.ActionRequested += OnProcessAction;
+        ProcessActions.AddInspectMenuItems = AddProcessInspectMenuItems;
         ProcessActionDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
         ProcessActions.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);
@@ -769,6 +770,14 @@ public partial class ProcessesView
             snapshot is not null && CanNavigate?.Invoke("connections", snapshot) == true,
             snapshot is not null && CanNavigate?.Invoke("usage", snapshot) == true);
         ProcessActionDrawer.Summarize(ProcessActions.Title, ProcessActions.Detail, snapshot is not null);
+    }
+
+    private void AddProcessInspectMenuItems(ContextMenu menu, ProcessDetailsSnapshot snapshot)
+    {
+        ProcessRow.AddPopOutMenuItem(menu, snapshot.Process, snapshot.Grouped, PopOutRequested);
+        AddAskAiMenuItems?.Invoke(menu, snapshot.Process);
+        if (menu.Items.Count > 0 && menu.Items[menu.Items.Count - 1] is not Separator)
+            menu.Items.Add(new Separator());
     }
 
     private void OnProcessAction(string action, ProcessDetailsSnapshot snapshot)

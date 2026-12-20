@@ -30,6 +30,8 @@ Resource collection continues when optional service or connection enumeration st
 
 Right-click a process, an executable group in **Grouped** Processes or **Usage**, or an individual service and choose **Pop-out Monitor**. The resizable window shows color-coded current readings with peaks for the selected 2-, 10-, or 30-minute chart range. **Pause view** holds the Small multiples chart and its peaks while current readings stay live. Select **Always on top** to keep the monitor visible over other windows. Reopening the same target brings its window forward.
 
+For a selected process or executable group, the Processes action bar’s **More** menu also offers **Pop-out Monitor** and, when enabled, **Ask AI** to prefill a question about the executable.
+
 The **More** menus on Services, Connections, Usage, and Startup Apps bring row actions to the selected item. Services includes process navigation, history, pop-out monitoring, and capture rules where supported. Connections includes traffic history, and Usage includes process navigation and pop-out monitoring. All four menus offer **Ask AI** when enabled. On Startup Apps, **More** appears when Ask AI is enabled.
 
 CPU also shows the current thread count. GPU identifies the busiest engine and its adapter when available. Memory shows private committed bytes and their percentage of the system commit limit. Process I/O shows read and write rates and their own peaks across files, network, and devices. Older history with combined readings shows the total. The optional process traffic collector provides receive and send rates across adapters, each with its own peak. Shared service hosts have no individual service utilization.
