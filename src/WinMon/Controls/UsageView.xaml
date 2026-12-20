@@ -311,6 +311,7 @@
             </Grid>
         </ScrollViewer>
         <ListBox Grid.Column="1"
+            Template="{DynamicResource ActivityTableTemplate}"
             x:Name="Rows"
             Grid.Row="2"
             Padding="0"

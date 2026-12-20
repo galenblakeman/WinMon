@@ -44,6 +44,7 @@
             <TextBlock Grid.Column="3" Text="{Binding [StartupSource], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
         </Grid>
         <ListBox x:Name="Rows" Grid.Row="2" Margin="8,0,8,0" BorderThickness="0" Background="Transparent"
+                 Template="{DynamicResource ActivityTableTemplate}"
                  Padding="0" Foreground="{DynamicResource Text}"
                  HorizontalContentAlignment="Stretch"
                  AutomationProperties.Name="{Binding [StartupApps], Source={x:Static r:Strings.Text}}"

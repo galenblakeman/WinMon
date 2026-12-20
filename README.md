@@ -19,6 +19,7 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 - **Ask questions about this PC.** Enable Ask AI to investigate live readings, app usage, crashes or a recorded spike. Start from a prompt suggestion, an activity row or **Explain spike** in History. Use a local Ollama or LM Studio model, or connect OpenAI or Claude. Cloud providers default to previewing fresh WinMon readings before sending them. [Try an investigation](docs/example/README.md#explain-a-recorded-spike-with-ask-ai)
 - **Learn the dashboard in place.** Open **Help → Guided tour** for a walkthrough of gauges, charts, history, automatic captures or activity tables. You can pause playback, turn on narration and choose whether to keep the view settings you tried. [Start the tour](docs/example/README.md#take-the-guided-tour)
 - **Inspect activity by date and by row.** Pick a day in Usage with the calendar and open **Properties** from Services, Connections or Usage to see more about the selected row. [Review recorded usage](docs/APP.md#daily-and-weekly-usage)
+- Activity tables retain the selected theme while WinMon saves data and closes.
 
 ## Background collection
 

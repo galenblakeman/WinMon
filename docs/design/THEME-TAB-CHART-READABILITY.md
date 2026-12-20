@@ -18,3 +18,7 @@ Raise chart axis, network-scale and selected-sample labels from 11 to 12 DIPs. U
 ## Departure from the design
 
 The stronger tab text was needed in Candy and Crystal as well as the initially identified Copper and Slate finishes. No other departure.
+
+## Shutdown rendering
+
+The Services, Connections, Usage and Startup tables share a template that keeps their backgrounds transparent during shutdown. The activity panel's theme remains visible after the window disables input. The template retains the scroll viewer and items presenter used for scrolling and row virtualization.
