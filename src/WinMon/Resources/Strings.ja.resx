@@ -2834,8 +2834,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiUsageUnavailable" xml:space="preserve"><value>指定された期間と指標のアプリ使用状況は記録されていません。</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>AI アシスタントに WinMon のライブおよび記録済みの測定値、ハードウェア情報、Windows サービスの使用状況、アプリの障害の読み取りを許可します。</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>システムの状態</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>ディスク待ち時間と CPU 温度の測定値を {0} に送信しますか？</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>ディスク待ち時間または CPU 温度の最新の測定値がありません。</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>システムの状態の測定値を {0} に送信しますか？</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>システムの状態の最新の測定値がありません。</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>アダプターの警告温度</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>アダプターの最高温度</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>WinMon の既定のキャプチャ基準値（{0}）以上</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>WinMon の既定のキャプチャ基準値（{0}）未満</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>アプリのクラッシュ</value></data>

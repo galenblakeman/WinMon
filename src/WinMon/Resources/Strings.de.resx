@@ -2846,8 +2846,10 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Für den gewählten Zeitraum und Messwert wurde keine App-Nutzung erfasst.</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>Erlaubt dem KI-Assistenten, aktuelle und aufgezeichnete WinMon-Messwerte, Hardwareinformationen, die Nutzung von Windows-Diensten und App-Fehler zu lesen.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Systemzustand</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Messwerte zur Datenträgerlatenz und CPU-Temperatur an {0} senden?</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon hat keine aktuellen Messwerte zur Datenträgerlatenz oder CPU-Temperatur.</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Messwerte zum Systemzustand an {0} senden?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon hat keine aktuellen Messwerte zum Systemzustand.</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>Warnschwelle des Grafikadapters</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>Maximaltemperatur des Grafikadapters</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>Am oder über dem Standard-Erfassungswert von WinMon ({0})</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Unter dem Standard-Erfassungswert von WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>App-Abstürze</value></data>

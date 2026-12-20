@@ -65,7 +65,7 @@ Primary and secondary disk latency use the same range parser and follow-up rules
 
 **App Crashes** reads the last 24 hours through WinMon’s existing crash-event reader. It groups recorded crashes by app and shows counts, the latest crash time, and log coverage in the snapshot approval flow.
 
-**System Health** answers current disk latency and CPU temperature questions using the desktop session and fresh CPU sensor reading. The snapshot compares measurements with WinMon’s default capture thresholds for context and shows unavailable readings explicitly.
+**System Health** answers current disk latency and CPU and GPU questions. It uses the fresh CPU sensor reading and the selected GPU adapter’s temperature, fan speed, graphics clock, and reported warning and maximum temperatures from the desktop sample. Adapter temperature limits are labeled separately from WinMon’s default capture reference. Missing readings are shown as unavailable.
 
 **Service Usage** ranks up to five live Windows service hosts by CPU, private memory, or process I/O. CPU is the default for general service usage questions. It uses the latest Services frame and puts each shared host on one row with its combined reading. Cloud requests preview the snapshot for approval.
 

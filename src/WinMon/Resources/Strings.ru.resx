@@ -2834,8 +2834,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiUsageUnavailable" xml:space="preserve"><value>За запрошенный период не записаны данные использования приложений по этой метрике.</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>Разрешает ИИ читать текущие и сохранённые измерения WinMon, сведения об оборудовании, данные об использовании служб Windows и сбоях приложений.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Состояние системы</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Отправить показания задержки диска и температуры процессора в {0}?</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>У WinMon нет свежих показаний задержки диска или температуры процессора.</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Отправить показатели состояния системы в {0}?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>У WinMon нет свежих показателей состояния системы.</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>Температурный порог предупреждения адаптера</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>Максимальная температура адаптера</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>На уровне стандартного порога записи WinMon ({0}) или выше</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Ниже стандартного порога записи WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Сбои приложений</value></data>

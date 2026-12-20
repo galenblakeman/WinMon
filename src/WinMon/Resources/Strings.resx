@@ -2871,8 +2871,10 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>No app usage was recorded for the requested period and metric.</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>Allows Ask AI to read live and recorded WinMon measurements, hardware information, Windows service usage, and app failures.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>System health</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Send disk latency and CPU temperature readings to {0}?</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon has no recent disk latency or CPU temperature readings.</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Send system health readings to {0}?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon has no recent system health readings.</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>Adapter warning temperature</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>Adapter maximum temperature</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>At or above WinMon’s default capture reference of {0}</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Below WinMon’s default capture reference of {0}</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>App crashes</value></data>

@@ -7,8 +7,9 @@ namespace WinMon.Ai;
 internal static class AiSystemHealth
 {
     internal const string AnswerGuidance =
-        "Give a short answer. List each disk's measured latency and its comparison to the displayed WinMon capture " +
-        "threshold, then do the same for CPU temperature. Copy the values and units exactly. Report unavailable " +
+        "Give a short answer about the requested readings. Compare measured disk latency and CPU or GPU temperature " +
+        "with their displayed WinMon capture thresholds when relevant. Keep adapter-reported GPU warning and maximum " +
+        "temperatures distinct from WinMon's capture reference. Copy the values and units exactly. Report unavailable " +
         "readings. Use only the thresholds explicitly shown. End with: This is one snapshot, and the capture thresholds " +
         "are reference points.";
 
@@ -19,12 +20,13 @@ internal static class AiSystemHealth
         bool temperatureEnabled, bool viewPaused)
     {
         var current = sample is { IsGap: false } && AiCurrentReadings.IsFresh(sample, now) ? sample : null;
+        var resources = current?.Resources;
         var cpu = temperatureEnabled ? ThermalMetrics.Temperature(temperature?.Celsius) : null;
+        var gpuReadings = GpuReadings(resources);
         var primary = current is null ? null : CaptureRules.Value(CaptureMetric.PrimaryDiskLatency, current);
         var secondary = current is null ? null : CaptureRules.Value(CaptureMetric.SecondaryDiskLatency, current);
-        if (cpu is null && primary is null && secondary is null) return null;
+        if (cpu is null && gpuReadings is null && primary is null && secondary is null) return null;
 
-        var resources = current?.Resources;
         var lines = new List<string>
         {
             Strings.AiSystemHealth,
@@ -33,7 +35,33 @@ internal static class AiSystemHealth
         if (viewPaused) lines.Add(Strings.AiReadingsWhilePaused);
         AddDiskReadings(lines, resources, primary, secondary);
         AddCpuReading(lines, resources, cpu, temperatureEnabled);
+        lines.AddRange(gpuReadings ?? [$"{Strings.GPU} · {Strings.DetailTemperature} · {Strings.Unavailable}"]);
         return string.Join("\n", lines);
+    }
+
+    private static string[]? GpuReadings(ResourceSample? resources)
+    {
+        if (resources is not { GpuId.Length: > 0 }) return null;
+
+        var thermal = ThermalMetrics.Gpu(resources);
+        var temperature = ThermalMetrics.Temperature(thermal?.TemperatureCelsius);
+        var warning = ThermalMetrics.Temperature(thermal?.WarningCelsius);
+        var maximum = ThermalMetrics.Temperature(thermal?.MaxCelsius);
+        var fan = thermal?.FanRpm is >= 0 and < double.PositiveInfinity and var rpm
+            ? Strings.Format(Strings.TemperatureFanRpmValue, rpm) : null;
+        var clock = GaugeReadoutText.GpuClock(resources.GpuGraphicsClockMhz);
+        if (temperature is null && warning is null && maximum is null && fan is null && clock is null) return null;
+
+        var current = temperature is { } value
+            ? WithReference(CaptureMetric.GpuTemperature, value, Temperature) : Strings.Unavailable;
+        return
+        [
+            $"{Strings.GPU} · {Strings.DetailTemperature} · {current}",
+            $"{Strings.GPU} · {Strings.DetailFanSpeed} · {fan ?? Strings.Unavailable}",
+            $"{Strings.GPU} · {Strings.DetailClockSpeed} · {clock ?? Strings.Unavailable}",
+            $"{Strings.GPU} · {Strings.AiGpuAdapterWarningTemperature} · {(warning is { } warn ? Temperature(warn) : Strings.Unavailable)}",
+            $"{Strings.GPU} · {Strings.AiGpuAdapterMaximumTemperature} · {(maximum is { } max ? Temperature(max) : Strings.Unavailable)}"
+        ];
     }
 
     private static void AddDiskReadings(List<string> lines, ResourceSample? resources, double? primary, double? secondary)

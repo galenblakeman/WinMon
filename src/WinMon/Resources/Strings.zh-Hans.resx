@@ -2834,8 +2834,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiUsageUnavailable" xml:space="preserve"><value>请求的时段和指标没有应用使用记录。</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>允许 AI 助手读取 WinMon 实时及历史测量数据、硬件信息、Windows 服务使用情况和应用故障。</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>系统健康</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>将磁盘延迟和 CPU 温度读数发送给 {0} 吗？</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon 没有近期的磁盘延迟或 CPU 温度读数。</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>将系统健康读数发送给 {0} 吗？</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon 没有近期的系统健康读数。</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>显卡警告温度</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>显卡最高温度</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>达到或超过 WinMon 默认捕获参考值 {0}</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>低于 WinMon 默认捕获参考值 {0}</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>应用崩溃</value></data>

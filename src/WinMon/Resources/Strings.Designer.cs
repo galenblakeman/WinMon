@@ -84,6 +84,8 @@ public static partial class Strings
     public static string AiExplainSpikePrompt => Get(nameof(AiExplainSpikePrompt));
     public static string AiFailureSignature => Get(nameof(AiFailureSignature));
     public static string AiFailureVersion => Get(nameof(AiFailureVersion));
+    public static string AiGpuAdapterMaximumTemperature => Get(nameof(AiGpuAdapterMaximumTemperature));
+    public static string AiGpuAdapterWarningTemperature => Get(nameof(AiGpuAdapterWarningTemperature));
     public static string AiHealthAtReference => Get(nameof(AiHealthAtReference));
     public static string AiHealthBelowReference => Get(nameof(AiHealthBelowReference));
     public static string AiHistoryBackgroundReadFailed => Get(nameof(AiHistoryBackgroundReadFailed));

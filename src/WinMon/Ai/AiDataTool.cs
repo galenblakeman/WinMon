@@ -58,7 +58,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "For a specific time use local_time as HH:mm for today, yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. " +
         "Use app_crashes for recorded application crashes or hangs. Pass application for recorded failure signatures " +
         "for a named app. WinMon resolves the period from the question. " +
-        "Use system_health for current disk response times and CPU temperature. " +
+        "Use system_health for current disk response times, CPU and GPU temperatures, and the selected GPU's fan speed, clock speed and temperature limits. " +
         "Use disk_capacity for current free and total space on local fixed volumes, including questions about needing more disk space. " +
         "Use memory_pressure for available RAM, committed memory and paging reads. Use gpu_memory for dedicated and shared GPU memory. " +
         "Use slowdown for a computer that is slow or unresponsive now. " +
@@ -87,7 +87,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "paging, commit, cpu_temperature, or gpu_temperature. Omit usage_period. " +
         "App Crashes reads the Windows Application log for the requested period. For app_crashes send scope " +
         "and optionally application for matching crash and hang signatures. " +
-        "System Health reads current disk latency and CPU temperature. For system_health send only scope. " +
+        "System Health reads current disk latency, CPU and GPU temperatures, GPU fan RPM and clock speed, and adapter-reported warning and maximum temperatures. For system_health send only scope. " +
         "Disk Capacity reads live free and total space for local fixed volumes. Memory Pressure reads current available RAM, commit and paging. " +
         "GPU Memory reads the sampled adapter, busiest engine, dedicated memory used and total, and shared memory used. " +
         "For disk_capacity, memory_pressure or gpu_memory send only scope. " +

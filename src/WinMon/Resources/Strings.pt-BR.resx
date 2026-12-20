@@ -2834,8 +2834,10 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Nenhum uso de aplicativos foi registrado para o período e a métrica solicitados.</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>Permite ao assistente ler medições do WinMon em tempo real e registradas, informações de hardware, uso dos serviços do Windows e falhas de aplicativos.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Saúde do sistema</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Enviar as leituras de latência do disco e temperatura da CPU para {0}?</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>O WinMon não tem leituras recentes de latência do disco ou temperatura da CPU.</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Enviar as leituras de integridade do sistema para {0}?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>O WinMon não tem leituras recentes de integridade do sistema.</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>Temperatura de alerta do adaptador</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>Temperatura máxima do adaptador</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>No valor de referência padrão de captura do WinMon ({0}) ou acima</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Abaixo do valor de referência padrão de captura do WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Falhas de aplicativos</value></data>

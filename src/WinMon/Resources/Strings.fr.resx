@@ -2846,8 +2846,10 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Aucune utilisation d’application n’a été enregistrée pour la période et la mesure demandées.</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>Permet à l’assistant de lire les mesures WinMon en direct et enregistrées, les informations sur le matériel, l’utilisation des services Windows et les défaillances des applications.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>État du système</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Envoyer les mesures de latence du disque et de température du processeur à {0} ?</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon ne dispose d’aucune mesure récente de latence du disque ou de température du processeur.</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Envoyer les mesures de l’état du système à {0} ?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon ne dispose d’aucune mesure récente de l’état du système.</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>Température d’avertissement de l’adaptateur</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>Température maximale de l’adaptateur</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>Au seuil de capture par défaut de WinMon ({0}) ou au-dessus</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Sous le seuil de capture par défaut de WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Plantages des applications</value></data>

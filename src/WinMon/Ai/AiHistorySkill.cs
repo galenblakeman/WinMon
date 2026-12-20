@@ -351,6 +351,7 @@ internal static class AiHistorySkill
         new($"{Strings.Disk} · {Strings.GaugeDetailsLatency}", CaptureMetric.PrimaryDiskLatency,
             ResourceTrendMetric.PrimaryDiskLatency, "ms"),
         new(Strings.DetailCpuTemperature, CaptureMetric.CpuTemperature, ResourceTrendMetric.CpuTemperature, "°C"),
+        new($"{Strings.GPU} · {Strings.DetailTemperature}", CaptureMetric.GpuTemperature, ResourceTrendMetric.GpuTemperature, "°C"),
         new(Strings.GPU, CaptureMetric.Gpu, ResourceTrendMetric.Gpu)
     ];
 

@@ -2834,8 +2834,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiUsageUnavailable" xml:space="preserve"><value>요청한 기간과 지표에 대해 기록된 앱 사용량이 없습니다.</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>AI가 WinMon 실시간 및 기록 측정값, 하드웨어 정보, Windows 서비스 사용량 및 앱 오류를 읽도록 허용합니다.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>시스템 상태</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>디스크 지연 시간 및 CPU 온도 측정값을 {0}에 보내시겠습니까?</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>최근 디스크 지연 시간 또는 CPU 온도 측정값이 없습니다.</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>시스템 상태 측정값을 {0}에 보내시겠습니까?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>최근 시스템 상태 측정값이 없습니다.</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>어댑터 경고 온도</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>어댑터 최대 온도</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>WinMon 기본 캡처 기준값 {0} 이상</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>WinMon 기본 캡처 기준값 {0} 미만</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>앱 충돌</value></data>

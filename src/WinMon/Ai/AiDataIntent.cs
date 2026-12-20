@@ -7,11 +7,14 @@ internal static partial class AiDataIntent
 {
     private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private const string QuestionConjunction = @"(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+";
-    private const string Processor = @"(?:cpu|processor)";
+    private const string Processor = @"(?:cpu|processor|gpu|graphics card)";
+    private const string GpuDetailTopic = @"(?:gpu|graphics card)(?:['’]s)?\s+(?:fan(?: speed| rpm)?|" +
+        @"(?:graphics )?clock(?: speed| frequency)?|temp(?:erature)? limits?|" +
+        @"(?:warning(?: and (?:maximum|max))?|maximum|max)\s+temp(?:erature)?s?)";
     private const string DiskLatencyTopic = @"(?:disk|drive)\s+(?:latency|response time)";
     private const string RecordedTopic = @"(?:(?:primary|secondary|second)\s+)?" + DiskLatencyTopic + "|" +
         Processor + @"\s+temp(?:erature)?";
-    private const string OtherSharedTopic = @"hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability";
+    private const string OtherSharedTopic = @"hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability|" + GpuDetailTopic;
 
     internal static string[] Split(string question) => FollowUpQuestion().Split(question)
         .SelectMany(SplitRecordedTopics)
@@ -136,6 +139,8 @@ internal static partial class AiDataIntent
         if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
         if (HealthQuestion().IsMatch(question))
             return new(AiQuestionRange.MentionsTime(question) ? AiDataSources.History : AiDataSources.SystemHealth);
+        if (GpuDetailsQuestion().IsMatch(question) && !AiQuestionRange.MentionsTime(question))
+            return new(AiDataSources.SystemHealth);
         return IdentifyUsage(question);
     }
 
@@ -194,7 +199,7 @@ internal static partial class AiDataIntent
     private static AiSkillMetric? DayAndWeekTopic(string question)
     {
         var match = DayAndWeekTrendQuestion().Match(question);
-        if (!match.Success) return null;
+        if (!match.Success || GpuDetailsQuestion().IsMatch(question)) return null;
         if (match.Groups["latency"].Success)
             return match.Groups["secondary"].Success ? AiSkillMetric.SecondaryDiskLatency : AiSkillMetric.DiskLatency;
         return match.Groups["gpu"].Success ? AiSkillMetric.GpuTemperature : AiSkillMetric.CpuTemperature;
@@ -390,8 +395,12 @@ internal static partial class AiDataIntent
         RecordedTopic + @"|system health))\b", IgnoreCase)]
     private static partial Regex HealthQuestion();
 
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:(?:what\s+(?:is|are)|what['’]s|show(?:\s+me)?|check|report|get)\s+(?:(?:my|the|current)\s+)*" +
+        GpuDetailTopic + @")|how\s+fast\s+is\s+(?:(?:my|the)\s+)?(?:gpu|graphics card)(?:['’]s)?\s+fan)\b", IgnoreCase)]
+    private static partial Regex GpuDetailsQuestion();
+
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:how|summari[sz]e|describe|what|show|check|report|get|give me)\b[^?!.]*?\b)?" +
-        @"(?:(?:(?<gpu>gpu)|cpu|processor)\s+temp(?:erature)?(?!\s+limits?\b)|(?<latency>(?:(?:(?<secondary>secondary|second)|primary)\s+)?" +
+        @"(?:(?:(?<gpu>gpu)|cpu|processor)\s+temp(?:erature)?|(?<latency>(?:(?:(?<secondary>secondary|second)|primary)\s+)?" +
         DiskLatencyTopic + @"))\b", IgnoreCase)]
     private static partial Regex DayAndWeekTrendQuestion();
 

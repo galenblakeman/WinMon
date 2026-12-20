@@ -2834,8 +2834,10 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiUsageUnavailable" xml:space="preserve"><value>Brak danych o użyciu aplikacji dla wybranego okresu i wskaźnika.</value></data>
   <data name="AiDataAccessHelp" xml:space="preserve"><value>Zezwala asystentowi odczytywać bieżące i zapisane pomiary WinMon, dane sprzętu, użycie usług Windows oraz awarie aplikacji.</value></data>
   <data name="AiSystemHealth" xml:space="preserve"><value>Stan systemu</value></data>
-  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Wysłać odczyty opóźnień dysku i temperatury procesora do {0}?</value></data>
-  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>Brak aktualnych odczytów opóźnień dysku lub temperatury procesora.</value></data>
+  <data name="AiReviewSystemHealth" xml:space="preserve"><value>Wysłać odczyty stanu systemu do {0}?</value></data>
+  <data name="AiSystemHealthUnavailable" xml:space="preserve"><value>WinMon nie ma aktualnych odczytów stanu systemu.</value></data>
+  <data name="AiGpuAdapterWarningTemperature" xml:space="preserve"><value>Temperatura ostrzegawcza karty graficznej</value></data>
+  <data name="AiGpuAdapterMaximumTemperature" xml:space="preserve"><value>Maksymalna temperatura karty graficznej</value></data>
   <data name="AiHealthAtReference" xml:space="preserve"><value>Co najmniej domyślny próg rejestrowania WinMon ({0})</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Poniżej domyślnego progu rejestrowania WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Awarie aplikacji</value></data>
