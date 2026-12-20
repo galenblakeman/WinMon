@@ -57,6 +57,9 @@ internal static class AiHistorySkill
         var start = center - Radius;
         var requestedEnd = center + Radius;
         var end = requestedEnd <= now ? requestedEnd : now;
+        if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature)
+            return await CaptureRollingPeaksAsync(start, end, zone, samples, trends, peakMetric,
+                token, readBackgroundSamples, readBackgroundTrends, addChart: addChart).ConfigureAwait(false);
 
         var metrics = Metrics();
 
@@ -126,7 +129,7 @@ internal static class AiHistorySkill
             var temperature = peakMetric == AiSkillMetric.CpuTemperature
                 ? ResourceTrendMetric.CpuTemperature : ResourceTrendMetric.GpuTemperature;
             return await AiTemperatureHistory.CaptureAsync(start, end, zone, samples, trends, temperature, token,
-                readBackgroundSamples, readBackgroundTrends, includeEnd).ConfigureAwait(false);
+                readBackgroundSamples, readBackgroundTrends, includeEnd, addChart).ConfigureAwait(false);
         }
 
         var metric = peakMetric switch
@@ -526,7 +529,12 @@ internal static class AiHistorySkill
     }
 
     private static AiReplyChart? BuildCpuChart(DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone,
-        double seconds, bool desktop, bool background, IEnumerable<(DateTimeOffset Minute, double Peak)> readings)
+        double seconds, bool desktop, bool background, IEnumerable<(DateTimeOffset Minute, double Peak)> readings) =>
+        BuildTimelineChart(AiChartMetric.CpuHistory, start, end, zone, seconds, desktop, background,
+            readings.Select(reading => new AiChartPoint(reading.Peak, reading.Minute)));
+
+    internal static AiReplyChart? BuildTimelineChart(AiChartMetric metric, DateTimeOffset start, DateTimeOffset end,
+        TimeZoneInfo zone, double seconds, bool desktop, bool background, IEnumerable<AiChartPoint> readings)
     {
         var source = desktop && background ? $"{Strings.BackgroundCollectionDesktop} · {Strings.BackgroundCollectionTitle}" :
             background ? Strings.BackgroundCollectionTitle : Strings.BackgroundCollectionDesktop;
@@ -537,7 +545,7 @@ internal static class AiHistorySkill
         var last = sameDay ? localEnd.ToString("t") : Stamp(end, zone);
         var coverage = $"{source}\n{Strings.Format(Strings.AiHistoryWindow, first, last)}\n" +
             FormatDurationCoverage(end - start, Math.Max(0, (end - start).TotalSeconds - seconds));
-        return AiReplyChart.Cpu(start, end, coverage, readings);
+        return AiReplyChart.Timeline(metric, start, end, coverage, readings);
     }
 
     internal static string Stamp(DateTimeOffset value, TimeZoneInfo zone) =>

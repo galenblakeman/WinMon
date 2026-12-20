@@ -22,6 +22,7 @@ internal static partial class AiDataIntent
 
     private static string[] SplitRecordedTopics(string part)
     {
+        if (CombinedTemperatures().IsMatch(part) && AiChartReply.ExplicitRequest().IsMatch(part)) return [part];
         var topics = RecordedTopicBoundary().Split(part);
         return topics.Length > 1 && IsPeakQuestion(topics[0]) &&
                topics.Skip(1).All(topic => !CurrentTime().IsMatch(topic)) &&
@@ -43,6 +44,9 @@ internal static partial class AiDataIntent
     internal static IEnumerable<AiSkillRequest> IdentifyClause(string question)
     {
         var request = Identify(question);
+        if (request.Sources == AiDataSources.History && CombinedTemperatures().IsMatch(question) &&
+            AiChartReply.ExplicitRequest().IsMatch(question))
+            return [request with { Metric = AiSkillMetric.CpuTemperature }, request with { Metric = AiSkillMetric.GpuTemperature }];
         return request is { Sources: AiDataSources.History } && (request.HistoryMinutes is not null || request.HistoryInterval)
             ? PeakMetrics(question, request.HistoryInterval).Select(metric => request with { Metric = metric })
             : [request];
@@ -188,6 +192,9 @@ internal static partial class AiDataIntent
              dayAndWeekMetric is not null || cpuHistory) &&
             AiQuestionRange.RollingHistoryMinutes(question) is { } minutes)
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryMinutes: minutes);
+        if (dayAndWeekMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature &&
+            AiChartReply.ExplicitRequest().IsMatch(question) && AiQuestionRange.ResolveHistory(question) is { HistoryTime: { } thermalTime })
+            return new(AiDataSources.History, Metric: dayAndWeekMetric.Value, HistoryTime: thermalTime);
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
         if (cpuHistory && AiQuestionRange.ResolveHistory(question) is { HistoryTime: { } cpuTime })
@@ -198,6 +205,9 @@ internal static partial class AiDataIntent
             return new(AiDataSources.History);
         return default;
     }
+
+    [GeneratedRegex(@"\b(?:cpu(?:\s+temp(?:erature)?s?)?\s+and\s+gpu|gpu(?:\s+temp(?:erature)?s?)?\s+and\s+cpu)\s+temp(?:erature)?s?\b", IgnoreCase)]
+    private static partial Regex CombinedTemperatures();
 
     private static AiSkillMetric? DayAndWeekTopic(string question)
     {
@@ -414,8 +424,8 @@ internal static partial class AiDataIntent
         GpuDetailTopic + @")|how\s+fast\s+is\s+(?:(?:my|the)\s+)?(?:gpu|graphics card)(?:['’]s)?\s+fan)\b", IgnoreCase)]
     private static partial Regex GpuDetailsQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:how|summari[sz]e|describe|what|show|check|report|get|give me)\b[^?!.]*?\b)?" +
-        @"(?:(?:(?<gpu>gpu)|cpu|processor)\s+temp(?:erature)?|(?<latency>(?:(?:(?<secondary>secondary|second)|primary)\s+)?" +
+    [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:(?:how|summari[sz]e|describe|what|show|check|report|get|give me|plot|chart|graph)\b[^?!.]*?\b)?" +
+        @"(?:(?:(?<gpu>gpu)|cpu|processor)\s+temp(?:erature)?s?|(?<latency>(?:(?:(?<secondary>secondary|second)|primary)\s+)?" +
         DiskLatencyTopic + @"))\b", IgnoreCase)]
     private static partial Regex DayAndWeekTrendQuestion();
 
@@ -430,8 +440,8 @@ internal static partial class AiDataIntent
     private static partial Regex PeakWord();
 
     [GeneratedRegex(@"\b(?:(?<secondLatency>(?:second|secondary)\s+" + DiskLatencyTopic + @")|" +
-        @"(?<latency>" + DiskLatencyTopic + @")|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?)|" +
-        @"(?<gpuTemperature>gpu\s+temp(?:erature)?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory))?)|" +
+        @"(?<latency>" + DiskLatencyTopic + @")|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?s?)|" +
+        @"(?<gpuTemperature>gpu\s+temp(?:erature)?s?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory))?)|" +
         @"(?<paging>paging(?:\s+reads?)?)|(?<memory>memory|ram)|(?<gpu>gpu)|(?<disk>disk)|(?<cpu>cpu))\b", IgnoreCase)]
     private static partial Regex HistoryMetricName();
 

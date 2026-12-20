@@ -720,7 +720,7 @@ public partial class MainWindow
                 {
                     var selection = selections[index];
                     requestedChartData |= selection.Sources.HasFlag(AiDataSources.AppUsage) ||
-                        selection.Sources == AiDataSources.History && selection.Metric == AiSkillMetric.Cpu;
+                        selection.Sources == AiDataSources.History && SupportsHistoryChart(selection.Metric);
                     var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
                     results[index] = (data ?? UnavailableReadings(selection.Sources), data is not null);
                 }
@@ -868,7 +868,7 @@ public partial class MainWindow
                         Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends,
                         lookbackMinutes: range.HistoryMinutes, peakMetric: selection.Metric,
                         intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd,
-                        addChart: selection.Metric == AiSkillMetric.Cpu ? OfferChart : null);
+                        addChart: SupportsHistoryChart(selection.Metric) ? OfferChart : null);
                 historyStatus = result.Status;
                 return RecordSnapshot(result.Context, history: true);
             }
@@ -976,6 +976,9 @@ public partial class MainWindow
             if (AskAiDock.IsVisible && !IsClosing) _askAiPanel?.FocusPrompt();
         }
     }
+
+    private static bool SupportsHistoryChart(AiSkillMetric metric) =>
+        metric is AiSkillMetric.Cpu or AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature;
 
     private static AiDataSources OfferedAiSources(AiDataMode mode)
     {

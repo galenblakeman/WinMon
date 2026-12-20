@@ -21,12 +21,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var panel = OpenApprovalPanel(window);
         window.Preferences = (window.Preferences with
         {
-            Ai = new AiPreferences
-            {
-                Enabled = true, Provider = provider, LocalRunner = provider,
-                LocalAddress = provider == AiProvider.UnslothDesktop ? "http://localhost:8888" : AiEndpoint.Default(provider),
-                LocalModel = "fixture", CloudModel = "fixture", ClaudeModel = "fixture"
-            }
+            Ai = ChartProvider(provider)
         }).WithAiDataMode(AiDataMode.Review);
         var trends = new ResourceTrendArchive();
         var minute = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow).AddMinutes(-6);
@@ -59,6 +54,66 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Is.EqualTo(new[] { (0d, true), (91d, true) }));
         Assert.That(reply.WinMonData, Does.Not.Contain("[[chart:"));
     }
+
+    [Test]
+    [SetCulture("en-US")]
+    public void AskAiChartPlotsBothTemperaturesAcrossProviders([Values] AiProvider provider)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = (window.Preferences with { Ai = ChartProvider(provider) }).WithAiDataMode(AiDataMode.Review);
+        var trends = new ResourceTrendArchive();
+        var start = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow).AddMinutes(-6).AddSeconds(20);
+        var first = AiTemperatureRangeTests.Sample(start);
+        trends.Add(first);
+        trends.Add(first with { Timestamp = start.AddMinutes(1) });
+        var switched = first with
+        {
+            Timestamp = start.AddMinutes(2),
+            Resources = first.Resources with
+            {
+                GpuId = "other-gpu", GpuName = "Other GPU", GpuThermals = [new("other-gpu", "Other GPU", 78, null, null, null, null)]
+            }
+        };
+        trends.Add(switched);
+        trends.Add(switched with { Timestamp = start.AddMinutes(3) });
+        using var handler = new ChartReplyHandler(provider, "Here are the recorded temperatures.\n[[chart:cpu-temperature]]");
+        using var http = new HttpClient(handler);
+
+        const string question = "Plot CPU and GPU temperatures over the last hour";
+        Assert.That(AiDataIntent.IdentifyRequests(question).Select(request => request.Metric), Is.EqualTo(new[]
+            { AiSkillMetric.CpuTemperature, AiSkillMetric.GpuTemperature }));
+        var pending = window.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
+            readBackgroundTrends: _ => Task.FromResult(trends));
+        if (window.Preferences.Ai.IsCloud)
+        {
+            Assert.That(handler.Payload, Is.Null);
+            Assert.That(panel.ReadingValues.Text, Does.Contain("65.0 °C").And.Contain("78.0 °C").And.Not.Contain("[[chart:"));
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        FinishWindowCheck(pending);
+
+        Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
+        Assert.That(handler.Payload!.Contains("[[chart:cpu-temperature]]", StringComparison.Ordinal) &&
+            handler.Payload.Contains("[[chart:gpu-temperature]]", StringComparison.Ordinal), Is.True, panel.Status.Text);
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(reply.Charts!.Select(view => view.Chart.Metric), Is.EqualTo(new[]
+            { AiChartMetric.CpuTemperature, AiChartMetric.GpuTemperature }));
+        var gpu = reply.Charts![1];
+        Assert.That(gpu.Chart.Points.Select(point => (point.Value, point.StartsSegment)),
+            Is.EqualTo(new[] { (72d, true), (72d, false), (78d, true) }));
+        Assert.That(gpu.Chart.Points[^1].Time, Is.EqualTo(RollingUsageArchive.CompletedMinuteEnd(switched.Timestamp.AddMinutes(1))));
+        Assert.That(gpu.TopTick, Is.EqualTo("80 °C"));
+        Assert.That(gpu.Rows[^1].Description, Does.Contain("Other GPU").And.Contain("78.0 °C"));
+    }
+
+    private static AiPreferences ChartProvider(AiProvider provider) => new()
+    {
+        Enabled = true, Provider = provider, LocalRunner = provider,
+        LocalAddress = provider == AiProvider.UnslothDesktop ? "http://localhost:8888" : AiEndpoint.Default(provider),
+        LocalModel = "fixture", CloudModel = "fixture", ClaudeModel = "fixture"
+    };
 
     [TestCase(true)]
     [TestCase(false)]

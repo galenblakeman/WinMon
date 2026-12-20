@@ -106,7 +106,7 @@ The token count beneath a reply expands to show input and output tokens and the 
 
 Each reply shows its provider and model name. Hover over the header to see the full label when it is truncated. Hover over a question or reply, or use **Tab** to focus its copy button, to copy that message’s text.
 
-With WinMon data enabled, try **“Plot CPU usage over the last hour”** or **“Chart the top apps by CPU time over the last day.”** A CPU chart shows peak readings for each displayed interval and leaves breaks where time was unrecorded. An app chart ranks the recorded values horizontally. Expand **View data** for the plotted values. Charts stay with the reply in **History**.
+With WinMon data enabled, try **“Plot CPU usage over the last hour,”** **“Plot CPU and GPU temperatures over the last day,”** or **“Chart the top apps by CPU time over the last day.”** History charts show peak readings for each displayed interval and break where readings are missing. Temperature charts use Celsius and break when the sensor changes. An app chart ranks the recorded values horizontally. Expand **View data** for the plotted values. Charts stay with the reply in **History**.
 
 Use the data button on the left of the Ask AI footer to choose how the selected provider can use readings. The button shows **Off**, **Review**, or **Auto** for cloud providers and **Off** or **On** for local providers. The menu shows the provider and full mode names. WinMon applies the choice immediately and saves it for that provider across chats and restarts. Cloud providers start at **Review every time**. Local providers start at **Off**, and a legacy data-access opt-in enables **On-device**. Saved modes take precedence.
 

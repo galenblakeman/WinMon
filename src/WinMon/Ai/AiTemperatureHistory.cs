@@ -14,7 +14,8 @@ internal static class AiTemperatureHistory
         TimeZoneInfo zone, IReadOnlyList<MonitorSample> samples, ResourceTrendArchive trends, ResourceTrendMetric metric,
         CancellationToken token,
         Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples,
-        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd)
+        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd,
+        Action<AiReplyChart>? addChart)
     {
         var cpu = metric == ResourceTrendMetric.CpuTemperature;
         var device = cpu ? Strings.CPU : Strings.GPU;
@@ -45,8 +46,16 @@ internal static class AiTemperatureHistory
                 $"{AiHistorySkill.FormatDurationCoverage(window, window.TotalSeconds)}\n\n{status}");
         }
 
-        return (Format(minutes.Values.OrderBy(minute => minute.Start).ToArray(), start, end, zone,
-            title, device, MissingTime()), "");
+        var ordered = minutes.Values.OrderBy(minute => minute.Start).ToArray();
+        if (addChart is not null)
+        {
+            var chartMetric = cpu ? AiChartMetric.CpuTemperature : AiChartMetric.GpuTemperature;
+            var chart = AiHistorySkill.BuildTimelineChart(chartMetric, start, end, zone,
+                ordered.Sum(minute => minute.Reading.ObservedSeconds), ordered.Any(minute => !minute.Background),
+                ordered.Any(minute => minute.Background), ChartPoints(ordered, device));
+            if (chart is not null) addChart(chart);
+        }
+        return (Format(ordered, start, end, zone, title, device, MissingTime()), "");
 
         double MissingTime() =>
             Math.Max(0, (end - start).TotalSeconds - minutes.Values.Sum(minute => minute.Reading.ObservedSeconds));
@@ -68,6 +77,18 @@ internal static class AiTemperatureHistory
                     continue;
                 minutes[bucket.StartUtc] = new(bucket.StartUtc, reading, background);
             }
+        }
+    }
+
+    private static IEnumerable<AiChartPoint> ChartPoints(Minute[] minutes, string device)
+    {
+        string? previousSensor = null;
+        foreach (var minute in minutes)
+        {
+            var name = AiSkillData.PublicName(minute.Reading.DeviceLabel);
+            yield return new(minute.Reading.Maximum, minute.Start, string.IsNullOrWhiteSpace(name) ? device : name,
+                StartsSegment: !string.Equals(previousSensor, minute.Reading.DeviceId, StringComparison.Ordinal));
+            previousSensor = minute.Reading.DeviceId;
         }
     }
 

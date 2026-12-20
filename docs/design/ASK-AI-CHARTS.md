@@ -1,6 +1,6 @@
 # Charts in Ask AI replies
 
-**Status** · CPU history and app usage implemented
+**Status** · CPU utilization, CPU and GPU temperature history, and app usage implemented
 
 Ask AI can include a chart when a user asks to plot data or when a chart helps explain a trend, compare values, or rank apps. The same reply format works with Ollama, LM Studio, Jan, Unsloth Desktop, llama.cpp, OpenAI, and Claude.
 
@@ -15,11 +15,11 @@ Ask AI can include a chart when a user asks to plot data or when a chart helps e
 > Desktop history · 2:00–3:00 PM · 54 of 60 minutes recorded  
 > **View data**
 
-The chart sits below the reply text and above **WinMon data used**. It fits the dock at its minimum width. **View data** opens a keyboard-accessible table containing the plotted timestamps or categories, values, and units. The CPU history chart uses a line. The app usage chart uses horizontal bars. A missing minute breaks the line, and a recorded zero remains on the baseline.
+The chart sits below the reply text and above **WinMon data used**. It fits the dock at its minimum width. **View data** opens a keyboard-accessible table containing the plotted timestamps or categories, values, and units. History charts use lines, and app usage charts use horizontal bars. A missing minute breaks the line, and a recorded zero remains on the CPU utilization baseline.
 
 ## How a reply gets a chart
 
-1. The existing Ask AI skill builds a bounded chart dataset from the same typed observations it uses for its text snapshot. Start with CPU history and app usage. Give each available chart a short turn-scoped identifier and a description. Keep values, units, aggregation, source, requested range, and observed coverage in the app's typed dataset.
+1. The existing Ask AI skill builds a bounded chart dataset from the same typed observations it uses for its text snapshot. Give each available chart a short turn-scoped identifier and a description. Keep values, units, aggregation, source, requested range, and observed coverage in the app's typed dataset.
 2. When sending a snapshot to a model, add the offered chart identifiers and descriptions to the request guidance after the existing data-sharing check. The review preview shows the exact snapshot sent to the provider. The guide contains display instructions and chart titles. Plot points stay local.
 3. The model can place an optional standalone marker such as `[[chart:cpu-history]]` in the reply to select an offered chart. Resolve the marker against the current turn's chart catalog after the response completes. Suppress marker lines in streaming text, including partial markers split across chunks. Accept at most two distinct offered charts. Ignore invalid or duplicate markers and preserve the prose. If the user explicitly asked for a chart and the selected skill produced one unambiguous result, attach it even if the model omitted the marker. Use the same fallback for a direct WinMon answer. Explain when the requested data has no chartable readings.
 4. Attach validated charts to `AiMessage` as local presentation metadata and persist their bounded data through `AiSavedMessage`. Older chats load with an empty chart list. Reopening a chat restores the original chart and coverage from the saved reply. Provider serialization continues to use the existing text and snapshot path. The chart control receives only typed chart data, with axes and labels driven by WinMon.
@@ -39,4 +39,4 @@ The chart sits below the reply text and above **WinMon data used**. It fits the 
 
 ## What landed
 
-CPU history uses up to 120 points. App usage uses the existing skill's top five rows. Chart points stay local and are saved with the reply. Temperature, disk latency, crash, free-space, and user-supplied data charts are future extensions.
+CPU utilization and temperature timelines use up to 120 points. Temperature charts reuse the snapshot's retained minute peaks, show Celsius, and break at a missing minute or a sensor change. An explicit request for both temperatures attaches both when readings are available, even if the model omits a chart marker. App usage uses the existing skill's top five rows. Chart points stay local and are saved with the reply. Disk latency, crash, free-space, and user-supplied data charts are future extensions.

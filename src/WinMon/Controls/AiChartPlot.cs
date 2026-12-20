@@ -20,18 +20,38 @@ internal sealed class AiChartView(AiReplyChart chart)
     public string End => Chart.End?.LocalDateTime.ToString("t") ?? "";
     public string Aggregation => Strings.Format(Strings.AiChartBucketPeak, Chart.BucketMinutes);
     public string Summary => $"{Title}\n{Coverage}" + (IsTimeline ? $"\n{Aggregation}" : "");
-    public string TopTick => 1d.ToString("P0");
-    public string MiddleTick => 0.5d.ToString("P0");
-    public string BottomTick => 0d.ToString("P0");
+    public string TopTick => FormatTick(TimelineScale.Top);
+    public string MiddleTick => FormatTick((TimelineScale.Bottom + TimelineScale.Top) / 2);
+    public string BottomTick => FormatTick(TimelineScale.Bottom);
     public double Maximum { get; } = Math.Max(1, chart.Points.Max(point => point.Value));
+    internal (double Bottom, double Top) TimelineScale { get; } = GetTimelineScale(chart);
     public AiChartRow[] Rows { get; } = chart.Points.Select(point => new AiChartRow(
-        point.Time is { } time ? AiSkillData.Timestamp(time) : point.Label!,
+        PointLabel(point),
         chart.Metric switch
         {
             AiChartMetric.CpuHistory => (point.Value / 100).ToString("P1"),
+            AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => $"{point.Value:0.0} °C",
             AiChartMetric.AppIo => UsageText.Bytes(point.Value),
             _ => $"{point.Value:0.##} {Strings.AutoCaptureSecondsUnit}"
         }, point.Value)).ToArray();
+
+    private static string PointLabel(AiChartPoint point)
+    {
+        if (point.Time is not { } time) return point.Label!;
+        var timestamp = AiSkillData.Timestamp(time);
+        return point.Label is { } label ? $"{timestamp} · {label}" : timestamp;
+    }
+
+    private string FormatTick(double value) => Chart.IsTemperature
+        ? Strings.Format(Strings.TemperatureCelsiusValue, value) : (value / 100).ToString("P0");
+
+    private static (double Bottom, double Top) GetTimelineScale(AiReplyChart chart)
+    {
+        if (!chart.IsTemperature) return (0, 100);
+        var bottom = Math.Floor(chart.Points.Min(point => point.Value) / 10) * 10;
+        var top = Math.Ceiling(chart.Points.Max(point => point.Value) / 10) * 10;
+        return top == bottom ? (bottom - 10, top + 10) : (bottom, top);
+    }
 }
 
 public sealed class AiChartPlot : FrameworkElement
@@ -51,7 +71,7 @@ public sealed class AiChartPlot : FrameworkElement
 
     protected override void OnRender(DrawingContext drawingContext)
     {
-        if (View?.Chart is not { IsTimeline: true, Start: { } start, End: { } end } chart) return;
+        if (View is not { Chart: { IsTimeline: true, Start: { } start, End: { } end } chart } view) return;
         var width = Math.Max(0, ActualWidth - 6);
         var height = Math.Max(0, ActualHeight - 6);
         var grid = new Pen(GridBrush, 1);
@@ -63,11 +83,12 @@ public sealed class AiChartPlot : FrameworkElement
 
         var line = new Pen(Stroke, 2);
         var duration = (end - start).TotalSeconds;
+        var (bottom, top) = view.TimelineScale;
         Point? previous = null;
         foreach (var reading in chart.Points)
         {
             var point = new Point(3 + width * (reading.Time!.Value - start).TotalSeconds / duration,
-                3 + height * (1 - reading.Value / 100));
+                3 + height * (top - reading.Value) / (top - bottom));
             if (previous is { } from && !reading.StartsSegment) drawingContext.DrawLine(line, from, point);
             drawingContext.DrawEllipse(Stroke, null, point, 2, 2);
             previous = point;

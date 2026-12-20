@@ -79,7 +79,16 @@ internal sealed partial class WindowDiagnostics
         {
             if (minute is >= 21 and <= 25) continue;
             var value = minute == 32 ? 91 : 22 + 14 * Math.Sin(minute * 0.6);
-            trends.Add(new MonitorSample(start.AddMinutes(minute).AddSeconds(15), value, [], 0) { IntervalSeconds = 5 });
+            trends.Add(new MonitorSample(start.AddMinutes(minute).AddSeconds(15), value, [], 0)
+            {
+                IntervalSeconds = 5,
+                Resources = new ResourceSample
+                {
+                    CpuTemperature = new(Guid.Empty, "demo-cpu", "CPU", "demo-package", "Package", 42 + value / 3, "demo"),
+                    GpuId = "demo-gpu", GpuName = "Demo GPU",
+                    GpuThermals = [new("demo-gpu", "Demo GPU", 48 + value / 3, null, null, null, null)]
+                }
+            });
         }
         var usage = new UsageArchive(TimeZoneInfo.Local);
         usage.Add(new MonitorSample(day, 82,
@@ -91,6 +100,10 @@ internal sealed partial class WindowDiagnostics
             window.DailyUsageArchive = usage;
             await CaptureAsync("cpu", $"Plot CPU usage from 12:00 to 13:00 on {day:yyyy-MM-dd}", "The highest recorded CPU reading was 91%.",
                 AiChartMetric.CpuHistory);
+            await CaptureAsync("cpu-temperature", $"Plot CPU temperature from 12:00 to 13:00 on {day:yyyy-MM-dd}",
+                "The CPU package briefly reached 72.3 °C.", AiChartMetric.CpuTemperature);
+            await CaptureAsync("gpu-temperature", $"Plot GPU temperature from 12:00 to 13:00 on {day:yyyy-MM-dd}",
+                "The GPU briefly reached 78.3 °C.", AiChartMetric.GpuTemperature);
             await CaptureAsync("usage", $"Plot the top apps by CPU time on {day:yyyy-MM-dd}",
                 "Build Worker used the most CPU time.", AiChartMetric.AppCpuTime);
         }
@@ -210,8 +223,9 @@ internal sealed partial class WindowDiagnostics
         {
             OpenSuggestions();
             ChooseSuggestion(Strings.AiSuggestionsAll);
-            if (panel.SuggestionsMenu.Items.Count != 26)
-                throw new InvalidOperationException("The All prompts view must list 25 prompts and a back action.");
+            var catalog = AiPromptSuggestions.Catalog().Single(item => item.Label == Strings.AiSuggestionsAll);
+            if (panel.SuggestionsMenu.Items.Count != catalog.Children!.Length + 1)
+                throw new InvalidOperationException("The All prompts view must list every prompt and a back action.");
 
             var confirmed = false;
             var answer = window.Dispatcher.InvokeAsync(() =>

@@ -106,19 +106,29 @@ public sealed class AiTemperatureRangeTests(string device)
         var archive = new ResourceTrendArchive();
         if (retained) archive.Add(Sample(Now.AddDays(-6)));
         MonitorSample[] samples = retained ? [Sample(Now.AddHours(-2))] : [];
+        var charts = new List<AiReplyChart>();
         var (context, status) = await AiHistorySkill.CaptureAsync(null, Now, Zone, [], archive,
             readBackgroundSamples: _ => Task.FromResult<IReadOnlyList<MonitorSample>>(samples),
-            peakMetric: Metric, intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd);
+            peakMetric: Metric, intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd, addChart: charts.Add);
 
         Assert.That(context ?? status, Does.Contain(Strings.Format(Strings.AiHistoryWindow,
             "2026-12-12 12:00:00 -06:00", "2026-12-19 12:00:00 -06:00")));
         if (retained)
+        {
             Assert.That(context, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:08", "167:59:52"))
                 .And.Contain(ExpectedTemperature).And.Not.Contain(device == "CPU" ? "72.0 °C" : "65.0 °C"));
+            var chart = charts.Single();
+            Assert.That((chart.Start, chart.End), Is.EqualTo((range.HistoryStart, range.HistoryEnd)));
+            Assert.That(chart.BucketMinutes, Is.GreaterThan(1));
+            Assert.That(chart.Coverage, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:08", "167:59:52")));
+            Assert.That(chart.Points.Select(point => (point.Value, point.StartsSegment)), Is.EqualTo(
+                Enumerable.Repeat((device == "CPU" ? 65d : 72d, true), 2)));
+        }
         else
         {
             Assert.That(context, Is.Null);
             Assert.That(status, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:00", "168:00:00")));
+            Assert.That(charts, Is.Empty);
         }
     }
 
