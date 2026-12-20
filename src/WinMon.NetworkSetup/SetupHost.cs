@@ -20,6 +20,8 @@ internal sealed class SetupHost
         SetupService.ReadCollectionUsers;
     internal Action<bool> SetCollectionAutomatic { get; init; } = NativeService.SetAutomatic;
     internal Action ClearCollectionData { get; init; } = CollectionData.Clear;
+    internal Func<bool> GrantCollectionCounterAccess { get; init; } = CollectionCounterAccess.Grant;
+    internal Action RevokeCollectionCounterAccess { get; init; } = CollectionCounterAccess.Revoke;
     internal Func<IReadOnlyCollection<string>, Action> ProvisionCollectionData { get; init; } = CollectionData.Provision;
     internal Func<SetupHost, string, NetworkSetupPackage, bool, string, IReadOnlyCollection<string>> StageCollection
     { get; init; } = SetupService.PrepareStaging;

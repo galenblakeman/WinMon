@@ -57,6 +57,8 @@ The signed desktop installer offers **Background collection: Collect resource hi
 
 Background collection changes in Settings take effect when you press **Save**. If setup fails, the dialog shows its error details and keeps your checkbox choice for retry. **Repair** can replace the old protected developer-test collector with the signed version while retaining recorded history and a backup of the old installation.
 
+Background collection records primary-disk latency and paging reads for Ask AI while WinMon is closed. If an older installation lacks these readings, **Repair** with a current build enables collection for future readings.
+
 Re-enabling the same signed collector starts the existing installation instead of reinstalling it. Settings shows **Saving…** while it verifies that collection has started.
 
 After an in-app update, required network, hardware sensor and background collection service updates share one administrator approval. Declining it skips the group; compatible installed services continue to be used. Individual service installation and repair in Settings still request their own approval.

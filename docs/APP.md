@@ -345,6 +345,8 @@ In the signed desktop installation, open **Preferences → Background collection
 
 Open **History → Longer trends** and set **History source** to **This computer** to review its readings. On startup, WinMon also fills missing periods in recent charts from the service, up to your selected retention and the service's one-hour limit. A catch-up read shortly after sampling starts recovers trailing checkpoint readings. Existing desktop observations take precedence where they overlap.
 
+Ask AI can compare primary-disk latency and paging reads captured while WinMon was closed. If an older collector has gaps for these counters, use **Repair** in **Background collection** with a current WinMon build. Existing readings are retained and the counters are recorded from that point forward.
+
 Background samples contain machine resource readings only. They cannot identify processes, reconstruct Usage totals or list connections. Unsupported counters, sleep and interrupted collection remain gaps. Check the last reading and service status in Preferences if history is missing; use **Repair** when the service needs attention.
 
 Disabling collection retains recorded history within its retention windows. **Clear background history** deletes both trend and recent history, including temporary snapshots from interrupted writes. Removal offers a choice to keep or delete history. If a recent-history file is rejected, it is preserved and a save error is reported; clear background history to allow recording to resume.

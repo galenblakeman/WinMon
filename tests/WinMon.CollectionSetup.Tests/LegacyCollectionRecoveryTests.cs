@@ -226,6 +226,8 @@ public sealed class LegacyCollectionRecoveryTests
                 ClearCollectionData = () => Assert.Fail("Repair and disable must not clear history."),
                 CreateOrUpdateOwned = _ => { },
                 ProvisionCollectionData = _ => () => { },
+                GrantCollectionCounterAccess = () => false,
+                RevokeCollectionCounterAccess = () => { },
                 SetCollectionAutomatic = automatic => Automatic = automatic,
                 ProvisionLogs = _ => { },
                 VerifyPublisher = _ => { },

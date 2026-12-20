@@ -133,3 +133,7 @@ The live Save trace took 13.967 seconds to re-enable collection because the chec
 The recorder waits for its first valid sample before starting the health cadence. Subsequent health updates keep their eight-second schedule. The Settings window shows Saving… and a starting message while enabling, preserves cancellation and errors, and prevents an old status poll from overwriting progress. The focused UI diagnostic captures this pending state.
 
 This lands in SetupService, NetworkSetupBroker, BackgroundCollectionController, CollectionRecorder and SettingsWindow.BackgroundCollection. Focused tests cover package/account fallback, no-swap enable, acknowledgment rollback, failed-start restoration, warm-up health cadence and progress. It retains the freshness verification rather than closing Settings before setup has succeeded.
+
+### Performance counter access
+
+CPU and memory totals can reach the service archive even when the service logon cannot read PDH counters. Collection setup now grants the existing virtual service account read access through **Performance Monitor Users**. The same setup path repairs a missing grant and refreshes the service token before sampling. Failed setup restores the previous grant state, and uninstall removes the collector identity from the group. Ask AI uses the new disk latency and paging samples through its existing background history source.

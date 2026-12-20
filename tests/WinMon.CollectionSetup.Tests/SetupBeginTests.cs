@@ -159,7 +159,7 @@ public sealed class SetupBeginTests
         if (commit)
         {
             if (operation == "remove-and-clear") expected.Add("clear");
-            expected.AddRange(["delete-service", "remove-registration"]);
+            expected.AddRange(["delete-service", "revoke-counters", "remove-registration"]);
         }
         expected.Add("release");
         Assert.That(fixture.Calls.Skip(6), Is.EqualTo(expected));
@@ -225,7 +225,7 @@ public sealed class SetupBeginTests
         if (commit)
         {
             if (operation == "uninstall-and-clear") expected.Add("clear");
-            expected.AddRange(["delete-service", "remove-registration"]);
+            expected.AddRange(["delete-service", "revoke-counters", "remove-registration"]);
         }
         expected.Add("release");
         Assert.That(fixture.Calls.Skip(5), Is.EqualTo(expected));
@@ -276,6 +276,7 @@ public sealed class SetupBeginTests
                     RequireRemoval();
                     Calls.Add("delete-service");
                 },
+                RevokeCollectionCounterAccess = () => Calls.Add("revoke-counters"),
                 RestoreRegistration = entries =>
                 {
                     RequireRemoval();

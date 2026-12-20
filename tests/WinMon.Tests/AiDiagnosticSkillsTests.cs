@@ -43,8 +43,9 @@ public sealed class AiDiagnosticSkillsTests
             Is.True);
     }
 
-    [Test]
-    public async Task ExplicitWindowUsesRecordedLatencyAndPagingWithExclusiveEnd()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ExplicitWindowUsesRecordedLatencyAndPagingWithExclusiveEnd(bool background)
     {
         const string question = "Compare disk latency and paging from 14:00 to 14:30 yesterday";
         var zone = TimeZoneInfo.CreateCustomTimeZone("Fixture", TimeSpan.FromHours(-6), "Fixture", "Fixture");
@@ -66,10 +67,13 @@ public sealed class AiDiagnosticSkillsTests
             var range = AiQuestionRange.Resolve(request, question, Now, zone);
             Assert.That(range?.HistoryStart, Is.EqualTo(start));
             Assert.That(range?.HistoryEnd, Is.EqualTo(end));
-            var result = await AiHistorySkill.CaptureAsync(null, Now, zone, [tooLate], archive,
+            var result = await AiHistorySkill.CaptureAsync(null, Now, zone, [tooLate],
+                background ? new ResourceTrendArchive() : archive,
+                readBackgroundTrends: background ? _ => Task.FromResult(archive) : null,
                 peakMetric: request.Metric, intervalStart: range?.HistoryStart, intervalEnd: range?.HistoryEnd);
             Assert.That(result.Context, Does.Contain(request.Metric == AiSkillMetric.DiskLatency ? "125" : "140")
                 .And.Not.Contain("900").And.Not.Contain("990"));
+            if (background) Assert.That(result.Context, Does.Contain(Strings.BackgroundCollectionTitle));
         }
     }
 

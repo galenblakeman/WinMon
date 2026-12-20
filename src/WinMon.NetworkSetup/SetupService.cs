@@ -143,12 +143,35 @@ internal static class SetupService
         return Convert.ToHexString(SHA256.HashData(helper)).Equals(expectedHelperHash, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static SetupTransaction EnableExistingCollection(NativeService.ServiceState state, IDisposable lease,
-        SetupHost host, CancellationToken token) => SetupTransaction.Start(() =>
+    internal static SetupTransaction EnableExistingCollection(NativeService.ServiceState state, IDisposable lease,
+        SetupHost host, CancellationToken token)
+    {
+        var granted = false;
+        var serviceChanged = false;
+        return SetupTransaction.Start(() =>
         {
+            SetupFailure.At("service", () => granted = host.GrantCollectionCounterAccess());
+            serviceChanged = true;
+            if (granted && state.WasRunning)
+                SetupFailure.At("stop", () => host.StopOwnedIfRunning(token));
             SetupFailure.At("service", () => host.SetCollectionAutomatic(true));
             SetupFailure.At("service", () => host.StartAndVerify(token));
-        }, () => host.RestoreService(state, CancellationToken.None), () => { }, lease);
+        }, () =>
+        {
+            try
+            {
+                if (granted)
+                {
+                    try { host.StopOwnedIfRunning(CancellationToken.None); }
+                    finally { host.RevokeCollectionCounterAccess(); }
+                }
+            }
+            finally
+            {
+                if (serviceChanged) host.RestoreService(state, CancellationToken.None);
+            }
+        }, () => { }, lease);
+    }
 
     private static SetupTransaction PrepareCollectionMaintenance(string operation, string requesterSid,
         NativeService.ServiceState state, IDisposable lease, SetupHost host, CancellationToken token)
@@ -285,6 +308,7 @@ internal static class SetupService
         var registrationChanged = false;
 #if COLLECTION_SETUP
         Action? restoreCollectionAccess = null;
+        var counterAccessGranted = false;
 #endif
 
         void Rollback()
@@ -293,7 +317,11 @@ internal static class SetupService
             RollbackInstallFiles(host.InstallDirectory, backedUp ? backup : null, stage, swapped, () =>
             {
 #if COLLECTION_SETUP
-                try { restoreCollectionAccess?.Invoke(); }
+                try
+                {
+                    try { restoreCollectionAccess?.Invoke(); }
+                    finally { if (counterAccessGranted) host.RevokeCollectionCounterAccess(); }
+                }
                 finally
                 {
 #endif
@@ -323,6 +351,7 @@ internal static class SetupService
             SetupFailure.At("service", () => host.CreateOrUpdateOwned(users));
 #if COLLECTION_SETUP
             SetupFailure.At("protect", () => restoreCollectionAccess = host.ProvisionCollectionData(users));
+            SetupFailure.At("service", () => counterAccessGranted = host.GrantCollectionCounterAccess());
             SetupFailure.At("service", () => host.SetCollectionAutomatic(true));
 #endif
             ProvisionLogs(host, sid);
@@ -415,6 +444,9 @@ internal static class SetupService
             if (clearHistory) ClearHistoryForRemoval(state, host);
 #endif
             host.StopAndDeleteOwned(CancellationToken.None);
+#if COLLECTION_SETUP
+            host.RevokeCollectionCounterAccess();
+#endif
             if (hasExtraBackup) QuarantinePendingSwap(host.InstallDirectory);
             RetireRemovedFiles(root, host);
         }, lease);
