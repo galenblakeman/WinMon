@@ -3030,6 +3030,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>アプリの昨日の CPU 使用量</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>メモリ使用量の多いサービスホスト</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>スタートアップアプリを調べる</value></data>
+  <data name="AiSuggestionRecord" xml:space="preserve"><value>次の 60 秒間を記録</value></data>
+  <data name="AiSuggestionNetworkNow" xml:space="preserve"><value>現在ネットワークを使用中のアプリ</value></data>
+  <data name="AiSuggestionNetworkNowPrompt" xml:space="preserve"><value>Which apps are using the network right now?</value></data>
   <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>主なアップロードとダウンロード（過去 15 分）</value></data>
   <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>接続の信頼性（過去 30 分）</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>TCP リスナーを探す</value></data>

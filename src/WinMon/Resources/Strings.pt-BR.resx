@@ -3030,6 +3030,9 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>Uso de CPU de um aplicativo ontem</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>Hosts de serviço por uso de memória</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>Examinar aplicativos de inicialização</value></data>
+  <data name="AiSuggestionRecord" xml:space="preserve"><value>Gravar os próximos 60 segundos</value></data>
+  <data name="AiSuggestionNetworkNow" xml:space="preserve"><value>Aplicativos usando a rede agora</value></data>
+  <data name="AiSuggestionNetworkNowPrompt" xml:space="preserve"><value>Which apps are using the network right now?</value></data>
   <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Principais envios e downloads, últimos 15 minutos</value></data>
   <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Estabilidade da conexão, últimos 30 minutos</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>Encontrar um processo escutando na porta TCP</value></data>

@@ -3030,6 +3030,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>应用昨天的 CPU 用量</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>按内存用量查看服务宿主</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>检查启动应用</value></data>
+  <data name="AiSuggestionRecord" xml:space="preserve"><value>录制接下来的 60 秒</value></data>
+  <data name="AiSuggestionNetworkNow" xml:space="preserve"><value>当前使用网络的应用</value></data>
+  <data name="AiSuggestionNetworkNowPrompt" xml:space="preserve"><value>Which apps are using the network right now?</value></data>
   <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>上传量和下载量最高的应用（过去 15 分钟）</value></data>
   <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>连接可靠性（过去 30 分钟）</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>查找 TCP 侦听进程</value></data>

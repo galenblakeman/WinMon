@@ -146,7 +146,7 @@ The desktop recognizes a request such as “Record the next 60 seconds” locall
 
 The recording confirmation stores the incident ID with the saved chat message. Its **Analyze incident** action submits the saved ID through the ordinary incident analysis and data approval flow.
 
-The command landed in Ask AI and the Capture suggestions. It writes an ordinary incident bundle atomically to the configured capture folder and returns the same ID as saved incident search. Cancellation during collection and windows without readings leave no incident.
+The command landed in Ask AI, the Capture suggestions and the quick picks at the top of the flyout. It writes an ordinary incident bundle atomically to the configured capture folder and returns the same ID as saved incident search. Cancellation during collection and windows without readings leave no incident.
 
 ### Slowdown correlation
 

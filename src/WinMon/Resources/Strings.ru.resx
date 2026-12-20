@@ -3030,6 +3030,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>Использование ЦП приложением вчера</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>Хосты служб по расходу памяти</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>Проверить приложения автозапуска</value></data>
+  <data name="AiSuggestionRecord" xml:space="preserve"><value>Записать следующие 60 секунд</value></data>
+  <data name="AiSuggestionNetworkNow" xml:space="preserve"><value>Приложения, использующие сеть сейчас</value></data>
+  <data name="AiSuggestionNetworkNowPrompt" xml:space="preserve"><value>Which apps are using the network right now?</value></data>
   <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Наибольшие объёмы отправки и загрузки, последние 15 минут</value></data>
   <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Надёжность соединения, последние 30 минут</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>Найти прослушивающий процесс TCP</value></data>

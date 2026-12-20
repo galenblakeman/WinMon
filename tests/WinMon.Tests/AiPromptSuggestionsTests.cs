@@ -32,6 +32,7 @@ public sealed class AiPromptSuggestionsTests
             (Strings.AiSuggestionAppUsage, AiDataSources.AppUsage),
             (Strings.AiSuggestionServices, AiDataSources.ServiceUsage),
             (Strings.AiSuggestionStartup, AiDataSources.StartupApps),
+            (Strings.AiSuggestionNetworkNow, AiDataSources.NetworkTraffic),
             (Strings.AiSuggestionNetworkTraffic, AiDataSources.NetworkTraffic),
             (Strings.AiSuggestionConnectionQuality, AiDataSources.NetworkReliability),
             (Strings.AiSuggestionTopIoApps, AiDataSources.AppUsage),
@@ -76,12 +77,12 @@ public sealed class AiPromptSuggestionsTests
             VerifyDraft(catalog, Strings.AiSuggestionGpuRule, CaptureMetric.GpuTemperature);
             VerifyDraft(catalog, Strings.AiSuggestionCommitRule, CaptureMetric.CommitUtilizationPercent);
             VerifyDraft(catalog, Strings.AiSuggestionPagingRule, CaptureMetric.PagingReadsPerSecond);
-            Get(catalog, Strings.AiRecordingStart, "60");
+            Get(catalog, Strings.AiSuggestionRecord, "60");
             Assert.That(catalog.Select(item => item.Label), Is.EquivalentTo(direct.Select(item => item.Label).Concat(
                 [Strings.AiSuggestionDiskSpace, Strings.AiSuggestionRunningApp, Strings.AiSuggestionListener,
                     Strings.AiSuggestionCpuRule, Strings.AiSuggestionDiskRule, Strings.AiSuggestionTemperatureRule,
                     Strings.AiSuggestionGpuRule, Strings.AiSuggestionCommitRule, Strings.AiSuggestionPagingRule,
-                    Strings.AiSuggestionAppCpuRule, Strings.AiRecordingStart])));
+                    Strings.AiSuggestionAppCpuRule, Strings.AiSuggestionRecord])));
         });
     }
 

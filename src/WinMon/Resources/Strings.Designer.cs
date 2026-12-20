@@ -270,6 +270,8 @@ public static partial class Strings
     public static string AiSuggestionMemoryChart => Get(nameof(AiSuggestionMemoryChart));
     public static string AiSuggestionMemoryChartPrompt => Get(nameof(AiSuggestionMemoryChartPrompt));
     public static string AiSuggestionMemoryPrompt => Get(nameof(AiSuggestionMemoryPrompt));
+    public static string AiSuggestionNetworkNow => Get(nameof(AiSuggestionNetworkNow));
+    public static string AiSuggestionNetworkNowPrompt => Get(nameof(AiSuggestionNetworkNowPrompt));
     public static string AiSuggestionNetworkTraffic => Get(nameof(AiSuggestionNetworkTraffic));
     public static string AiSuggestionNetworkTrafficPrompt => Get(nameof(AiSuggestionNetworkTrafficPrompt));
     public static string AiSuggestionPagingRule => Get(nameof(AiSuggestionPagingRule));
@@ -283,6 +285,7 @@ public static partial class Strings
     public static string AiSuggestionPreviousPidPrompt => Get(nameof(AiSuggestionPreviousPidPrompt));
     public static string AiSuggestionProcessHistory => Get(nameof(AiSuggestionProcessHistory));
     public static string AiSuggestionProcessHistoryPrompt => Get(nameof(AiSuggestionProcessHistoryPrompt));
+    public static string AiSuggestionRecord => Get(nameof(AiSuggestionRecord));
     public static string AiSuggestionReplace => Get(nameof(AiSuggestionReplace));
     public static string AiSuggestionReplaceQuestion => Get(nameof(AiSuggestionReplaceQuestion));
     public static string AiSuggestionRunningApp => Get(nameof(AiSuggestionRunningApp));

@@ -31,7 +31,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var clock = new DiagnosticClock();
         var prior = DateTimeOffset.UtcNow.AddSeconds(-5);
         var catalog = AiPromptSuggestions.Catalog().Single(group => group.Label == Strings.AiSuggestionsAll).Children!;
-        var (prompt, _, _) = catalog.Single(item => item.Label == Strings.AiRecordingStart).CreatePrompt(prior.LocalDateTime);
+        var (prompt, _, _) = catalog.Single(item => item.Label == Strings.AiSuggestionRecord).CreatePrompt(prior.LocalDateTime);
         var pending = window.AskAiAsync(prompt, new AiClient(http, http),
             UnexpectedProviderKey, requestClock: clock);
         AddRecordingSample(window.Session, prior, 99);

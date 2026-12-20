@@ -55,6 +55,7 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionAppUsage, Strings.AiSuggestionAppUsagePrompt, DefaultValue: application),
             new(Strings.AiSuggestionServices, Strings.AiSuggestionServicesPrompt),
             new(Strings.AiSuggestionStartup, Strings.AiSuggestionStartupPrompt),
+            new(Strings.AiSuggestionNetworkNow, Strings.AiSuggestionNetworkNowPrompt),
             new(Strings.AiSuggestionNetworkTraffic, Strings.AiSuggestionNetworkTrafficPrompt),
             new(Strings.AiSuggestionConnectionQuality, Strings.AiSuggestionConnectionQualityPrompt),
             new(Strings.AiSuggestionListener, Strings.AiSuggestionListenerPrompt,
@@ -85,7 +86,7 @@ internal static class AiPromptSuggestions
         var appCpu = rules.First(rule => rule.Metric == CaptureMetric.ApplicationCpu);
         AiPromptSuggestion[] capture =
         [
-            new(Strings.AiRecordingStart, Strings.AiRecordingPrompt, DefaultValue: "60"),
+            new(Strings.AiSuggestionRecord, Strings.AiRecordingPrompt, DefaultValue: "60"),
             Capture(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt, CaptureMetric.Cpu),
             Capture(Strings.AiSuggestionDiskRule, Strings.AiSuggestionDiskRulePrompt, CaptureMetric.PrimaryDiskLatency),
             Capture(Strings.AiSuggestionTemperatureRule, Strings.AiSuggestionTemperatureRulePrompt, CaptureMetric.CpuTemperature),
@@ -101,7 +102,7 @@ internal static class AiPromptSuggestions
 
         return
         [
-            live[3], context.Inspection ?? AiInspectSelection.Process(null), live[7], history[3],
+            live[3], capture[0], context.Inspection ?? AiInspectSelection.Process(null), history[3],
             new(Strings.AiSuggestionsPerformance, Children: live),
             new(Strings.AiSuggestionsActivity, Children: activity),
             new(Strings.AiSuggestionsHistory, Children: history),

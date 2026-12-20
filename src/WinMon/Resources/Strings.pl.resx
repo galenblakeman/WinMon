@@ -3030,6 +3030,9 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>Wczorajsze użycie CPU przez aplikację</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>Hosty usług według zużycia pamięci</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>Sprawdź aplikacje startowe</value></data>
+  <data name="AiSuggestionRecord" xml:space="preserve"><value>Zarejestruj następne 60 sekund</value></data>
+  <data name="AiSuggestionNetworkNow" xml:space="preserve"><value>Aplikacje korzystające teraz z sieci</value></data>
+  <data name="AiSuggestionNetworkNowPrompt" xml:space="preserve"><value>Which apps are using the network right now?</value></data>
   <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Największe transfery przychodzące i wychodzące, ostatnie 15 minut</value></data>
   <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Niezawodność połączenia, ostatnie 30 minut</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>Znajdź proces nasłuchujący na porcie TCP</value></data>

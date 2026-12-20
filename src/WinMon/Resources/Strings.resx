@@ -3067,6 +3067,9 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>CPU used by an app yesterday</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>Service hosts by memory</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>Inspect startup apps</value></data>
+  <data name="AiSuggestionRecord" xml:space="preserve"><value>Record the next 60 seconds</value></data>
+  <data name="AiSuggestionNetworkNow" xml:space="preserve"><value>Apps using the network now</value></data>
+  <data name="AiSuggestionNetworkNowPrompt" xml:space="preserve"><value>Which apps are using the network right now?</value></data>
   <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Top uploads and downloads, last 15 minutes</value></data>
   <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Connection reliability, last 30 minutes</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>Find a TCP listener</value></data>
