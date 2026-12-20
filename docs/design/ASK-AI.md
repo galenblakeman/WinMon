@@ -206,6 +206,14 @@ Port owner lookups and live details for a named app were answered only when the 
 
 What landed matches this design. A tool read does not save the owner's identity for a later “that PID” follow-up; the model can pass the PID itself.
 
+### Process signatures for the model
+
+“Is this process legit?” is a common question, and the Properties dialog already verifies a process's executable signature, but the model could not ask for it.
+
+`process_signature` takes an app name or PID, matched like `process_details`, and checks up to five processes on a worker thread. `WindowsProcessDetailsReader.ReadSignature` opens the process, confirms its start time, and verifies the image with the same cached check as Properties. Unlike `Read`, it does not read the command line or account. The model receives the process name, PID and the Properties wording: signed by a publisher, not signed, signature invalid, or unavailable. The file path is never sent. The guidance says a valid signature does not prove an app is safe, and a missing one does not prove it is malware.
+
+What landed matches this design. Process matching moved to `AiSkillData.MatchProcesses`, shared with `app_ports`.
+
 ### Saved capture rules for the model
 
 The model could draft a capture rule but not read the rules already saved, so “what capture rules do I have?” had no answer, and a draft could duplicate an existing rule unnoticed.

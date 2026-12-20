@@ -19,7 +19,13 @@ public static class WindowsProcessDetailsReader
     private const int TokenElevation = 20;
     private const int TokenSessionId = 12;
 
-    public static ProcessInspection Read(int processId, long creationTicks)
+    public static ProcessInspection Read(int processId, long creationTicks) => Inspect(processId, creationTicks, true);
+
+    /// <summary>Only the executable's signature, without reading the command line or account.</summary>
+    public static ProcessSignature ReadSignature(int processId, long creationTicks) =>
+        Inspect(processId, creationTicks, false).Signature;
+
+    private static ProcessInspection Inspect(int processId, long creationTicks, bool details)
     {
         try
         {
@@ -30,7 +36,8 @@ public static class WindowsProcessDetailsReader
                 return new ProcessInspection(true, null, null,
                     new ProcessSignature(ProcessSignatureStatus.Unavailable, null));
             var path = ReadImagePath(process);
-            return new ProcessInspection(false, ReadCommandLine(process), ReadOwner(process), ReadSignature(path));
+            return new ProcessInspection(false, details ? ReadCommandLine(process) : null,
+                details ? ReadOwner(process) : null, ReadSignature(path));
         }
         catch (Exception exception) when (exception is Win32Exception or UnauthorizedAccessException or IOException or
                                               ExternalException or CryptographicException or ArgumentException

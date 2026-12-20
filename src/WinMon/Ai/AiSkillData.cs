@@ -199,4 +199,14 @@ internal static class AiSkillData
         return query.Length > 0 && names.Any(name =>
             Normalize(name.Trim()).Equals(query, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>Running processes for one PID, or for a name matched like Processes search.</summary>
+    internal static ProcessUsage[] MatchProcesses(string? application, int? processId, IReadOnlyList<ProcessUsage> processes)
+    {
+        if (processId is { } pid) return processes.Where(process => process.ProcessId == pid).ToArray();
+        if (string.IsNullOrWhiteSpace(application)) return [];
+        var query = application.Length > 4 && application.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? application[..^4] : application;
+        return ProcessSearch.Filter(processes, query).Where(process => process.ProcessId > 0).ToArray();
+    }
 }

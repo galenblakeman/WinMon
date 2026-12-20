@@ -236,6 +236,13 @@ public partial class MainWindow
                     ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
                 return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, window._viewPaused));
             }
+            if (selection.Sources == AiDataSources.ProcessSignature)
+            {
+                var sample = window._samplingError == SamplingError.ReadingsUnavailable
+                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                return RecordSnapshot(await AiProcessSignatures.ReadAsync(selection.Application, selection.ProcessId, sample,
+                    DateTimeOffset.UtcNow, operation.Token));
+            }
             if (selection.Sources == AiDataSources.CaptureRules)
                 return RecordSnapshot(AiCaptureRules.Format(window._preferences.AutoCapture,
                     window.Session.Latest?.Resources ?? new ResourceSample()));

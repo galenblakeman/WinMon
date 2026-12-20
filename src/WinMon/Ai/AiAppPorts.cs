@@ -22,7 +22,7 @@ internal static class AiAppPorts
             frame is not { Available: true })
             return null;
 
-        var processes = Match(application, processId, sample.Processes);
+        var processes = AiSkillData.MatchProcesses(application, processId, sample.Processes);
         var name = processId is { } pid
             ? $"{AiSkillData.PublicName(processes.FirstOrDefault()?.Name ?? Strings.ConnectionsUnknownProcess)} · {Strings.Format(Strings.PID, pid)}"
             : AiSkillData.PublicName(application ?? "");
@@ -56,16 +56,6 @@ internal static class AiAppPorts
             .Select(group => $"{ConnectionsView.StateText(group.Key)} {group.Count()}").ToArray();
         if (others.Length > 0) lines.Add(Strings.Format(Strings.AiAppPortsOtherTcp, string.Join(", ", others)));
         return string.Join("\n", lines);
-    }
-
-    private static ProcessUsage[] Match(string? application, int? processId, IReadOnlyList<ProcessUsage> processes)
-    {
-        if (processId is { } pid) return processes.Where(process => process.ProcessId == pid).ToArray();
-        if (string.IsNullOrWhiteSpace(application)) return [];
-        // Match the same display, product, and executable names as Processes search.
-        var query = application.Length > 4 && application.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-            ? application[..^4] : application;
-        return ProcessSearch.Filter(processes, query).Where(process => process.ProcessId > 0).ToArray();
     }
 
     // A PID reused after the sample has a different start time; a row without one is taken at its PID.

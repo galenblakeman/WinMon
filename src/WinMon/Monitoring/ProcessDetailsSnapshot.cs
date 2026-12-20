@@ -109,7 +109,7 @@ internal sealed record ProcessDetailsSnapshot(
         text.AppendLine($"{label}: {(string.IsNullOrWhiteSpace(value) ? Strings.MissingReading : value)}");
     }
 
-    private static string? Signature(ProcessSignature signature)
+    internal static string? Signature(ProcessSignature signature)
     {
         return signature.Status switch
         {

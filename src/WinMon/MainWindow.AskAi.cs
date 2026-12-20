@@ -814,7 +814,7 @@ public partial class MainWindow
             AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps |
             AiDataSources.ProcessHistory | AiDataSources.SavedIncidents | AiDataSources.AppPorts |
             AiDataSources.SystemEvents | AiDataSources.ProcessDetails | AiDataSources.PortOwner |
-            AiDataSources.CaptureRules;
+            AiDataSources.CaptureRules | AiDataSources.ProcessSignature;
         return mode == AiDataMode.AutoApprove ? sources | AiDataSources.CurrentReadings : sources;
     }
 
