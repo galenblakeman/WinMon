@@ -13,13 +13,6 @@ internal static class ActionBarMenu
         return menu;
     }
 
-    internal static ContextMenu? WithItems(ContextMenu menu)
-    {
-        if (menu.Items.Count > 0 && menu.Items[menu.Items.Count - 1] is Separator)
-            menu.Items.RemoveAt(menu.Items.Count - 1);
-        return menu.Items.Count > 0 ? menu : null;
-    }
-
     internal static void Open(Button button, ContextMenu? menu)
     {
         if (menu is null) return;
