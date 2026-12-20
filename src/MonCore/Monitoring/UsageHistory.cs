@@ -194,9 +194,11 @@ public sealed class UsageHistory
                 frame.Key.Timestamp <= end && frame.IntervalSeconds <= (frame.Key.Timestamp - start).TotalSeconds)
             .OrderBy(frame => frame.Key.Timestamp).ToArray();
         if (frames.Length == 0) return null;
+        var observed = frames.Sum(frame => frame.IntervalSeconds);
         var complete = frames[0].Key.Timestamp - TimeSpan.FromSeconds(frames[0].IntervalSeconds) == start &&
-                       frames[^1].Key.Timestamp == end;
-        return BuildPeriod(frames, complete);
+                       frames[^1].Key.Timestamp == end &&
+                       observed >= (end - start).TotalSeconds - 0.001 && frames.All(frame => frame.CpuComplete);
+        return BuildPeriod(frames, complete) with { ObservedSeconds = observed };
     }
 
     internal (UsagePeriod Period, double ObservedSeconds, bool CpuComplete)? RollUpMinute(DateTimeOffset start)
@@ -332,4 +334,5 @@ public sealed record UsagePeriod(
     bool Complete)
 {
     public bool Archived { get; init; }
+    public double ObservedSeconds { get; init; }
 }

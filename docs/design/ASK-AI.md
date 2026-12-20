@@ -87,7 +87,7 @@ A general performance check can send live readings and system health together. A
 
 WinMon retries a tool-free Ollama request without streaming when the stream fails before delivering answer text. For a performance overview, WinMon collects the readings before requesting an analysis. Across providers, an unsupported reply or a promise to run a tool with no results leaves any collected snapshot available under **WinMon data used**. If the turn collected no data, WinMon keeps the question editable and shows how to retry or change models.
 
-App usage interprets “over last day” as a rolling 24-hour window ending at the latest completed UTC minute. WinMon checkpoints minute totals built from timestamped Usage samples and restores them on restart. The snapshot states the actual window and reports partial coverage while the archive builds up or when readings are missing. Calendar dates still use the daily archive.
+App usage interprets “over last day” as a rolling 24-hour window and “last 12 hours” as a rolling 12-hour window, both ending at the latest completed minute. WinMon checkpoints minute totals built from timestamped Usage samples and restores them on restart. The snapshot states the resolved window and totals the recorded duration from the selected minutes. Range-only follow-ups keep the ranking metric. Calendar dates use the daily archive.
 
 Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.
 

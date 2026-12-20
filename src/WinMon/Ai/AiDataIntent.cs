@@ -102,7 +102,19 @@ internal static partial class AiDataIntent
             if (prior[index] is not { Role: "user", Content: var question } || prior[index + 1].Role != "assistant")
                 return null;
             if (AiQuestionRange.HistoryRangeReply(question) is not null) continue;
-            var metric = IdentifyRequests(question) switch
+            var requests = IdentifyRequests(question);
+            if (requests is [{ Sources: AiDataSources.AppUsage, Application: null, Metric: var usageMetric }] &&
+                AiQuestionRange.UsagePeriod(range) is not null)
+            {
+                var label = usageMetric switch
+                {
+                    AiSkillMetric.Io => "disk I/O",
+                    AiSkillMetric.Gpu => "GPU time",
+                    _ => "CPU time"
+                };
+                return $"Show top apps by {label} over {range}";
+            }
+            var metric = requests switch
             {
                 [{ Sources: AiDataSources.SystemHealth }] or [{ Sources: AiDataSources.History, HistoryTime: not null }]
                     => HistoryTopic(question),
@@ -269,7 +281,8 @@ internal static partial class AiDataIntent
                 return new(AiDataSources.AppUsage, chartMetric, Period(question), UsageDate: usageDate);
         }
         var processUsage = ProcessUsageQuestion().IsMatch(question);
-        if (!processUsage && !DirectQuestion().IsMatch(question)) return default;
+        var cpuUserRanking = CpuUserRanking().IsMatch(question);
+        if (!processUsage && !cpuUserRanking && !DirectQuestion().IsMatch(question)) return default;
         if (NetworkRanking().IsMatch(question))
             return new(AiDataSources.NetworkTraffic,
                 NetworkTotals().IsMatch(question) ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate);
@@ -281,7 +294,7 @@ internal static partial class AiDataIntent
                 return metric == AiSkillMetric.Memory ? default : new(AiDataSources.AppUsage, metric, period, UsageDate: usageDate);
             return AiQuestionRange.MentionsTime(question) ? default : new(AiDataSources.LivePerformance, metric);
         }
-        var request = IdentifyRankedUsage(question, metric, period);
+        var request = IdentifyRankedUsage(question, metric, period, cpuUserRanking);
         return request.Sources.HasFlag(AiDataSources.AppUsage) ? request with { UsageDate = usageDate } : request;
     }
 
@@ -296,11 +309,11 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"\b(?:(?:apps?|applications?)\s+usage|(?:top|ranked)\s+(?:\d+\s+)?(?:apps|applications))\b", IgnoreCase)]
     private static partial Regex ChartAppUsage();
 
-    private static AiSkillRequest IdentifyRankedUsage(string question, AiSkillMetric metric, AiUsagePeriod period)
+    private static AiSkillRequest IdentifyRankedUsage(string question, AiSkillMetric metric, AiUsagePeriod period, bool cpuUserRanking)
     {
         var live = LiveReadings().IsMatch(question) ||
                    CurrentTime().IsMatch(question) && ResourceQuestion().IsMatch(question);
-        var ranked = AppRanking().IsMatch(question);
+        var ranked = cpuUserRanking || AppRanking().IsMatch(question);
         if (ranked && period == AiUsagePeriod.Session &&
             (CurrentTime().IsMatch(question) || LiveRanking().IsMatch(question) || metric == AiSkillMetric.Memory))
             live = true;
@@ -506,6 +519,9 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"\b(?:what(?:['’]s| is)|(?:which|what)\s+(?:apps?|applications?|process(?:es)?))\b[^?.!]*\b(?:using|used|consumed)\b[^?.!]*\b(?:most|highest)\b|\b(?:top|busiest)\s+(?:\d+\s+)?(?:apps?|applications?|process(?:es)?)\b", IgnoreCase)]
     private static partial Regex AppRanking();
+
+    [GeneratedRegex(@"\btop\s+(?:\d+\s+)?cpu\s+users?\b", IgnoreCase)]
+    private static partial Regex CpuUserRanking();
 
     [GeneratedRegex(@"\b(?:is\s+using|are\s+using|what['’]s\s+using|(?:top|busiest)\s+(?:\d+\s+)?processes)\b", IgnoreCase)]
     private static partial Regex LiveRanking();

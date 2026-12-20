@@ -89,21 +89,26 @@ internal static class AiSkillData
     }
 
     internal static string? RecentAppUsage(UsageHistory history, DateTimeOffset now, AiSkillMetric metric,
-        string? application = null, RollingUsageArchive? archive = null, Action<AiReplyChart>? addChart = null)
+        string? application = null, RollingUsageArchive? archive = null, Action<AiReplyChart>? addChart = null,
+        int minutes = 24 * 60)
     {
         if (metric == AiSkillMetric.Memory) return null;
         archive?.Capture(history, now);
-        var window = archive?.Query(now);
-        var end = window is null ? now : RollingUsageArchive.CompletedMinuteEnd(now);
-        var start = end.AddHours(-24);
+        var window = archive?.Query(now, minutes);
+        var end = archive is null ? now : RollingUsageArchive.CompletedMinuteEnd(now);
+        var start = end.AddMinutes(-minutes);
         window ??= history.QueryRecordedWindow(start, end);
         if (window is null) return null;
-        var requested = Strings.Format(Strings.AiHistoryWindow, Timestamp(start), Timestamp(end));
+        var requested = RecentUsageCoverage(start, end, window.ObservedSeconds);
         var recorded = Strings.Format(Strings.HistoryCoverageLine, Strings.AiAppUsage,
             UsageText.Duration(window.Latest - window.Since), $"{Timestamp(window.Since)} – {Timestamp(window.Latest)}");
         var coverage = window.Complete ? $"{recorded}\n{requested}" : $"{recorded}\n{requested}\n{Strings.UsagePeriodPartial}";
         return FormatAppUsage(window.Apps, coverage, metric, application, addChart);
     }
+
+    internal static string RecentUsageCoverage(DateTimeOffset start, DateTimeOffset end, double observedSeconds) =>
+        $"{Strings.Format(Strings.AiHistoryWindow, Timestamp(start), Timestamp(end))}\n" +
+        AiHistorySkill.FormatDurationCoverage(end - start, Math.Max(0, (end - start).TotalSeconds - observedSeconds));
 
     private static string? FormatAppUsage(IReadOnlyList<AppUsage> apps, string coverage, AiSkillMetric metric,
         string? application, Action<AiReplyChart>? addChart)

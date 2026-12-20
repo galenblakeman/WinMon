@@ -180,6 +180,8 @@ public sealed class AiCurrentReadingsTests
     [TestCase("What apps have been using my computer the most?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("Which apps used the most CPU today?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Today)]
     [TestCase("Give me top 5 apps over last day", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Last24Hours)]
+    [TestCase("Which apps used the most CPU in the last twelve hours?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Last12Hours)]
+    [TestCase("What as top cpu user over last 12 hours?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Last12Hours)]
     [TestCase("Show the top 5 apps over the last 24 hours.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Last24Hours)]
     [TestCase("Give me the top 5 apps by disk I/O for the previous calendar day.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Io, (int)AiUsagePeriod.Yesterday)]
     [TestCase("Which apps used the most disk I/O this week?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Io, (int)AiUsagePeriod.ThisWeek)]

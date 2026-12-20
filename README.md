@@ -103,6 +103,8 @@ Ask “CPU temp over last week” or “GPU temp over last week” for the previ
 
 Ask “disk latency over last week” for the primary disk or “secondary disk latency over last 24 hours” for the secondary disk. Ask AI shows the resolved window, recorded coverage and timestamped peaks. A time-only follow-up keeps the same disk.
 
+Ask “Which apps used the most CPU in the last 12 hours?” for a ranking by recorded CPU time. Ask AI shows the resolved range and how much of it was recorded.
+
 Ask “Do I need more disk space?” for current free and total space on local fixed drives. Ask “Show live memory pressure” for available RAM, commit and paging, or “How much VRAM am I using?” for dedicated and shared GPU memory.
 
 Ask “Are any of my disks getting full?” to check current free space on local fixed drives.

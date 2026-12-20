@@ -123,6 +123,73 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     [TestCase(true)]
     [TestCase(false)]
+    public void AskAiTwelveHourCpuRankingKeepsTheMetricAndShowsCoverage(bool hasInitialReadings)
+    {
+        const string question = "What as top cpu user over last 12 hours?";
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        var end = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow);
+        using var handler = new UsageReplyHandler(answer: "Here is the recorded CPU ranking.");
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        if (hasInitialReadings) RecordUsage();
+        FinishWindowCheck(window.AskAiAsync(question, client, _ => null));
+        if (!hasInitialReadings)
+        {
+            Assert.That(handler.Payloads, Is.Empty);
+            var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+            Assert.That(reply.Text, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:00", "12:00:00")));
+            RecordUsage();
+        }
+        else
+        {
+            Assert.That(handler.Payloads, Has.Count.EqualTo(1));
+            AssertSnapshot();
+        }
+
+        FinishWindowCheck(window.AskAiAsync("check last 12 hour usage", client, _ => null));
+        Assert.That(handler.Payloads, Has.Count.EqualTo(hasInitialReadings ? 2 : 1));
+        using var request = JsonDocument.Parse(handler.Payloads[^1]);
+        Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
+        var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(prompt, Does.Contain("Show top apps by CPU time over last 12 hour"));
+        AssertSnapshot();
+
+        void AssertSnapshot()
+        {
+            var snapshot = ((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData;
+            Assert.That(snapshot, Does.Contain(Window(end))
+                .Or.Contain(Window(RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow))));
+            Assert.That(snapshot, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:04", "11:59:56"))
+                .And.Contain("RecentCpuApp").And.Not.Contain("OutsideTwelveHours"));
+        }
+
+        static string Window(DateTimeOffset end) =>
+            Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(end.AddHours(-12)), AiSkillData.Timestamp(end));
+
+        void RecordUsage()
+        {
+            var history = new UsageHistory();
+            Add(end.AddHours(-13), "OutsideTwelveHours");
+            Add(end.AddHours(-2), "RecentCpuApp");
+            window.RollingUsageForFixture.Capture(history, end);
+
+            void Add(DateTimeOffset at, string name) => history.Add(new MonitorSample(at, 80, [new(10, 1, name, 80)], 0)
+            {
+                IntervalSeconds = 4,
+                IntervalCpuTicks = TimeSpan.TicksPerSecond * 4
+            });
+        }
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
     public void AskAiLastDayUsesRetainedIntervalsWithoutSubstitutingCalendarTotals(bool hasRecentUsage)
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);

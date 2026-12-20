@@ -52,10 +52,14 @@ public sealed class RollingUsageArchive
         _through = end;
     }
 
-    public UsagePeriod? Query(DateTimeOffset now)
+    public UsagePeriod? Query(DateTimeOffset now) => Query(now, RetainedMinutes);
+
+    public UsagePeriod? Query(DateTimeOffset now, int minutesRequested)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(minutesRequested, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(minutesRequested, RetainedMinutes);
         var end = CompletedMinuteEnd(now);
-        var start = end.AddMinutes(-RetainedMinutes);
+        var start = end.AddMinutes(-minutesRequested);
         var minutes = _minutes.Values.Where(minute => minute.Start >= start && minute.Start < end).ToArray();
         if (minutes.Length == 0) return null;
         var apps = minutes.SelectMany(minute => minute.Apps).GroupBy(app => app.Key, StringComparer.OrdinalIgnoreCase)
@@ -67,9 +71,12 @@ public sealed class RollingUsageArchive
                     (long)Math.Min(long.MaxValue, group.Sum(app => (double)app.CpuTicks)), group.Sum(app => app.IoBytes),
                     group.Any(app => app.GpuSeconds.HasValue) ? gpu : null, 0, 0, false, null);
             }).ToArray();
-        var complete = minutes.Length == RetainedMinutes && minutes.All(minute =>
+        var complete = minutes.Length == minutesRequested && minutes.All(minute =>
             minute.ObservedSeconds >= 59.999 && !minute.Limited);
-        return new UsagePeriod(apps, 0, 0, minutes[0].Start, minutes[^1].Start.AddMinutes(1), complete);
+        return new UsagePeriod(apps, 0, 0, minutes[0].Start, minutes[^1].Start.AddMinutes(1), complete)
+        {
+            ObservedSeconds = minutes.Sum(minute => minute.ObservedSeconds)
+        };
     }
 
     public State Export() => new(1, _through, _minutes.Values.ToArray());

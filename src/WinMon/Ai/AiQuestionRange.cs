@@ -20,9 +20,10 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static readonly Regex Clock = new(
         @"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", Options);
     private static readonly Regex LastDay = new(@"\b(?:last|past|previous)\s+(?:24\s*hours?|(?:one|1)\s+day|day)\b", Options);
+    private static readonly Regex LastHalfDay = new(@"\b(?:last|past|previous)\s+(?:12|twelve)\s*(?:hours?|hrs?)\b", Options);
     private static readonly Regex LastSevenDays = new(@"\b(?:last|past|previous)\s+(?:7|seven)\s+days\b", Options);
     private static readonly Regex UsageTime = new(
-        $@"{LastDay}|(?<yesterday>\b(?:yesterday|(?:last|previous)\s+calendar\s+day)\b)|" +
+        $@"{LastDay}|(?<halfDay>{LastHalfDay})|(?<yesterday>\b(?:yesterday|(?:last|previous)\s+calendar\s+day)\b)|" +
         $@"(?<today>\btoday\b)|(?<week>\bthis week\b)|(?<sevenDays>{LastSevenDays})|" +
         @"(?<session>\b(?:this session|since\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring)\s+started))\b)",
         Options);
@@ -34,8 +35,9 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         @"\b(?:last|past|previous)\s+(?<days>[2-6]|two|three|four|five|six)\s+days\b", Options);
     private static readonly Regex LastCalendarWeek = new(@"\b(?:last|previous)\s+(?:calendar\s+)?week\b", Options);
     private static readonly Regex RangeReply = new(
-        $@"^\s*(?:(?:and|how about|what about|now|show(?: me)?)\s+)?(?:for\s+|over\s+)?(?:the\s+)?" +
-        $@"(?<range>{MinuteDuration}|{HistoryHour}|{HistoryDay}|{HistorySeveralDays}|{LastCalendarWeek}|{LastSevenDays}|{RelativeDate})\s*[?.!]?\s*$", Options);
+        $@"^\s*(?:(?:and|how about|what about|now|show(?: me)?|check)\s+)?(?:for\s+|over\s+)?(?:the\s+)?" +
+        $@"(?<range>{MinuteDuration}|{HistoryHour}|{HistoryDay}|{LastHalfDay}|{HistorySeveralDays}|{LastCalendarWeek}|{LastSevenDays}|{RelativeDate})" +
+        @"(?:\s+usage)?\s*[?.!]?\s*$", Options);
     private static readonly Regex NetworkSession = new(@"\bsince\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring) started)\b", Options);
     private const string WindowClock = @"(?:[01]?[0-9]|2[0-3]):[0-5][0-9]";
     private static readonly Regex ClockWindow = new(
@@ -98,8 +100,16 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         if (period.Groups["yesterday"].Success) return AiUsagePeriod.Yesterday;
         if (period.Groups["today"].Success) return AiUsagePeriod.Today;
         if (period.Groups["week"].Success) return AiUsagePeriod.ThisWeek;
+        if (period.Groups["halfDay"].Success) return AiUsagePeriod.Last12Hours;
         return period.Groups["sevenDays"].Success ? AiUsagePeriod.LastSevenDays : AiUsagePeriod.Last24Hours;
     }
+
+    internal static int? RollingUsageMinutes(AiUsagePeriod period) => period switch
+    {
+        AiUsagePeriod.Last12Hours => 12 * 60,
+        AiUsagePeriod.Last24Hours => 24 * 60,
+        _ => null
+    };
 
     internal static DateOnly? RequestedUsageDate(string question)
     {

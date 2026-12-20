@@ -627,6 +627,7 @@ public partial class MainWindow
                 if (results.All(result => !result.HasData))
                 {
                     if (directIncident && incidentMetricChoice is not null ||
+                        direct is [{ Sources: AiDataSources.AppUsage, Period: AiUsagePeriod.Last12Hours }] ||
                         direct is [{ IsResourceHistory: true } history] &&
                         (history.HistoryTime is null || history.Metric != AiSkillMetric.Cpu && SupportsHistoryChart(history.Metric)))
                     {
@@ -652,7 +653,7 @@ public partial class MainWindow
                     if (intent.IsFollowUp) guidance = $"{intent.Question}\n{guidance}";
                 }
                 else if (intent.IsFollowUp)
-                    guidance = directIncident || direct is [{ IsResourceHistory: true }]
+                    guidance = directIncident || direct is [{ IsResourceHistory: true }] || direct is [{ Sources: AiDataSources.AppUsage }]
                         ? $"Answer this question using the newly collected WinMon snapshot: {intent.Question}\n{guidance}"
                         : "Answer the user's previous question now using this WinMon snapshot. " + guidance;
                 outbound[^1] = user with
@@ -749,7 +750,7 @@ public partial class MainWindow
                         selection.Sources.HasFlag(AiDataSources.AppUsage) ||
                         selection.Sources == AiDataSources.History && SupportsHistoryChart(selection.Metric);
                     var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
-                    results[index] = (data ?? UnavailableReadings(selection.Sources), data is not null);
+                    results[index] = (data ?? UnavailableReadings(selection, now), data is not null);
                 }
                 return results;
             }
@@ -781,14 +782,23 @@ public partial class MainWindow
                 return ranges;
             }
 
-            string UnavailableReadings(AiDataSources sources) => sources switch
+            string UnavailableReadings(AiSkillRequest selection, DateTimeOffset now)
             {
-                AiDataSources.NetworkTraffic => networkStatus,
-                AiDataSources.History => historyStatus,
-                AiDataSources.SavedIncidents => incidentStatus,
-                _ => AiUnavailableMessages.TryGetValue(sources, out var message)
-                    ? message() : Strings.AiReadingsUnavailable
-            };
+                if (selection is { Sources: AiDataSources.AppUsage, Period: AiUsagePeriod.Last12Hours } &&
+                    AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes)
+                {
+                    var end = RollingUsageArchive.CompletedMinuteEnd(now);
+                    return $"{AiSkillData.RecentUsageCoverage(end.AddMinutes(-minutes), end, 0)}\n\n{Strings.AiUsageUnavailable}";
+                }
+                return selection.Sources switch
+                {
+                    AiDataSources.NetworkTraffic => networkStatus,
+                    AiDataSources.History => historyStatus,
+                    AiDataSources.SavedIncidents => incidentStatus,
+                    _ => AiUnavailableMessages.TryGetValue(selection.Sources, out var message)
+                        ? message() : Strings.AiReadingsUnavailable
+                };
+            }
 
             async Task<string?> ReadWinMonDataAsync(AiSkillRequest selection, AiQuestionRange range,
                 DateTimeOffset now, TimeZoneInfo zone)
@@ -972,9 +982,9 @@ public partial class MainWindow
                         now, _viewPaused, selection.Metric)
                     : null;
                 var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
-                    ? selection.Period == AiUsagePeriod.Last24Hours
+                    ? AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes
                          ? AiSkillData.RecentAppUsage(Session.UsageHistory, now, selection.Metric, selection.Application, _rollingUsage,
-                             OfferChart)
+                             OfferChart, minutes)
                         : AiSkillData.AppUsage(Session.Usage, Session.LatestFull?.Timestamp, _usageArchive,
                              now, selection.Metric, selection.Period, selection.Application, range.UsageDate, OfferChart)
                     : null;
