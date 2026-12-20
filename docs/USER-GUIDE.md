@@ -11,11 +11,12 @@ Choose the product you use. Each has a separate installer and update path.
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
-## In version 6.3.1
+## In version 6.4.0
 
+- [Set up Ask AI](APP.md#ask-ai) and [chart retained readings](example/README.md#chart-recorded-readings-with-ask-ai).
+- [Record and analyze an incident in Ask AI](example/README.md#record-and-compare-incidents-with-ask-ai).
+- [Keep a process, app, or service visible in Pop-out Monitor](APP.md#watch-one-target-in-pop-out-monitor).
 - [Take the guided tour](example/README.md#take-the-guided-tour) to learn the dashboard using your own readings.
-- [Set up Ask AI](APP.md#ask-ai) and [work through a recorded spike](example/README.md#explain-a-recorded-spike-with-ask-ai).
-- [Review an app’s recorded usage by date](example/README.md#ask-about-an-apps-usage-on-a-specific-day).
 
 ## Previous guide links
 

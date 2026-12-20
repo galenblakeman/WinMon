@@ -4,7 +4,7 @@
 
 WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, network and GPU activity on one timeline, then look back at a spike to see which apps and services were active.
 
-[**Download WinMon 6.3.1**](https://github.com/galenblakeman/WinMon/releases/tag/v6.3.1) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
+[**Download WinMon 6.4.0**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.0) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
 
 **Windows x64 · Signed installer or portable ZIP · No separate .NET installation**
 
@@ -14,12 +14,12 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 [MacMon for macOS](https://github.com/galenblakeman/MacMon) · [LnxMon for Linux](https://github.com/galenblakeman/LnxMon)
 
-## New in 6.3.1
+## New in 6.4.0
 
-- **Ask questions about this PC.** Enable Ask AI to investigate live readings, app usage, crashes or a recorded spike. Start from a prompt suggestion, an activity row or **Explain spike** in History. Use a local Ollama or LM Studio model, or connect OpenAI or Claude. Cloud providers default to previewing fresh WinMon readings before sending them. [Try an investigation](docs/example/README.md#explain-a-recorded-spike-with-ask-ai)
-- **Learn the dashboard in place.** Open **Help → Guided tour** for a walkthrough of gauges, charts, history, automatic captures or activity tables. You can pause playback, turn on narration and choose whether to keep the view settings you tried. [Start the tour](docs/example/README.md#take-the-guided-tour)
-- **Inspect activity by date and by row.** Pick a day in Usage with the calendar and open **Properties** from Services, Connections or Usage to see more about the selected row. [Review recorded usage](docs/APP.md#daily-and-weekly-usage)
-- Activity tables retain the selected theme while WinMon saves data and closes.
+- **Investigate with Ask AI.** Plot up to seven days of retained resource readings, look up recorded app activity, and search or compare saved incidents. Record the next 1–300 seconds with an explicit start confirmation, then analyze the saved incident from the chat. Replies can link back to History or Processes, draft a capture rule, or retry an incomplete answer. [Try these Ask AI workflows](docs/example/README.md#chart-recorded-readings-with-ask-ai)
+- **Choose a local or cloud model.** Ask AI supports Ollama, LM Studio, Jan, Unsloth Desktop, llama.cpp, OpenAI, and Claude. For open-ended questions, OpenAI and Claude can request readings in up to three rounds. The default cloud mode previews each round before sending fresh WinMon readings. [Set up Ask AI](docs/APP.md#ask-ai)
+- **Watch one app or service.** Open a resizable **Pop-out Monitor** for a process, executable group, or service and keep it above other windows. The dashboard also fits narrower windows, and activity tabs organize secondary actions under **More**. [Try Pop-out Monitor](docs/example/README.md#watch-one-app-in-a-pop-out-monitor)
+- **Restore missing background readings.** Background collection setup grants its service account access to performance counters. Use **Repair** in Background collection if an older setup is missing primary-disk latency or paging readings. [Background collection](docs/APP.md#background-collection)
 
 ## Background collection
 
@@ -35,7 +35,7 @@ For a selected process or executable group, the Processes action bar’s **More*
 
 The **More** menus on Services, Connections, Usage, and Startup Apps offer additional actions. Services includes **Start**, **Stop**, **Restart**, process navigation, history, pop-out monitoring, and capture rules where supported. Connections includes **Show in Processes** and traffic history. Usage includes **Open File Location**, process navigation, and pop-out monitoring. Startup Apps includes **Change in Windows**, which opens Windows Startup settings even without a selection. All four menus offer **Ask AI** for the selected item when enabled.
 
-CPU also shows current thread and handle counts. GPU identifies the busiest engine and its adapter when available. The Memory readout shows private committed bytes and their percentage of the system commit limit, with the full limit label in the tooltip. For a single process, **In RAM** also shows its resident working set. The Disk readout uses the target's process read and write rates across files, network, and devices. Older history with combined readings shows the total. The optional process traffic collector provides receive and send rates across adapters, each with its own peak. Shared service hosts have no individual service utilization.
+CPU also shows current thread and handle counts. GPU identifies the busiest engine and its adapter when available. The Memory readout shows private committed bytes and their percentage of the system commit limit, with the full limit label in the tooltip. For a single process, **In RAM** also shows its resident working set. The Disk readout uses the target's process read and write rates across files, network, and devices. History restored from a restart checkpoint shows combined I/O. The optional process traffic collector provides receive and send rates across adapters, each with its own peak. Shared service hosts have no individual service utilization.
 
 - **Explore your PC with a guide.** Choose **Help → Guided tour → Start with the basics**, or jump to Gauges, Charts, History, Automatic captures, or Activity tables. The guide starts playing and highlights the real controls. Select **Pause tour** to proceed manually or turn on **Read aloud** to hear the instructions.
 - **See what’s using your PC now.** Rank processes by resource use, pin apps you want to follow, and see which apps have open connections. Optional per-app traffic monitoring adds live send and receive rates. All-process rates warm up when an elevated WinMon session first widens collection to other Windows accounts.

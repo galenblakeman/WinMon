@@ -5,6 +5,8 @@
 - [Take the guided tour](#take-the-guided-tour)
 - [Find what was busy during a CPU spike](#investigate)
 - [Explain a recorded spike with Ask AI](#explain-a-recorded-spike-with-ask-ai)
+- [Chart recorded readings with Ask AI](#chart-recorded-readings-with-ask-ai)
+- [Record and compare incidents with Ask AI](#record-and-compare-incidents-with-ask-ai)
 - [Ask about an app’s usage on a specific day](#ask-about-an-apps-usage-on-a-specific-day)
 - [Review activity while WinMon was closed](#review-activity-while-winmon-was-closed)
 - [Record the next spike while you're away](#record-the-next-spike)
@@ -13,6 +15,7 @@
 - [See whether a service's workers are busy](#see-whether-a-services-workers-are-busy)
 - [See what used CPU after an app closed](#see-what-used-cpu-after-an-app-closed)
 - [Keep an app in view as rankings change](#keep-an-app-in-view-as-rankings-change)
+- [Watch one app in a Pop-out Monitor](#watch-one-app-in-a-pop-out-monitor)
 - [Keep live readings visible in less space](#keep-live-readings-visible-in-less-space)
 - [Show a cooling pump or fan under a meter](#show-a-cooling-pump-or-fan-under-a-meter)
 - [Check CPU and GPU performance under load](#check-cpu-and-gpu-performance-under-load)
@@ -47,6 +50,18 @@ If the spike is still on the main chart, [click it to inspect that moment](examp
 1. [Set up Ask AI](../APP.md#ask-ai). For a local provider, turn WinMon data **On**. For a cloud provider, choose **Review every time** to see which readings would be sent.
 2. Open **History** and select a reading near the spike, or open a saved incident and pick its trigger. Choose **Explain spike**.
 3. If prompted, review the readings and choose **Send data**. Compare the answer with **WinMon data used**. In a saved incident, the snapshot can include the before, during and after comparison, nearby Windows events and an overlapping disk trace if those were recorded. [How Ask AI uses readings](../APP.md#use-the-ask-ai-panel)
+
+## Chart recorded readings with Ask AI
+
+1. With WinMon data enabled in Ask AI, send **“Plot CPU usage over the last hour.”** In cloud Review mode, inspect the coverage in the preview and select **Send data**.
+2. Open **View data** to inspect the plotted readings. The chart shows peaks for the displayed intervals and leaves gaps where readings are missing.
+3. Try **“Plot GPU temperature over the last seven days”** for a longer view. When a reply offers **Show … in History**, select it to inspect the peak or its recorded minute. Saved charts stay with the reply in Ask AI History. [Chart and data controls](../APP.md#use-the-ask-ai-panel)
+
+## Record and compare incidents with Ask AI
+
+1. In Ask AI, send **“Record the next 60 seconds.”** Select **Start recording** and reproduce the slowdown while the timer runs. WinMon saves an incident locally when the timer finishes.
+2. Select **Analyze incident** in the recording reply. Use **WinMon data used** to inspect the readings around the saved selection.
+3. Try **“Find saved incidents today.”** Use two IDs from the results in **“Compare incident #A1B2C3D4 and #E5F67890 using CPU utilization.”** Replace the example IDs and choose a metric available in both recordings. Check recorded coverage before comparing their peaks. [Incident search and comparison](../APP.md#use-the-ask-ai-panel)
 
 ## Ask about an app’s usage on a specific day
 
@@ -123,6 +138,12 @@ Use **Day** or **7 days** for recorded activity across launches. Pick an ending 
 [![Grouped Processes showing two Chrome processes in one row](example_grouped.png)](example_grouped.png)
 
 When you need a specific PID, switch to **Individual**. See [search with App only enabled](example_apps_only.png), [pins above the live rankings](example_pinned.png), or [Pinned only in Individual mode](example_pinned_only.png). [Search, filters, and pin behavior](../APP.md#find-the-process-you-need).
+
+## Watch one app in a Pop-out Monitor
+
+1. In **Processes**, choose **Grouped** and select the executable you want to follow. Choose **More → Pop-out Monitor**, or right-click the row and choose **Pop-out Monitor**.
+2. Select **10 min** and **Always on top**, then return to the app you’re measuring. CPU and GPU use their own scales. In Process I/O, the solid line shows reads and the dashed line shows writes.
+3. Choose **Pause view** to hold the chart and its peaks while the current readings continue to update. Reopen the same target from WinMon to bring its monitor forward. [Pop-out Monitor controls and measurements](../APP.md#watch-one-target-in-pop-out-monitor)
 
 ## Keep live readings visible in less space
 
