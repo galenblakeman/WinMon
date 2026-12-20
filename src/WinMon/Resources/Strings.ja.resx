@@ -3068,4 +3068,11 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiInspectUsageSessionOverviewPrompt" xml:space="preserve"><value>Which apps used the most CPU this session?</value></data>
   <data name="AiInspectUsageDayRollingPrompt" xml:space="preserve"><value>How much CPU did {0} use in the last 24 hours?</value></data>
   <data name="AiInspectStartupPrompt" xml:space="preserve"><value>Show startup entry for {0}?</value></data>
+  <data name="AiCloudProviders" xml:space="preserve"><value>クラウド</value></data>
+  <data name="AiLocalProviders" xml:space="preserve"><value>ローカル</value></data>
+  <data name="AiOptionalKey" xml:space="preserve"><value>API キー（任意）</value></data>
+  <data name="AiJanSetupNote" xml:space="preserve"><value>Jan でローカルモデルを読み込み、ローカル API サーバーを起動します。</value></data>
+  <data name="AiUnslothSetupNote" xml:space="preserve"><value>Unsloth Desktop でモデルを読み込み、ローカル API アドレスをコピーし、設定 → API でキーを作成します。</value></data>
+  <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>ローカルモデルを指定して llama-server を起動し、サーバーに表示されたアドレスを使用します。</value></data>
+  <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Unsloth に表示されたローカル HTTP API アドレスを入力してください。</value></data>
 </root>

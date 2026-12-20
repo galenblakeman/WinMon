@@ -125,7 +125,7 @@ public partial class AskAiPanel : UserControl
         Stop.Visibility = state.Busy ? Visibility.Visible : Visibility.Collapsed;
         Ask.Visibility = state.Busy ? Visibility.Collapsed : Visibility.Visible;
         Ask.IsEnabled = preferences.Enabled && preferences.Model.Length > 0 && !state.Busy &&
-                        (!preferences.IsCloud || preferences.ActiveCredentialId.HasValue) && state.Draft is null;
+                        (!preferences.RequiresKey || preferences.ActiveCredentialId.HasValue) && state.Draft is null;
         Prompt.IsEnabled = Ask.IsEnabled;
         Suggestions.IsEnabled = Prompt.IsEnabled;
         Composer.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;

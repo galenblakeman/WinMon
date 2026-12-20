@@ -63,10 +63,12 @@ Keep the whole picture in view while you work, play or troubleshoot. WinMon puts
 ## Ask AI
 
 1. Open **Preferences → Ask AI** and select **Enable Ask AI**.
-2. For local chat, choose [Ollama](#set-up-ollama) or [LM Studio](#set-up-lm-studio). The **Download and set up** link below **Provider** opens that provider’s official website.
-3. For cloud chat, select **OpenAI** or **Claude** and use the link below **API key** to open that provider’s key page. Sign in, create a key, and paste it into WinMon. The selected provider receives your chat messages and bills your API account. WinMon stores each key separately in Windows Credential Manager. If the selected provider has a saved key, **Remove saved API key** lets you remove it when you save Preferences. [OpenAI Platform API keys](https://platform.openai.com/api-keys) · [Claude Console API keys](https://platform.claude.com/keys/api-keys)
+2. Under **Cloud**, select **OpenAI** or **Claude** and use the link below **API key** to open that provider’s key page. Sign in, create a key, and paste it into WinMon. The selected provider receives your chat messages and bills your API account. [OpenAI Platform API keys](https://platform.openai.com/api-keys) · [Claude Console API keys](https://platform.claude.com/keys/api-keys)
+3. Under **Local**, choose [Ollama](#set-up-ollama), [LM Studio](#set-up-lm-studio), [Jan](#set-up-jan), [Unsloth Desktop](#set-up-unsloth-desktop), or [llama.cpp](#set-up-llamacpp). Use **Download and set up** for the selected runner. Choose a model loaded on your PC for local inference.
 4. Click **Test connection** to list models, select or enter a chat model, and save. The connection test lists models without sending a question.
 5. After saving, **Ask AI** appears beside **History** in the full window. Use **Enter** to send and **Shift+Enter** for a new line. **Stop** cancels an active reply. **New chat** starts a blank conversation and keeps your saved chats. Change providers in **Preferences → Ask AI**.
+
+WinMon remembers the local API address and model for each runner. Keys are saved separately in Windows Credential Manager. A saved local key applies to the address it was saved for. **Remove saved API key** takes effect when you save Preferences.
 
 ### Set up Ollama
 
@@ -82,6 +84,21 @@ Keep the whole picture in view while you work, play or troubleshoot. WinMon puts
 3. In the **Developer** tab, start the local server and keep it on localhost. Leave it running while you use Ask AI. [Run the LM Studio server](https://lmstudio.ai/docs/developer/core/server) · [LM Studio offline operation](https://lmstudio.ai/docs/app/offline)
 4. In **Preferences → Ask AI**, enable Ask AI and select **LM Studio**. Use `http://127.0.0.1:1234/v1/` as the **Local API address**. If you changed the server port, update the port in WinMon and keep the `/v1/` path.
 5. Click **Test connection**, select the downloaded model, and click **Save**.
+
+### Set up Jan
+
+1. In Jan, load a local model. Open **Settings → Local API Server** and start the server. Keep **Execute Tools on Server** off so WinMon can handle its own data requests. [Jan Local API Server](https://docs.jan.ai/desktop/api-server)
+2. Select **Jan** in WinMon and use `http://127.0.0.1:1337/v1/` or update the port to match Jan. Keep Jan’s API prefix set to `/v1`. Enter an API key if you configured one there. Click **Test connection**, select the local model, and save.
+
+### Set up Unsloth Desktop
+
+1. Load a local model in Unsloth Desktop. In **Settings → API**, copy the local base URL and create an API key. [Unsloth API setup](https://unsloth.ai/docs/basics/api)
+2. Select **Unsloth Desktop** in WinMon and paste the address and key. WinMon accepts the loopback base URL with or without `/v1`. Click **Test connection**, select the local model, and save.
+
+### Set up llama.cpp
+
+1. Start `llama-server` with a local model, or load a model in Llama Windows. For Ask AI data tools, use a model and chat template that support tool calling. [llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [Llama Windows](https://huggingface.co/blog/huggingface/llama-windows)
+2. Select **llama.cpp** in WinMon. Use the server’s loopback address with `/v1/`, for example `http://127.0.0.1:9931/v1/`. Enter an API key if the server requires one. Click **Test connection**, select the model, and save.
 
 ### Use the Ask AI panel
 

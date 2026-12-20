@@ -37,6 +37,37 @@ public sealed class PreferenceStoreTests
     }
 
     [Test]
+    public async Task LocalRunnerSettingsAndEndpointScopedKeysSurviveReload()
+    {
+        Directory.CreateDirectory(testDirectory);
+        var store = new PreferenceStore(settingsPath);
+        await File.WriteAllTextAsync(settingsPath, """
+            {"Ai":{"Provider":"LmStudio","LocalRunner":"LmStudio","LocalAddress":"http://localhost:4321/v1","LocalModel":"old-model"}}
+            """);
+        var initial = await store.LoadAsync();
+        var keyId = Guid.NewGuid();
+        var jan = initial.Ai.SelectProvider(AiProvider.Jan) with { LocalModel = "jan-model" };
+        jan = jan.WithCredential(AiProvider.Jan, keyId);
+        var unsloth = jan.SelectProvider(AiProvider.UnslothDesktop) with
+        {
+            LocalAddress = "http://localhost:8888", LocalModel = "unsloth-model"
+        };
+        await store.SaveAsync((initial with { Ai = unsloth }).WithAiDataMode(AiDataMode.Review));
+        var saved = await store.LoadAsync();
+
+        Assert.That(saved.Ai.Provider, Is.EqualTo(AiProvider.UnslothDesktop));
+        Assert.That(saved.Ai.LocalAddress, Is.EqualTo("http://127.0.0.1:8888/v1/"));
+        Assert.That(saved.DataMode, Is.EqualTo(AiDataMode.Review));
+        var restoredJan = saved.Ai.SelectProvider(AiProvider.Jan);
+        Assert.That(restoredJan.Model, Is.EqualTo("jan-model"));
+        Assert.That(restoredJan.ActiveCredentialId, Is.EqualTo(keyId));
+        Assert.That((restoredJan with { LocalAddress = "http://127.0.0.1:9999/v1/" }).ActiveCredentialId, Is.Null);
+        var restoredLmStudio = saved.Ai.SelectProvider(AiProvider.LmStudio);
+        Assert.That(restoredLmStudio.LocalAddress, Is.EqualTo("http://127.0.0.1:4321/v1/"));
+        Assert.That(restoredLmStudio.Model, Is.EqualTo("old-model"));
+    }
+
+    [Test]
     public async Task WinMonDataModesDefaultToCloudReviewAndPersistPerProvider()
     {
         Directory.CreateDirectory(testDirectory);

@@ -1087,20 +1087,14 @@ public partial class MainWindow
     {
         var wasEnabled = !_diagnosticMode && StartupRegistration.IsEnabled;
         var startupChanged = !_diagnosticMode && wasEnabled != result.StartWithWindows;
-        Guid? newOpenAiCredential = null;
-        Guid? newClaudeCredential = null;
+        var credentials = new List<(Ai.AiProvider Provider, Guid? Id)>();
         try
         {
-            if (aiCredentialChanges?.OpenAi is { } openAiKey)
+            foreach (var (provider, key) in aiCredentialChanges?.Entries ?? [])
             {
-                newOpenAiCredential = Ai.AiCredentials.StageReplacement(Ai.AiProvider.OpenAi, openAiKey);
-                result = result with { Ai = result.Ai with { CredentialId = newOpenAiCredential } };
-            }
-
-            if (aiCredentialChanges?.Claude is { } claudeKey)
-            {
-                newClaudeCredential = Ai.AiCredentials.StageReplacement(Ai.AiProvider.Claude, claudeKey);
-                result = result with { Ai = result.Ai with { ClaudeCredentialId = newClaudeCredential } };
+                var id = Ai.AiCredentials.StageReplacement(provider, key);
+                credentials.Add((provider, id));
+                result = result with { Ai = result.Ai.WithCredential(provider, id) };
             }
 
             if (startupChanged) StartupRegistration.SetEnabled(result.StartWithWindows);
@@ -1108,8 +1102,8 @@ public partial class MainWindow
         }
         catch
         {
-            Ai.AiCredentials.Delete(Ai.AiProvider.OpenAi, newOpenAiCredential);
-            Ai.AiCredentials.Delete(Ai.AiProvider.Claude, newClaudeCredential);
+            foreach (var (provider, id) in credentials)
+                Ai.AiCredentials.Delete(provider, id);
             if (!startupChanged) throw;
             try
             {
@@ -1123,10 +1117,8 @@ public partial class MainWindow
             throw;
         }
 
-        if (aiCredentialChanges?.OpenAi is not null)
-            Ai.AiCredentials.Delete(Ai.AiProvider.OpenAi, oldAi.CredentialId);
-        if (aiCredentialChanges?.Claude is not null)
-            Ai.AiCredentials.Delete(Ai.AiProvider.Claude, oldAi.ClaudeCredentialId);
+        foreach (var (provider, _) in credentials)
+            Ai.AiCredentials.Delete(provider, oldAi.SavedCredentialId(provider));
         return result;
     }
 

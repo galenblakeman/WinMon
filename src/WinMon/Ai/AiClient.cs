@@ -317,17 +317,17 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         {
             AiProvider.OpenAi => AiEndpoint.OpenAi,
             AiProvider.Claude => AiEndpoint.Claude,
-            _ => AiEndpoint.Local(preferences.LocalAddress)
+            _ => AiEndpoint.Local(preferences.LocalAddress, preferences.Provider)
         };
         if (endpoint is null) throw new AiException(AiFailure.Configuration);
-        if (preferences.IsCloud && string.IsNullOrWhiteSpace(key)) throw new AiException(AiFailure.Authentication);
+        if (preferences.RequiresKey && string.IsNullOrWhiteSpace(key)) throw new AiException(AiFailure.Authentication);
         var request = new HttpRequestMessage(method, new Uri(endpoint, path));
         if (preferences.Provider == AiProvider.Claude)
         {
             request.Headers.Add("anthropic-version", ClaudeApiVersion);
             request.Headers.Add("x-api-key", key);
         }
-        else if (preferences.Provider == AiProvider.OpenAi)
+        else if (preferences.SupportsKey && !string.IsNullOrWhiteSpace(key))
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         }

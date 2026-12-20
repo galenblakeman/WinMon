@@ -7,6 +7,21 @@ internal sealed class AiCredentialChanges(string? openAi, string? claude)
 {
     internal string? OpenAi { get; } = openAi;
     internal string? Claude { get; } = claude;
+    internal string? Jan { get; init; }
+    internal string? UnslothDesktop { get; init; }
+    internal string? LlamaCpp { get; init; }
+
+    internal IEnumerable<(AiProvider Provider, string Key)> Entries
+    {
+        get
+        {
+            if (OpenAi is not null) yield return (AiProvider.OpenAi, OpenAi);
+            if (Claude is not null) yield return (AiProvider.Claude, Claude);
+            if (Jan is not null) yield return (AiProvider.Jan, Jan);
+            if (UnslothDesktop is not null) yield return (AiProvider.UnslothDesktop, UnslothDesktop);
+            if (LlamaCpp is not null) yield return (AiProvider.LlamaCpp, LlamaCpp);
+        }
+    }
 }
 
 internal static class AiCredentials
@@ -20,6 +35,7 @@ internal static class AiCredentials
     {
         AiProvider.OpenAi => $"WinMon/AskAI/OpenAI/{id:N}",
         AiProvider.Claude => $"WinMon/AskAI/Claude/{id:N}",
+        AiProvider.Jan or AiProvider.UnslothDesktop or AiProvider.LlamaCpp => $"WinMon/AskAI/{provider}/{id:N}",
         _ => throw new ArgumentOutOfRangeException(nameof(provider))
     };
 

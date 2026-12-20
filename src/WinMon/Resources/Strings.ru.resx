@@ -3068,4 +3068,11 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiInspectUsageSessionOverviewPrompt" xml:space="preserve"><value>Which apps used the most CPU this session?</value></data>
   <data name="AiInspectUsageDayRollingPrompt" xml:space="preserve"><value>How much CPU did {0} use in the last 24 hours?</value></data>
   <data name="AiInspectStartupPrompt" xml:space="preserve"><value>Show startup entry for {0}?</value></data>
+  <data name="AiCloudProviders" xml:space="preserve"><value>Облако</value></data>
+  <data name="AiLocalProviders" xml:space="preserve"><value>Локальные</value></data>
+  <data name="AiOptionalKey" xml:space="preserve"><value>Ключ API (необязательно)</value></data>
+  <data name="AiJanSetupNote" xml:space="preserve"><value>Загрузите локальную модель в Jan и запустите локальный сервер API.</value></data>
+  <data name="AiUnslothSetupNote" xml:space="preserve"><value>Загрузите модель в Unsloth Desktop, скопируйте адрес локального API и создайте ключ в разделе «Настройки → API».</value></data>
+  <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>Запустите llama-server с локальной моделью и используйте адрес, который покажет сервер.</value></data>
+  <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Введите адрес HTTP локального API, показанный в Unsloth.</value></data>
 </root>

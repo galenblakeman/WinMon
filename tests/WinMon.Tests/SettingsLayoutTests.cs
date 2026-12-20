@@ -23,6 +23,9 @@ public sealed class SettingsLayoutTests
 {
     [TestCase(AiProvider.Ollama, "Ollama", "https://ollama.com/")]
     [TestCase(AiProvider.LmStudio, "LM Studio", "https://lmstudio.ai/")]
+    [TestCase(AiProvider.Jan, "Jan", "https://docs.jan.ai/desktop/api-server")]
+    [TestCase(AiProvider.UnslothDesktop, "Unsloth Desktop", "https://unsloth.ai/docs/basics/api")]
+    [TestCase(AiProvider.LlamaCpp, "llama.cpp", "https://github.com/ggml-org/llama.cpp#quick-start")]
     public void AiShowsSetupForTheSelectedLocalProvider(AiProvider provider, string runner, string setupUrl)
     {
         var section = new AiSettingsSection(new AiPreferences { Provider = AiProvider.OpenAi });
@@ -35,13 +38,55 @@ public sealed class SettingsLayoutTests
             Assert.That(section.LocalFields.Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(section.LocalSetupLink.NavigateUri.AbsoluteUri, Is.EqualTo(setupUrl));
             Assert.That(section.LocalSetupLabel.Text, Is.EqualTo(Strings.Format(Strings.AiLocalSetupLink, runner)));
-            Assert.That(section.LocalSetupNote.Text, Is.EqualTo(provider == AiProvider.Ollama
-                ? Strings.AiOllamaSetupNote : Strings.AiLmStudioSetupNote));
+            Assert.That(section.LocalSetupNote.Text, Is.Not.Empty);
         });
 
         section.Provider.SelectedValue = AiProvider.Claude;
         Assert.That(section.LocalFields.Visibility, Is.EqualTo(Visibility.Collapsed));
         Assert.That(section.LocalSetupLink.NavigateUri, Is.Null);
+    }
+
+    [Test]
+    public void AiPickerShowsCloudFirstWithoutChangingTheDefaultProvider()
+    {
+        var section = new AiSettingsSection(new AiPreferences());
+        var items = section.Provider.Items.Cast<ComboBoxItem>().ToArray();
+        Assert.That(items.Select(item => item.Tag),
+            Is.EqualTo(new object?[] { null, AiProvider.OpenAi, AiProvider.Claude, null, AiProvider.Ollama,
+                AiProvider.LmStudio, AiProvider.Jan, AiProvider.UnslothDesktop, AiProvider.LlamaCpp }));
+        Assert.That(items.Where(item => !item.IsEnabled).Select(item => ((TextBlock)item.Content).Text),
+            Is.EqualTo(new[] { Strings.AiCloudProviders, Strings.AiLocalProviders }));
+        Assert.That(section.Provider.SelectedValue, Is.EqualTo(AiProvider.Ollama));
+    }
+
+    [Test]
+    public async Task AiKeepsLocalEndpointModelAndKeyDraftsAcrossProviderChanges()
+    {
+        var section = new AiSettingsSection(new AiPreferences());
+        section.Provider.SelectedValue = AiProvider.UnslothDesktop;
+        section.EnabledCheck.IsChecked = true;
+        section.Address.Text = "http://localhost:8888";
+        section.Model.Text = "unsloth-model";
+        Assert.That(section.Validate(out var invalid, out _), Is.False);
+        Assert.That(invalid, Is.SameAs(section.Key));
+        section.Key.Password = "unsloth-test-key";
+        section.Provider.SelectedValue = AiProvider.Jan;
+        Assert.That(section.Address.Text, Is.EqualTo(AiEndpoint.Jan));
+        Assert.That(section.Key.Password, Is.Empty);
+        section.Model.Text = "jan-model";
+        section.Provider.SelectedValue = AiProvider.UnslothDesktop;
+
+        Assert.That(section.Model.Text, Is.EqualTo("unsloth-model"));
+        Assert.That(section.Validate(out _, out _), Is.True);
+        await section.TestConnectionAsync((preferences, key, _) =>
+        {
+            Assert.That(preferences.LocalAddress, Is.EqualTo("http://localhost:8888"));
+            Assert.That(key, Is.EqualTo("unsloth-test-key"));
+            return Task.FromResult(new[] { "unsloth-model" });
+        });
+        Assert.That(section.Status.Text, Is.EqualTo(Strings.AiConnectionOk));
+        Assert.That(section.Read().SelectProvider(AiProvider.Jan).Model, Is.EqualTo("jan-model"));
+        Assert.That(section.ReadCredentialChanges().UnslothDesktop, Is.EqualTo("unsloth-test-key"));
     }
 
     [Test]

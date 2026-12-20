@@ -4,9 +4,11 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using WinMon.Ai;
@@ -431,10 +433,37 @@ internal sealed partial class WindowDiagnostics
             VerifyNavigationStatus(Strings.SettingsOn);
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "ask-ai-preferences.png"), 1, cancellationToken);
+            var picker = settings.AiSettings.Provider;
+            var menuPath = Path.Combine(output, "ask-ai-provider-menu.png");
+            if (ShouldCaptureGalleryImage(menuPath))
+            {
+                picker.IsDropDownOpen = true;
+                try
+                {
+                    await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render, cancellationToken);
+                    if (picker.Template.FindName("PART_Popup", picker) is not Popup { Child: FrameworkElement menu })
+                        throw new InvalidOperationException("The Ask AI provider menu did not open.");
+                    menu.UpdateLayout();
+                    await CaptureVisualAsync(menu, menuPath, 1, cancellationToken);
+                }
+                finally { picker.IsDropDownOpen = false; }
+            }
+
             settings.AiSettings.Provider.SelectedValue = AiProvider.LmStudio;
             settings.UpdateLayout();
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "ask-ai-lm-studio-preferences.png"), 1, cancellationToken);
+            foreach (var (provider, name) in new[]
+            {
+                (AiProvider.Jan, "jan"), (AiProvider.UnslothDesktop, "unsloth"), (AiProvider.LlamaCpp, "llama-cpp")
+            })
+            {
+                picker.SelectedValue = provider;
+                settings.UpdateLayout();
+                await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
+                    Path.Combine(output, $"ask-ai-{name}-preferences.png"), 1, cancellationToken);
+            }
+
             settings.AiSettings.Provider.SelectedValue = AiProvider.OpenAi;
             settings.UpdateLayout();
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,

@@ -346,7 +346,10 @@ public sealed record MonitorPreferences
     internal MonitorPreferences WithAiDataMode(AiDataMode mode)
     {
         var local = DefaultLocalDataMode;
-        var sharing = AiDataSharing ?? new AiDataSharingPreferences(local, local, AiDataMode.Review, AiDataMode.Review);
+        var sharing = AiDataSharing ?? new AiDataSharingPreferences(local, local, AiDataMode.Review, AiDataMode.Review)
+        {
+            Jan = local, UnslothDesktop = local, LlamaCpp = local
+        };
         return this with { AiDataSharing = sharing.With(Ai.Provider, mode) };
     }
 }

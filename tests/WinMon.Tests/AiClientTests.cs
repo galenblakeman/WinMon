@@ -276,6 +276,58 @@ public sealed class AiClientTests
             Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(Enum.Parse<AiFailure>(failure)));
     }
 
+    [TestCase(AiProvider.Jan, null)]
+    [TestCase(AiProvider.Jan, "jan-key")]
+    [TestCase(AiProvider.UnslothDesktop, "unsloth-key")]
+    [TestCase(AiProvider.LlamaCpp, "llama-key")]
+    public async Task NewLocalRunnersUseLoopbackModelDiscoveryAndStreaming(AiProvider provider, string? key)
+    {
+        using var local = new Reply("""{"data":[{"id":"local-model"}]}""");
+        using var localHttp = new HttpClient(local);
+        using var cloud = new Reply("", status: HttpStatusCode.BadRequest);
+        using var cloudHttp = new HttpClient(cloud);
+        var preferences = new AiPreferences().SelectProvider(provider) with
+        {
+            LocalAddress = provider == AiProvider.UnslothDesktop ? "http://localhost:8888" : AiEndpoint.Default(provider),
+            LocalModel = "local-model"
+        };
+        var endpoint = AiEndpoint.Local(preferences.LocalAddress, provider)!;
+
+        var models = await new AiClient(localHttp, cloudHttp).ListModelsAsync(preferences, key, CancellationToken.None);
+        Assert.That(models, Is.EqualTo(new[] { "local-model" }));
+        Assert.That(local.Uri, Is.EqualTo(new Uri(endpoint, "models").AbsoluteUri));
+        Assert.That(local.Authorization, Is.EqualTo(key is null ? null : $"Bearer {key}"));
+
+        using var chat = new Reply("""
+            data: {"choices":[{"delta":{"content":"Local reply"}}]}
+
+            data: [DONE]
+            """);
+        using var chatHttp = new HttpClient(chat);
+        var text = new List<string>();
+        await foreach (var part in new AiClient(chatHttp, cloudHttp).StreamAsync(preferences, key,
+                           [new AiMessage("user", "Hello")], CancellationToken.None))
+            text.Add(part);
+        Assert.That(text, Is.EqualTo(new[] { "Local reply" }));
+        Assert.That(chat.Uri, Is.EqualTo(new Uri(endpoint, "chat/completions").AbsoluteUri));
+        Assert.That(chat.Authorization, Is.EqualTo(local.Authorization));
+        Assert.That(cloud.Uri, Is.Null);
+    }
+
+    [Test]
+    public void UnslothRequiresAKeyBeforeMakingARequest()
+    {
+        using var handler = new Reply("");
+        using var http = new HttpClient(handler);
+        var preferences = new AiPreferences().SelectProvider(AiProvider.UnslothDesktop) with
+        {
+            LocalAddress = "http://localhost:8888"
+        };
+        Assert.That(async () => await new AiClient(http, http).ListModelsAsync(preferences, null, CancellationToken.None),
+            Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Authentication));
+        Assert.That(handler.Uri, Is.Null);
+    }
+
     [TestCase(AiProvider.OpenAi)]
     [TestCase(AiProvider.Claude)]
     [Category("Integration")]

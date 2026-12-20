@@ -3080,4 +3080,11 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiInspectUsageSessionOverviewPrompt" xml:space="preserve"><value>Which apps used the most CPU this session?</value></data>
   <data name="AiInspectUsageDayRollingPrompt" xml:space="preserve"><value>How much CPU did {0} use in the last 24 hours?</value></data>
   <data name="AiInspectStartupPrompt" xml:space="preserve"><value>Show startup entry for {0}?</value></data>
+  <data name="AiCloudProviders" xml:space="preserve"><value>Cloud</value></data>
+  <data name="AiLocalProviders" xml:space="preserve"><value>Lokal</value></data>
+  <data name="AiOptionalKey" xml:space="preserve"><value>API-Schlüssel (optional)</value></data>
+  <data name="AiJanSetupNote" xml:space="preserve"><value>Laden Sie ein lokales Modell in Jan und starten Sie den lokalen API-Server.</value></data>
+  <data name="AiUnslothSetupNote" xml:space="preserve"><value>Laden Sie ein Modell in Unsloth Desktop, kopieren Sie die lokale API-Adresse und erstellen Sie einen Schlüssel unter Einstellungen → API.</value></data>
+  <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>Starten Sie llama-server mit einem lokalen Modell und verwenden Sie die vom Server angezeigte Adresse.</value></data>
+  <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Geben Sie die von Unsloth angezeigte lokale HTTP-API-Adresse ein.</value></data>
 </root>

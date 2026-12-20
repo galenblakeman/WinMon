@@ -3068,4 +3068,11 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiInspectUsageSessionOverviewPrompt" xml:space="preserve"><value>Which apps used the most CPU this session?</value></data>
   <data name="AiInspectUsageDayRollingPrompt" xml:space="preserve"><value>How much CPU did {0} use in the last 24 hours?</value></data>
   <data name="AiInspectStartupPrompt" xml:space="preserve"><value>Show startup entry for {0}?</value></data>
+  <data name="AiCloudProviders" xml:space="preserve"><value>云端</value></data>
+  <data name="AiLocalProviders" xml:space="preserve"><value>本地</value></data>
+  <data name="AiOptionalKey" xml:space="preserve"><value>API 密钥（可选）</value></data>
+  <data name="AiJanSetupNote" xml:space="preserve"><value>在 Jan 中加载本地模型并启动本地 API 服务器。</value></data>
+  <data name="AiUnslothSetupNote" xml:space="preserve"><value>在 Unsloth Desktop 中加载模型，复制本地 API 地址，然后在“设置 → API”中创建密钥。</value></data>
+  <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>使用本地模型启动 llama-server，并使用服务器显示的地址。</value></data>
+  <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>请输入 Unsloth 显示的本地 HTTP API 地址。</value></data>
 </root>

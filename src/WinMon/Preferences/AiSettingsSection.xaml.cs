@@ -12,6 +12,9 @@ public partial class AiSettingsSection : UserControl
 {
     private static readonly Uri OllamaSetup = new("https://ollama.com/");
     private static readonly Uri LmStudioSetup = new("https://lmstudio.ai/");
+    private static readonly Uri JanSetup = new("https://docs.jan.ai/desktop/api-server");
+    private static readonly Uri UnslothSetup = new("https://unsloth.ai/docs/basics/api");
+    private static readonly Uri LlamaCppSetup = new("https://github.com/ggml-org/llama.cpp#quick-start");
     private static readonly Uri OpenAiKeys = new("https://platform.openai.com/api-keys");
     private static readonly Uri ClaudeKeys = new("https://platform.claude.com/keys/api-keys");
     private readonly Dictionary<AiProvider, string?> _credentialChanges = [];
@@ -30,9 +33,12 @@ public partial class AiSettingsSection : UserControl
         EnabledCheck.IsChecked = preferences.Enabled;
         EnabledCheck.Checked += (_, _) => EnabledChanged?.Invoke(true);
         EnabledCheck.Unchecked += (_, _) => EnabledChanged?.Invoke(false);
-        Address.Text = preferences.LocalAddress;
         Provider.SelectedValue = preferences.Provider;
-        Address.TextChanged += (_, _) => ClearConnectionResult();
+        Address.TextChanged += (_, _) =>
+        {
+            UpdateKeyRemoval(Read());
+            ClearConnectionResult();
+        };
         Key.PasswordChanged += (_, _) => ClearConnectionResult();
         RemoveKey.Checked += (_, _) => ClearConnectionResult();
         RemoveKey.Unchecked += (_, _) => ClearConnectionResult();
@@ -49,34 +55,60 @@ public partial class AiSettingsSection : UserControl
         return key.Length == 0 ? null : key;
     }
 
-    private string? KeyChangeFor(AiProvider provider) =>
+    private string? DraftKeyChange(AiProvider provider) =>
         _draft.Provider == provider ? SelectedKeyChange() : _credentialChanges.GetValueOrDefault(provider);
 
-    internal AiCredentialChanges ReadCredentialChanges() =>
-        new(KeyChangeFor(AiProvider.OpenAi), KeyChangeFor(AiProvider.Claude));
+    internal AiCredentialChanges ReadCredentialChanges()
+    {
+        var state = Read();
+        return new(DraftKeyChange(AiProvider.OpenAi), DraftKeyChange(AiProvider.Claude))
+        {
+            Jan = LocalKeyChange(AiProvider.Jan),
+            UnslothDesktop = LocalKeyChange(AiProvider.UnslothDesktop),
+            LlamaCpp = LocalKeyChange(AiProvider.LlamaCpp)
+        };
+
+        string? LocalKeyChange(AiProvider provider)
+        {
+            var connection = state.SelectProvider(provider);
+            return DraftKeyChange(provider) ??
+                (connection.SavedCredentialId(provider) is not null && connection.ActiveCredentialId is null ? "" : null);
+        }
+    }
 
     internal AiPreferences Read()
     {
-        var draft = _draft with { Enabled = IsOn, LocalAddress = Address.Text };
+        var draft = _draft with { Enabled = IsOn };
         var model = AiPreferences.CleanModel(Model.Text);
         return draft.Provider switch
         {
             AiProvider.OpenAi => draft with { CloudModel = model },
             AiProvider.Claude => draft with { ClaudeModel = model },
-            _ => draft with { LocalModel = model }
+            _ => draft with { LocalAddress = Address.Text.Trim(), LocalModel = model }
         };
     }
 
     internal bool Validate(out Control? invalid, out string? error)
     {
         var state = Read();
-        var keyChange = state.IsCloud ? SelectedKeyChange() : null;
+        var keyChange = state.SupportsKey ? SelectedKeyChange() : null;
+        foreach (var (provider, key) in ReadCredentialChanges().Entries)
+        {
+            var connection = state.SelectProvider(provider);
+            if (connection.IsCloud || key.Length == 0 ||
+                AiEndpoint.Local(connection.LocalAddress, provider) is not null) continue;
+            Provider.SelectedValue = provider;
+            invalid = Address;
+            error = AddressError(provider);
+            return false;
+        }
+
         (Control? Field, string? Error) validation = state switch
         {
-            { IsCloud: false } when AiEndpoint.Local(state.LocalAddress) is null =>
-                (Address, Strings.AiAddressInvalid),
+            { IsCloud: false } when (state.Enabled || state.LocalAddress.Length != 0) &&
+                AiEndpoint.Local(state.LocalAddress, state.Provider) is null => (Address, AddressError(state.Provider)),
             { Enabled: true, Model.Length: 0 } => (Model, Strings.AiModelProblem),
-            { Enabled: true, IsCloud: true } when keyChange == "" ||
+            { Enabled: true, RequiresKey: true } when keyChange == "" ||
                 (state.ActiveCredentialId is null && keyChange is null) => (Key, Strings.AiKeyProblem),
             _ => (null, null)
         };
@@ -84,49 +116,53 @@ public partial class AiSettingsSection : UserControl
         return invalid is null;
     }
 
+    private static string AddressError(AiProvider provider) =>
+        provider == AiProvider.UnslothDesktop ? Strings.AiUnslothAddressInvalid : Strings.AiAddressInvalid;
+
     private void OnProviderChanged(object sender, SelectionChangedEventArgs args)
     {
         if (Provider.SelectedValue is not AiProvider selected) return;
         _test?.Cancel();
         if (args.RemovedItems.Count != 0)
         {
-            if (_draft.IsCloud) _credentialChanges[_draft.Provider] = SelectedKeyChange();
+            if (_draft.SupportsKey) _credentialChanges[_draft.Provider] = SelectedKeyChange();
             _draft = Read();
         }
 
-        _draft = _draft with { Provider = selected };
-        if (!_draft.IsCloud && selected != _draft.LocalRunner)
-        {
-            _draft = _draft with { LocalRunner = selected, LocalModel = "", LocalAddress = AiEndpoint.Default(selected) };
-            Address.Text = _draft.LocalAddress;
-        }
-
+        _draft = _draft.SelectProvider(selected);
+        Address.Text = _draft.LocalAddress;
         LocalFields.Visibility = _draft.IsCloud ? Visibility.Collapsed : Visibility.Visible;
         CloudFields.Visibility = _draft.IsCloud ? Visibility.Visible : Visibility.Collapsed;
+        CloudNote.Visibility = CloudFields.Visibility;
+        KeyFields.Visibility = _draft.SupportsKey ? Visibility.Visible : Visibility.Collapsed;
+        KeyLabel.Content = _draft.RequiresKey ? Strings.AiKey : Strings.AiOptionalKey;
         UpdateLocalSetup(selected);
-        UpdateCloudSetup(selected);
+        UpdateKeySetup(selected);
         Model.Text = _draft.Model;
         ClearConnectionResult();
     }
 
     private void UpdateLocalSetup(AiProvider selected)
     {
-        var (runner, setupPage, setupNote) = selected switch
+        var (setupPage, setupNote) = selected switch
         {
-            AiProvider.Ollama => ("Ollama", OllamaSetup, Strings.AiOllamaSetupNote),
-            AiProvider.LmStudio => ("LM Studio", LmStudioSetup, Strings.AiLmStudioSetupNote),
-            _ => ("", null, "")
+            AiProvider.Ollama => (OllamaSetup, Strings.AiOllamaSetupNote),
+            AiProvider.LmStudio => (LmStudioSetup, Strings.AiLmStudioSetupNote),
+            AiProvider.Jan => (JanSetup, Strings.AiJanSetupNote),
+            AiProvider.UnslothDesktop => (UnslothSetup, Strings.AiUnslothSetupNote),
+            AiProvider.LlamaCpp => (LlamaCppSetup, Strings.AiLlamaCppSetupNote),
+            _ => (null, "")
         };
         LocalSetupLink.NavigateUri = setupPage;
-        LocalSetupLabel.Text = setupPage is null ? "" : Strings.Format(Strings.AiLocalSetupLink, runner);
+        LocalSetupLabel.Text = setupPage is null ? "" : Strings.Format(Strings.AiLocalSetupLink, _draft.ProviderName);
         LocalSetupNote.Text = setupNote;
     }
 
-    private void UpdateCloudSetup(AiProvider selected)
+    private void UpdateKeySetup(AiProvider selected)
     {
         var keyChange = _credentialChanges.GetValueOrDefault(selected);
         Key.Password = keyChange ?? "";
-        RemoveKey.Visibility = _draft.IsCloud && _hasSavedKey(_draft) ? Visibility.Visible : Visibility.Collapsed;
+        UpdateKeyRemoval(_draft);
         RemoveKey.IsChecked = keyChange == "";
         var (site, keyPage) = selected switch
         {
@@ -138,6 +174,9 @@ public partial class AiSettingsSection : UserControl
         KeySetupLabel.Text = keyPage is null ? "" : Strings.Format(Strings.AiKeySetupLink, site);
         if (_draft.IsCloud) CloudNote.Text = Strings.Format(Strings.AiCloudNote, _draft.CloudProviderName);
     }
+
+    private void UpdateKeyRemoval(AiPreferences state) =>
+        RemoveKey.Visibility = state.SupportsKey && _hasSavedKey(state) ? Visibility.Visible : Visibility.Collapsed;
 
     private void OnSetupNavigate(object sender, RequestNavigateEventArgs args)
     {
@@ -170,10 +209,10 @@ public partial class AiSettingsSection : UserControl
         TestButton.IsEnabled = false;
         ClearConnectionResult();
         var state = Read();
-        var keyChange = state.IsCloud ? SelectedKeyChange() : null;
+        var keyChange = state.SupportsKey ? SelectedKeyChange() : null;
         try
         {
-            var key = state.IsCloud ? keyChange ?? AiCredentials.Read(state) : null;
+            var key = state.SupportsKey ? keyChange ?? AiCredentials.Read(state) : null;
             var models = await listModels(state, key, operation.Token);
             if (operation.IsCancellationRequested || !MatchesCurrentConnection()) return;
             ApplyConnectionModels(models);
@@ -189,7 +228,8 @@ public partial class AiSettingsSection : UserControl
         }
 
         bool MatchesCurrentConnection() => state.Provider == _draft.Provider &&
-            (state.IsCloud ? keyChange == SelectedKeyChange() : state.LocalAddress == Address.Text);
+            (!state.SupportsKey || keyChange == SelectedKeyChange()) &&
+            (state.IsCloud || state.LocalAddress == Address.Text.Trim());
     }
 
     private void ApplyConnectionModels(string[] models)

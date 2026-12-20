@@ -3,16 +3,42 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:resources="clr-namespace:WinMon.Resources"
     xmlns:ai="clr-namespace:WinMon.Ai">
+    <UserControl.Resources>
+        <Style x:Key="ProviderHeading" TargetType="ComboBoxItem">
+            <Setter Property="IsEnabled" Value="False" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border Padding="11,10,11,6" Background="{DynamicResource Raised}">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <StackPanel>
         <CheckBox x:Name="EnabledCheck" Content="{x:Static resources:Strings.AiEnable}"
                   Foreground="{DynamicResource Text}" Margin="0,2,0,2" />
         <Label Content="{x:Static resources:Strings.AiProvider}" Target="{Binding ElementName=Provider}"
                Margin="0,8,0,0" Padding="0,0,0,4" />
         <ComboBox x:Name="Provider" SelectedValuePath="Tag" SelectionChanged="OnProviderChanged" Margin="0,0,0,12">
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.Ollama}">Ollama</ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.LmStudio}">LM Studio</ComboBoxItem>
+            <ComboBoxItem Style="{StaticResource ProviderHeading}">
+                <TextBlock Text="{x:Static resources:Strings.AiCloudProviders}" />
+            </ComboBoxItem>
             <ComboBoxItem Tag="{x:Static ai:AiProvider.OpenAi}">OpenAI</ComboBoxItem>
             <ComboBoxItem Tag="{x:Static ai:AiProvider.Claude}">Claude</ComboBoxItem>
+            <ComboBoxItem Style="{StaticResource ProviderHeading}">
+                <TextBlock Text="{x:Static resources:Strings.AiLocalProviders}" />
+            </ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.Ollama}">Ollama</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.LmStudio}">LM Studio</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.Jan}">Jan</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.UnslothDesktop}">Unsloth Desktop</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.LlamaCpp}">llama.cpp</ComboBoxItem>
         </ComboBox>
         <StackPanel x:Name="LocalFields">
             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,12">
@@ -27,12 +53,13 @@
                      Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
                      BorderBrush="{DynamicResource Line}" />
         </StackPanel>
-        <StackPanel x:Name="CloudFields" Visibility="Collapsed">
-            <Label Content="{x:Static resources:Strings.AiKey}" Target="{Binding ElementName=Key}" Padding="0,0,0,4" />
+        <StackPanel x:Name="KeyFields" Visibility="Collapsed">
+            <Label x:Name="KeyLabel" Target="{Binding ElementName=Key}" Padding="0,0,0,4" />
             <PasswordBox x:Name="Key" MaxLength="512" Margin="0,0,0,6" Padding="6,4"
                          Background="{DynamicResource Raised}" Foreground="{DynamicResource Text}"
                          BorderBrush="{DynamicResource Line}" />
-            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,8">
+            <TextBlock x:Name="CloudFields" Visibility="Collapsed" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Muted}" Margin="0,0,0,8">
                 <Hyperlink x:Name="KeySetupLink" Foreground="{DynamicResource Accent}" RequestNavigate="OnSetupNavigate">
                     <Run x:Name="KeySetupLabel" />
                 </Hyperlink>
@@ -41,7 +68,7 @@
             </TextBlock>
             <CheckBox x:Name="RemoveKey" Content="{x:Static resources:Strings.AiRemoveKey}"
                       Foreground="{DynamicResource Text}" Margin="0,2,0,2" Visibility="Collapsed" />
-            <TextBlock x:Name="CloudNote" TextWrapping="Wrap"
+            <TextBlock x:Name="CloudNote" Visibility="Collapsed" TextWrapping="Wrap"
                        Foreground="{DynamicResource Muted}" Margin="0,0,0,12" />
         </StackPanel>
         <Label Content="{x:Static resources:Strings.AiModel}" Target="{Binding ElementName=Model}" Padding="0,0,0,4" />
