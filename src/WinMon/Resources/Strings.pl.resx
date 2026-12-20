@@ -3122,7 +3122,8 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon nie odebrał odczytów podczas rejestrowania. Nie zapisano incydentu.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Wybierz czas rejestrowania od 1 do {0} s.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Zapisano incydent #{0}. Wpisz „Analyze incident #{0}”, aby go przeanalizować.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Zapisano incydent #{0}.</value></data>
+  <data name="AiAnalyzeIncident" xml:space="preserve"><value>Analizuj incydent</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon nie mógł zapisać incydentu.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Zapisywanie incydentu…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Rozpocznij rejestrowanie</value></data>

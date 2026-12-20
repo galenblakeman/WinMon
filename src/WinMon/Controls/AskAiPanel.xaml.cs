@@ -19,6 +19,7 @@ internal sealed record AiChatLine(string Speaker, string Text, string? WinMonDat
 {
     public bool HasEvidence => WinMonData is not null || EarlierSnapshots is { Length: > 0 };
     public AiChartView[]? Charts { get; init; }
+    public string? RecordedIncidentId { get; init; }
     public string? UsageHeader { get; init; }
     public string? UsageBreakdown { get; init; }
     public string? UsageRequests { get; init; }
@@ -102,7 +103,11 @@ public partial class AskAiPanel : UserControl
                 : null;
             var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
                 Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(messages, index), autoApproval,
-                IsReply: true) { Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray() };
+                IsReply: true)
+            {
+                Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray(),
+                RecordedIncidentId = message.RecordedIncidentId
+            };
             if (!showTokenUsage) return line;
 
             chatUsage += message.Usage ?? AiTokenUsage.Unavailable;
@@ -295,8 +300,7 @@ public partial class AskAiPanel : UserControl
     internal void PrefillPrompt(AiPromptSuggestion suggestion)
     {
         var (text, start, length) = suggestion.CreatePrompt(DateTime.Now);
-        if (Prompt.Text != text && Prompt.Text.Length > 0 && (Window.GetWindow(this) is not { } owner ||
-            !MessageDialog.Confirm(owner, Strings.AiSuggestionReplaceQuestion, Strings.AiSuggestions, Strings.AiSuggestionReplace)))
+        if (!ConfirmReplacePrompt(text, Strings.AiSuggestions))
         {
             FocusPrompt();
             return;
@@ -305,6 +309,22 @@ public partial class AskAiPanel : UserControl
         if (Prompt.Text != text) Prompt.Text = text;
         FocusPrompt();
         Prompt.Select(start, length);
+    }
+
+    private bool ConfirmReplacePrompt(string text, string title) =>
+        Prompt.Text.Length == 0 || Prompt.Text == text || Window.GetWindow(this) is { } owner &&
+        MessageDialog.Confirm(owner, Strings.AiSuggestionReplaceQuestion, title, Strings.AiSuggestionReplace);
+
+    private void OnAnalyzeIncident(object sender, RoutedEventArgs args)
+    {
+        if (!Ask.IsEnabled || sender is not Button { DataContext: AiChatLine { RecordedIncidentId: { } id } } ||
+            !AiSavedIncidents.IsIncidentId(id)) return;
+
+        var prompt = $"Analyze incident #{id}";
+        if (ConfirmReplacePrompt(prompt, Strings.AiAnalyzeIncident))
+            AskRequested?.Invoke(prompt);
+        else
+            FocusPrompt();
     }
 
     private AiPromptSuggestion[] ReadSuggestions() => AiPromptSuggestions.Catalog(ReadSuggestionContext?.Invoke() ?? default);

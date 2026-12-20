@@ -100,7 +100,7 @@ public partial class MainWindow
                 var id = await write;
                 if (conversationVersion == _aiConversationVersion && !IsClosing)
                     await SaveAskAiTurnAsync(turn, new("assistant", Strings.Format(Strings.AiRecordingSaved, id))
-                        { UsesWinMonContext = true }, _aiLastProvider, conversationVersion);
+                        { UsesWinMonContext = true, RecordedIncidentId = id }, _aiLastProvider, conversationVersion);
             }
             finally
             {

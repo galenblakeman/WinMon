@@ -35,6 +35,9 @@ internal sealed record AiMessage(
     internal AiIncidentPair? IncidentMetricChoice { get; init; }
 
     [JsonIgnore]
+    internal string? RecordedIncidentId { get; init; }
+
+    [JsonIgnore]
     internal AiSnapshotLabel[]? SnapshotLabels { get; init; }
 
     [JsonIgnore]

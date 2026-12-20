@@ -3122,7 +3122,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>記録中に WinMon が測定値を受信しなかったため、インシデントは保存されませんでした。</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>記録時間を 1～{0} 秒の範囲で指定してください。</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>インシデント #{0} を保存しました。「Analyze incident #{0}」と入力すると分析できます。</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>インシデント #{0} を保存しました。</value></data>
+  <data name="AiAnalyzeIncident" xml:space="preserve"><value>インシデントを分析</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon はインシデントを保存できませんでした。</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>インシデントを保存中…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>記録を開始</value></data>

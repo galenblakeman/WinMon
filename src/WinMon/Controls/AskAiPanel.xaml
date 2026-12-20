@@ -68,6 +68,19 @@
                                                        TextWrapping="Wrap" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
                                         </DockPanel>
                                         <TextBlock x:Name="MessageBody" local:AiReplyText.Line="{Binding}" TextWrapping="Wrap" />
+                                        <Button x:Name="AnalyzeIncident" Content="{Binding [AiAnalyzeIncident], Source={x:Static resources:Strings.Text}}"
+                                                HorizontalAlignment="Left" Margin="0,8,0,0" Padding="6,4"
+                                                IsEnabled="{Binding IsEnabled, ElementName=Ask}" Click="OnAnalyzeIncident">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding RecordedIncidentId}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <ItemsControl x:Name="ReplyCharts" ItemsSource="{Binding Charts}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>

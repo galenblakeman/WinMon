@@ -3159,7 +3159,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon received no readings during the recording. No incident was saved.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Choose a recording duration from 1 to {0} seconds.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Saved incident #{0}. Ask “Analyze incident #{0}” to investigate it.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Saved incident #{0}.</value></data>
+  <data name="AiAnalyzeIncident" xml:space="preserve"><value>Analyze incident</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon could not save the incident.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Saving incident…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Start recording</value></data>

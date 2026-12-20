@@ -3134,7 +3134,8 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon hat während der Aufzeichnung keine Messwerte erhalten. Es wurde kein Vorfall gespeichert.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Wählen Sie eine Aufzeichnungsdauer von 1 bis {0} Sekunden.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Vorfall #{0} gespeichert. Fragen Sie „Analyze incident #{0}“, um ihn zu untersuchen.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Vorfall #{0} gespeichert.</value></data>
+  <data name="AiAnalyzeIncident" xml:space="preserve"><value>Vorfall analysieren</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon konnte den Vorfall nicht speichern.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Vorfall wird gespeichert …</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Aufzeichnung starten</value></data>

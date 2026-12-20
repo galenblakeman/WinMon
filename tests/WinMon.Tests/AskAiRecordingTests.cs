@@ -63,8 +63,56 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var search = AiSavedIncidents.Read(_directory, new(5, false, "", null), TimeZoneInfo.Utc, default);
         var id = AiSavedIncidents.IdFor(file);
         Assert.That(search.Text, Does.Contain($"#{id}"));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Does.Contain($"#{id}"));
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(reply.Text, Does.Contain($"#{id}"));
+        Assert.That(reply.RecordedIncidentId, Is.EqualTo(id));
         Assert.That(handler.Payloads, Is.Empty);
+    }
+
+    [Test]
+    [SetCulture("en-US")]
+    public void AskAiRecordingActionReopensAndUsesTheIncidentApproval()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.Review) with
+        {
+            AutoCapture = window.Preferences.AutoCapture with { Folder = _directory }
+        };
+        var path = SaveAiIncident(_directory, "private-recording", DateTimeOffset.UtcNow.AddMinutes(-2), CaptureMetric.Cpu, 87);
+        var id = AiSavedIncidents.IdFor(new(path, File.GetLastWriteTimeUtc(path)));
+        var history = (AiChatHistory)ui.Field("_aiHistory").GetValue(window)!;
+        var saved = new AiSavedChat(Guid.NewGuid(), DateTimeOffset.UtcNow, AiProvider.OpenAi,
+        [
+            AiSavedMessage.From(new("user", "Record the next 60 seconds")),
+            AiSavedMessage.From(new("assistant", "Recording complete") { RecordedIncidentId = id, UsesWinMonContext = true })
+        ]);
+        FinishWindowCheck(history.SaveAsync(saved));
+        var read = history.ReadAsync();
+        FinishWindowCheck(read);
+        var reopened = read.Result.Single();
+        Assert.That(reopened.Messages[^1].Restore().RecordedIncidentId, Is.EqualTo(id));
+        typeof(MainWindow).GetMethod("SelectAskAiChat", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(window, [reopened]);
+        panel.Measure(new Size(420, 660));
+        panel.Arrange(new Rect(0, 0, 420, 660));
+        panel.UpdateLayout();
+        var container = (ContentPresenter)panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1);
+        var analyze = (Button)panel.Transcript.ItemTemplate.FindName("AnalyzeIncident", container);
+        Assert.That(analyze.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(analyze.IsEnabled, Is.True);
+        analyze.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        FinishWindowCheck(WaitForAsync(() => panel.ReadingPreview.Visibility == Visibility.Visible));
+        Assert.That(panel.ReadingValues.Text, Does.Contain($"#{id}").And.Contain("87.0%").And.Not.Contain("private-recording"));
+        panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        FinishWindowCheck(WaitForAsync(() => panel.ReadingPreview.Visibility != Visibility.Visible));
+
+        static async Task WaitForAsync(Func<bool> condition)
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!condition()) await Task.Delay(10, timeout.Token);
+        }
     }
 
     [TestCase("decline")]

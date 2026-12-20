@@ -22,6 +22,7 @@ public static partial class Strings
     public static string AdditionalCPUSpecificationsUnavailableFromWindows => Get(nameof(AdditionalCPUSpecificationsUnavailableFromWindows));
     public static string AiAddress => Get(nameof(AiAddress));
     public static string AiAddressInvalid => Get(nameof(AiAddressInvalid));
+    public static string AiAnalyzeIncident => Get(nameof(AiAnalyzeIncident));
     public static string AiAppCrashes => Get(nameof(AiAppCrashes));
     public static string AiAppUsage => Get(nameof(AiAppUsage));
     public static string AiAutoSendEvidence => Get(nameof(AiAutoSendEvidence));

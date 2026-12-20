@@ -3122,7 +3122,8 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>Во время записи WinMon не получил показаний. Инцидент не сохранён.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Выберите длительность записи от 1 до {0} с.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Инцидент #{0} сохранён. Введите «Analyze incident #{0}», чтобы проанализировать его.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Инцидент #{0} сохранён.</value></data>
+  <data name="AiAnalyzeIncident" xml:space="preserve"><value>Проанализировать инцидент</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon не удалось сохранить инцидент.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Сохранение инцидента…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Начать запись</value></data>

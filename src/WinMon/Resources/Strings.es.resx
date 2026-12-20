@@ -3134,7 +3134,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon no recibió lecturas durante la grabación. No se guardó ningún incidente.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Elige una duración de entre 1 y {0} segundos.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Se guardó el incidente #{0}. Pregunta «Analyze incident #{0}» para investigarlo.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Se guardó el incidente #{0}.</value></data>
+  <data name="AiAnalyzeIncident" xml:space="preserve"><value>Analizar incidente</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon no pudo guardar el incidente.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Guardando incidente…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Iniciar grabación</value></data>

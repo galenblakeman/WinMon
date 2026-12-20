@@ -144,6 +144,8 @@ Ask AI searches the same retained capture folder as History and gives each resul
 
 The desktop recognizes a request such as “Record the next 60 seconds” locally. It requires WinMon data access and an explicit **Start recording** click in every data mode. A monotonic timer ends the 1–300 second window even if sampling stalls. The recorder retains live observations timestamped within that window and aligns any available per-app traffic to its exact sample. It preserves gaps, drops endpoint flows, and uses the CPU peak as the initial selection when available. Windows event and disk trace coverage remain unavailable in these recordings.
 
+The recording confirmation stores the incident ID with the saved chat message. Its **Analyze incident** action submits the saved ID through the ordinary incident analysis and data approval flow.
+
 The command landed in Ask AI and the Capture suggestions. It writes an ordinary incident bundle atomically to the configured capture folder and returns the same ID as saved incident search. Cancellation during collection and windows without readings leave no incident.
 
 ### Slowdown correlation

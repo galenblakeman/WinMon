@@ -3122,7 +3122,8 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon 在录制期间没有收到任何读数，未保存事件。</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>请选择 1 到 {0} 秒的录制时长。</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>已保存事件 #{0}。输入“Analyze incident #{0}”进行分析。</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>已保存事件 #{0}。</value></data>
+  <data name="AiAnalyzeIncident" xml:space="preserve"><value>分析事件</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon 无法保存事件。</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>正在保存事件…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>开始录制</value></data>
