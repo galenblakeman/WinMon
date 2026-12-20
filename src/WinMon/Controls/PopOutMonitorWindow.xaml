@@ -38,11 +38,11 @@
         <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{DynamicResource Line}" Padding="8,8">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="0.78*" />
+                    <ColumnDefinition Width="0.88*" />
                     <ColumnDefinition Width="1.02*" />
                     <ColumnDefinition Width="1.23*" />
-                    <ColumnDefinition Width="1.03*" />
-                    <ColumnDefinition Width="0.94*" />
+                    <ColumnDefinition Width="0.99*" />
+                    <ColumnDefinition Width="0.88*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Margin="4,0">
                     <TextBlock Foreground="{DynamicResource CpuAccent}"
@@ -50,17 +50,21 @@
                     <TextBlock x:Name="CpuValue" FontWeight="SemiBold" Margin="0,3,0,0" />
                     <TextBlock x:Name="CpuPeak" Style="{StaticResource PeakReadout}" />
                     <TextBlock x:Name="CpuThreads" Style="{StaticResource PeakReadout}" />
+                    <TextBlock x:Name="CpuHandles" Style="{StaticResource PeakReadout}" Margin="0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="4,0">
                     <TextBlock Foreground="{DynamicResource MemoryAccent}"
                         Text="{Binding [Memory], Source={x:Static r:Strings.Text}}" />
                     <TextBlock x:Name="MemoryValue" FontWeight="SemiBold" Margin="0,3,0,0" />
-                    <TextBlock x:Name="MemoryDetail" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="MemoryDetail" FontSize="11" Foreground="{DynamicResource Muted}"
+                        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="MemoryPeak" Style="{StaticResource PeakReadout}" />
+                    <TextBlock x:Name="MemoryResident" Style="{StaticResource PeakReadout}" TextWrapping="NoWrap"
+                        TextTrimming="CharacterEllipsis" Margin="0" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="4,0">
                     <TextBlock Foreground="{DynamicResource DiskAccent}" TextTrimming="CharacterEllipsis"
-                        Text="{Binding [ReadWriteIO], Source={x:Static r:Strings.Text}}"
+                        Text="{Binding [Disk], Source={x:Static r:Strings.Text}}"
                         ToolTip="{Binding [ReadWriteIOIncludesFileNetworkAndDeviceOperations], Source={x:Static r:Strings.Text}}" />
                     <TextBlock x:Name="IoValue" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap" />
                     <TextBlock x:Name="IoWriteValue" FontWeight="SemiBold" TextWrapping="Wrap" />

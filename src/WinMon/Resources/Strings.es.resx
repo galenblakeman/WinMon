@@ -3165,8 +3165,11 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Siempre visible</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>Historial de uso del elemento</value></data>
   <data name="PopOutNoHistory" xml:space="preserve"><value>No hay historial del elemento para este intervalo.</value></data>
-  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} de {1} del límite de memoria confirmada</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} del límite de memoria confirmada del sistema de {1}</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} de {1}</value></data>
   <data name="PopOutProcessCount" xml:space="preserve"><value>Procesos: {0}</value></data>
   <data name="PopOutSharedHost" xml:space="preserve"><value>El uso individual no está disponible en un host de servicios compartido.</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Inactivo</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>E/S de proceso</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>En RAM</value></data>
 </root>

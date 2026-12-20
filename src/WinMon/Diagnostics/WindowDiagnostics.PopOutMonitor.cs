@@ -26,13 +26,26 @@ internal sealed partial class WindowDiagnostics
             if (more.Items.OfType<MenuItem>().Any(item => Equals(item.Header, Strings.AskAi)))
                 throw new InvalidOperationException("The Processes More menu showed Ask AI while it was disabled.");
             using var process = InvokeMonitor(more, PopOutTargetKind.Process);
-            if (process.Window.Chart.VisibleMetrics != 27 ||
+            if (process.Window.Chart.VisibleMetrics != 29 ||
                 process.Window.Target.Lifetime.ProcessId != 12000)
                 throw new InvalidOperationException("The individual monitor did not show the selected lifetime.");
+            if (process.Window.Chart.PopOutScales is not { Cpu: < 100, Gpu: < 100, IoBytesPerSecond: >= 400_000 })
+                throw new InvalidOperationException("The individual monitor did not scale its chart from the target's readings.");
             if (process.Window.CpuThreads.Text != PopOutTarget.JoinDetails(Strings.Threads, "48") ||
+                process.Window.CpuHandles.Text != PopOutTarget.JoinDetails(Strings.Handles, 1320.ToString("N0")) ||
                 process.Window.GpuEngineValue.Text != "3D" ||
                 process.Window.GpuAdapterValue.Text != "Fixture Integrated GPU")
-                throw new InvalidOperationException("The individual monitor did not show its thread count and GPU details.");
+                throw new InvalidOperationException("The individual monitor did not show its CPU counts and GPU details.");
+            var commitShare = Strings.Format(Strings.PercentOneDecimal, 0.3);
+            var commitLimit = TableMetricText.Memory(75_376_676_045);
+            if (process.Window.MemoryDetail.Text != Strings.Format(Strings.PopOutMemoryCommitShort, commitShare, commitLimit) ||
+                !Equals(process.Window.MemoryDetail.ToolTip, Strings.Format(Strings.PopOutMemoryCommit, commitShare, commitLimit)) ||
+                process.Window.MemoryDetail.TextWrapping != TextWrapping.NoWrap)
+                throw new InvalidOperationException("The memory readout was not compact or lost its commit limit tooltip.");
+            if (!process.Window.MemoryResident.IsVisible ||
+                process.Window.MemoryResident.Text != PopOutTarget.JoinDetails(Strings.PopOutResidentMemory,
+                    TableMetricText.Memory(1229UL * 1024 * 1024)))
+                throw new InvalidOperationException("The individual monitor did not show the target's resident memory.");
             if (!process.Window.NetworkValue.Text.Contains('≈') || !process.Window.NetworkReceivePeak.Text.Contains('≈'))
                 throw new InvalidOperationException("The individual monitor did not show approximate traffic and its peak.");
             if (process.Window.IoValue.Text != Strings.DiskTraceRead + " " + TableMetricText.IoRate(400_000) ||
@@ -66,9 +79,12 @@ internal sealed partial class WindowDiagnostics
             if (!app.Window.TargetDetails.Text.Contains(Strings.Format(Strings.PopOutProcessCount, 2),
                     StringComparison.Ordinal))
                 throw new InvalidOperationException("The app monitor did not combine both executable members.");
+            if (app.Window.MemoryResident.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException("The app monitor incorrectly summed shared resident memory.");
             if (app.Window.CpuThreads.Text != PopOutTarget.JoinDetails(Strings.Threads, "60") ||
+                app.Window.CpuHandles.Text != PopOutTarget.JoinDetails(Strings.Handles, 1540.ToString("N0")) ||
                 app.Window.GpuEngineValue.Text != "Copy" || app.Window.GpuAdapterValue.Text != "Fixture GeForce RTX 4070")
-                throw new InvalidOperationException("The app monitor did not show its summed threads and busiest adapter.");
+                throw new InvalidOperationException("The app monitor did not show its summed CPU counts and busiest adapter.");
             var usageFrame = fixture.CurrentUsageFrame();
             var usageApp = usageFrame.Apps.Single(item => item.Key == app.Window.Target.Key);
             fixture.UsageTab.IsChecked = true;
@@ -165,24 +181,30 @@ internal sealed partial class WindowDiagnostics
             var load = i < 0 ? 65 : 7 + 19 * Math.Exp(-Math.Pow((i - 67) / 10d, 2));
             var browser = ServicesScenarioProcess(12000, 20, 0, "browser.exe", load, 1229) with
             {
-                AppName = "Browser", HasAppWindow = true, ThreadCount = 48, GpuPercent = load / 2,
+                AppName = "Browser", HasAppWindow = true, ThreadCount = 48, HandleCount = 1320,
+                PrivateBytes = 219_886_387, GpuPercent = load / 2,
                 GpuId = "gpu0", GpuEngine = "3D",
-                IoBytesPerSecond = 500_000, ReadIoBytesPerSecond = 400_000, WriteIoBytesPerSecond = 100_000
+                IoBytesPerSecond = i >= 85 ? 500_000 : load * 72_000,
+                ReadIoBytesPerSecond = i >= 85 ? 400_000 : load * 70_000,
+                WriteIoBytesPerSecond = i >= 85 ? 100_000 : load * 2_000
             };
             var helper = browser with
             {
                 ProcessId = 12001, CreationTicks = 21, CpuPercent = load / 3, WorkingSetBytes = 750_000_000,
-                PrivateBytes = 730_000_000, HasAppWindow = false, ThreadCount = 12, GpuPercent = load,
+                PrivateBytes = 730_000_000, HasAppWindow = false, ThreadCount = 12, HandleCount = 220, GpuPercent = load,
                 GpuId = "gpu1", GpuEngine = "Copy"
             };
-            var agent = ServicesScenarioProcess(6240, 50, 0, "build-agent.exe", load / 2, 640) with { ThreadCount = 18 };
+            var agent = ServicesScenarioProcess(6240, 50, 0, "build-agent.exe", load / 2, 640) with
+            {
+                ThreadCount = 18, HandleCount = 288
+            };
             var shared = ServicesScenarioProcess(4820, 60, 0, "svchost.exe", 1, 128);
             var timestamp = i < 0 ? now.AddMinutes(-6) : now.AddSeconds(i - 89);
             var sample = new MonitorSample(timestamp, 45, [browser, helper, agent, shared], 0)
             {
                 Resources = new ResourceSample
                 {
-                    CommitLimitBytes = 32L * 1024 * 1024 * 1024, GpuId = "gpu0", GpuName = "Fixture Integrated GPU",
+                    CommitLimitBytes = 75_376_676_045, GpuId = "gpu0", GpuName = "Fixture Integrated GPU",
                     GpuThermals = [new("gpu1", "Fixture GeForce RTX 4070", null, null, null, null, null)]
                 }
             };

@@ -3153,8 +3153,11 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Zawsze na wierzchu</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>Historia użycia zasobów celu</value></data>
   <data name="PopOutNoHistory" xml:space="preserve"><value>Brak historii celu w tym zakresie.</value></data>
-  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} z limitu zadeklarowanej pamięci {1}</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} z limitu zadeklarowanej pamięci systemu {1}</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} z {1}</value></data>
   <data name="PopOutProcessCount" xml:space="preserve"><value>Procesy: {0}</value></data>
   <data name="PopOutSharedHost" xml:space="preserve"><value>Indywidualne użycie jest niedostępne we współdzielonym hoście usług.</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Nieaktywny</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>We/wy procesu</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>W RAM</value></data>
 </root>

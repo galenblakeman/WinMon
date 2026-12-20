@@ -30,7 +30,7 @@ internal partial class PopOutMonitorWindow : Window
         Title = PopOutTarget.JoinDetails(Strings.PopOutMonitor, target.Name);
         TargetName.Text = target.Name;
         TargetDetails.Text = target.Detail;
-        Chart.MetricLabels = [Strings.CPU, Strings.Memory, Strings.Disk, Strings.Network, Strings.GPU];
+        Chart.MetricLabels = [Strings.CPU, Strings.Memory, Strings.PopOutIo, Strings.Network, Strings.GPU];
         Chart.UseSeriesPatterns = useSeriesPatterns;
         Chart.SampleDescription = DescribeSample;
         Chart.SampleSelected += (_, sample) =>
@@ -81,11 +81,33 @@ internal partial class PopOutMonitorWindow : Window
         CpuValue.Text = Percent(reading?.Chart.TotalCpuPercent);
         CpuThreads.Text = PopOutTarget.JoinDetails(Strings.Threads,
             reading?.ThreadCount?.ToString("N0") ?? Strings.MissingReading);
+        CpuHandles.Text = PopOutTarget.JoinDetails(Strings.Handles,
+            reading?.HandleCount?.ToString("N0") ?? Strings.MissingReading);
         MemoryValue.Text = MemorySize(resources?.UsedMemoryBytes);
-        MemoryDetail.Text = resources?.MemoryPercent is { } share && resources.TotalMemoryBytes is { } limit
-            ? Strings.Format(Strings.PopOutMemoryCommit, Percent(share), TableMetricText.Memory(limit))
-            : "";
-        MemoryDetail.ToolTip = MemoryDetail.Text;
+        if (resources?.MemoryPercent is { } share && resources.TotalMemoryBytes is { } limit)
+        {
+            var percent = Percent(share);
+            var commitLimit = TableMetricText.Memory(limit);
+            MemoryDetail.Text = Strings.Format(Strings.PopOutMemoryCommitShort, percent, commitLimit);
+            MemoryDetail.ToolTip = Strings.Format(Strings.PopOutMemoryCommit, percent, commitLimit);
+        }
+        else
+        {
+            MemoryDetail.Text = "";
+            MemoryDetail.ToolTip = null;
+        }
+        if (reading?.ResidentBytes is { } resident)
+        {
+            MemoryResident.Text = PopOutTarget.JoinDetails(Strings.PopOutResidentMemory, TableMetricText.Memory(resident));
+            MemoryResident.ToolTip = MemoryResident.Text + "\n" + Strings.ResidentWorkingSetIncludingSharedPages;
+            MemoryResident.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            MemoryResident.Text = "";
+            MemoryResident.ToolTip = null;
+            MemoryResident.Visibility = Visibility.Collapsed;
+        }
         var totalIo = reading is { ReadIoRate: null, WriteIoRate: null, IoRate: not null };
         IoValue.Text = totalIo
             ? IoReading(Strings.ActivityTotal, reading?.IoRate)
@@ -193,6 +215,7 @@ internal partial class PopOutMonitorWindow : Window
 
         var heldEnd = _heldHistory is not null ? end : null;
         Chart.VisibleMetrics = peaks.VisibleMetrics;
+        Chart.PopOutScales = peaks.ChartScales;
         Chart.SetResourceData(_chartHistory, seconds, _selection, heldEnd);
         EmptyChart.Visibility = peaks.VisibleMetrics == 0 ? Visibility.Visible : Visibility.Collapsed;
         PauseButton.IsEnabled = _history.Count > 0;
@@ -283,7 +306,9 @@ internal partial class PopOutMonitorWindow : Window
         return string.Join("\n",
             sample.Timestamp.ToLocalTime().ToString("T"),
             PopOutTarget.JoinDetails(Strings.CPU, Percent(sample.TotalCpuPercent)),
-            PopOutTarget.JoinDetails(Strings.Memory, Percent(resources.MemoryPercent)),
+            PopOutTarget.JoinDetails(Strings.PopOutIo, PopOutTarget.JoinDetails(
+                IoReading(Strings.DetailRead, resources.DiskReadBytesPerSecond),
+                IoReading(Strings.DetailWrite, resources.DiskWriteBytesPerSecond))),
             PopOutTarget.JoinDetails(Strings.Network, network),
             PopOutTarget.JoinDetails(Strings.GPU, Percent(resources.GpuPercent)));
     }

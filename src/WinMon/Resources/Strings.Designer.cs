@@ -1527,10 +1527,13 @@ public static partial class Strings
     public static string PopOutAlwaysOnTop => Get(nameof(PopOutAlwaysOnTop));
     public static string PopOutChart => Get(nameof(PopOutChart));
     public static string PopOutInactive => Get(nameof(PopOutInactive));
+    public static string PopOutIo => Get(nameof(PopOutIo));
     public static string PopOutMemoryCommit => Get(nameof(PopOutMemoryCommit));
+    public static string PopOutMemoryCommitShort => Get(nameof(PopOutMemoryCommitShort));
     public static string PopOutMonitor => Get(nameof(PopOutMonitor));
     public static string PopOutNoHistory => Get(nameof(PopOutNoHistory));
     public static string PopOutProcessCount => Get(nameof(PopOutProcessCount));
+    public static string PopOutResidentMemory => Get(nameof(PopOutResidentMemory));
     public static string PopOutSharedHost => Get(nameof(PopOutSharedHost));
     public static string PopulatedCoresPerSocketReportedMaximum => Get(nameof(PopulatedCoresPerSocketReportedMaximum));
     public static string PowerPC => Get(nameof(PowerPC));

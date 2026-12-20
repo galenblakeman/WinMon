@@ -2,6 +2,8 @@ using MonCore.Monitoring;
 
 namespace WinMon.Controls;
 
+internal readonly record struct PopOutChartScales(double Cpu, double Gpu, double IoBytesPerSecond);
+
 internal readonly record struct PopOutPeak<T>(T Value, DateTimeOffset At, bool Incomplete = false)
     where T : struct, IComparable<T>
 {
@@ -18,6 +20,11 @@ internal readonly record struct PopOutPeaks(
     PopOutPeak<double>? ReadIo, PopOutPeak<double>? WriteIo,
     PopOutPeak<double>? Receive, PopOutPeak<double>? Send, PopOutPeak<double>? Gpu, int VisibleMetrics)
 {
+    internal PopOutChartScales ChartScales => new(
+        ProcessGraphData.PercentScale(Cpu?.Value ?? 0),
+        ProcessGraphData.PercentScale(Gpu?.Value ?? 0),
+        NetworkChartScale.RoundUp(Math.Max(1_000, Math.Max(ReadIo?.Value ?? 0, WriteIo?.Value ?? 0))));
+
     internal static PopOutPeaks Find(IReadOnlyList<PopOutReading> history, int seconds)
     {
         if (history.Count == 0) return default;
@@ -43,11 +50,11 @@ internal readonly record struct PopOutPeaks(
             PopOutPeak<double>.Observe(ref send, resources.SendBytesPerSecond, sample.Timestamp,
                 reading.NetworkIncomplete);
             PopOutPeak<double>.Observe(ref gpu, resources.GpuPercent, sample.Timestamp);
-            if (resources.MemoryPercent is not null) chartMetrics |= 2;
             if (NetworkChartScale.BitsPerSecond(resources) is not null) chartMetrics |= 8;
         }
 
         if (cpu is not null) chartMetrics |= 1;
+        if (readIo is not null || writeIo is not null) chartMetrics |= 4;
         if (gpu is not null) chartMetrics |= 16;
         return new(cpu, memory, io, readIo, writeIo, receive, send, gpu, chartMetrics);
     }

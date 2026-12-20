@@ -3153,8 +3153,11 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>始终置顶</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>目标利用率历史记录</value></data>
   <data name="PopOutNoHistory" xml:space="preserve"><value>此时间范围内没有目标的历史记录。</value></data>
-  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} / {1} 提交限制</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} / 系统提交限制 {1}</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="PopOutProcessCount" xml:space="preserve"><value>进程数：{0}</value></data>
   <data name="PopOutSharedHost" xml:space="preserve"><value>共享服务宿主中的单项服务使用情况不可用。</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>不活跃</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>进程 I/O</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>在内存中</value></data>
 </root>

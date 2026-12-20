@@ -31,7 +31,7 @@ internal sealed record PopOutReading(
     MonitorSample Chart, int? ProcessCount = null, double? IoRate = null,
     ServiceObservation? Service = null, bool SharedHost = false, bool Exited = false,
     bool NetworkIncomplete = false, double? ReadIoRate = null, double? WriteIoRate = null,
-    long? ThreadCount = null, bool HasLiveSample = false)
+    long? ThreadCount = null, long? HandleCount = null, bool HasLiveSample = false, ulong? ResidentBytes = null)
 {
     internal static PopOutReading Observe(PopOutTarget target, MonitorSample sample, bool full,
         ServiceFrame? services, ProcessNetworkFrame? network)
@@ -64,9 +64,10 @@ internal sealed record PopOutReading(
         // A retained compact sample may omit idle processes. Only a complete live observation establishes absence.
         var absent = full && sample.UnavailableProcesses == 0 &&
                      (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
+        var inactiveCount = absent && target.Kind == PopOutTargetKind.App ? 0L : (long?)null;
         return new(CreateChart(sample), absent ? 0 : null,
             Exited: (absent || full && pidReused) && target.Kind == PopOutTargetKind.Process,
-            ThreadCount: absent && target.Kind == PopOutTargetKind.App ? 0 : null);
+            ThreadCount: inactiveCount, HandleCount: inactiveCount);
     }
 
     private static PopOutReading ObserveService(PopOutTarget target, MonitorSample sample, bool full,
@@ -95,7 +96,7 @@ internal sealed record PopOutReading(
     {
         double? cpu = 0;
         ulong? memory = 0;
-        long? threads = 0;
+        long? threads = 0, handles = 0;
         double? io = 0, readIo = 0, writeIo = 0;
         var gpuByEngine = new Dictionary<(string Adapter, string Engine), double>();
         foreach (var process in members)
@@ -103,6 +104,7 @@ internal sealed record PopOutReading(
             cpu += Valid(process.ObservedCpuPercent);
             memory += process.PrivateBytes;
             threads += process.ThreadCount;
+            handles += process.HandleCount;
             io += Valid(process.IoBytesPerSecond);
             readIo += Valid(process.ReadIoBytesPerSecond);
             writeIo += Valid(process.WriteIoBytesPerSecond);
@@ -117,9 +119,14 @@ internal sealed record PopOutReading(
             ? null
             : gpuByEngine.MaxBy(entry => entry.Value);
         var (receive, send, incomplete) = Traffic(members, network, appKey);
-        var chart = CreateChart(sample, Percent(cpu), memory, Percent(busiest?.Value), receive, send, busiest?.Key);
+        var chart = CreateChart(sample, Percent(cpu), memory, Percent(busiest?.Value), receive, send, busiest?.Key,
+            Valid(readIo), Valid(writeIo));
+        // A compacted app observation can omit idle members even if exactly one member is retained.
+        var resident = members.Count == 1 && (appKey is null || sample.CompactedProcesses == 0)
+            ? members[0].WorkingSetBytes : null;
         return new(chart, members.Count, Valid(io), NetworkIncomplete: incomplete,
-            ReadIoRate: Valid(readIo), WriteIoRate: Valid(writeIo), ThreadCount: threads, HasLiveSample: full);
+            ReadIoRate: Valid(readIo), WriteIoRate: Valid(writeIo), ThreadCount: threads, HandleCount: handles,
+            HasLiveSample: full, ResidentBytes: resident);
     }
 
     private static string SampleGpuAdapterName(ResourceSample resources, string adapter)
@@ -169,7 +176,7 @@ internal sealed record PopOutReading(
 
     private static MonitorSample CreateChart(MonitorSample sample, double? cpu = null, ulong? memory = null,
         double? gpu = null, double? receive = null, double? send = null,
-        (string Adapter, string Engine)? busiest = null)
+        (string Adapter, string Engine)? busiest = null, double? readIo = null, double? writeIo = null)
     {
         // Adapt to the existing chart's slots. This projection carries target readings only.
         return new MonitorSample(sample.Timestamp.ToLocalTime(), cpu, [], 0, sample.IsGap, sample.MonotonicTimestamp)
@@ -182,6 +189,9 @@ internal sealed record PopOutReading(
                 GpuId = busiest?.Adapter ?? "",
                 GpuEngine = busiest?.Engine ?? "",
                 GpuName = busiest is { } engine ? SampleGpuAdapterName(sample.Resources, engine.Adapter) : "",
+                // These slots represent target-wide process I/O only in the pop-out projection.
+                DiskReadBytesPerSecond = readIo,
+                DiskWriteBytesPerSecond = writeIo,
                 ReceiveBytesPerSecond = receive,
                 SendBytesPerSecond = send
             }

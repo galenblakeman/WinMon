@@ -114,6 +114,9 @@ public sealed partial class CpuGraph : FrameworkElement
     /// <summary>Series visibility bit mask: CPU, memory, disk, network, GPU.</summary>
     public int VisibleMetrics { get; set; } = 31;
 
+    /// <summary>The target's independently scaled CPU, GPU, and process I/O lanes in Small multiples.</summary>
+    internal PopOutChartScales? PopOutScales { get; set; }
+
     /// <summary>Use line patterns as an additional resource cue for the colorblind palette.</summary>
     internal bool UseSeriesPatterns { get; set; }
 
@@ -671,6 +674,12 @@ public sealed partial class CpuGraph : FrameworkElement
         {
             var metric = metrics[index];
             if (metric == focus && FocusesNetworkDirections) continue;
+            if (metric == 2 && PopOutScales is not null)
+            {
+                var ioLane = Lane(plot, index, metrics.Length, 0, 1);
+                DrawProcessIoSelection(dc, ioLane, sample, x, MetricBrush(metric, fallback));
+                continue;
+            }
             var value = SeriesValue(sample, metric);
             if (value is null) continue;
             Rect lane;
@@ -681,7 +690,8 @@ public sealed partial class CpuGraph : FrameworkElement
             else lane = Lane(plot, index, metrics.Length, 0, 1);
             if (ChartType != ResourceChartType.Focus || metric != focus)
                 lane = new Rect(lane.Left, lane.Top + 3, lane.Width, Math.Max(1, lane.Height - 6));
-            var y = lane.Bottom - Math.Clamp(value.Value, 0, 100) / 100 * lane.Height;
+            var maximum = SeriesMaximum(metric);
+            var y = lane.Bottom - Math.Clamp(value.Value, 0, maximum) / maximum * lane.Height;
             dc.DrawEllipse(Resource("Raised", Brushes.Black), CachedPen(MetricBrush(metric, fallback), 2),
                 new Point(x, y), 3.5, 3.5);
         }
@@ -700,14 +710,59 @@ public sealed partial class CpuGraph : FrameworkElement
                 muted, 1);
         var inset = new Rect(lane.Left, lane.Top + 3, lane.Width, Math.Max(1, lane.Height - 6));
         if (heatmap) DrawHeatmap(dc, inset, metric, color);
+        else if (metric == 2 && PopOutScales is not null) DrawProcessIoLane(dc, inset, color, muted);
         else DrawSeries(dc, inset, color, metric);
     }
 
     /// <summary>The lane's range, such as "0–100%", so it does not read as the current value.</summary>
     private string LaneScale(int metric)
     {
-        return Strings.Format(Strings.LaneScaleRange,
-            metric == 3 ? RateText.Format(_networkScale) : Strings.Format(Strings.PercentInteger, 100));
+        var maximum = metric switch
+        {
+            3 => RateText.Format(_networkScale),
+            2 when PopOutScales is { } scales => RateText.Format(scales.IoBytesPerSecond * 8),
+            0 when PopOutScales is { } scales => Strings.Format(Strings.PercentOneDecimal, scales.Cpu),
+            4 when PopOutScales is { } scales => Strings.Format(Strings.PercentOneDecimal, scales.Gpu),
+            _ => Strings.Format(Strings.PercentInteger, 100)
+        };
+        return Strings.Format(Strings.LaneScaleRange, maximum);
+    }
+
+    private void DrawProcessIoLane(DrawingContext dc, Rect lane, Brush color, Brush text)
+    {
+        DrawSeries(dc, lane, color, ReadSeries, dashOverride: DashStyles.Solid);
+        DrawSeries(dc, lane, color, WriteSeries, dashOverride: DashStyles.Dash);
+
+        var origin = new Point(lane.Left + 6, lane.Top);
+        var right = lane.Right - 5;
+        var legendWidth = 54 + LabelWidth(Strings.DetailRead) + LabelWidth(Strings.DetailWrite);
+        if (origin.X + legendWidth > right) return;
+        dc.DrawRectangle(Resource("PlotSurface", Brushes.Black), null,
+            new Rect(origin.X - 3, origin.Y, legendWidth, 16));
+        LegendItem(dc, ref origin, right, Strings.DetailRead, color, text, DashStyles.Solid);
+        LegendItem(dc, ref origin, right, Strings.DetailWrite, color, text, DashStyles.Dash);
+    }
+
+    private void DrawProcessIoSelection(DrawingContext dc, Rect lane, MonitorSample sample, double x, Brush color)
+    {
+        var height = Math.Max(1, lane.Height - 6);
+        var bottom = lane.Top + 3 + height;
+        var maximum = SeriesMaximum(ReadSeries);
+        foreach (var series in (ReadOnlySpan<int>)[ReadSeries, WriteSeries])
+            if (SeriesValue(sample, series) is { } value)
+                dc.DrawEllipse(Resource("Raised", Brushes.Black), CachedPen(color, 2),
+                    new Point(x, bottom - Math.Clamp(value, 0, maximum) / maximum * height), 3.5, 3.5);
+    }
+
+    private double SeriesMaximum(int metric)
+    {
+        return PopOutScales is { } scales ? metric switch
+        {
+            0 => scales.Cpu,
+            4 => scales.Gpu,
+            ReadSeries or WriteSeries => scales.IoBytesPerSecond,
+            _ => ScaleMaximum
+        } : ScaleMaximum;
     }
 
     private void DrawHeatmap(DrawingContext dc, Rect lane, int metric, Brush color)
@@ -861,11 +916,13 @@ public sealed partial class CpuGraph : FrameworkElement
     private const int ReceiveSeries = 6;
     private const int SendSeries = 7;
 
-    /// <summary>A resource reading as a percentage of its chart scale; network rates use the throughput scale.</summary>
+    /// <summary>Readings use the series' own units, with dashboard network rates normalized to 0–100.</summary>
     private double? SeriesValue(MonitorSample sample, int metric)
     {
         return metric switch
         {
+            ReadSeries when PopOutScales is not null => sample.Resources.DiskReadBytesPerSecond,
+            WriteSeries when PopOutScales is not null => sample.Resources.DiskWriteBytesPerSecond,
             3 => NetworkBitsPerSecond(sample.Resources) * 100 / _networkScale,
             ReceiveSeries => NetworkBitsPerSecond(sample.Resources) is null
                 ? null
@@ -885,6 +942,7 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         _segment.Clear();
         var source = SeriesSource(metric);
+        var maximum = SeriesMaximum(metric);
         double? previous = null;
         ResourceSample? previousSource = null;
         for (var sampleIndex = 0; sampleIndex < _samples.Count; sampleIndex++)
@@ -902,7 +960,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
             if (value is not null && !sample.IsGap)
                 _segment.Add(new Point(X(sample, plot),
-                    plot.Bottom - Math.Clamp(value.Value, 0, ScaleMaximum) / ScaleMaximum * plot.Height));
+                    plot.Bottom - Math.Clamp(value.Value, 0, maximum) / maximum * plot.Height));
             previous = Moment(sample);
             previousSource = sample.Resources;
         }
@@ -1128,8 +1186,9 @@ public sealed partial class CpuGraph : FrameworkElement
         {
             if ((VisibleMetrics & (1 << metric)) == 0) continue;
             labelWidth = Math.Max(labelWidth, LabelWidth(MetricName(metric)));
-            if (metric == 3)
-                labelWidth = Math.Max(labelWidth, LabelWidth(focus ? RateText.Format(_networkScale) : LaneScale(3)));
+            if (metric == 3 || PopOutScales is not null)
+                labelWidth = Math.Max(labelWidth,
+                    LabelWidth(focus && metric == 3 ? RateText.Format(_networkScale) : LaneScale(metric)));
         }
 
         if (FocusesDisk)

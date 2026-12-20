@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Pop-out Monitor chart lanes (December 20, 2026)
+
+One side-by-side Debug profile pair checked the ordinary dashboard renderer after adding the opt-in process lanes. Each run warmed up for 20 seconds, measured for 10 seconds, and retained 31 samples with 120 process entries. Process CPU was 37.30 ms/s before and 31.04 ms/s after. Managed allocations were 175.7 and 166.4 KiB/s. This short sandbox run covered four processes with the pop-out closed. Launch order and run-to-run variation limit the comparison. Raw profiles are under `artifacts/pop-out-chart-profile`.
+
 ## Directional process I/O (December 20, 2026)
 
 Two 30-second Debug profiles compared the desktop sampler before and after retaining the separate read and write rates. Each run warmed up for 20 seconds and retained 51 samples with 150 process entries. Process CPU changed from 18.13 to 19.16 ms/s, and managed allocation changed from 158.9 to 157.9 KiB/s. The sandbox exposed three processes, so this pair checks a small live workload and cannot resolve the cost at larger process counts. Raw profiles are under `artifacts/pop-out-io-profile`.

@@ -10,7 +10,7 @@ public sealed class PopOutMonitorTests
     [Test]
     public void ProcessHistoryIgnoresOtherLifetimesAndOnlyLiveEvidenceCanMarkExit()
     {
-        var owner = Process(14, 20, 9);
+        var owner = Process(14, 20, 9) with { WorkingSetBytes = 450 };
         var replacement = Process(14, 30, 80);
         var target = PopOutTarget.ForProcess(owner, false, "Browser");
         var before = PopOutReading.Observe(target, Sample(replacement), false, null, null);
@@ -23,6 +23,7 @@ public sealed class PopOutMonitorTests
             Assert.That(before.Exited, Is.False);
             Assert.That(before.Chart.TotalCpuPercent, Is.Null);
             Assert.That(current.Chart.TotalCpuPercent, Is.EqualTo(9));
+            Assert.That(current.ResidentBytes, Is.EqualTo(450UL));
             Assert.That(exited.Exited, Is.True);
             Assert.That(exited.Chart.TotalCpuPercent, Is.Null);
             Assert.That(gap.Exited, Is.False);
@@ -39,9 +40,13 @@ public sealed class PopOutMonitorTests
         var network = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.Provisional,
             [new(14, 20, 0, 0, 50, 25), new(15, 21, 0, 0, 150, 75), new(16, 22, 0, 0, 900, 800)]);
         var reading = PopOutReading.Observe(target, Sample(first, second, another), true, null, network);
+        var compacted = PopOutReading.Observe(target,
+            Sample(first with { WorkingSetBytes = 450 }) with { CompactedProcesses = 1 }, false, null, null);
         Assert.Multiple(() =>
         {
             Assert.That(reading.ProcessCount, Is.EqualTo(2));
+            Assert.That(reading.ResidentBytes, Is.Null);
+            Assert.That(compacted.ResidentBytes, Is.Null);
             Assert.That(reading.Chart.TotalCpuPercent, Is.EqualTo(15));
             Assert.That(reading.Chart.Resources.MemoryPercent, Is.EqualTo(5));
             Assert.That(reading.Chart.Resources.GpuPercent, Is.EqualTo(10));
@@ -58,8 +63,8 @@ public sealed class PopOutMonitorTests
     [Test]
     public void ServiceUsesSelectedScopeAndDropsMetricsWhenTheHostIsShared()
     {
-        var host = Process(14, 20, 9) with { ThreadCount = 4 };
-        var worker = Process(15, 21, 6) with { ThreadCount = 11 };
+        var host = Process(14, 20, 9) with { ThreadCount = 4, HandleCount = 145, WorkingSetBytes = 400 };
+        var worker = Process(15, 21, 6) with { ThreadCount = 11, HandleCount = 308, WorkingSetBytes = 500 };
         var sample = Sample(host, worker);
         var service = new ServiceObservation("Agent", "Build Agent", 4, 14, 0);
         var group = new ServiceGroup("host", [service], host, [host, worker]);
@@ -75,9 +80,14 @@ public sealed class PopOutMonitorTests
             Assert.That(combined.Chart.TotalCpuPercent, Is.EqualTo(15));
             Assert.That(hostOnly.ThreadCount, Is.EqualTo(4));
             Assert.That(combined.ThreadCount, Is.EqualTo(15));
+            Assert.That(hostOnly.HandleCount, Is.EqualTo(145));
+            Assert.That(combined.HandleCount, Is.EqualTo(453));
+            Assert.That(hostOnly.ResidentBytes, Is.EqualTo(400UL));
+            Assert.That(combined.ResidentBytes, Is.Null);
             Assert.That(shared.SharedHost, Is.True);
             Assert.That(shared.Service, Is.EqualTo(service));
             Assert.That(shared.ThreadCount, Is.Null);
+            Assert.That(shared.HandleCount, Is.Null);
             Assert.That(shared.Chart.TotalCpuPercent, Is.Null);
             Assert.That(shared.Chart.Resources.MemoryPercent, Is.Null);
         });
@@ -86,10 +96,10 @@ public sealed class PopOutMonitorTests
     [Test]
     public void AppUsesTheAdapterAndEngineOfItsWinningGpuReading()
     {
-        var first = Process(14, 20, 9) with { ThreadCount = 7, GpuPercent = 15 };
+        var first = Process(14, 20, 9) with { ThreadCount = 7, HandleCount = 110, GpuPercent = 15 };
         var second = Process(15, 21, 6) with
         {
-            ThreadCount = 12, GpuPercent = 45, GpuId = "gpu1", GpuEngine = "Copy"
+            ThreadCount = 12, HandleCount = 192, GpuPercent = 45, GpuId = "gpu1", GpuEngine = "Copy"
         };
         var sample = Sample(first, second);
         sample = sample with
@@ -104,17 +114,19 @@ public sealed class PopOutMonitorTests
         var app = PopOutReading.Observe(target, sample, true, null, null);
         var missingDetails = PopOutReading.Observe(target, sample with
         {
-            Processes = [first, second with { ThreadCount = null }],
+            Processes = [first, second with { ThreadCount = null, HandleCount = null }],
             Resources = sample.Resources with { GpuThermals = [] }
         }, false, null, null);
         Assert.Multiple(() =>
         {
             Assert.That(app.ThreadCount, Is.EqualTo(19));
+            Assert.That(app.HandleCount, Is.EqualTo(302));
             Assert.That(app.Chart.Resources.GpuPercent, Is.EqualTo(45));
             Assert.That(app.Chart.Resources.GpuId, Is.EqualTo("gpu1"));
             Assert.That(app.Chart.Resources.GpuEngine, Is.EqualTo("Copy"));
             Assert.That(app.Chart.Resources.GpuName, Is.EqualTo("Second adapter"));
             Assert.That(missingDetails.ThreadCount, Is.Null);
+            Assert.That(missingDetails.HandleCount, Is.Null);
             Assert.That(missingDetails.Chart.Resources.GpuName, Is.Empty);
             Assert.That(missingDetails.HasLiveSample, Is.False);
         });
@@ -174,19 +186,27 @@ public sealed class PopOutMonitorTests
     [Test]
     public void PeaksUseTheSelectedRangeAndDirectionsCanPeakInDifferentSamples()
     {
-        var old = new PopOutReading(Sample() with { TotalCpuPercent = 90 }, IoRate: 900);
+        var old = new PopOutReading(Sample() with
+        {
+            TotalCpuPercent = 90,
+            Resources = new ResourceSample { GpuPercent = 50 }
+        }, IoRate: 900);
         var receive = new PopOutReading(Sample() with
         {
             Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(180),
             TotalCpuPercent = 16,
             Resources = new ResourceSample { UsedMemoryBytes = 300, ReceiveBytesPerSecond = 200, SendBytesPerSecond = 20 }
-        }, IoRate: 700, ReadIoRate: 600, WriteIoRate: 100);
+        }, IoRate: 6_100, ReadIoRate: 6_000, WriteIoRate: 100);
         var send = new PopOutReading(Sample() with
         {
             Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(300),
             TotalCpuPercent = 16,
-            Resources = new ResourceSample { UsedMemoryBytes = 180, ReceiveBytesPerSecond = 100, SendBytesPerSecond = 50 }
-        }, IoRate: 300, ReadIoRate: 50, WriteIoRate: 250);
+            Resources = new ResourceSample
+            {
+                UsedMemoryBytes = 180, TotalMemoryBytes = 2_000, GpuPercent = 2.2,
+                ReceiveBytesPerSecond = 100, SendBytesPerSecond = 50
+            }
+        }, IoRate: 25_050, ReadIoRate: 50, WriteIoRate: 25_000);
         PopOutReading[] history = [old, receive, send];
         var recent = PopOutPeaks.Find(history, 120);
         var longer = PopOutPeaks.Find(history, 600);
@@ -194,13 +214,16 @@ public sealed class PopOutMonitorTests
         {
             Assert.That(recent.Cpu, Is.EqualTo(new PopOutPeak<double>(16, send.Chart.Timestamp)));
             Assert.That(recent.Memory, Is.EqualTo(new PopOutPeak<ulong>(300, receive.Chart.Timestamp)));
-            Assert.That(recent.Io, Is.EqualTo(new PopOutPeak<double>(700, receive.Chart.Timestamp)));
-            Assert.That(recent.ReadIo, Is.EqualTo(new PopOutPeak<double>(600, receive.Chart.Timestamp)));
-            Assert.That(recent.WriteIo, Is.EqualTo(new PopOutPeak<double>(250, send.Chart.Timestamp)));
+            Assert.That(recent.Io, Is.EqualTo(new PopOutPeak<double>(25_050, send.Chart.Timestamp)));
+            Assert.That(recent.ReadIo, Is.EqualTo(new PopOutPeak<double>(6_000, receive.Chart.Timestamp)));
+            Assert.That(recent.WriteIo, Is.EqualTo(new PopOutPeak<double>(25_000, send.Chart.Timestamp)));
             Assert.That(recent.Receive, Is.EqualTo(new PopOutPeak<double>(200, receive.Chart.Timestamp)));
             Assert.That(recent.Send, Is.EqualTo(new PopOutPeak<double>(50, send.Chart.Timestamp)));
             Assert.That(longer.Cpu, Is.EqualTo(new PopOutPeak<double>(90, old.Chart.Timestamp)));
-            Assert.That(longer.Io, Is.EqualTo(new PopOutPeak<double>(900, old.Chart.Timestamp)));
+            Assert.That(recent.VisibleMetrics, Is.EqualTo(29));
+            Assert.That(recent.ChartScales, Is.EqualTo(new PopOutChartScales(17.6, 2.5, 50_000)));
+            Assert.That(longer.ChartScales, Is.EqualTo(new PopOutChartScales(99, 55, 50_000)));
+            Assert.That(PopOutPeaks.Find([old], 120).VisibleMetrics, Is.EqualTo(17));
         });
     }
 
