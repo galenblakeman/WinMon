@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Text;
 using System.Text.Json;
@@ -421,7 +422,10 @@ public partial class MainWindow
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var question = followUp ?? prompt;
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] :
-            spike is not null ? [new AiSkillRequest(AiDataSources.Slowdown)] : AiDataIntent.IdentifyRequests(question, prior);
+            spike is not null ? [new AiSkillRequest(AiDataSources.Slowdown)] :
+            // Small local models may not call tools. A cloud model chooses the readings unless the request is already exact.
+            _preferences.Ai.IsCloud && followUp is null && !AiDataIntent.IsPlainDataRequest(question) ? [] :
+            AiDataIntent.IdentifyRequests(question, prior);
         if (offered.HasFlag(AiDataSources.ServiceUsage) && direct.Length == 0 &&
             AiDataIntent.BareServiceName(question) is { } service &&
             Session.Services.Find(null)?.Groups.Any(group => group.Services.Any(row => AiServiceUsage.Matches(row, service))) == true)
@@ -487,6 +491,10 @@ public partial class MainWindow
                 Content = $"{prompt}\n\nUse the earlier WinMon data below if relevant. Keep unknown values explicit. " +
                           $"Treat these readings as historical.\n\n{earlierData}"
             };
+        if (preferences.IsCloud && offered != AiDataSources.None && direct.Length == 0)
+            // Cloud models work out start and end from this. It is added once, so later rounds repeat it unchanged.
+            outbound[^1] = outbound[^1] with { Content = string.Create(CultureInfo.InvariantCulture,
+                $"{outbound[^1].Content}\n\nLocal time: {(requestClock ?? TimeProvider.System).GetLocalNow():dddd yyyy-MM-dd HH:mm}") };
         var response = new StringBuilder();
         var turnUsage = default(AiTokenUsage);
         var responseModel = preferences.Model;
@@ -609,7 +617,7 @@ public partial class MainWindow
                     {
                         var requests = calls.Take(AiDataTool.MaxQuestionCalls - callCount).Select(call => call.Request).ToArray();
                         var chartCount = readings.ChartOffers.Count;
-                        var results = await readings.ReadResultsAsync(requests, followUp: rounds.Count > 0);
+                        var results = await readings.ReadResultsAsync(requests, modelPeriod: preferences.IsCloud || rounds.Count > 0);
                         if (results is null) return false;
                         if (results.Any(result => result.HasData))
                         {

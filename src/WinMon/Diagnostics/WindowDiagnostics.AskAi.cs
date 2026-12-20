@@ -1105,7 +1105,7 @@ internal sealed partial class WindowDiagnostics
         {
             window.ServicesTab.IsChecked = true;
             SetAccess(true);
-            var direct = window.AskAiAsync("What apps have been using my computer the most?", client, _ => "demo-key",
+            var direct = window.AskAiAsync("What apps have used the most CPU this session?", client, _ => "demo-key",
                 () => throw new InvalidOperationException("An app ranking question did not require live readings."));
             if (panel.ReadingPreview.Visibility != Visibility.Visible || handler.Payloads.Count != 6 ||
                 panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewUsage, "OpenAI") ||
@@ -1118,7 +1118,7 @@ internal sealed partial class WindowDiagnostics
 
         async Task VerifyHardwareReviewAsync()
         {
-            const string hardwareQuestion = "What can you tell me about my computer hardware?";
+            const string hardwareQuestion = "Show my computer hardware info";
             const string hardwareFixture = "AskAiHardwareFixture";
             var payloadCount = handler.Payloads.Count;
             SetAccess(false);
@@ -1155,7 +1155,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyNetworkReviewAsync()
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            const string networkQuestion = "Which apps are sending or receiving the most?";
+            const string networkQuestion = "Which apps are sending or receiving the most data?";
             var payloadCount = handler.Payloads.Count;
             window.SetProcessNetworkForFixture(null);
             await window.AskAiAsync(networkQuestion, client, _ => "demo-key").WaitAsync(timeout.Token);
@@ -1203,7 +1203,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyRetainedHistoryReviewAsync()
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            var noHistory = "What happened at 14:15 on 2001-01-01?";
+            var noHistory = "Show performance history at 14:15 on 2001-01-01";
             var payloadCount = handler.Payloads.Count;
             await window.AskAiAsync(noHistory, client, _ => "demo-key").WaitAsync(timeout.Token);
             if (panel.Status.Text != Strings.AiHistoryNoReadings || handler.Payloads.Count != payloadCount)
@@ -1214,7 +1214,7 @@ internal sealed partial class WindowDiagnostics
                 [new ProcessUsage(123459, 7, "AskAiRecordedFixture", 80) { ImagePath = @"C:\private\recorded.exe" }], 0));
             window.Session.Record(historySample, historySample);
             var clock = at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-            var historyRequest = window.AskAiAsync($"What happened around {clock} local time today?", client, _ => "demo-key");
+            var historyRequest = window.AskAiAsync($"Show performance history at {clock} today", client, _ => "demo-key");
             await WaitForReviewAsync(historyRequest);
             var historyPreview = panel.ReadingValues.Text;
             if (handler.Payloads.Count != payloadCount ||
@@ -1240,7 +1240,7 @@ internal sealed partial class WindowDiagnostics
             var background = new ResourceTrendArchive();
             background.Add(new MonitorSample(backgroundTime, 73.1, [], 0) { IntervalSeconds = 1 });
             var payloadCount = handler.Payloads.Count;
-            var backgroundRequest = window.AskAiAsync("What happened around 2:15 p.m. yesterday?", client, _ => "demo-key",
+            var backgroundRequest = window.AskAiAsync("Show performance history at 14:15 yesterday", client, _ => "demo-key",
                 readBackgroundTrends: _ => Task.FromResult(background));
             await WaitForReviewAsync(backgroundRequest);
             var backgroundPreview = panel.ReadingValues.Text;
@@ -1262,7 +1262,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyCrashReviewAsync()
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            const string crashesQuestion = "Which apps have been crashing?";
+            const string crashesQuestion = "Show recent app crashes";
             SetAccess(false);
             var payloadCount = handler.Payloads.Count;
             await window.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (_, _, _) =>
@@ -1300,7 +1300,7 @@ internal sealed partial class WindowDiagnostics
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var payloadCount = handler.Payloads.Count;
-            var healthRequest = window.AskAiAsync("Is the disk slow or the CPU hot?", client, _ => "demo-key", () =>
+            var healthRequest = window.AskAiAsync("Show disk latency and CPU temperature", client, _ => "demo-key", () =>
                 new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 82, [], 0)
                 {
                     Resources = new ResourceSample
@@ -1364,7 +1364,7 @@ internal sealed partial class WindowDiagnostics
             ServiceObservation[] services = [new("Alpha", "Alpha service", 4, 123, 0), new("Beta", "Beta service", 4, 123, 0)];
             window.Session.Record(serviceSample, serviceSample,
                 new ServiceFrame(serviceSample, [new("shared", services, serviceHost, [serviceHost])]));
-            var serviceRequest = window.AskAiAsync("Which services are using my computer the most?", client, _ => "demo-key");
+            var serviceRequest = window.AskAiAsync("Which services are using the most CPU?", client, _ => "demo-key");
             await WaitForReviewAsync(serviceRequest);
             var servicePreview = panel.ReadingValues.Text;
             if (handler.Payloads.Count != payloadCount ||
@@ -1580,7 +1580,7 @@ internal sealed partial class WindowDiagnostics
 
     private async Task CaptureAskAiHistoryAsync(AskAiPanel panel, string output, CancellationToken cancellationToken)
     {
-        const string hardwareQuestion = "What can you tell me about my computer hardware?";
+        const string hardwareQuestion = "Show my computer hardware info";
         const string savedQuestion = "Explain the difference between an SSD and a hard drive.";
         const string snapshotFixture = "AskAiSavedHardwareFixture";
         var original = window.Preferences;

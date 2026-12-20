@@ -175,7 +175,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(Resolve("2026-12-17T14:32"), Is.EqualTo(new AiQuestionRange(HistoryTime: "2026-12-17T14:32")));
         Assert.That(Resolve("2026-12-18T15:01")?.HistoryTime, Is.Null);
 
-        AiQuestionRange? Resolve(string time) => AiQuestionRange.ResolveFollowUp(
+        AiQuestionRange? Resolve(string time) => AiQuestionRange.ResolveModelRequest(
             new(AiDataSources.History, HistoryTime: time), question, now, TimeZoneInfo.Utc);
     }
 

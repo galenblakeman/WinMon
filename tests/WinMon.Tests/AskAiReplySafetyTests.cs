@@ -52,7 +52,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
         OpenApprovalPanel(window);
-        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        window.Preferences = (window.Preferences with { Ai = ChartProvider(AiProvider.Ollama) }).WithAiDataMode(AiDataMode.AutoApprove);
         using var handler = new UsageReplyHandler(answer: "No readings cover that period.");
         using var http = new HttpClient(handler);
         var read = false;

@@ -326,7 +326,7 @@ internal static partial class AiSavedIncidents
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:find|search(?:\s+for)?|list|show(?:\s+me)?|compare|what triggered)\s+" +
         @"(?:(?:my|the)\s+)?(?:(?:latest|last|most recent)\s+)?(?:(?:\d+|one|two|three|four|five)\s+)?" +
-        @"(?:saved\s+)?(?:(?:" + Resource + @")\s+)?(?:incidents?|captures?)\b)", Options)]
+        @"(?:saved\s+)?(?:(?:" + Resource + @")\s+)?(?:incidents?|captures?)\b(?!\s+cards?\b))", Options)]
     private static partial Regex IncidentQuestion();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?what triggered (?:my |the )?(?:latest|last|most recent) (?:saved )?(?:incident|capture)[?.!]?\s*$", Options)]

@@ -162,7 +162,7 @@ Claude tool continuations originally offered only the skills already called and 
 
 ### Question routing tests
 
-`AiQuestionRoutingTests` lists realistic questions with the reads that `AiDataIntent.IdentifyRequests` starts for each one. It covers every directly routed skill, combined questions, time ranges, general questions and near misses. An empty result sends the question to the model, which can still request a read. Each skill's own fixture keeps its wording variants and range checks.
+`AiQuestionRoutingTests` lists realistic questions with the reads that `AiDataIntent.IdentifyRequests` starts for each one, split by whether [cloud providers route them the same way](#cloud-models-choose-the-readings). It covers every directly routed skill, combined questions, time ranges, general questions and near misses. An empty result sends the question to the model, which can still request a read. Each skill's own fixture keeps its wording variants and range checks.
 
 Writing the table exposed questions that started the wrong read, and these now route correctly. A frozen computer or video call checks for a slowdown instead of searching crashes for an app named “my PC”. Network drives, shares and printers, Internet Explorer and Bluetooth no longer read network probes. Instructions, definitions and buying advice collect nothing. A live or recorded app ranking that names several resources reads each one, and app questions about “data” rank network traffic.
 
@@ -172,10 +172,24 @@ A model that requests data can use up to three rounds of reads for a question, s
 
 Each round goes through the same read-only skills. Review mode groups a round's new snapshots into one approval, and declining ends the question without another request. The two-minute work budget covers the rounds together and starts again after an approval, as it did before. Stop cancels the current round, whether it is reading, waiting for approval or waiting for the provider.
 
-The first round still resolves its time range from the question. A later round can also use a past time from the model for History, or a process the question did not name within the question's period. If a later read has no supported period, the model receives the clarification text, so the readings already collected still get an answer.
+A local model's first round still resolves its time range from the question. A later round can also use a past time from the model for History, or a process the question did not name within the question's period. If a later read has no supported period, the model receives the clarification text, so the readings already collected still get an answer.
 
 After the last round, OpenAI and local providers receive no tools. Claude receives the same tools with `tool_choice` set to `none`, because removing them would invalidate its thinking. Every Claude request repeats the original system text and tools and replays each earlier assistant turn. The guidance after a round's results is built only from that round, so it never changes once sent.
 
 If a later request fails or returns nothing usable, the reply keeps the readings collected so far. The status line gives the reason for a connection, limit or key problem. A saved reply combines the snapshots, labels, charts and token usage from every round.
+
+### Cloud models choose the readings
+
+Keyword routing guesses at what an open question needs. “Why did my PC freeze?” always read the last 30 seconds, and the direct path sends no tools, so the model could not look further. For OpenAI and Claude, WinMon now routes a question directly only when `AiDataIntent.IsPlainDataRequest` understands every word of it as a resource, period, ranking or app subject. The model chooses the rest through `read_winmon_data` and can take follow-up rounds.
+
+Some requests stay direct for every provider. Port owners, live app details, disk capacity, recording and capture drafts are answered or prepared on the device. Saved incident searches, service host PIDs and named startup entries have no equivalent in the tool. Follow-ups that WinMon expands from the previous question, such as “last 7 days”, and **Explain spike** are already exact.
+
+Local providers keep the full keyword routing, since small models may not call tools.
+
+**Time periods.** The English parser returned nothing or a default period when a cloud model picked the skill for a question in another language. German “crashed yesterday” read the last 24 hours, and “last hour” in History was refused. The cloud tool therefore has `start` and `end` in local time for History, Process History, App Crashes, Network Reliability, Slowdown and network totals. The question carries the local weekday, date and time once, only when the tool is offered, and it is not saved with the chat. The alternative was relative values such as “yesterday 14:00”, which would not send the date but cannot express “last Monday”.
+
+WinMon validates each period. It must have started in the past and fall within the seven days of retained history. Slowdown accepts up to a day, and network totals must end now and cover 1 to 30 minutes. An unusable period falls back to an English one in the question. Otherwise the model receives the clarification text and can correct the call. The snapshot states the period that was read, so Review mode shows it before anything is sent. App usage keeps `usage_period` and `usage_date`, which already work in any language.
+
+### Directly routed questions
 
 Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.

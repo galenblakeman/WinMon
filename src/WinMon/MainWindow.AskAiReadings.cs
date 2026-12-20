@@ -103,14 +103,13 @@ public partial class MainWindow
         }
 
         internal async Task<(string Text, bool HasData)[]?> ReadResultsAsync(AiSkillRequest[] selections,
-            bool followUp = false)
+            bool modelPeriod = false)
         {
             var now = DateTimeOffset.UtcNow;
             var zone = TimeZoneInfo.Local;
-            var ranges = selections.Select(selection => ResolveRange(selection, now, zone, followUp)).ToArray();
-            // An unclear period in the first reads goes back to the user. A later one goes back to the model,
-            // so the readings already collected still get an answer.
-            if (!followUp && Array.FindIndex(ranges, range => range is null) is >= 0 and var unclear)
+            var ranges = selections.Select(selection => ResolveRange(selection, now, zone, modelPeriod)).ToArray();
+            // An unclear period goes back to the user, or to a model that can correct it and still use the other readings.
+            if (!modelPeriod && Array.FindIndex(ranges, range => range is null) is >= 0 and var unclear)
             {
                 window._aiStatus = RangePrompt(selections[unclear]);
                 return null;
@@ -142,9 +141,9 @@ public partial class MainWindow
             ChartOffers.Add(id, chart);
         }
 
-        private AiQuestionRange? ResolveRange(AiSkillRequest selection, DateTimeOffset now, TimeZoneInfo zone, bool followUp) =>
+        private AiQuestionRange? ResolveRange(AiSkillRequest selection, DateTimeOffset now, TimeZoneInfo zone, bool modelPeriod) =>
             spike is not null ? new AiQuestionRange()
-            : followUp ? AiQuestionRange.ResolveFollowUp(selection, question, now, zone)
+            : modelPeriod ? AiQuestionRange.ResolveModelRequest(selection, question, now, zone)
             : AiQuestionRange.Resolve(selection, question, now, zone);
 
         private static string RangePrompt(AiSkillRequest selection) =>

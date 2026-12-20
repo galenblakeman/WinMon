@@ -44,6 +44,29 @@ internal static partial class AiDataIntent
         return ApplyPreviousPeakMetric(question, requests, prior);
     }
 
+    /// <summary>
+    /// Whether WinMon understands the whole question, so a cloud model has nothing to interpret. Incident searches run on
+    /// this computer, and the tool cannot express a service host PID or a named startup entry.
+    /// </summary>
+    internal static bool IsPlainDataRequest(string question) => Split(question).All(part =>
+        PlainDataRequest().IsMatch(part) || AiSavedIncidents.Matches(part) || AiDiskCapacity.Matches(part) ||
+        Identify(part) is { ServiceHostPid: not null } or { Sources: AiDataSources.StartupApps, Application: not null });
+
+    // Every word must be one that the router reads as a resource, period, ranking or app subject.
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?:\s+me)?|list|plot|graph|chart|which|what(?:['’]s|\s+is)\s+using|" +
+        @"what(?=\s+(?:apps?|programs?|processes)\b)|how\s+busy\s+is)(?:[\s,:/-]+(?:" +
+        @"my|the|me|a|an|and|or|of|for|by|over|in|on|at|from|to|between|during|since|with|as|is|are|have|has|been|this|top|most|busiest|" +
+        @"live|current(?:ly)?|latest|recent|right|now|today|yesterday|last|past|previous|\d+|one|two|three|four|five|six|seven|ten|fifteen|twenty|thirty|" +
+        @"seconds?|minutes?|mins?|hours?|days?|week|session|start|started|winmon|monitoring|" +
+        @"pc|computer|machine|apps?|applications?|programs?|process(?:es)?|windows\s+services?|services?|[\w.-]+\.exe|" +
+        @"cpu|processor|gpu|graphics\s+card|memory|ram|vram|disk|drive|i|o|network|internet|wi|fi|wifi|bandwidth|primary|secondary|private|" +
+        @"use|uses|used|using|usage|utili[sz]ation|activity|traffic|data|time|peaks?|average|readings?|performance|history|" +
+        @"temp(?:erature)?s?|latency|response|commit(?:ted)?|paging|reads|pressure|reliability|fan|clock|speed|limits?|" +
+        @"sent|received|sending|receiving|uploads?|downloads?|uploading|downloading|line|bar|charts?|graphs?|plots?|" +
+        @"hardware|info(?:rmation)?|specs|system|health|startup|crash(?:ed|es|ing)?|hangs?" +
+        @")(?!\w))+\s*[?.!]*\s*$", IgnoreCase)]
+    private static partial Regex PlainDataRequest();
+
     internal static IEnumerable<AiSkillRequest> IdentifyClause(string question)
     {
         var request = Identify(question);

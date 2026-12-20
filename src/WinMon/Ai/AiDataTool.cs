@@ -25,7 +25,7 @@ internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
     AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
     int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null,
-    int? ProcessId = null)
+    int? ProcessId = null, string? Start = null, string? End = null)
 {
     internal bool IsResourceHistory => Sources == AiDataSources.History && Period != AiUsagePeriod.Last24Hours;
 }
@@ -107,6 +107,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Service Usage ranks current Windows service hosts. Use metric cpu, memory, or io and omit usage_period. " +
         "Startup Apps reads enabled and unknown-state entries and observed startup load when available. Send only scope. " +
         "Memory ranking is only available for live performance. Calendar periods use recorded archive data.";
+    private const string ExplicitRangeGuidance =
+        " When the question names a time or period in any language, send start and end for history, process_history, app_crashes, " +
+        "slowdown, network_reliability, or network_traffic with network_total. Work them out from the local time given with the question " +
+        "and omit local_time, window_minutes, and history_interval. For a single moment, cover a few minutes on each side. " +
+        "Network totals must end now and cover 1 to 30 minutes. For app usage use usage_period or usage_date.";
     private const string CurrentReadingsGuidance =
         " Use current_readings for live system-wide metrics, including follow-ups asking for new readings. " +
         "Send only scope. Use live_performance for process rankings.";
@@ -141,13 +146,14 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         {
             // Changing the system text, tools or an earlier message would invalidate the thinking in Claude's turns.
             available = ClaudeTurn(rounds[0]).Offered;
-            system = SystemGuidance(available, null, null);
+            system = SystemGuidance(available, null, null, explicitRanges: true);
             wireMessages.AddRange(messages);
             foreach (var round in rounds) AddClaudeRound(wireMessages, round);
         }
         else
         {
-            system = SystemGuidance(available, rounds is null ? null : AnswerGuidance(rounds.SelectMany(round => round.Exchanges)), draftGuidance);
+            system = SystemGuidance(available, rounds is null ? null : AnswerGuidance(rounds.SelectMany(round => round.Exchanges)),
+                draftGuidance, explicitRanges: preferences.IsCloud && available != AiDataSources.None);
             foreach (var charts in (rounds ?? []).Select(round => round.ChartGuidance).Append(chartGuidance).OfType<string>())
                 system += "\n\n" + charts;
             if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
@@ -163,7 +169,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (claude && includeGuidance) body["system"] = system;
         if (preferences.Provider == AiProvider.OpenAi) body["store"] = false;
         if (!claude && stream && includeUsage) body["stream_options"] = new { include_usage = true };
-        AddToolDefinitions(body, available, draftMetric, draftGuidance, system, claude);
+        AddToolDefinitions(body, available, draftMetric, draftGuidance, system, claude, preferences.IsCloud);
         if (claude && rounds is not null && answering) body["tool_choice"] = new { type = "none" };
         return body;
     }
@@ -180,13 +186,15 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         _ => null
     };
 
-    private static string SystemGuidance(AiDataSources available, string? answerGuidance, string? draftGuidance)
+    private static string SystemGuidance(AiDataSources available, string? answerGuidance, string? draftGuidance,
+        bool explicitRanges)
     {
         var system = draftGuidance is not null
             ? $"Draft one automatic capture rule for {draftGuidance}. Use the requested threshold in those units and duration in seconds. " +
               "Call draft_capture_rule once if both values are specified and the trigger is above the threshold. " +
               "The user will review the draft in WinMon."
             : answerGuidance is null ? Guidance : $"{Guidance} {answerGuidance}";
+        if (explicitRanges) system += ExplicitRangeGuidance;
         if (available.HasFlag(AiDataSources.CurrentReadings)) system += CurrentReadingsGuidance;
         return system;
     }
@@ -219,15 +227,26 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             tool_calls = exchanges.Select(exchange => new
             {
                 id = exchange.Call.Id, type = "function",
-                function = new { name = Name, arguments = JsonSerializer.Serialize(Input(exchange.Call.Request)) }
+                function = new { name = Name, arguments = Arguments(exchange.Call.Request) }
             }).ToArray()
         });
         wireMessages.AddRange(exchanges.Select(exchange =>
             new { role = "tool", tool_call_id = exchange.Call.Id, content = exchange.Text }));
     }
 
+    private static string Arguments(AiSkillRequest request)
+    {
+        var input = JsonSerializer.SerializeToNode(Input(request))!.AsObject();
+        if (request.Start is not null)
+        {
+            input["start"] = request.Start;
+            input["end"] = request.End;
+        }
+        return input.ToJsonString();
+    }
+
     private static void AddToolDefinitions(Dictionary<string, object> body, AiDataSources available,
-        CaptureMetric? draftMetric, string? draftGuidance, string system, bool claude)
+        CaptureMetric? draftMetric, string? draftGuidance, string system, bool claude, bool explicitRanges)
     {
         if (draftMetric is { } metric && draftGuidance is not null)
         {
@@ -250,28 +269,28 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         }
         else if (available != AiDataSources.None)
         {
-            var schema = new
+            var properties = new Dictionary<string, object>
             {
-                type = "object",
-                properties = new
-                {
-                    scope = new { type = "string", @enum = Enum.GetValues<AiDataSources>()
-                        .Where(source => source != AiDataSources.None && available.HasFlag(source)).Select(Scope).ToArray() },
-                    metric = new { type = "string", @enum = Metrics },
-                    usage_period = new { type = "string", @enum = Periods },
-                    usage_date = new { type = "string", description = "App usage only. YYYY-MM-DD, instead of usage_period." },
-                    local_time = new { type = "string", description = "History only. Local HH:mm, yesterday HH:mm, or yyyy-MM-ddTHH:mm." },
-                    window_minutes = new { type = "integer", minimum = 1, maximum = AiQuestionRange.MaxHistoryMinutes,
-                        description = "History only. Rolling minutes ending now. Omit local_time." },
-                    history_interval = new { type = "boolean",
-                        description = "History only. True for an explicit clock interval from the question. Omit local_time and window_minutes." },
-                    pid = new { type = "integer", minimum = 1, description = "Process History only. Use pid or application." },
-                    application = new { type = "string", maxLength = 120,
-                        description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the executable name. For service_usage use the service name or display name." }
-                },
-                required = new[] { "scope" },
-                additionalProperties = false
+                ["scope"] = new { type = "string", @enum = Enum.GetValues<AiDataSources>()
+                    .Where(source => source != AiDataSources.None && available.HasFlag(source)).Select(Scope).ToArray() },
+                ["metric"] = new { type = "string", @enum = Metrics },
+                ["usage_period"] = new { type = "string", @enum = Periods },
+                ["usage_date"] = new { type = "string", description = "App usage only. YYYY-MM-DD, instead of usage_period." },
+                ["local_time"] = new { type = "string", description = "History only. Local HH:mm, yesterday HH:mm, or yyyy-MM-ddTHH:mm." },
+                ["window_minutes"] = new { type = "integer", minimum = 1, maximum = AiQuestionRange.MaxHistoryMinutes,
+                    description = "History only. Rolling minutes ending now. Omit local_time." },
+                ["history_interval"] = new { type = "boolean",
+                    description = "History only. True for an explicit clock interval from the question. Omit local_time and window_minutes." },
+                ["pid"] = new { type = "integer", minimum = 1, description = "Process History only. Use pid or application." },
+                ["application"] = new { type = "string", maxLength = 120,
+                    description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the executable name. For service_usage use the service name or display name." }
             };
+            if (explicitRanges)
+            {
+                properties["start"] = new { type = "string", description = "Start of the period as local yyyy-MM-ddTHH:mm, within the last 7 days. Send with end." };
+                properties["end"] = new { type = "string", description = "End of the period as local yyyy-MM-ddTHH:mm. Send with start." };
+            }
+            var schema = new { type = "object", properties, required = new[] { "scope" }, additionalProperties = false };
             var description = available.HasFlag(AiDataSources.CurrentReadings) ? Description + CurrentReadingsGuidance : Description;
             body["tools"] = claude
                 ? new object[] { new { name = Name, description, input_schema = schema } }
@@ -326,6 +345,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage when selection.Application is { } target =>
                 new { scope, metric, application = target },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage => new { scope, metric },
+            AiDataSources.History when selection.Start is not null => new { scope, metric },
             AiDataSources.History when selection.HistoryInterval => new { scope, history_interval = true, metric },
             AiDataSources.History when selection.HistoryMinutes is { } minutes => new { scope, window_minutes = minutes, metric },
             AiDataSources.History => new { scope, local_time = selection.HistoryTime },
@@ -417,13 +437,28 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (scope is null || !SourcesByScope.TryGetValue(scope, out var sources) || !available.HasFlag(sources))
             throw new AiException(AiFailure.Response);
         var propertyCount = ValidateReadProperties(root);
+        var (start, end) = ReadExplicitRange(root, sources);
+        if (start is not null) propertyCount -= 2;
         var request = sources switch
         {
+            AiDataSources.History when start is not null => propertyCount == (root.TryGetProperty("metric", out _) ? 2 : 1)
+                ? new AiSkillRequest(sources, ReadHistoryMetric(root)) : throw new AiException(AiFailure.Response),
             AiDataSources.History => ReadHistoryRequest(root, propertyCount),
             AiDataSources.ProcessHistory => ReadProcessHistoryRequest(root, propertyCount),
             _ => ReadObservationRequest(root, sources, propertyCount)
         };
-        return new AiDataCall(pending.Id, request);
+        return new AiDataCall(pending.Id, request with { Start = start, End = end });
+    }
+
+    private static (string? Start, string? End) ReadExplicitRange(JsonElement root, AiDataSources sources)
+    {
+        if (!root.TryGetProperty("start", out _) && !root.TryGetProperty("end", out _)) return default;
+        var start = AiClient.ReadString(root, "start");
+        var end = AiClient.ReadString(root, "end");
+        return sources is AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or
+                   AiDataSources.Slowdown or AiDataSources.NetworkReliability or AiDataSources.NetworkTraffic &&
+               AiHistorySkill.TryReadTime(start, out _, out _, out _) && AiHistorySkill.TryReadTime(end, out _, out _, out _)
+            ? (start, end) : throw new AiException(AiFailure.Response);
     }
 
     private static int ValidateReadProperties(JsonElement root)
@@ -431,7 +466,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var properties = root.EnumerateObject().Select(property => property.Name).ToArray();
         if (properties.Length != properties.Distinct().Count() ||
             properties.Any(name => name is not ("scope" or "metric" or "usage_period" or "local_time" or "application" or
-                "window_minutes" or "history_interval" or "usage_date" or "pid")))
+                "window_minutes" or "history_interval" or "usage_date" or "pid" or "start" or "end")))
             throw new AiException(AiFailure.Response);
         return properties.Length;
     }
