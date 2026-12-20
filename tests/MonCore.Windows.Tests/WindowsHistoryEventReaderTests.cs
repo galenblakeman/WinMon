@@ -19,6 +19,8 @@ public sealed class WindowsHistoryEventReaderTests
         Assert.That(query, Does.Contain("Provider[@Name='disk']"));
         Assert.That(query, Does.Contain("Provider[@Name='Microsoft-Windows-WindowsUpdateClient']"));
         Assert.That(query, Does.Contain("EventID=129 and TimeCreated"));
+        Assert.That(query, Does.Contain("Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41)"));
+        Assert.That(query, Does.Contain("Provider[@Name='EventLog'] and (EventID=6008)"));
         Assert.That(query, Does.Not.Contain("storport"));
     }
 
@@ -30,6 +32,25 @@ public sealed class WindowsHistoryEventReaderTests
         Assert.That(query, Does.Contain("1970-01-01T00:00:00.0000000Z"));
         Assert.That(query, Does.Contain("1970-01-01T00:01:00.0000000Z"));
         Assert.That(query.Split("<Select ").Length - 1, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void ReadSystem_QueriesOnlyTheSystemLogWithoutMessages()
+    {
+        var queries = new List<(string Text, bool Message)>();
+        var reader = new WindowsHistoryEventReader((text, _, _, _, message, _) =>
+        {
+            queries.Add((text, message));
+            return [new IncidentEvent(DateTimeOffset.UnixEpoch, "EventLog", 6008, IncidentEventLevel.Error, "")];
+        });
+
+        var result = reader.ReadSystem(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1), CancellationToken.None);
+
+        Assert.That(queries.Single().Text, Does.Contain("Path=\"System\"").And.Not.Contain("Application"));
+        Assert.That(queries.Single().Message, Is.False);
+        Assert.That(result.Coverage.Single(),
+            Is.EqualTo(new IncidentEventLogCoverage("System", IncidentEventCoverageStatus.Complete)));
+        Assert.That(result.Events.Single().EventId, Is.EqualTo(6008));
     }
 
     [Test]

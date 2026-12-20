@@ -90,13 +90,25 @@ public sealed class WindowsHistoryEventReader
         ("Service Control Manager", [7031, 7034]), ("Microsoft-Windows-Resource-Exhaustion-Detector", [2004]),
         ("disk", [7, 51, 153]), ("Ntfs", [55, 98]), ("Display", [4101]),
         ("Microsoft-Windows-WHEA-Logger", [17, 18, 19, 47]), ("Microsoft-Windows-Kernel-Processor-Power", [37]),
-        ("Microsoft-Windows-WindowsUpdateClient", [19, 20, 43])
+        ("Microsoft-Windows-WindowsUpdateClient", [19, 20, 43]),
+        ("Microsoft-Windows-Kernel-Power", [41]), ("EventLog", [6008])
     ];
 
     /// <summary>Reads Application and System synchronously on the calling worker thread.</summary>
     public IncidentEventResult Read(DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
     {
         return Read(startUtc, endUtc, TimeSpan.FromSeconds(5), cancellationToken);
+    }
+
+    /// <summary>Reads only the curated System events, without their messages, for diagnostics clients.</summary>
+    public IncidentEventResult ReadSystem(DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
+    {
+        if (endUtc < startUtc) throw new ArgumentOutOfRangeException(nameof(endUtc));
+        cancellationToken.ThrowIfCancellationRequested();
+        var started = Stopwatch.StartNew();
+        var query = BuildQuery("System", startUtc, endUtc);
+        return ReadCore((_, token) => _query(query, started, TimeSpan.FromSeconds(5), token, false, true),
+            cancellationToken, ["System"]);
     }
 
     /// <summary>Reads only structured application crash and hang events for diagnostics clients.</summary>
@@ -188,13 +200,14 @@ public sealed class WindowsHistoryEventReader
             events.Count == MaximumCrashEvents, oldest);
     }
 
-    internal static IncidentEventResult ReadCore(IncidentEventLogReader reader, CancellationToken cancellationToken)
+    internal static IncidentEventResult ReadCore(IncidentEventLogReader reader, CancellationToken cancellationToken,
+        IReadOnlyList<string>? logs = null)
     {
         var events = new List<IncidentEvent>(MaximumEvents);
         var coverage = new List<IncidentEventLogCoverage>(2);
         var limit = false;
         const int eventsPerLog = MaximumEvents / 2;
-        foreach (var log in new[] { "Application", "System" })
+        foreach (var log in logs ?? ["Application", "System"])
         {
             cancellationToken.ThrowIfCancellationRequested();
             var first = events.Count;

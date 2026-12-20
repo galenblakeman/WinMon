@@ -2871,6 +2871,23 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>No listening TCP ports or bound UDP ports.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Listening TCP ports and bound UDP ports:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Other TCP connections · {0}</value></data>
+  <data name="AiSystemEvents" xml:space="preserve"><value>System events</value></data>
+  <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows System log · {0} – {1}</value></data>
+  <data name="AiSystemEventsPartial" xml:space="preserve"><value>Partial System log coverage. Counts reflect the records WinMon could read.</value></data>
+  <data name="AiSystemEventsNone" xml:space="preserve"><value>No matching System events in this period.</value></data>
+  <data name="AiSystemEventRow" xml:space="preserve"><value>{0} · {1} · latest {2}</value></data>
+  <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon could not read System log events.</value></data>
+  <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Which period should I check? Choose today, yesterday, a date (YYYY-MM-DD), or the last 24 hours.</value></data>
+  <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Unexpected shutdowns</value></data>
+  <data name="AiSystemEventHardware" xml:space="preserve"><value>Hardware errors (WHEA)</value></data>
+  <data name="AiSystemEventStorage" xml:space="preserve"><value>Disk and storage errors</value></data>
+  <data name="AiSystemEventFileSystem" xml:space="preserve"><value>File system errors</value></data>
+  <data name="AiSystemEventDisplay" xml:space="preserve"><value>Display driver resets</value></data>
+  <data name="AiSystemEventCpuLimited" xml:space="preserve"><value>CPU speed limited by firmware</value></data>
+  <data name="AiSystemEventServiceStopped" xml:space="preserve"><value>Services that stopped unexpectedly</value></data>
+  <data name="AiSystemEventLowMemory" xml:space="preserve"><value>Low virtual memory</value></data>
+  <data name="AiSystemEventUpdateFailed" xml:space="preserve"><value>Windows update failures</value></data>
+  <data name="AiSystemEventUpdateInstalled" xml:space="preserve"><value>Windows updates installed</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Enable readings in WinMon data to look up local ports.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Enable readings in WinMon data to see live process details.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Look up a local port with one verified owner first, then ask about that PID.</value></data>

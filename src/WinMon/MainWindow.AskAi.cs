@@ -812,7 +812,8 @@ public partial class MainWindow
             AiDataSources.History | AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
             AiDataSources.NetworkReliability | AiDataSources.Slowdown | AiDataSources.DiskCapacity |
             AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps |
-            AiDataSources.ProcessHistory | AiDataSources.SavedIncidents | AiDataSources.AppPorts;
+            AiDataSources.ProcessHistory | AiDataSources.SavedIncidents | AiDataSources.AppPorts |
+            AiDataSources.SystemEvents;
         return mode == AiDataMode.AutoApprove ? sources | AiDataSources.CurrentReadings : sources;
     }
 

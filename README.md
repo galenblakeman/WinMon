@@ -112,6 +112,8 @@ Ask “Who listens on TCP port 47993?” to limit a lookup to TCP listeners.
 
 Ask “What ports is Codex listening on?” to list a running app's listening TCP ports and bound UDP ports, with a count of its other TCP connections. A follow-up such as “How many connections does PID 34028 have open?” reads one process. The model chooses this read, so it needs a provider and model that call tools.
 
+Ask “Did my PC shut down unexpectedly this week?” or “Any disk errors yesterday?” to count Windows System log events by category: unexpected shutdowns, hardware (WHEA) errors, disk and file system errors, display driver resets, firmware CPU speed limits, services that stopped unexpectedly, low virtual memory, and Windows update installs and failures. Ask AI sends counts and times only, never event messages. This read is also chosen by the model.
+
 Ask “CPU temp over last week” or “GPU temp over last week” for the previous calendar week. Follow up with “last 7 days” for a rolling week or “what about yesterday?” for the previous local day. Ask AI shows the dates, recorded coverage, average and timestamped peaks.
 
 Ask “disk latency over last week” for the primary disk or “secondary disk latency over last 24 hours” for the secondary disk. Ask AI shows the resolved window, recorded coverage and timestamped peaks. A time-only follow-up keeps the same disk.

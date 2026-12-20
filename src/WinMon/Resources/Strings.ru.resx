@@ -2834,6 +2834,23 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Нет прослушиваемых портов TCP или привязанных портов UDP.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Прослушиваемые порты TCP и привязанные порты UDP:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Другие подключения TCP · {0}</value></data>
+  <data name="AiSystemEvents" xml:space="preserve"><value>Системные события</value></data>
+  <data name="AiSystemEventsWindow" xml:space="preserve"><value>Системный журнал Windows · {0} – {1}</value></data>
+  <data name="AiSystemEventsPartial" xml:space="preserve"><value>Системный журнал прочитан частично. Счётчики отражают записи, которые WinMon смог прочитать.</value></data>
+  <data name="AiSystemEventsNone" xml:space="preserve"><value>За этот период подходящих системных событий нет.</value></data>
+  <data name="AiSystemEventRow" xml:space="preserve"><value>{0} · {1} · последнее {2}</value></data>
+  <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon не удалось прочитать события системного журнала.</value></data>
+  <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Какой период проверить? Выберите сегодня, вчера, дату (ГГГГ-ММ-ДД) или последние 24 часа.</value></data>
+  <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Непредвиденные завершения работы</value></data>
+  <data name="AiSystemEventHardware" xml:space="preserve"><value>Аппаратные ошибки (WHEA)</value></data>
+  <data name="AiSystemEventStorage" xml:space="preserve"><value>Ошибки дисков и хранилища</value></data>
+  <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Ошибки файловой системы</value></data>
+  <data name="AiSystemEventDisplay" xml:space="preserve"><value>Сбросы видеодрайвера</value></data>
+  <data name="AiSystemEventCpuLimited" xml:space="preserve"><value>Частота ЦП ограничена микропрограммой</value></data>
+  <data name="AiSystemEventServiceStopped" xml:space="preserve"><value>Неожиданно остановленные службы</value></data>
+  <data name="AiSystemEventLowMemory" xml:space="preserve"><value>Мало виртуальной памяти</value></data>
+  <data name="AiSystemEventUpdateFailed" xml:space="preserve"><value>Сбои обновления Windows</value></data>
+  <data name="AiSystemEventUpdateInstalled" xml:space="preserve"><value>Установленные обновления Windows</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы проверять локальные порты.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы просмотреть текущие сведения о процессе.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Сначала найдите локальный порт с одним подтверждённым владельцем, затем спросите об этом PID.</value></data>

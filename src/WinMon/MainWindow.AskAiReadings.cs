@@ -32,6 +32,7 @@ public partial class MainWindow
                 [AiDataSources.MemoryPressure] = () => Strings.AiReadingsUnavailable,
                 [AiDataSources.GpuMemory] = () => Strings.AiReadingsUnavailable,
                 [AiDataSources.AppCrashes] = () => Strings.AiClarifyCrashRange,
+                [AiDataSources.SystemEvents] = () => Strings.AiClarifySystemEventsRange,
                 [AiDataSources.AppUsage] = () => Strings.AiClarifyUsageRange,
                 [AiDataSources.Both] = () => Strings.AiClarifyUsageRange,
                 [AiDataSources.NetworkReliability] = () => Strings.AiClarifyReliabilityRange,
@@ -45,6 +46,7 @@ public partial class MainWindow
                 [AiDataSources.AppUsage] = () => Strings.AiUsageUnavailable,
                 [AiDataSources.HardwareInfo] = () => $"{Strings.MenuHardwareInfo}: {Strings.Unavailable}",
                 [AiDataSources.AppCrashes] = () => Strings.AiCrashUnavailable,
+                [AiDataSources.SystemEvents] = () => Strings.AiSystemEventsUnavailable,
                 [AiDataSources.SystemHealth] = () => Strings.AiSystemHealthUnavailable,
                 [AiDataSources.DiskCapacity] = () => Strings.AiDiskCapacityUnavailable,
                 [AiDataSources.AppPorts] = () => Strings.ConnectionsUnavailable,
@@ -186,7 +188,7 @@ public partial class MainWindow
                 _incidentStatus = result.Text;
                 return null;
             }
-            if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.Slowdown or
+            if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.SystemEvents or AiDataSources.Slowdown or
                 AiDataSources.NetworkReliability or AiDataSources.History or AiDataSources.ProcessHistory)
                 return await ReadRecordedDataAsync(selection, range, now, zone);
             return await ReadLiveDataAsync(selection, range, now);
@@ -203,6 +205,8 @@ public partial class MainWindow
                     SnapshotLabels.Add(new(Strings.AiAppCrashes, $"{AiSkillData.Timestamp(start)} – {AiSkillData.Timestamp(end)}"));
                 return crashes;
             }
+            if (selection.Sources == AiDataSources.SystemEvents && range.CrashStart is { } eventStart && range.CrashEnd is { } eventEnd)
+                return RecordSnapshot(await AiSystemEvents.ReadAsync(eventStart, eventEnd, operation.Token));
             return selection.Sources switch
             {
                 AiDataSources.Slowdown => await ReadSlowdownAsync(range, now, zone),

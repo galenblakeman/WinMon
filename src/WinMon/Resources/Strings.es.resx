@@ -2846,6 +2846,23 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>No hay puertos TCP en escucha ni puertos UDP enlazados.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Puertos TCP en escucha y puertos UDP enlazados:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Otras conexiones TCP · {0}</value></data>
+  <data name="AiSystemEvents" xml:space="preserve"><value>Eventos del sistema</value></data>
+  <data name="AiSystemEventsWindow" xml:space="preserve"><value>Registro del sistema de Windows · {0} – {1}</value></data>
+  <data name="AiSystemEventsPartial" xml:space="preserve"><value>Cobertura parcial del registro del sistema. Los recuentos reflejan los registros que WinMon pudo leer.</value></data>
+  <data name="AiSystemEventsNone" xml:space="preserve"><value>No hay eventos del sistema coincidentes en este período.</value></data>
+  <data name="AiSystemEventRow" xml:space="preserve"><value>{0} · {1} · último {2}</value></data>
+  <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon no pudo leer los eventos del registro del sistema.</value></data>
+  <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>¿Qué período debo revisar? Elige hoy, ayer, una fecha (AAAA-MM-DD) o las últimas 24 horas.</value></data>
+  <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Apagados inesperados</value></data>
+  <data name="AiSystemEventHardware" xml:space="preserve"><value>Errores de hardware (WHEA)</value></data>
+  <data name="AiSystemEventStorage" xml:space="preserve"><value>Errores de disco y almacenamiento</value></data>
+  <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Errores del sistema de archivos</value></data>
+  <data name="AiSystemEventDisplay" xml:space="preserve"><value>Restablecimientos del controlador de pantalla</value></data>
+  <data name="AiSystemEventCpuLimited" xml:space="preserve"><value>Velocidad de CPU limitada por el firmware</value></data>
+  <data name="AiSystemEventServiceStopped" xml:space="preserve"><value>Servicios que se detuvieron inesperadamente</value></data>
+  <data name="AiSystemEventLowMemory" xml:space="preserve"><value>Poca memoria virtual</value></data>
+  <data name="AiSystemEventUpdateFailed" xml:space="preserve"><value>Errores de Windows Update</value></data>
+  <data name="AiSystemEventUpdateInstalled" xml:space="preserve"><value>Actualizaciones de Windows instaladas</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Activa las métricas en Datos de WinMon para consultar los puertos locales.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Activa las métricas en Datos de WinMon para ver los detalles actuales del proceso.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Consulta primero un puerto local con un único propietario verificado y luego pregunta por ese PID.</value></data>

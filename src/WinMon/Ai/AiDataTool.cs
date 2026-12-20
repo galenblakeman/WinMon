@@ -13,7 +13,7 @@ internal enum AiDataSources
     NetworkTraffic = 8, History = 16, AppCrashes = 32, SystemHealth = 64, ServiceUsage = 128,
     NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024,
     DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192, StartupApps = 16384, ProcessHistory = 32768,
-    SavedIncidents = 65536, AppPorts = 131072
+    SavedIncidents = 65536, AppPorts = 131072, SystemEvents = 262144
 }
 
 internal enum AiSkillMetric
@@ -67,6 +67,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "For a specific time use local_time as HH:mm for today, yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. " +
         "Use app_crashes for recorded application crashes or hangs. Pass application for recorded failure signatures " +
         "for a named app. WinMon resolves the period from the question. " +
+        "Use system_events for Windows System log evidence: unexpected shutdowns or restarts, hardware (WHEA) errors, disk and " +
+        "file system errors, display driver resets, firmware CPU speed limits, services that stopped unexpectedly, low virtual memory, " +
+        "and Windows update installs and failures. WinMon resolves the period from the question. " +
         "Use system_health for current disk response times, CPU and GPU temperatures, and the selected GPU's fan speed, clock speed and temperature limits. " +
         "Use disk_capacity for current free and total space on local fixed volumes, including questions about needing more disk space. " +
         "Use memory_pressure for available RAM, committed memory and paging reads. Use gpu_memory for dedicated and shared GPU memory. " +
@@ -99,6 +102,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "paging, commit, cpu_temperature, or gpu_temperature. Omit usage_period. " +
         "App Crashes reads the Windows Application log for the requested period. For app_crashes send scope " +
         "and optionally application for matching crash and hang signatures. " +
+        "System Events counts curated Windows System log events by category for the requested period. For system_events send only scope. " +
         "System Health reads current disk latency, CPU and GPU temperatures, GPU fan RPM and clock speed, and adapter-reported warning and maximum temperatures. For system_health send only scope. " +
         "Disk Capacity reads live free and total space for local fixed volumes. Memory Pressure reads current available RAM, commit and paging. " +
         "GPU Memory reads the sampled adapter, busiest engine, dedicated memory used and total, and shared memory used. " +
@@ -110,7 +114,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "App Ports reads a running app's listening TCP ports, bound UDP ports, and other TCP connections by state. Send scope with application or pid. " +
         "Memory ranking is only available for live performance. Calendar periods use recorded archive data.";
     private const string ExplicitRangeGuidance =
-        " When the question names a time or period in any language, send start and end for history, process_history, app_crashes, " +
+        " When the question names a time or period in any language, send start and end for history, process_history, app_crashes, system_events, " +
         "slowdown, network_reliability, or network_traffic with network_total. Work them out from the local time given with the question " +
         "and omit local_time, window_minutes, and history_interval. For a single moment, cover a few minutes on each side. " +
         "Network totals must end now and cover 1 to 30 minutes. For app usage use usage_period or usage_date.";
@@ -315,6 +319,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         [AiDataSources.ProcessHistory] = () => AiProcessHistory.AnswerGuidance,
         [AiDataSources.SavedIncidents] = () => AiSavedIncidents.AnswerGuidance,
         [AiDataSources.AppCrashes] = () => AiAppCrashes.AnswerGuidance,
+        [AiDataSources.SystemEvents] = () => AiSystemEvents.AnswerGuidance,
         [AiDataSources.SystemHealth] = () => AiSystemHealth.AnswerGuidance,
         [AiDataSources.DiskCapacity] = () => "Use the live free and total space for each volume. Explain any near-full readings using the displayed threshold. " +
                                       "A single snapshot cannot establish future storage needs or how much space individual apps use.",
@@ -465,6 +470,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var start = AiClient.ReadString(root, "start");
         var end = AiClient.ReadString(root, "end");
         return sources is AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or
+                   AiDataSources.SystemEvents or
                    AiDataSources.Slowdown or AiDataSources.NetworkReliability or AiDataSources.NetworkTraffic &&
                AiHistorySkill.TryReadTime(start, out _, out _, out _) && AiHistorySkill.TryReadTime(end, out _, out _, out _)
             ? (start, end) : throw new AiException(AiFailure.Response);
@@ -553,7 +559,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     }
 
     private static bool IsSummaryScope(AiDataSources sources) => sources is
-        AiDataSources.AppCrashes or AiDataSources.SystemHealth or AiDataSources.NetworkReliability or
+        AiDataSources.AppCrashes or AiDataSources.SystemEvents or AiDataSources.SystemHealth or AiDataSources.NetworkReliability or
         AiDataSources.Slowdown or AiDataSources.CurrentReadings or AiDataSources.DiskCapacity or
         AiDataSources.MemoryPressure or AiDataSources.GpuMemory or AiDataSources.StartupApps or AiDataSources.SavedIncidents;
 
@@ -614,6 +620,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         [AiDataSources.ProcessHistory] = "process_history",
         [AiDataSources.SavedIncidents] = "saved_incidents",
         [AiDataSources.AppCrashes] = "app_crashes",
+        [AiDataSources.SystemEvents] = "system_events",
         [AiDataSources.SystemHealth] = "system_health",
         [AiDataSources.DiskCapacity] = "disk_capacity",
         [AiDataSources.MemoryPressure] = "memory_pressure",

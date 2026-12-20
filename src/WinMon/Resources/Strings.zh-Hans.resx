@@ -2834,6 +2834,23 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>没有正在侦听的 TCP 端口或已绑定的 UDP 端口。</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>正在侦听的 TCP 端口和已绑定的 UDP 端口：</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>其他 TCP 连接 · {0}</value></data>
+  <data name="AiSystemEvents" xml:space="preserve"><value>系统事件</value></data>
+  <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows 系统日志 · {0} – {1}</value></data>
+  <data name="AiSystemEventsPartial" xml:space="preserve"><value>系统日志仅部分可读。计数基于 WinMon 能够读取的记录。</value></data>
+  <data name="AiSystemEventsNone" xml:space="preserve"><value>此期间没有匹配的系统事件。</value></data>
+  <data name="AiSystemEventRow" xml:space="preserve"><value>{0} · {1} · 最近 {2}</value></data>
+  <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon 无法读取系统日志事件。</value></data>
+  <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>要检查哪个时间段？请选择今天、昨天、某个日期 (YYYY-MM-DD) 或过去 24 小时。</value></data>
+  <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>意外关机</value></data>
+  <data name="AiSystemEventHardware" xml:space="preserve"><value>硬件错误 (WHEA)</value></data>
+  <data name="AiSystemEventStorage" xml:space="preserve"><value>磁盘和存储错误</value></data>
+  <data name="AiSystemEventFileSystem" xml:space="preserve"><value>文件系统错误</value></data>
+  <data name="AiSystemEventDisplay" xml:space="preserve"><value>显示驱动程序重置</value></data>
+  <data name="AiSystemEventCpuLimited" xml:space="preserve"><value>固件限制了 CPU 速度</value></data>
+  <data name="AiSystemEventServiceStopped" xml:space="preserve"><value>意外停止的服务</value></data>
+  <data name="AiSystemEventLowMemory" xml:space="preserve"><value>虚拟内存不足</value></data>
+  <data name="AiSystemEventUpdateFailed" xml:space="preserve"><value>Windows 更新失败</value></data>
+  <data name="AiSystemEventUpdateInstalled" xml:space="preserve"><value>已安装的 Windows 更新</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>在“WinMon 数据”菜单中启用读数以查询本地端口。</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>在“WinMon 数据”菜单中启用读数以查看实时进程详情。</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>请先查询具有唯一已验证所有者的本地端口，然后再询问该 PID。</value></data>

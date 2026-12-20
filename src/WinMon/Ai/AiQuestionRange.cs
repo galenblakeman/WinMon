@@ -136,7 +136,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
                 or AiDataSources.GpuMemory => ResolveCurrentRequest(request, prompt),
             AiDataSources.ServiceUsage when request.Application is not null => ResolveNamedService(prompt),
             AiDataSources.SavedIncidents => AiSavedIncidents.Resolve(prompt, now, zone),
-            AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
+            AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or AiDataSources.SystemEvents
+                or AiDataSources.NetworkTraffic
                 or AiDataSources.NetworkReliability or AiDataSources.Slowdown => ResolveTimedRequest(request, prompt, now, zone),
             _ => new AiQuestionRange()
         };
@@ -176,7 +177,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         {
             AiDataSources.History or AiDataSources.ProcessHistory => new(HistoryStart: first, HistoryEnd: last),
             AiDataSources.Slowdown when last - first <= TimeSpan.FromDays(1) => new(HistoryStart: first, HistoryEnd: last),
-            AiDataSources.AppCrashes => new(CrashStart: first.ToUniversalTime(), CrashEnd: last.ToUniversalTime()),
+            AiDataSources.AppCrashes or AiDataSources.SystemEvents =>
+                new(CrashStart: first.ToUniversalTime(), CrashEnd: last.ToUniversalTime()),
             AiDataSources.NetworkReliability => new(ProbeStart: first, ProbeEnd: last),
             // App traffic is totalled over a rolling window that ends now.
             AiDataSources.NetworkTraffic when request.Metric == AiSkillMetric.NetworkTotal && now - last <= TimeSpan.FromMinutes(2) =>
@@ -235,7 +237,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         {
             AiDataSources.History => ResolveRequestedHistory(request, question, now, zone),
             AiDataSources.ProcessHistory => ResolveProcessHistory(request, question, now, zone),
-            AiDataSources.AppCrashes => ResolveCrashes(question, now, zone),
+            AiDataSources.AppCrashes or AiDataSources.SystemEvents => ResolveCrashes(question, now, zone),
             AiDataSources.NetworkReliability => ResolveReliability(question, now, zone),
             AiDataSources.Slowdown => ResolveSlowdown(question, now, zone),
             _ => ResolveNetwork(question, request.Metric)

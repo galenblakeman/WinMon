@@ -198,6 +198,16 @@ WinMon validates each period. It must have started in the past and fall within t
 
 What landed matches this design. The read takes a fresh endpoint table rather than the latest Connections capture, so the answer does not depend on whether that capture is recent.
 
+### Windows System log events
+
+The model could see application crashes but not the System log, so “why did my PC restart?” or “any disk errors this week?” had no evidence behind them. `WindowsHistoryEventReader` already read a curated set of System events for saved incidents: service crashes, resource exhaustion, disk, Ntfs, display driver resets, WHEA, firmware CPU limits, Windows Update, and storage resets (event 129 from any provider).
+
+`system_events` reads only the System log through `WindowsHistoryEventReader.ReadSystem`, which skips event messages because they can hold device paths, user names and machine names. `AiSystemEvents` sorts events into ten categories and sends a count and the latest time for each, most serious first. Ntfs 98 counts only as a warning or error, because Windows also logs it for a healthy volume. Update installs (19) and failures (20) are separate, and installation starts (43) are dropped. The period follows the App Crashes rules: the last 24 hours by default, a calendar day, or `start` and `end` within the last seven days. As with crashes, the 250-event cap keeps the newest records and marks coverage partial.
+
+Kernel-Power 41 and EventLog 6008 were added to the shared selectors, so saved incidents and the flight recorder now show unexpected shutdowns too.
+
+What landed matches this design. Without messages, the snapshot cannot name the service that stopped or the disk that reported an error; the guidance tells the model not to guess them.
+
 ### Retry
 
 **Retry** appears under the latest reply when the provider cut it off or WinMon saved readings without analysis. It also appears beside the status message after a failed request, including a failed capture rule draft. A stopped reply has no Retry, because the prompt still holds the question.

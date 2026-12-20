@@ -2846,6 +2846,23 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Keine lauschenden TCP-Ports oder gebundenen UDP-Ports.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Lauschende TCP-Ports und gebundene UDP-Ports:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Andere TCP-Verbindungen · {0}</value></data>
+  <data name="AiSystemEvents" xml:space="preserve"><value>Systemereignisse</value></data>
+  <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows-Systemprotokoll · {0} – {1}</value></data>
+  <data name="AiSystemEventsPartial" xml:space="preserve"><value>Unvollständige Abdeckung des Systemprotokolls. Die Anzahlen beruhen auf den Einträgen, die WinMon lesen konnte.</value></data>
+  <data name="AiSystemEventsNone" xml:space="preserve"><value>Keine passenden Systemereignisse in diesem Zeitraum.</value></data>
+  <data name="AiSystemEventRow" xml:space="preserve"><value>{0} · {1} · zuletzt {2}</value></data>
+  <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon konnte die Ereignisse des Systemprotokolls nicht lesen.</value></data>
+  <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Welchen Zeitraum soll ich prüfen? Wählen Sie heute, gestern, ein Datum (JJJJ-MM-TT) oder die letzten 24 Stunden.</value></data>
+  <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Unerwartete Herunterfahrvorgänge</value></data>
+  <data name="AiSystemEventHardware" xml:space="preserve"><value>Hardwarefehler (WHEA)</value></data>
+  <data name="AiSystemEventStorage" xml:space="preserve"><value>Datenträger- und Speicherfehler</value></data>
+  <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Dateisystemfehler</value></data>
+  <data name="AiSystemEventDisplay" xml:space="preserve"><value>Zurücksetzungen des Grafiktreibers</value></data>
+  <data name="AiSystemEventCpuLimited" xml:space="preserve"><value>CPU-Takt durch Firmware begrenzt</value></data>
+  <data name="AiSystemEventServiceStopped" xml:space="preserve"><value>Unerwartet beendete Dienste</value></data>
+  <data name="AiSystemEventLowMemory" xml:space="preserve"><value>Wenig virtueller Arbeitsspeicher</value></data>
+  <data name="AiSystemEventUpdateFailed" xml:space="preserve"><value>Fehlgeschlagene Windows-Updates</value></data>
+  <data name="AiSystemEventUpdateInstalled" xml:space="preserve"><value>Installierte Windows-Updates</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um lokale Ports abzufragen.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um aktuelle Prozessdetails anzuzeigen.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Ermitteln Sie zuerst einen lokalen Port mit einem eindeutig bestätigten Prozess und fragen Sie dann nach dessen PID.</value></data>

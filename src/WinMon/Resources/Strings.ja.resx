@@ -2834,6 +2834,23 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>待ち受け中の TCP ポートやバインドされた UDP ポートはありません。</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>待ち受け中の TCP ポートとバインドされた UDP ポート:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>その他の TCP 接続 · {0}</value></data>
+  <data name="AiSystemEvents" xml:space="preserve"><value>システム イベント</value></data>
+  <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows システム ログ · {0} – {1}</value></data>
+  <data name="AiSystemEventsPartial" xml:space="preserve"><value>システム ログの一部しか読み取れませんでした。件数は WinMon が読み取れた記録に基づきます。</value></data>
+  <data name="AiSystemEventsNone" xml:space="preserve"><value>この期間に該当するシステム イベントはありません。</value></data>
+  <data name="AiSystemEventRow" xml:space="preserve"><value>{0} · {1} · 最新 {2}</value></data>
+  <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon はシステム ログのイベントを読み取れませんでした。</value></data>
+  <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>どの期間を確認しますか? 今日、昨日、日付 (YYYY-MM-DD)、または過去 24 時間を選んでください。</value></data>
+  <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>予期しないシャットダウン</value></data>
+  <data name="AiSystemEventHardware" xml:space="preserve"><value>ハードウェア エラー (WHEA)</value></data>
+  <data name="AiSystemEventStorage" xml:space="preserve"><value>ディスクとストレージのエラー</value></data>
+  <data name="AiSystemEventFileSystem" xml:space="preserve"><value>ファイル システムのエラー</value></data>
+  <data name="AiSystemEventDisplay" xml:space="preserve"><value>ディスプレイ ドライバーのリセット</value></data>
+  <data name="AiSystemEventCpuLimited" xml:space="preserve"><value>ファームウェアによる CPU 速度の制限</value></data>
+  <data name="AiSystemEventServiceStopped" xml:space="preserve"><value>予期せず停止したサービス</value></data>
+  <data name="AiSystemEventLowMemory" xml:space="preserve"><value>仮想メモリ不足</value></data>
+  <data name="AiSystemEventUpdateFailed" xml:space="preserve"><value>Windows Update の失敗</value></data>
+  <data name="AiSystemEventUpdateInstalled" xml:space="preserve"><value>インストールされた Windows Update</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>ローカル ポートを調べるには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>現在のプロセスの詳細を表示するには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>まず所有プロセスを 1 つに特定できるローカル ポートを検索し、その PID について質問してください。</value></data>
