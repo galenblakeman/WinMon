@@ -68,6 +68,8 @@ The `Package release` workflow can be run manually to build and validate artifac
 
 Signed release assets are uploaded as `winmon-signed-release` before installer acceptance starts. Desktop, CLI, MCP and migration validation run as separate steps with six-minute limits, so a stalled check is identified without losing the signed packages. Publication still requires all validation steps to pass.
 
+The signed desktop check selects the Background collection installer task on a disposable runner. It verifies service startup and archive creation, removes the collector’s Performance Monitor Users membership to exercise repair, and verifies that uninstall removes the collector, its group membership and the archive.
+
 GitHub releases contain 15 uploaded assets. The workflow prepends the versioned desktop/CLI/MCP download table from `packaging/RELEASE-NOTES.md` to generated release notes. WinGet material remains in Actions artifacts; no standalone plugin ZIP is published. All updater metadata, legacy aliases and application download filenames are preserved. Run `tools/Test-ReleaseSigning.ps1` to check packaging, public asset selection and download links without publishing or contacting Azure.
 
 For each release:

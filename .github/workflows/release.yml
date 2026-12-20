@@ -70,7 +70,7 @@ jobs:
           if-no-files-found: error
       - name: Validate desktop installer lifecycle and application startup
         timeout-minutes: 6
-        run: ./tools/Test-Installer.ps1 -InstallerPath (Get-Item artifacts/release/WinMon-*-Setup-x64.exe | Where-Object Name -notmatch 'Cli|Mcp').FullName
+        run: ./tools/Test-Installer.ps1 -InstallerPath (Get-Item artifacts/release/WinMon-*-Setup-x64.exe | Where-Object Name -notmatch 'Cli|Mcp').FullName -TestBackgroundCollection
       - name: Validate CLI installer lifecycle
         timeout-minutes: 6
         run: ./tools/Test-CliInstaller.ps1 -InstallerPath (Get-Item artifacts/release/WinMon-Cli-*-Setup-x64.exe).FullName
