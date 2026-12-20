@@ -218,6 +218,30 @@ public sealed class AiHistorySkillTests
     }
 
     [Test]
+    public async Task SecondDiskActivityHasItsOwnRollingPeaks()
+    {
+        var peak = Sample(Target.AddMinutes(-20), 9, new ProcessUsage(4, 1, "IoLeader", 2, IoBytesPerSecond: 32L << 20)) with
+        {
+            Resources = new ResourceSample
+            {
+                DiskName = "C:", DiskActivePercent = 12, SecondaryDiskName = "D:", SecondaryDiskActivePercent = 77
+            }
+        };
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone, [peak], new(),
+            lookbackMinutes: 60, peakMetric: AiSkillMetric.SecondaryIo);
+        Assert.That(context, Does.Contain($"{Strings.FlightRecorderTrendSecondaryDisk} · D: · {Strings.Format(Strings.PercentOneDecimal, 77)}")
+            .And.Contain("IoLeader").And.Not.Contain(Strings.Format(Strings.PercentOneDecimal, 12)));
+
+        using var block = JsonDocument.Parse("""
+            {"content_block":{"type":"tool_use","id":"disk_2","name":"read_winmon_data","input":{"scope":"history","window_minutes":60,"metric":"secondary_io"}}}
+            """);
+        var tool = new AiDataTool(AiDataSources.History);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+        Assert.That(tool.Complete().Single().Request,
+            Is.EqualTo(new AiSkillRequest(AiDataSources.History, AiSkillMetric.SecondaryIo, HistoryMinutes: 60)));
+    }
+
+    [Test]
     public async Task SummarizesTheRequestedLocalWindowWithoutGapsOrIdentifiersInTheMeasurements()
     {
         var observed = new ProcessUsage(147852, 15, "WindowApp", 91) { ImagePath = @"C:\private\WindowApp.exe" };

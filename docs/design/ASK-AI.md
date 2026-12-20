@@ -194,6 +194,14 @@ Local providers keep the full keyword routing, since small models may not call t
 
 WinMon validates each period. It must have started in the past and fall within the seven days of retained history. Slowdown accepts up to a day, and network totals must end now and cover 1 to 30 minutes. An unusable period falls back to an English one in the question. Otherwise the model receives the clarification text and can correct the call. The snapshot states the period that was read, so Review mode shows it before anything is sent. App usage keeps `usage_period` and `usage_date`, which already work in any language.
 
+### Second disk activity
+
+“Compare disk activity between C: and D:” got only half an answer. History's `io` metric reads the primary disk's active time, and the only second-disk metric was `secondary_disk_latency`. WinMon already records the second disk's active time in samples and in the trend archive (`SecondaryDiskActive`), so only the Ask AI side was missing.
+
+`secondary_io` is a history metric for the second disk's active time. It uses `CaptureMetric.SecondaryDisk` and works like `io`: rolling and interval peaks name the disk, list the processes with the most I/O at each peak, and note that process I/O is process-wide. The tool description now says `io` is the primary disk and tells the model to read both metrics to compare disks. The summary for a point in time and the 24-hour trend summary also list the second disk when one is present.
+
+What landed matches this design. Local question routing still maps "disk" to the primary disk only; a model that calls tools can read either. Neither disk activity metric has a reply chart.
+
 ### Open ports for a named app
 
 “What ports is Codex listening on?” went to the model, which had no skill that returns endpoints. Port lookup works only from a port number, and Live performance ranks processes without their sockets, so the model answered from a general snapshot.

@@ -140,6 +140,8 @@ internal static class AiHistorySkill
             AiSkillMetric.Memory => new Metric(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
             AiSkillMetric.Gpu => new Metric(Strings.AiReadingsGpuEngine, CaptureMetric.Gpu, ResourceTrendMetric.Gpu),
             AiSkillMetric.Io => new Metric(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
+            AiSkillMetric.SecondaryIo => new Metric(Strings.FlightRecorderTrendSecondaryDisk, CaptureMetric.SecondaryDisk,
+                ResourceTrendMetric.SecondaryDiskActive),
             AiSkillMetric.DiskLatency => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailAverageResponse}",
                 CaptureMetric.PrimaryDiskLatency, ResourceTrendMetric.PrimaryDiskLatency, "ms"),
             AiSkillMetric.SecondaryDiskLatency => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailAverageResponse}",
@@ -210,7 +212,7 @@ internal static class AiHistorySkill
                 {
                     CaptureMetric.Gpu => sample.Resources.GpuName,
                     CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => sample.Resources.DiskName,
-                    CaptureMetric.SecondaryDiskLatency => sample.Resources.SecondaryDiskName,
+                    CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency => sample.Resources.SecondaryDiskName,
                     _ => ""
                 };
                 Keep(RollingUsageArchive.CompletedMinuteEnd(sample.Timestamp),
@@ -281,6 +283,10 @@ internal static class AiHistorySkill
         CaptureMetric.Gpu => new() { GpuId = resources.GpuId, GpuName = resources.GpuName, GpuPercent = resources.GpuPercent },
         CaptureMetric.PrimaryDisk => new() { DiskName = resources.DiskName, DiskActivePercent = resources.DiskActivePercent },
         CaptureMetric.PrimaryDiskLatency => new() { DiskName = resources.DiskName, DiskResponseSeconds = resources.DiskResponseSeconds },
+        CaptureMetric.SecondaryDisk => new()
+        {
+            SecondaryDiskName = resources.SecondaryDiskName, SecondaryDiskActivePercent = resources.SecondaryDiskActivePercent
+        },
         CaptureMetric.SecondaryDiskLatency => new()
         {
             SecondaryDiskName = resources.SecondaryDiskName, SecondaryDiskResponseSeconds = resources.SecondaryDiskResponseSeconds
@@ -320,7 +326,7 @@ internal static class AiHistorySkill
                 Stamp(last < end ? last : end, zone), peaks.Count)
         };
         if (coverage is not null) lines.Add(coverage);
-        if (metric.Recent == CaptureMetric.PrimaryDisk || CaptureRules.IsDiskLatency(metric.Recent))
+        if (metric.Recent is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk || CaptureRules.IsDiskLatency(metric.Recent))
             lines.Add(Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations);
         AiLead? lead = null;
         foreach (var (minute, peak) in peaks.OrderByDescending(entry => entry.Value.Value)
@@ -331,7 +337,8 @@ internal static class AiHistorySkill
                 : $"{Stamp(minute, zone)} – {Stamp(minute.AddMinutes(1), zone)}";
             var device = string.IsNullOrWhiteSpace(peak.Device) ? "" : $" · {AiSkillData.PublicName(peak.Device)}";
             lines.Add($"{metric.Label}{device} · {Format(metric, peak.Value)} ({at})");
-            var leader = metric.Recent is CaptureMetric.Cpu or CaptureMetric.Memory or CaptureMetric.Gpu or CaptureMetric.PrimaryDisk ||
+            var leader = metric.Recent is CaptureMetric.Cpu or CaptureMetric.Memory or CaptureMetric.Gpu or CaptureMetric.PrimaryDisk
+                    or CaptureMetric.SecondaryDisk ||
                 CaptureRules.IsDiskLatency(metric.Recent)
                 ? AddPeakProcesses(lines, peak.Sample, metric.Recent, at, showMissing: true) : null;
             lead ??= new(peak.At ?? minute, metric.Recent, leader);
@@ -414,6 +421,7 @@ internal static class AiHistorySkill
         new(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
         new($"{Strings.Disk} · {Strings.GaugeDetailsLatency}", CaptureMetric.PrimaryDiskLatency,
             ResourceTrendMetric.PrimaryDiskLatency, "ms"),
+        new(Strings.FlightRecorderTrendSecondaryDisk, CaptureMetric.SecondaryDisk, ResourceTrendMetric.SecondaryDiskActive),
         new(Strings.DetailCpuTemperature, CaptureMetric.CpuTemperature, ResourceTrendMetric.CpuTemperature, "°C"),
         new($"{Strings.GPU} · {Strings.DetailTemperature}", CaptureMetric.GpuTemperature, ResourceTrendMetric.GpuTemperature, "°C"),
         new(Strings.GPU, CaptureMetric.Gpu, ResourceTrendMetric.Gpu)
@@ -482,7 +490,8 @@ internal static class AiHistorySkill
                 var reading = metric switch
                 {
                     CaptureMetric.Memory => UsageText.Bytes(row.Value!.Value),
-                    CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency =>
+                    CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency
+                        or CaptureMetric.SecondaryDiskLatency =>
                         UsageText.Bytes(row.Value!.Value) + "/s",
                     _ => Strings.Format(Strings.PercentOneDecimal, row.Value)
                 };

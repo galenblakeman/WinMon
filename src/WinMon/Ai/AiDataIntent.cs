@@ -168,6 +168,7 @@ internal static partial class AiDataIntent
                 AiSkillMetric.Commit => $"memory commit {range}",
                 AiSkillMetric.Paging => $"paging reads {range}",
                 AiSkillMetric.Io => $"primary disk activity {range}",
+                AiSkillMetric.SecondaryIo => $"second disk activity {range}",
                 _ => null
             };
         }
