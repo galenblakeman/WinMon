@@ -474,6 +474,24 @@ public sealed class RestartHistoryTests
     }
 
     [Test]
+    public void Read_RestoresCombinedProcessIoFromCheckpoint()
+    {
+        var process = Process(7, 70, "app", 20) with
+        {
+            IoBytesPerSecond = 30,
+            ReadIoBytesPerSecond = 10,
+            WriteIoBytesPerSecond = 20
+        };
+        var restored = RestartHistory.Read(SaveWith([Valid(1, [process])]), Token, Later(10));
+
+        Assert.That(restored!.Samples.Single().Processes.Single(), Is.EqualTo(process with
+        {
+            ReadIoBytesPerSecond = null,
+            WriteIoBytesPerSecond = null
+        }));
+    }
+
+    [Test]
     public void Read_RejectsNegativePagingReadRate()
     {
         var sample = Valid(1, []) with { Resources = new ResourceSample { PagingReadsPerSecond = -1 } };
@@ -711,11 +729,12 @@ public sealed class RestartHistoryTests
     private static IEnumerable<PropertyInfo> Settable(Type type)
     {
         return type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            // Format-1 fixtures cover Windows fields. Portable metadata is deliberately rejected by Save
-            // and covered by PortableIdentityTests rather than silently added to this binary format.
+            // Binary checkpoints retain combined I/O. Portable metadata is rejected by Save
+            // and covered by PortableIdentityTests.
             .Where(property => property.SetMethod is not null && property.Name is not
                 (nameof(ProcessUsage.LifetimeDomain) or nameof(ProcessUsage.StartedAtUtc)
-                or nameof(ProcessUsage.CpuAvailable)));
+                or nameof(ProcessUsage.CpuAvailable) or nameof(ProcessUsage.ReadIoBytesPerSecond)
+                or nameof(ProcessUsage.WriteIoBytesPerSecond)));
     }
 
     private static IEnumerable<PropertyInfo> SettablePersistedResources()
