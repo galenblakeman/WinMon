@@ -4,7 +4,7 @@
 
 WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, network and GPU activity on one timeline, then look back at a spike to see which apps and services were active.
 
-[**Download WinMon 6.4.1**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.1) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
+[**Download WinMon 6.4.2**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.2) · [See it in action](docs/example/README.md) · [WinMon App guide](docs/APP.md) · [All guides](docs/USER-GUIDE.md)
 
 **Windows x64 · Signed installer or portable ZIP · No separate .NET installation**
 
@@ -14,7 +14,7 @@ WinMon is a free, open-source Windows resource monitor. See CPU, memory, disk, n
 
 [MacMon for macOS](https://github.com/galenblakeman/MacMon) · [LnxMon for Linux](https://github.com/galenblakeman/LnxMon)
 
-## New in 6.4.1
+## New in 6.4.2
 
 - **Investigate with Ask AI.** Plot up to seven days of retained resource readings, look up recorded app activity, and search or compare saved incidents. Record the next 1–300 seconds with an explicit start confirmation, then analyze the saved incident from the chat. Replies can link back to History or Processes, draft a capture rule, or retry an incomplete answer. [Try these Ask AI workflows](docs/example/README.md#chart-recorded-readings-with-ask-ai)
 - **Choose a local or cloud model.** Ask AI supports Ollama, LM Studio, Jan, Unsloth Desktop, llama.cpp, OpenAI, and Claude. For open-ended questions, OpenAI and Claude can request readings in up to three rounds. The default cloud mode previews each round before sending fresh WinMon readings. [Set up Ask AI](docs/APP.md#ask-ai)
