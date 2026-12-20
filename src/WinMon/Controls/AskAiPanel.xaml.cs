@@ -244,6 +244,7 @@ public partial class AskAiPanel : UserControl
         DataModeButton.ToolTip = details;
         AutomationProperties.SetName(DataModeButton, details);
         DataModeProvider.Header = autoSend ?? provider;
+        SuggestionsMenu.Tag = mode == AiDataMode.Off ? Strings.AiSuggestionsNeedData : null;
         DataModeReview.Header = review;
         DataModeAuto.Visibility = preferences.IsCloud ? Visibility.Visible : Visibility.Collapsed;
         DataModeAuto.ToolTip = preferences.IsCloud ? Strings.Format(Strings.AiDataModeAutoHelp, preferences.CloudProviderName) : null;

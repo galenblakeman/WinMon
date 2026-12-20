@@ -38,9 +38,12 @@ internal static class AiPromptSuggestions
         AiPromptSuggestion[] live =
         [
             new(Strings.AiSuggestionTopCpu, Strings.AiSuggestionTopCpuPrompt),
+            new(Strings.AiSuggestionTopMemory, Strings.AiSuggestionTopMemoryPrompt),
+            new(Strings.AiSuggestionTopGpu, Strings.AiSuggestionTopGpuPrompt),
             new(Strings.AiSuggestionSlowdown, Strings.AiSuggestionSlowdownPrompt),
             new(Strings.AiSuggestionMemory, Strings.AiSuggestionMemoryPrompt),
             new(Strings.AiSuggestionGpuMemory, Strings.AiSuggestionGpuMemoryPrompt),
+            new(Strings.AiSuggestionGpuHeat, Strings.AiSuggestionGpuHeatPrompt),
             new(Strings.AiSuggestionDiskSpace, Strings.AiSuggestionDiskSpacePrompt),
             new(Strings.AiSuggestionHealth, Strings.AiSuggestionHealthPrompt),
             new(Strings.AiSuggestionHardware, Strings.AiSuggestionHardwarePrompt),
@@ -56,25 +59,25 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionConnectionQuality, Strings.AiSuggestionConnectionQualityPrompt),
             new(Strings.AiSuggestionListener, Strings.AiSuggestionListenerPrompt,
                 DefaultValue: context.ListenerPort?.ToString(CultureInfo.InvariantCulture) ?? Strings.AiSuggestionPortField),
-            new(Strings.AiSuggestionTopAppsToday, Strings.AiSuggestionTopAppsTodayPrompt),
+            new(Strings.AiSuggestionTopIoApps, Strings.AiSuggestionTopIoAppsPrompt),
             .. context.HasPortOwner ? new AiPromptSuggestion[]
                 { new(Strings.AiSuggestionPreviousPid, Strings.AiSuggestionPreviousPidPrompt) } : []
         ];
         AiPromptSuggestion[] history =
         [
-            new(Strings.AiSuggestionDiskHistory, Strings.AiSuggestionDiskHistoryPrompt, AiPromptField.RecentTime),
+            new(Strings.AiSuggestionPastSlowdown, Strings.AiSuggestionPastSlowdownPrompt, AiPromptField.RecentTime),
+            new(Strings.AiSuggestionVideoCall, Strings.AiSuggestionVideoCallPrompt),
             new(Strings.AiSuggestionPeaks, Strings.AiSuggestionPeaksPrompt),
             new(Strings.AiSuggestionHistoryDay, Strings.AiSuggestionHistoryDayPrompt),
             new(Strings.AiSuggestionCrashes, Strings.AiSuggestionCrashesPrompt, AiPromptField.Yesterday),
             new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, DefaultValue: application),
-            new(Strings.AiSuggestionTemperatureHistory, Strings.AiSuggestionTemperatureHistoryPrompt, AiPromptField.RecentTime),
             new(Strings.AiSuggestionProcessHistory, Strings.AiSuggestionProcessHistoryPrompt, DefaultValue: executable),
             new(Strings.AiSuggestionCpuChart, Strings.AiSuggestionCpuChartPrompt),
-            new(Strings.AiSuggestionAppChart, Strings.AiSuggestionAppChartPrompt),
+            new(Strings.AiSuggestionMemoryChart, Strings.AiSuggestionMemoryChartPrompt),
             new(Strings.AiSuggestionWeeklyCharts, Strings.AiSuggestionWeeklyChartsPrompt),
             new(Strings.AiSuggestionTemperatureCharts, Strings.AiSuggestionTemperatureChartsPrompt),
             new(Strings.AiSuggestionDiskLatencyChart, Strings.AiSuggestionDiskLatencyChartPrompt),
-            new(Strings.AiSuggestionCrashChart, Strings.AiSuggestionCrashChartPrompt),
+            new(Strings.AiSuggestionLastTrigger, Strings.AiSuggestionLastTriggerPrompt),
             new(Strings.AiSuggestionSavedIncidents, Strings.AiSuggestionSavedIncidentsPrompt),
             new(Strings.AiSuggestionCompareIncidents, Strings.AiSuggestionCompareIncidentsPrompt)
         ];
@@ -98,7 +101,7 @@ internal static class AiPromptSuggestions
 
         return
         [
-            live[1], context.Inspection ?? AiInspectSelection.Process(null), live[4], history[2],
+            live[3], context.Inspection ?? AiInspectSelection.Process(null), live[7], history[3],
             new(Strings.AiSuggestionsPerformance, Children: live),
             new(Strings.AiSuggestionsActivity, Children: activity),
             new(Strings.AiSuggestionsHistory, Children: history),

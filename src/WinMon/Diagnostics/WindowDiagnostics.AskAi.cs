@@ -206,6 +206,18 @@ internal sealed partial class WindowDiagnostics
             panel.ClearPrompt();
             OpenSuggestions();
             await CaptureGalleryVisualAsync(panel.SuggestionsMenu, Path.Combine(output, "ask-ai-suggestions.png"), 1, token);
+            foreach (var mode in new[] { AiDataMode.Off, AiDataMode.Review })
+            {
+                panel.UpdateDataMode(window.Preferences.Ai, mode);
+                panel.SuggestionsMenu.UpdateLayout();
+                var notice = (TextBlock)panel.SuggestionsMenu.Template.FindName("DataNotice", panel.SuggestionsMenu);
+                if (notice.IsVisible != (mode == AiDataMode.Off) ||
+                    mode == AiDataMode.Off && notice.Text != Strings.AiSuggestionsNeedData)
+                    throw new InvalidOperationException("Suggestions must say when WinMon data is off.");
+                if (mode == AiDataMode.Off)
+                    await CaptureGalleryVisualAsync(panel.SuggestionsMenu, Path.Combine(output, "ask-ai-suggestions-data-off.png"), 1, token);
+            }
+            panel.UpdateDataMode(window.Preferences.Ai, window.Preferences.DataMode);
             ChooseSuggestion(Strings.AiSuggestionSlowdown);
             if (panel.Prompt.Text != Strings.AiSuggestionSlowdownPrompt || panel.SuggestionsMenu.IsOpen || submitted)
                 throw new InvalidOperationException("A suggestion must fill the prompt without submitting it.");

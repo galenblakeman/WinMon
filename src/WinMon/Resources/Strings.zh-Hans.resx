@@ -3003,6 +3003,15 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSuggestions" xml:space="preserve"><value>建议</value></data>
   <data name="AiSuggestionsBack" xml:space="preserve"><value>返回主题</value></data>
   <data name="AiSuggestionsAll" xml:space="preserve"><value>所有问题</value></data>
+  <data name="AiSuggestionsNeedData" xml:space="preserve"><value>WinMon 数据已关闭。请将其打开，以获取基于此电脑读数的回答。</value></data>
+  <data name="AiSuggestionTopGpu" xml:space="preserve"><value>GPU 占用最高的进程</value></data>
+  <data name="AiSuggestionTopGpuPrompt" xml:space="preserve"><value>Which processes are using the most GPU right now?</value></data>
+  <data name="AiSuggestionGpuHeat" xml:space="preserve"><value>检查 GPU 温度</value></data>
+  <data name="AiSuggestionGpuHeatPrompt" xml:space="preserve"><value>Is my GPU overheating?</value></data>
+  <data name="AiSuggestionMemoryChart" xml:space="preserve"><value>RAM 图表（过去 24 小时）</value></data>
+  <data name="AiSuggestionMemoryChartPrompt" xml:space="preserve"><value>Plot RAM usage over the last day</value></data>
+  <data name="AiSuggestionLastTrigger" xml:space="preserve"><value>上次捕获的触发原因</value></data>
+  <data name="AiSuggestionLastTriggerPrompt" xml:space="preserve"><value>What triggered the last capture?</value></data>
   <data name="AiSuggestionsPerformance" xml:space="preserve"><value>实时性能</value></data>
   <data name="AiSuggestionsActivity" xml:space="preserve"><value>应用、服务和网络</value></data>
   <data name="AiSuggestionsHistory" xml:space="preserve"><value>历史记录和崩溃</value></data>
@@ -3021,16 +3030,15 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>应用昨天的 CPU 用量</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>按内存用量查看服务宿主</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>检查启动应用</value></data>
-  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>上传量和下载量最高的应用</value></data>
-  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>检查连接可靠性</value></data>
+  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>上传量和下载量最高的应用（过去 15 分钟）</value></data>
+  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>连接可靠性（过去 30 分钟）</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>查找 TCP 侦听进程</value></data>
   <data name="AiSuggestionPreviousPid" xml:space="preserve"><value>检查上一个 PID</value></data>
-  <data name="AiSuggestionDiskHistory" xml:space="preserve"><value>指定时间的磁盘延迟</value></data>
-  <data name="AiSuggestionPeaks" xml:space="preserve"><value>CPU 和磁盘延迟峰值</value></data>
+  <data name="AiSuggestionPeaks" xml:space="preserve"><value>CPU 和磁盘延迟峰值（过去 30 分钟）</value></data>
   <data name="AiSuggestionHistoryDay" xml:space="preserve"><value>过去 24 小时的性能</value></data>
   <data name="AiSuggestionCrashes" xml:space="preserve"><value>指定日期的崩溃</value></data>
-  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>应用崩溃和挂起</value></data>
-  <data name="AiSuggestionTemperatureHistory" xml:space="preserve"><value>指定时间的 CPU 温度</value></data>
+  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>应用崩溃和挂起（过去 24 小时）</value></data>
+  <data name="AiSuggestionPastSlowdown" xml:space="preserve"><value>指定时间的运行缓慢问题</value></data>
   <data name="AiSuggestionCpuRule" xml:space="preserve"><value>起草 CPU 捕获规则</value></data>
   <data name="AiSuggestionDiskRule" xml:space="preserve"><value>起草磁盘延迟捕获规则</value></data>
   <data name="AiSuggestionEarlierReadings" xml:space="preserve"><value>总结之前的 WinMon 读数</value></data>
@@ -3052,18 +3060,17 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSuggestionConnectionQualityPrompt" xml:space="preserve"><value>Show network reliability over the last 30 minutes.</value></data>
   <data name="AiSuggestionListenerPrompt" xml:space="preserve"><value>Who listens on TCP port {0}?</value></data>
   <data name="AiSuggestionPreviousPidPrompt" xml:space="preserve"><value>What can you tell me about that PID?</value></data>
-  <data name="AiSuggestionDiskHistoryPrompt" xml:space="preserve"><value>Show recorded readings for primary disk latency at {0} local time.</value></data>
   <data name="AiSuggestionPeaksPrompt" xml:space="preserve"><value>What were the peak CPU usage and disk latency in the last 30 minutes?</value></data>
   <data name="AiSuggestionHistoryDayPrompt" xml:space="preserve"><value>How has my computer been performing over the last 24 hours?</value></data>
   <data name="AiSuggestionCrashesPrompt" xml:space="preserve"><value>Which apps crashed on {0}?</value></data>
   <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
-  <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
+  <data name="AiSuggestionPastSlowdownPrompt" xml:space="preserve"><value>Why was my computer slow at {0}?</value></data>
   <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above {0}% for {1} seconds.</value></data>
   <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency above {0} ms for {1} seconds.</value></data>
   <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
-  <data name="AiSuggestionTopAppsToday" xml:space="preserve"><value>今天最活跃的应用</value></data>
+  <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>本周读写 I/O 最高的应用</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>起草 CPU 温度捕获规则</value></data>
-  <data name="AiSuggestionTopAppsTodayPrompt" xml:space="preserve"><value>What apps used the most CPU today?</value></data>
+  <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Which apps used the most disk I/O this week?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for CPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>检查所选项</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>How busy is the Windows service {0}?</value></data>
@@ -3087,9 +3094,9 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiChartViewData" xml:space="preserve"><value>查看数据</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>每 {0} 分钟的峰值</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>此请求没有可绘制的读数。</value></data>
-  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>查看进程历史</value></data>
-  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>绘制 CPU 历史图表</value></data>
-  <data name="AiSuggestionAppChart" xml:space="preserve"><value>绘制应用使用排行</value></data>
+  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>进程历史（过去 30 分钟）</value></data>
+  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>CPU 图表（过去 1 小时）</value></data>
+  <data name="AiSuggestionTopMemory" xml:space="preserve"><value>内存占用最高的进程</value></data>
   <data name="AiSuggestionSavedIncidents" xml:space="preserve"><value>查找已保存事件</value></data>
   <data name="AiSuggestionCompareIncidents" xml:space="preserve"><value>比较已保存事件</value></data>
   <data name="AiIncidentNeedsData" xml:space="preserve"><value>请在 WinMon 数据中启用读数，以查找已保存事件。</value></data>
@@ -3105,7 +3112,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiIncidentUnreadable" xml:space="preserve"><value>无法读取的事件文件 · {0} 个</value></data>
   <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>
   <data name="AiSuggestionCpuChartPrompt" xml:space="preserve"><value>Plot CPU usage over the last hour</value></data>
-  <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
+  <data name="AiSuggestionTopMemoryPrompt" xml:space="preserve"><value>Which processes are using the most memory right now?</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>此时间范围内没有记录到任何探测尝试。</value></data>
@@ -3119,14 +3126,14 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon 无法保存事件。</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>正在保存事件…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>开始录制</value></data>
-  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>绘制分页、内存提交和 GPU 历史图表</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>分页、内存提交和 GPU 图表（过去 7 天）</value></data>
   <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
-  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>绘制 CPU 和 GPU 温度图表</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>CPU 和 GPU 温度图表（过去 1 小时）</value></data>
   <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
-  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>绘制磁盘延迟图表</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>磁盘延迟图表（过去 1 小时）</value></data>
   <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
-  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>绘制应用崩溃图表</value></data>
-  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionVideoCall" xml:space="preserve"><value>视频通话卡顿（过去 10 分钟）</value></data>
+  <data name="AiSuggestionVideoCallPrompt" xml:space="preserve"><value>Why did my video call stutter in the last 10 minutes?</value></data>
   <data name="AiSuggestionGpuRule" xml:space="preserve"><value>起草 GPU 温度规则</value></data>
   <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiSuggestionCommitRule" xml:space="preserve"><value>起草内存压力规则</value></data>

@@ -398,7 +398,8 @@
                                        TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                         <Button.ContextMenu>
-                            <ContextMenu x:Name="SuggestionsMenu" Placement="Top" MenuItem.Click="OnSuggestionSelected">
+                            <ContextMenu x:Name="SuggestionsMenu" Placement="Top" MenuItem.Click="OnSuggestionSelected"
+                                         AutomationProperties.HelpText="{Binding Tag, RelativeSource={RelativeSource Self}}">
                                 <ContextMenu.Resources>
                                     <DataTemplate DataType="{x:Type ai:AiPromptSuggestion}">
                                         <Path x:Name="SuggestionIcon" Data="{x:Static local:ButtonIcon.Chat}"
@@ -424,11 +425,21 @@
                                     <ControlTemplate TargetType="ContextMenu">
                                         <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}"
                                                 BorderThickness="1" Padding="2">
-                                            <ScrollViewer MaxHeight="355" VerticalScrollBarVisibility="Auto"
-                                                          HorizontalScrollBarVisibility="Disabled">
-                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
-                                            </ScrollViewer>
+                                            <DockPanel>
+                                                <TextBlock x:Name="DataNotice" DockPanel.Dock="Top" Text="{TemplateBinding Tag}"
+                                                           Foreground="{DynamicResource Muted}" MaxWidth="300" TextWrapping="Wrap"
+                                                           HorizontalAlignment="Left" Margin="10,6" />
+                                                <ScrollViewer MaxHeight="355" VerticalScrollBarVisibility="Auto"
+                                                              HorizontalScrollBarVisibility="Disabled">
+                                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                                </ScrollViewer>
+                                            </DockPanel>
                                         </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="Tag" Value="{x:Null}">
+                                                <Setter TargetName="DataNotice" Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </ContextMenu.Template>
                                 <ContextMenu.ItemContainerStyle>

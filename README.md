@@ -119,7 +119,7 @@ Enable **Ask AI** in Preferences, then open the resizable panel beside the chart
 
 With WinMon data enabled, Ask AI can read up to seven days of retained resource history and plot CPU utilization, GPU utilization, paging reads, memory commit, CPU and GPU temperatures, and disk latency. It can also rank apps by usage or recorded crash count. Charts appear inside the reply and reopen with saved chats. Select **View data** to see the plotted values.
 
-Use **Suggestions** for weekly paging, commit, and GPU charts, temperature and disk latency charts, or app crash charts. The capture suggestions include GPU temperature, memory pressure, paging reads, and CPU for a named app.
+Use **Suggestions** to investigate a slowdown at a specific time or a choppy video call, check GPU temperature, or see what triggered the last capture. You can also chart RAM, temperatures, disk latency, and weekly paging, commit, and GPU history. Labels for questions that cover a set period show it. When **WinMon data** is off, the menu says so, because answers then can’t use this PC’s readings. The capture suggestions include GPU temperature, memory pressure, paging reads, and CPU for a named app.
 
 Ask AI can find saved captures by resource and date and compare two specific incidents by ID. Choose a metric both recordings contain to compare incidents with different triggers. [Search and compare recordings](docs/APP.md#use-the-ask-ai-panel)
 

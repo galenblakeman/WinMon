@@ -3003,6 +3003,15 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestions" xml:space="preserve"><value>Sugestie</value></data>
   <data name="AiSuggestionsBack" xml:space="preserve"><value>Wróć do tematów</value></data>
   <data name="AiSuggestionsAll" xml:space="preserve"><value>Wszystkie pytania</value></data>
+  <data name="AiSuggestionsNeedData" xml:space="preserve"><value>Dane WinMon są wyłączone. Włącz je, aby uzyskać odpowiedzi oparte na odczytach z tego komputera.</value></data>
+  <data name="AiSuggestionTopGpu" xml:space="preserve"><value>Procesy najbardziej obciążające GPU</value></data>
+  <data name="AiSuggestionTopGpuPrompt" xml:space="preserve"><value>Which processes are using the most GPU right now?</value></data>
+  <data name="AiSuggestionGpuHeat" xml:space="preserve"><value>Sprawdź temperaturę GPU</value></data>
+  <data name="AiSuggestionGpuHeatPrompt" xml:space="preserve"><value>Is my GPU overheating?</value></data>
+  <data name="AiSuggestionMemoryChart" xml:space="preserve"><value>Wykres RAM, ostatnie 24 godziny</value></data>
+  <data name="AiSuggestionMemoryChartPrompt" xml:space="preserve"><value>Plot RAM usage over the last day</value></data>
+  <data name="AiSuggestionLastTrigger" xml:space="preserve"><value>Wyzwalacz ostatniego przechwycenia</value></data>
+  <data name="AiSuggestionLastTriggerPrompt" xml:space="preserve"><value>What triggered the last capture?</value></data>
   <data name="AiSuggestionsPerformance" xml:space="preserve"><value>Bieżąca wydajność</value></data>
   <data name="AiSuggestionsActivity" xml:space="preserve"><value>Aplikacje, usługi i sieć</value></data>
   <data name="AiSuggestionsHistory" xml:space="preserve"><value>Historia i awarie</value></data>
@@ -3021,16 +3030,15 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>Wczorajsze użycie CPU przez aplikację</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>Hosty usług według zużycia pamięci</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>Sprawdź aplikacje startowe</value></data>
-  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Największe transfery przychodzące i wychodzące</value></data>
-  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Sprawdź niezawodność połączenia</value></data>
+  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Największe transfery przychodzące i wychodzące, ostatnie 15 minut</value></data>
+  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Niezawodność połączenia, ostatnie 30 minut</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>Znajdź proces nasłuchujący na porcie TCP</value></data>
   <data name="AiSuggestionPreviousPid" xml:space="preserve"><value>Sprawdź poprzedni PID</value></data>
-  <data name="AiSuggestionDiskHistory" xml:space="preserve"><value>Opóźnienie dysku o określonej godzinie</value></data>
-  <data name="AiSuggestionPeaks" xml:space="preserve"><value>Szczyty użycia CPU i opóźnienia dysku</value></data>
+  <data name="AiSuggestionPeaks" xml:space="preserve"><value>Szczyty użycia CPU i opóźnienia dysku, ostatnie 30 minut</value></data>
   <data name="AiSuggestionHistoryDay" xml:space="preserve"><value>Wydajność w ostatnich 24 godzinach</value></data>
   <data name="AiSuggestionCrashes" xml:space="preserve"><value>Awarie w wybranym dniu</value></data>
-  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>Awarie i zawieszenia aplikacji</value></data>
-  <data name="AiSuggestionTemperatureHistory" xml:space="preserve"><value>Temperatura CPU o określonej godzinie</value></data>
+  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>Awarie i zawieszenia aplikacji, ostatnie 24 godziny</value></data>
+  <data name="AiSuggestionPastSlowdown" xml:space="preserve"><value>Spowolnienie o określonej godzinie</value></data>
   <data name="AiSuggestionCpuRule" xml:space="preserve"><value>Przygotuj regułę przechwytywania CPU</value></data>
   <data name="AiSuggestionDiskRule" xml:space="preserve"><value>Przygotuj regułę przechwytywania opóźnień dysku</value></data>
   <data name="AiSuggestionEarlierReadings" xml:space="preserve"><value>Podsumuj wcześniejsze odczyty WinMon</value></data>
@@ -3052,18 +3060,17 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionConnectionQualityPrompt" xml:space="preserve"><value>Show network reliability over the last 30 minutes.</value></data>
   <data name="AiSuggestionListenerPrompt" xml:space="preserve"><value>Who listens on TCP port {0}?</value></data>
   <data name="AiSuggestionPreviousPidPrompt" xml:space="preserve"><value>What can you tell me about that PID?</value></data>
-  <data name="AiSuggestionDiskHistoryPrompt" xml:space="preserve"><value>Show recorded readings for primary disk latency at {0} local time.</value></data>
   <data name="AiSuggestionPeaksPrompt" xml:space="preserve"><value>What were the peak CPU usage and disk latency in the last 30 minutes?</value></data>
   <data name="AiSuggestionHistoryDayPrompt" xml:space="preserve"><value>How has my computer been performing over the last 24 hours?</value></data>
   <data name="AiSuggestionCrashesPrompt" xml:space="preserve"><value>Which apps crashed on {0}?</value></data>
   <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
-  <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
+  <data name="AiSuggestionPastSlowdownPrompt" xml:space="preserve"><value>Why was my computer slow at {0}?</value></data>
   <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above {0}% for {1} seconds.</value></data>
   <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency above {0} ms for {1} seconds.</value></data>
   <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
-  <data name="AiSuggestionTopAppsToday" xml:space="preserve"><value>Najaktywniejsze aplikacje dzisiaj</value></data>
+  <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Aplikacje z największym odczytem/zapisem I/O w tym tygodniu</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Przygotuj regułę przechwytywania temperatury CPU</value></data>
-  <data name="AiSuggestionTopAppsTodayPrompt" xml:space="preserve"><value>What apps used the most CPU today?</value></data>
+  <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Which apps used the most disk I/O this week?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for CPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Sprawdź zaznaczenie</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>How busy is the Windows service {0}?</value></data>
@@ -3087,9 +3094,9 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiChartViewData" xml:space="preserve"><value>Wyświetl dane</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Wartość szczytowa co {0} min</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>Brak odczytów do wyświetlenia na wykresie dla tego zapytania.</value></data>
-  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Sprawdź historię procesu</value></data>
-  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>Wykres historii CPU</value></data>
-  <data name="AiSuggestionAppChart" xml:space="preserve"><value>Wykres najaktywniejszych aplikacji</value></data>
+  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Historia procesu, ostatnie 30 minut</value></data>
+  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>Wykres CPU, ostatnia godzina</value></data>
+  <data name="AiSuggestionTopMemory" xml:space="preserve"><value>Procesy najbardziej obciążające pamięć</value></data>
   <data name="AiSuggestionSavedIncidents" xml:space="preserve"><value>Znajdź zapisane incydenty</value></data>
   <data name="AiSuggestionCompareIncidents" xml:space="preserve"><value>Porównaj zapisane incydenty</value></data>
   <data name="AiIncidentNeedsData" xml:space="preserve"><value>Włącz odczyty w danych WinMon, aby wyszukać zapisane incydenty.</value></data>
@@ -3105,7 +3112,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiIncidentUnreadable" xml:space="preserve"><value>Pliki incydentów, których nie udało się odczytać · {0}</value></data>
   <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>
   <data name="AiSuggestionCpuChartPrompt" xml:space="preserve"><value>Plot CPU usage over the last hour</value></data>
-  <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
+  <data name="AiSuggestionTopMemoryPrompt" xml:space="preserve"><value>Which processes are using the most memory right now?</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>W tym przedziale nie zarejestrowano prób sondowania.</value></data>
@@ -3119,14 +3126,14 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon nie mógł zapisać incydentu.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Zapisywanie incydentu…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Rozpocznij rejestrowanie</value></data>
-  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>Wykres stronicowania, pamięci zadeklarowanej i GPU</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>Wykresy stronicowania, pamięci zadeklarowanej i GPU, ostatnie 7 dni</value></data>
   <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
-  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>Wykres temperatur CPU i GPU</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>Wykresy temperatur CPU i GPU, ostatnia godzina</value></data>
   <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
-  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>Wykres opóźnienia dysku</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>Wykres opóźnienia dysku, ostatnia godzina</value></data>
   <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
-  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>Wykres awarii aplikacji</value></data>
-  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionVideoCall" xml:space="preserve"><value>Zacinająca się rozmowa wideo, ostatnie 10 minut</value></data>
+  <data name="AiSuggestionVideoCallPrompt" xml:space="preserve"><value>Why did my video call stutter in the last 10 minutes?</value></data>
   <data name="AiSuggestionGpuRule" xml:space="preserve"><value>Przygotuj regułę temperatury GPU</value></data>
   <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiSuggestionCommitRule" xml:space="preserve"><value>Przygotuj regułę presji pamięci</value></data>

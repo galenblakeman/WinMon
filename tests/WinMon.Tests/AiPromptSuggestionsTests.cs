@@ -20,7 +20,10 @@ public sealed class AiPromptSuggestionsTests
         var direct = new (string Label, AiDataSources Sources)[]
         {
             (Strings.AiSuggestionTopCpu, AiDataSources.LivePerformance),
+            (Strings.AiSuggestionTopMemory, AiDataSources.LivePerformance),
             (Strings.AiSuggestionSlowdown, AiDataSources.Slowdown),
+            (Strings.AiSuggestionPastSlowdown, AiDataSources.Slowdown),
+            (Strings.AiSuggestionVideoCall, AiDataSources.Slowdown),
             (Strings.AiSuggestionMemory, AiDataSources.MemoryPressure),
             (Strings.AiSuggestionGpuMemory, AiDataSources.GpuMemory),
             (Strings.AiSuggestionHealth, AiDataSources.SystemHealth),
@@ -31,20 +34,20 @@ public sealed class AiPromptSuggestionsTests
             (Strings.AiSuggestionStartup, AiDataSources.StartupApps),
             (Strings.AiSuggestionNetworkTraffic, AiDataSources.NetworkTraffic),
             (Strings.AiSuggestionConnectionQuality, AiDataSources.NetworkReliability),
-            (Strings.AiSuggestionTopAppsToday, AiDataSources.AppUsage),
-            (Strings.AiSuggestionDiskHistory, AiDataSources.History),
+            (Strings.AiSuggestionTopIoApps, AiDataSources.AppUsage),
+            (Strings.AiSuggestionTopGpu, AiDataSources.LivePerformance),
+            (Strings.AiSuggestionGpuHeat, AiDataSources.SystemHealth),
+            (Strings.AiSuggestionMemoryChart, AiDataSources.History),
+            (Strings.AiSuggestionLastTrigger, AiDataSources.SavedIncidents),
             (Strings.AiSuggestionPeaks, AiDataSources.History),
             (Strings.AiSuggestionHistoryDay, AiDataSources.History | AiDataSources.AppUsage | AiDataSources.AppCrashes),
             (Strings.AiSuggestionCrashes, AiDataSources.AppCrashes),
             (Strings.AiSuggestionAppCrashes, AiDataSources.AppCrashes),
-            (Strings.AiSuggestionTemperatureHistory, AiDataSources.History),
             (Strings.AiSuggestionProcessHistory, AiDataSources.ProcessHistory),
             (Strings.AiSuggestionCpuChart, AiDataSources.History),
-            (Strings.AiSuggestionAppChart, AiDataSources.AppUsage),
             (Strings.AiSuggestionWeeklyCharts, AiDataSources.History),
             (Strings.AiSuggestionTemperatureCharts, AiDataSources.History),
             (Strings.AiSuggestionDiskLatencyChart, AiDataSources.History),
-            (Strings.AiSuggestionCrashChart, AiDataSources.AppCrashes),
             (Strings.AiSuggestionSavedIncidents, AiDataSources.SavedIncidents),
             (Strings.AiSuggestionCompareIncidents, AiDataSources.SavedIncidents)
         };
@@ -88,9 +91,8 @@ public sealed class AiPromptSuggestionsTests
         var catalog = AllPrompts(default(AiSuggestionContext) with { Application = "worker.exe" });
         var (history, _, _) = Get(catalog, Strings.AiSuggestionProcessHistory, "worker.exe");
         Assert.That(AiDataIntent.IdentifyRequests(history).Single().Application, Is.EqualTo("worker.exe"));
-        foreach (var label in new[] { Strings.AiSuggestionCpuChart, Strings.AiSuggestionAppChart,
-                     Strings.AiSuggestionWeeklyCharts, Strings.AiSuggestionTemperatureCharts,
-                     Strings.AiSuggestionDiskLatencyChart, Strings.AiSuggestionCrashChart })
+        foreach (var label in new[] { Strings.AiSuggestionCpuChart, Strings.AiSuggestionMemoryChart, Strings.AiSuggestionWeeklyCharts,
+                     Strings.AiSuggestionTemperatureCharts, Strings.AiSuggestionDiskLatencyChart })
             Assert.That(AiChartReply.ExplicitRequest().IsMatch(Get(catalog, label).Text), Is.True);
         Assert.That(AiDataIntent.IdentifyRequests(Get(catalog, Strings.AiSuggestionWeeklyCharts).Text)
             .Select(request => request.Metric),
@@ -110,11 +112,17 @@ public sealed class AiPromptSuggestionsTests
         var (peaks, _, _) = Get(catalog, Strings.AiSuggestionPeaks);
         var (network, _, _) = Get(catalog, Strings.AiSuggestionNetworkTraffic);
         var (reliability, _, _) = Get(catalog, Strings.AiSuggestionConnectionQuality);
-        var (today, _, _) = Get(catalog, Strings.AiSuggestionTopAppsToday);
+        var (topMemory, _, _) = Get(catalog, Strings.AiSuggestionTopMemory);
+        var (topIo, _, _) = Get(catalog, Strings.AiSuggestionTopIoApps);
+        var (videoCall, _, _) = Get(catalog, Strings.AiSuggestionVideoCall);
         var (lastDay, _, _) = Get(catalog, Strings.AiSuggestionTopApps);
         var peakRequests = AiDataIntent.IdentifyRequests(peaks);
         var networkRequest = AiDataIntent.IdentifyRequests(network).Single();
         var reliabilityRequest = AiDataIntent.IdentifyRequests(reliability).Single();
+        var memoryChart = AiDataIntent.IdentifyRequests(Get(catalog, Strings.AiSuggestionMemoryChart).Text).Single();
+        var topGpu = AiDataIntent.IdentifyRequests(Get(catalog, Strings.AiSuggestionTopGpu).Text).Single();
+        var ioRequest = AiDataIntent.IdentifyRequests(topIo).Single();
+        var videoCallRange = AiQuestionRange.Resolve(AiDataIntent.IdentifyRequests(videoCall).Single(), videoCall, Now, TimeZoneInfo.Utc);
         var networkRange = AiQuestionRange.Resolve(networkRequest, network, Now, TimeZoneInfo.Utc);
         var reliabilityRange = AiQuestionRange.Resolve(reliabilityRequest, reliability, Now, TimeZoneInfo.Utc);
         Assert.Multiple(() =>
@@ -124,7 +132,11 @@ public sealed class AiPromptSuggestionsTests
             Assert.That(networkRequest.Metric, Is.EqualTo(AiSkillMetric.NetworkTotal));
             Assert.That(networkRange?.NetworkSeconds, Is.EqualTo(900));
             Assert.That(reliabilityRange?.NetworkSeconds, Is.EqualTo(1800));
-            Assert.That(AiDataIntent.IdentifyRequests(today).Single().Period, Is.EqualTo(AiUsagePeriod.Today));
+            Assert.That(AiDataIntent.IdentifyRequests(topMemory).Single().Metric, Is.EqualTo(AiSkillMetric.Memory));
+            Assert.That((memoryChart.Metric, memoryChart.HistoryMinutes), Is.EqualTo((AiSkillMetric.Memory, (int?)1440)));
+            Assert.That(topGpu.Metric, Is.EqualTo(AiSkillMetric.Gpu));
+            Assert.That((ioRequest.Metric, ioRequest.Period), Is.EqualTo((AiSkillMetric.Io, AiUsagePeriod.ThisWeek)));
+            Assert.That((videoCallRange?.HistoryStart, videoCallRange?.HistoryEnd), Is.EqualTo((Now.AddMinutes(-10), Now)));
             Assert.That(AiDataIntent.IdentifyRequests(lastDay).Single().Period, Is.EqualTo(AiUsagePeriod.Last24Hours));
         });
     }
@@ -133,20 +145,16 @@ public sealed class AiPromptSuggestionsTests
     public void DefaultsSelectTheFieldsAndHistoricalTimesStayValidAcrossMidnight()
     {
         var catalog = AllPrompts();
-        var (diskHistory, _, _) = Get(catalog, Strings.AiSuggestionDiskHistory, "2026-12-18 23:58");
-        var diskTime = AiQuestionRange.Resolve(AiDataIntent.IdentifyRequests(diskHistory).Single(),
-            diskHistory, Now, TimeZoneInfo.Utc);
-        var (temperature, _, _) = Get(catalog, Strings.AiSuggestionTemperatureHistory, "2026-12-18 23:58");
-        var temperatureTime = AiQuestionRange.Resolve(AiDataIntent.IdentifyRequests(temperature).Single(),
-            temperature, Now, TimeZoneInfo.Utc);
+        var (slowdown, _, _) = Get(catalog, Strings.AiSuggestionPastSlowdown, "2026-12-18 23:58");
+        var slowdownTime = AiQuestionRange.Resolve(AiDataIntent.IdentifyRequests(slowdown).Single(),
+            slowdown, Now, TimeZoneInfo.Utc);
         var (crashes, _, _) = Get(catalog, Strings.AiSuggestionCrashes, "2026-12-18");
         var crashDay = AiQuestionRange.Resolve(AiDataIntent.IdentifyRequests(crashes).Single(), crashes, Now, TimeZoneInfo.Utc);
         var (appCrashes, _, _) = Get(catalog, Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppField);
         var (appUsage, _, _) = Get(catalog, Strings.AiSuggestionAppUsage, Strings.AiSuggestionAppField);
         Assert.Multiple(() =>
         {
-            Assert.That(diskTime?.HistoryTime, Is.EqualTo("2026-12-18T23:58"));
-            Assert.That(temperatureTime?.HistoryTime, Is.EqualTo("2026-12-18T23:58"));
+            Assert.That(slowdownTime?.SlowdownTime, Is.EqualTo(Now.AddMinutes(-5)));
             Assert.That(crashDay?.CrashStart, Is.EqualTo(new DateTimeOffset(2026, 12, 18, 0, 0, 0, TimeSpan.Zero)));
             Assert.That(AiDataIntent.IdentifyRequests(appCrashes).Single().Application, Is.EqualTo(Strings.AiSuggestionAppField));
             Assert.That(AiDataIntent.IdentifyRequests(appUsage).Single(), Is.EqualTo(
@@ -262,7 +270,7 @@ public sealed class AiPromptSuggestionsTests
             Assert.That(AiPortLookup.Parse(listener)?.Port, Is.EqualTo(47993));
             Assert.That(AiLiveProcessDetails.IsPortOwnerFollowUp(owner), Is.True);
             Assert.That(withContext.Select(item => item.Label), Does.Contain(Strings.AiSuggestionEarlierReadings));
-            Assert.That(withContext.Select(item => item.Label), Does.Contain(Strings.AiSuggestionTopAppsToday)
+            Assert.That(withContext.Select(item => item.Label), Does.Contain(Strings.AiSuggestionTopIoApps)
                 .And.Contain(Strings.AiSuggestionTemperatureRule));
             Assert.That(withContext.Length, Is.EqualTo(standalone.Length + 2));
             Assert.That(standalone.Select(item => item.Label), Does.Not.Contain(Strings.AiSuggestionPreviousPid));

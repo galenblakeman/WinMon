@@ -3003,6 +3003,15 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiSuggestions" xml:space="preserve"><value>추천 질문</value></data>
   <data name="AiSuggestionsBack" xml:space="preserve"><value>주제로 돌아가기</value></data>
   <data name="AiSuggestionsAll" xml:space="preserve"><value>모든 질문</value></data>
+  <data name="AiSuggestionsNeedData" xml:space="preserve"><value>WinMon 데이터가 꺼져 있습니다. 이 PC의 측정값을 바탕으로 답변을 받으려면 켜세요.</value></data>
+  <data name="AiSuggestionTopGpu" xml:space="preserve"><value>GPU 사용량이 높은 프로세스</value></data>
+  <data name="AiSuggestionTopGpuPrompt" xml:space="preserve"><value>Which processes are using the most GPU right now?</value></data>
+  <data name="AiSuggestionGpuHeat" xml:space="preserve"><value>GPU 온도 확인</value></data>
+  <data name="AiSuggestionGpuHeatPrompt" xml:space="preserve"><value>Is my GPU overheating?</value></data>
+  <data name="AiSuggestionMemoryChart" xml:space="preserve"><value>RAM 차트, 지난 24시간</value></data>
+  <data name="AiSuggestionMemoryChartPrompt" xml:space="preserve"><value>Plot RAM usage over the last day</value></data>
+  <data name="AiSuggestionLastTrigger" xml:space="preserve"><value>마지막 캡처의 트리거</value></data>
+  <data name="AiSuggestionLastTriggerPrompt" xml:space="preserve"><value>What triggered the last capture?</value></data>
   <data name="AiSuggestionsPerformance" xml:space="preserve"><value>실시간 성능</value></data>
   <data name="AiSuggestionsActivity" xml:space="preserve"><value>앱, 서비스 및 네트워크</value></data>
   <data name="AiSuggestionsHistory" xml:space="preserve"><value>기록 및 충돌</value></data>
@@ -3021,16 +3030,15 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>어제 앱의 CPU 사용량</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>메모리 사용량이 높은 서비스 호스트</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>시작 앱 확인</value></data>
-  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>주요 업로드 및 다운로드</value></data>
-  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>연결 안정성 확인</value></data>
+  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>주요 업로드 및 다운로드, 지난 15분</value></data>
+  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>연결 안정성, 지난 30분</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>TCP 수신 프로세스 찾기</value></data>
   <data name="AiSuggestionPreviousPid" xml:space="preserve"><value>이전 PID 확인</value></data>
-  <data name="AiSuggestionDiskHistory" xml:space="preserve"><value>특정 시간의 디스크 지연 시간</value></data>
-  <data name="AiSuggestionPeaks" xml:space="preserve"><value>CPU 및 디스크 지연 시간 최고치</value></data>
+  <data name="AiSuggestionPeaks" xml:space="preserve"><value>CPU 및 디스크 지연 시간 최고치, 지난 30분</value></data>
   <data name="AiSuggestionHistoryDay" xml:space="preserve"><value>지난 24시간 성능</value></data>
   <data name="AiSuggestionCrashes" xml:space="preserve"><value>지정 날짜의 충돌</value></data>
-  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>앱 충돌 및 멈춤</value></data>
-  <data name="AiSuggestionTemperatureHistory" xml:space="preserve"><value>특정 시간의 CPU 온도</value></data>
+  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>앱 충돌 및 멈춤, 지난 24시간</value></data>
+  <data name="AiSuggestionPastSlowdown" xml:space="preserve"><value>특정 시간의 속도 저하</value></data>
   <data name="AiSuggestionCpuRule" xml:space="preserve"><value>CPU 캡처 규칙 초안 만들기</value></data>
   <data name="AiSuggestionDiskRule" xml:space="preserve"><value>디스크 지연 시간 캡처 규칙 초안 만들기</value></data>
   <data name="AiSuggestionEarlierReadings" xml:space="preserve"><value>이전 WinMon 측정값 요약</value></data>
@@ -3052,18 +3060,17 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiSuggestionConnectionQualityPrompt" xml:space="preserve"><value>Show network reliability over the last 30 minutes.</value></data>
   <data name="AiSuggestionListenerPrompt" xml:space="preserve"><value>Who listens on TCP port {0}?</value></data>
   <data name="AiSuggestionPreviousPidPrompt" xml:space="preserve"><value>What can you tell me about that PID?</value></data>
-  <data name="AiSuggestionDiskHistoryPrompt" xml:space="preserve"><value>Show recorded readings for primary disk latency at {0} local time.</value></data>
   <data name="AiSuggestionPeaksPrompt" xml:space="preserve"><value>What were the peak CPU usage and disk latency in the last 30 minutes?</value></data>
   <data name="AiSuggestionHistoryDayPrompt" xml:space="preserve"><value>How has my computer been performing over the last 24 hours?</value></data>
   <data name="AiSuggestionCrashesPrompt" xml:space="preserve"><value>Which apps crashed on {0}?</value></data>
   <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
-  <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
+  <data name="AiSuggestionPastSlowdownPrompt" xml:space="preserve"><value>Why was my computer slow at {0}?</value></data>
   <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above {0}% for {1} seconds.</value></data>
   <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency above {0} ms for {1} seconds.</value></data>
   <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
-  <data name="AiSuggestionTopAppsToday" xml:space="preserve"><value>오늘의 주요 앱</value></data>
+  <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>이번 주 읽기/쓰기 I/O 상위 앱</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>CPU 온도 캡처 규칙 초안 만들기</value></data>
-  <data name="AiSuggestionTopAppsTodayPrompt" xml:space="preserve"><value>What apps used the most CPU today?</value></data>
+  <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Which apps used the most disk I/O this week?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for CPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>선택 항목 확인</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>How busy is the Windows service {0}?</value></data>
@@ -3087,9 +3094,9 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiChartViewData" xml:space="preserve"><value>데이터 보기</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>{0}분 구간별 최고값</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>이 요청에 대해 그래프로 표시할 측정값이 없습니다.</value></data>
-  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>프로세스 기록 조회</value></data>
-  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>CPU 기록 차트 보기</value></data>
-  <data name="AiSuggestionAppChart" xml:space="preserve"><value>상위 앱 차트 보기</value></data>
+  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>프로세스 기록, 지난 30분</value></data>
+  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>CPU 차트, 지난 1시간</value></data>
+  <data name="AiSuggestionTopMemory" xml:space="preserve"><value>메모리 사용량이 높은 프로세스</value></data>
   <data name="AiSuggestionSavedIncidents" xml:space="preserve"><value>저장된 인시던트 찾기</value></data>
   <data name="AiSuggestionCompareIncidents" xml:space="preserve"><value>저장된 인시던트 비교</value></data>
   <data name="AiIncidentNeedsData" xml:space="preserve"><value>저장된 인시던트를 찾으려면 WinMon 데이터에서 측정값을 켜세요.</value></data>
@@ -3105,7 +3112,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiIncidentUnreadable" xml:space="preserve"><value>읽을 수 없는 인시던트 파일 · {0}개</value></data>
   <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>
   <data name="AiSuggestionCpuChartPrompt" xml:space="preserve"><value>Plot CPU usage over the last hour</value></data>
-  <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
+  <data name="AiSuggestionTopMemoryPrompt" xml:space="preserve"><value>Which processes are using the most memory right now?</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>이 시간 범위에 기록된 프로브 시도가 없습니다.</value></data>
@@ -3119,14 +3126,14 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon에서 인시던트를 저장하지 못했습니다.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>인시던트 저장 중…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>기록 시작</value></data>
-  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>페이징, 커밋 및 GPU 기록 차트</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>페이징, 커밋 및 GPU 차트, 지난 7일</value></data>
   <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
-  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>CPU 및 GPU 온도 차트</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>CPU 및 GPU 온도 차트, 지난 1시간</value></data>
   <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
-  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>디스크 지연 시간 차트</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>디스크 지연 시간 차트, 지난 1시간</value></data>
   <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
-  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>앱 충돌 차트</value></data>
-  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionVideoCall" xml:space="preserve"><value>영상 통화 끊김, 지난 10분</value></data>
+  <data name="AiSuggestionVideoCallPrompt" xml:space="preserve"><value>Why did my video call stutter in the last 10 minutes?</value></data>
   <data name="AiSuggestionGpuRule" xml:space="preserve"><value>GPU 온도 규칙 초안 작성</value></data>
   <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiSuggestionCommitRule" xml:space="preserve"><value>메모리 압박 규칙 초안 작성</value></data>

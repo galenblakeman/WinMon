@@ -3003,6 +3003,15 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSuggestions" xml:space="preserve"><value>Подсказки</value></data>
   <data name="AiSuggestionsBack" xml:space="preserve"><value>К списку тем</value></data>
   <data name="AiSuggestionsAll" xml:space="preserve"><value>Все вопросы</value></data>
+  <data name="AiSuggestionsNeedData" xml:space="preserve"><value>Данные WinMon отключены. Включите их, чтобы получать ответы на основе показаний этого ПК.</value></data>
+  <data name="AiSuggestionTopGpu" xml:space="preserve"><value>Процессы с наибольшей нагрузкой на ГП</value></data>
+  <data name="AiSuggestionTopGpuPrompt" xml:space="preserve"><value>Which processes are using the most GPU right now?</value></data>
+  <data name="AiSuggestionGpuHeat" xml:space="preserve"><value>Проверить температуру ГП</value></data>
+  <data name="AiSuggestionGpuHeatPrompt" xml:space="preserve"><value>Is my GPU overheating?</value></data>
+  <data name="AiSuggestionMemoryChart" xml:space="preserve"><value>График ОЗУ, последние 24 часа</value></data>
+  <data name="AiSuggestionMemoryChartPrompt" xml:space="preserve"><value>Plot RAM usage over the last day</value></data>
+  <data name="AiSuggestionLastTrigger" xml:space="preserve"><value>Триггер последнего захвата</value></data>
+  <data name="AiSuggestionLastTriggerPrompt" xml:space="preserve"><value>What triggered the last capture?</value></data>
   <data name="AiSuggestionsPerformance" xml:space="preserve"><value>Текущая производительность</value></data>
   <data name="AiSuggestionsActivity" xml:space="preserve"><value>Приложения, службы и сеть</value></data>
   <data name="AiSuggestionsHistory" xml:space="preserve"><value>История и сбои</value></data>
@@ -3021,16 +3030,15 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSuggestionAppUsage" xml:space="preserve"><value>Использование ЦП приложением вчера</value></data>
   <data name="AiSuggestionServices" xml:space="preserve"><value>Хосты служб по расходу памяти</value></data>
   <data name="AiSuggestionStartup" xml:space="preserve"><value>Проверить приложения автозапуска</value></data>
-  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Наибольшие объёмы отправки и загрузки</value></data>
-  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Проверить надёжность соединения</value></data>
+  <data name="AiSuggestionNetworkTraffic" xml:space="preserve"><value>Наибольшие объёмы отправки и загрузки, последние 15 минут</value></data>
+  <data name="AiSuggestionConnectionQuality" xml:space="preserve"><value>Надёжность соединения, последние 30 минут</value></data>
   <data name="AiSuggestionListener" xml:space="preserve"><value>Найти прослушивающий процесс TCP</value></data>
   <data name="AiSuggestionPreviousPid" xml:space="preserve"><value>Проверить предыдущий PID</value></data>
-  <data name="AiSuggestionDiskHistory" xml:space="preserve"><value>Задержка диска в указанное время</value></data>
-  <data name="AiSuggestionPeaks" xml:space="preserve"><value>Пики нагрузки ЦП и задержки диска</value></data>
+  <data name="AiSuggestionPeaks" xml:space="preserve"><value>Пики нагрузки ЦП и задержки диска, последние 30 минут</value></data>
   <data name="AiSuggestionHistoryDay" xml:space="preserve"><value>Производительность за последние 24 часа</value></data>
   <data name="AiSuggestionCrashes" xml:space="preserve"><value>Сбои за указанную дату</value></data>
-  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>Сбои и зависания приложения</value></data>
-  <data name="AiSuggestionTemperatureHistory" xml:space="preserve"><value>Температура ЦП в указанное время</value></data>
+  <data name="AiSuggestionAppCrashes" xml:space="preserve"><value>Сбои и зависания приложения, последние 24 часа</value></data>
+  <data name="AiSuggestionPastSlowdown" xml:space="preserve"><value>Замедление в указанное время</value></data>
   <data name="AiSuggestionCpuRule" xml:space="preserve"><value>Подготовить правило записи по нагрузке ЦП</value></data>
   <data name="AiSuggestionDiskRule" xml:space="preserve"><value>Подготовить правило записи по задержке диска</value></data>
   <data name="AiSuggestionEarlierReadings" xml:space="preserve"><value>Сводка предыдущих показателей WinMon</value></data>
@@ -3052,18 +3060,17 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSuggestionConnectionQualityPrompt" xml:space="preserve"><value>Show network reliability over the last 30 minutes.</value></data>
   <data name="AiSuggestionListenerPrompt" xml:space="preserve"><value>Who listens on TCP port {0}?</value></data>
   <data name="AiSuggestionPreviousPidPrompt" xml:space="preserve"><value>What can you tell me about that PID?</value></data>
-  <data name="AiSuggestionDiskHistoryPrompt" xml:space="preserve"><value>Show recorded readings for primary disk latency at {0} local time.</value></data>
   <data name="AiSuggestionPeaksPrompt" xml:space="preserve"><value>What were the peak CPU usage and disk latency in the last 30 minutes?</value></data>
   <data name="AiSuggestionHistoryDayPrompt" xml:space="preserve"><value>How has my computer been performing over the last 24 hours?</value></data>
   <data name="AiSuggestionCrashesPrompt" xml:space="preserve"><value>Which apps crashed on {0}?</value></data>
   <data name="AiSuggestionAppCrashesPrompt" xml:space="preserve"><value>Did {0} crash or hang in the last 24 hours?</value></data>
-  <data name="AiSuggestionTemperatureHistoryPrompt" xml:space="preserve"><value>Show recorded readings for CPU temperature at {0} local time.</value></data>
+  <data name="AiSuggestionPastSlowdownPrompt" xml:space="preserve"><value>Why was my computer slow at {0}?</value></data>
   <data name="AiSuggestionCpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for System CPU above {0}% for {1} seconds.</value></data>
   <data name="AiSuggestionDiskRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for primary disk latency above {0} ms for {1} seconds.</value></data>
   <data name="AiSuggestionEarlierReadingsPrompt" xml:space="preserve"><value>Using the WinMon readings you already used in this chat, summarize them and tell me when they were taken.</value></data>
-  <data name="AiSuggestionTopAppsToday" xml:space="preserve"><value>Самые активные приложения сегодня</value></data>
+  <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Приложения с наибольшим вводом-выводом за эту неделю</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Подготовить правило записи по температуре ЦП</value></data>
-  <data name="AiSuggestionTopAppsTodayPrompt" xml:space="preserve"><value>What apps used the most CPU today?</value></data>
+  <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Which apps used the most disk I/O this week?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for CPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Проверить выбранное</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>How busy is the Windows service {0}?</value></data>
@@ -3087,9 +3094,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiChartViewData" xml:space="preserve"><value>Показать данные</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Пик за каждые {0} мин</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>Для этого запроса нет показаний для построения графика.</value></data>
-  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Посмотреть историю процесса</value></data>
-  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>Построить график загрузки ЦП</value></data>
-  <data name="AiSuggestionAppChart" xml:space="preserve"><value>Построить диаграмму самых активных приложений</value></data>
+  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>История процесса, последние 30 минут</value></data>
+  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>График ЦП, последний час</value></data>
+  <data name="AiSuggestionTopMemory" xml:space="preserve"><value>Процессы с наибольшим потреблением памяти</value></data>
   <data name="AiSuggestionSavedIncidents" xml:space="preserve"><value>Найти сохранённые инциденты</value></data>
   <data name="AiSuggestionCompareIncidents" xml:space="preserve"><value>Сравнить сохранённые инциденты</value></data>
   <data name="AiIncidentNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы искать сохранённые инциденты.</value></data>
@@ -3105,7 +3112,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiIncidentUnreadable" xml:space="preserve"><value>Не удалось прочитать файлы инцидентов · {0}</value></data>
   <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>
   <data name="AiSuggestionCpuChartPrompt" xml:space="preserve"><value>Plot CPU usage over the last hour</value></data>
-  <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
+  <data name="AiSuggestionTopMemoryPrompt" xml:space="preserve"><value>Which processes are using the most memory right now?</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
   <data name="AiSlowdownNoProbes" xml:space="preserve"><value>В этом интервале нет записанных попыток проверки связи.</value></data>
@@ -3119,14 +3126,14 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon не удалось сохранить инцидент.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Сохранение инцидента…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Начать запись</value></data>
-  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>График подкачки, выделенной памяти и ГП</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>Графики подкачки, выделенной памяти и ГП, последние 7 дней</value></data>
   <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
-  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>График температур ЦП и ГП</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>Графики температур ЦП и ГП, последний час</value></data>
   <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
-  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>График задержки диска</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>График задержки диска, последний час</value></data>
   <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
-  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>График сбоев приложений</value></data>
-  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionVideoCall" xml:space="preserve"><value>Прерывистый видеозвонок, последние 10 минут</value></data>
+  <data name="AiSuggestionVideoCallPrompt" xml:space="preserve"><value>Why did my video call stutter in the last 10 minutes?</value></data>
   <data name="AiSuggestionGpuRule" xml:space="preserve"><value>Подготовить правило температуры ГП</value></data>
   <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiSuggestionCommitRule" xml:space="preserve"><value>Подготовить правило нагрузки на память</value></data>
