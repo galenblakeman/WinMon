@@ -49,7 +49,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Pass application for traffic of one named app. " +
         "Use history for recorded activity and peaks. Make separate calls for different requested metrics. " +
         "Use process_history for retained observations of a specific PID or executable over a requested time range. " +
-        "Use saved_incidents to list saved captures or compare the last two matching captures. Send only scope. " +
+        "Use saved_incidents to list saved captures or compare two captures. WinMon resolves incident IDs and the metric from the question. Send only scope. " +
         "For an explicit local clock interval use history_interval=true; WinMon checks the interval in the question. " +
         "For resource history today, yesterday, or last calendar week, use history_interval=true and the requested metric. " +
         "For a requested rolling range, use window_minutes from 1 to 10080. Use cpu_temperature or gpu_temperature for " +
@@ -81,7 +81,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
         "Process History reads retained observations for one process. Send pid or application with an executable name. WinMon resolves the time range from the question. " +
-        "Saved Incidents finds matching captures or compares the latest two using filters from the question. Send only scope. " +
+        "Saved Incidents finds matching captures or compares two saved recordings by ID or search filters. Send only scope. " +
         "History reads retained observations. Send local_time for a point in time, window_minutes for rolling peaks, " +
         "or history_interval=true for peaks within an explicit local interval or over a calendar day, " +
         "the previous calendar week, or a rolling seven days. " +

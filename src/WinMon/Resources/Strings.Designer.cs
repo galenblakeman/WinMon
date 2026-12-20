@@ -106,12 +106,16 @@ public static partial class Strings
     public static string AiHistoryWindow => Get(nameof(AiHistoryWindow));
     public static string AiHistoryWriteFailed => Get(nameof(AiHistoryWriteFailed));
     public static string AiHistoryYesterday => Get(nameof(AiHistoryYesterday));
+    public static string AiIncidentCommonMetrics => Get(nameof(AiIncidentCommonMetrics));
     public static string AiIncidentCoverage => Get(nameof(AiIncidentCoverage));
     public static string AiIncidentDifferentMetrics => Get(nameof(AiIncidentDifferentMetrics));
+    public static string AiIncidentMetricUnavailable => Get(nameof(AiIncidentMetricUnavailable));
     public static string AiIncidentNeedsData => Get(nameof(AiIncidentNeedsData));
     public static string AiIncidentNeedTwo => Get(nameof(AiIncidentNeedTwo));
+    public static string AiIncidentNoCommonMetric => Get(nameof(AiIncidentNoCommonMetric));
     public static string AiIncidentNone => Get(nameof(AiIncidentNone));
     public static string AiIncidentQuery => Get(nameof(AiIncidentQuery));
+    public static string AiIncidentSelectionUnavailable => Get(nameof(AiIncidentSelectionUnavailable));
     public static string AiIncidentUnreadable => Get(nameof(AiIncidentUnreadable));
     public static string AiInspectSelection => Get(nameof(AiInspectSelection));
     public static string AiInspectServiceHostPrompt => Get(nameof(AiInspectServiceHostPrompt));

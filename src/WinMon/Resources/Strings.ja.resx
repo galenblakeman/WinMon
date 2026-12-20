@@ -3087,7 +3087,11 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiIncidentQuery" xml:space="preserve"><value>「Find saved CPU incidents yesterday」または「Compare the last two disk latency incidents」と入力してください。</value></data>
   <data name="AiIncidentNone" xml:space="preserve"><value>検索に一致する保存済みインシデントはありません。</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>一致する保存済みインシデントは 1 件です。フィルターを広げて 2 件を比較してください。</value></data>
-  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>最新の 2 件で記録された指標が異なります。比較する指標を指定してください。</value></data>
+  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>インシデントのトリガーまたは保存された指標が異なります。</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>選択した指標はどちらのインシデントにも記録されていません。</value></data>
+  <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>両方のインシデントに記録された指標を入力してください: {0}。</value></data>
+  <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>両方のインシデントに共通するリソース指標はありません。</value></data>
+  <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>一方または両方のインシデント ID が利用できません。再検索して現在の ID を確認してください。</value></data>
   <data name="AiIncidentCoverage" xml:space="preserve"><value>有効な測定値 · {1} サンプル中 {0} 件 · 欠測 {2} 件</value></data>
   <data name="AiIncidentUnreadable" xml:space="preserve"><value>読み取れなかったインシデントファイル · {0} 件</value></data>
   <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>

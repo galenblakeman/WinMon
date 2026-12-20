@@ -1,22 +1,69 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
 using WinMon.Controls;
 
 namespace WinMon.Ai;
 
-internal sealed record AiSavedIncidentQuery(int Limit, bool Compare, string Resource, DateOnly? Day);
+internal sealed record AiSavedIncidentQuery(int Limit, bool Compare, string Resource, DateOnly? Day,
+    AiIncidentPair? Pair = null, CaptureMetric? ComparisonMetric = null, int Page = 1);
+
+internal sealed record AiIncidentPair(string First, string Second)
+{
+    internal bool IsValid => AiSavedIncidents.IsIncidentId(First) && AiSavedIncidents.IsIncidentId(Second) &&
+        !string.Equals(First, Second, StringComparison.OrdinalIgnoreCase);
+}
+
+internal sealed record AiSavedIncidentReadout(string Text, bool HasData, AiIncidentPair? MetricChoice = null);
 
 internal static partial class AiSavedIncidents
 {
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private const string Resource = @"cpu temperature|gpu temperature|cpu|gpu|memory|network|(?:(?:primary|secondary) )?disk(?: latency| activity)?";
+    private const string IncidentId = "[0-9a-f]{8}";
+    private static readonly (CaptureMetric Metric, string[] Names)[] ComparisonMetrics =
+    [
+        (CaptureMetric.Cpu, ["cpu", "system cpu", "cpu usage", "cpu utilization"]),
+        (CaptureMetric.Gpu, ["gpu", "gpu usage", "gpu utilization", "gpu busiest engine"]),
+        (CaptureMetric.Memory, ["ram", "memory", "ram usage", "physical memory"]),
+        (CaptureMetric.CommitUtilizationPercent, ["memory commit", "commit", "commit utilization", "committed memory"]),
+        (CaptureMetric.PagingReadsPerSecond, ["paging", "paging reads", "paging reads per second", "paging reads / sec"]),
+        (CaptureMetric.CpuTemperature, ["cpu temperature", "cpu temp"]),
+        (CaptureMetric.GpuTemperature, ["gpu temperature", "gpu temp"]),
+        (CaptureMetric.PrimaryDisk, ["primary disk activity", "disk activity", "disk"]),
+        (CaptureMetric.SecondaryDisk, ["secondary disk activity", "secondary disk", "second drive"]),
+        (CaptureMetric.PrimaryDiskLatency, ["primary disk latency", "disk latency"]),
+        (CaptureMetric.SecondaryDiskLatency, ["secondary disk latency"]),
+        (CaptureMetric.Network, ["network", "network throughput", "network traffic"])
+    ];
     internal const string AnswerGuidance =
-        "Use only the saved incident results below. State the recorded selection times and trigger readings. " +
+        "Use only the saved incident results below. Include the incident IDs when listing search matches. " +
+        "State the recorded selection times and distinguish trigger readings from the metric chosen for comparison. " +
         "For a comparison, describe the change from the older recording to the newer one and the observed sample counts. " +
         "Keep unavailable readings explicit. Treat these as recorded snapshots, not current readings or proof of causation.";
 
-    internal static bool Matches(string question) => IncidentQuestion().IsMatch(question);
+    internal static bool Matches(string question) => IncidentQuestion().IsMatch(question) || SpecificComparison().IsMatch(question);
+
+    internal static bool IsIncidentId(string? id) => id is { Length: 8 } && id.All(char.IsAsciiHexDigit);
+
+    internal static string? MetricFollowUp(string prompt, AiIncidentPair? pair)
+    {
+        if (pair is not { IsValid: true }) return null;
+        var metric = UseMetric().Match(prompt) is { Success: true } choice
+            ? choice.Groups["metric"].Value.Trim()
+            : prompt.Trim().TrimEnd('?', '.', '!').Trim();
+        return ReadMetric(metric) is not null
+            ? $"Compare incident #{pair.First} and #{pair.Second} using {metric}" : null;
+    }
+
+    private static CaptureMetric? ReadMetric(string text)
+    {
+        foreach (var (metric, names) in ComparisonMetrics)
+            if (names.Contains(text, StringComparer.OrdinalIgnoreCase)) return metric;
+        return null;
+    }
 
     internal static AiQuestionRange? Resolve(string prompt, DateTimeOffset now, TimeZoneInfo zone)
     {
@@ -24,6 +71,14 @@ internal static partial class AiSavedIncidents
         if (clauses.Length != 1) return null;
         var question = clauses[0].Trim();
         if (LatestTrigger().IsMatch(question)) return new(SavedIncidents: new(1, false, "", null));
+        if (SpecificComparison().Match(question) is { Success: true } specific)
+        {
+            var pair = new AiIncidentPair(specific.Groups["first"].Value.ToUpperInvariant(),
+                specific.Groups["second"].Value.ToUpperInvariant());
+            var metric = ReadMetric(specific.Groups["metric"].Value.Trim());
+            return pair.IsValid && (!specific.Groups["metric"].Success || metric is not null)
+                ? new(SavedIncidents: new(2, true, "", null, pair, metric)) : null;
+        }
         var match = Query().Match(question);
         if (!match.Success) return null;
         var compare = match.Groups["compare"].Success;
@@ -37,6 +92,12 @@ internal static partial class AiSavedIncidents
             _ => match.Groups["latest"].Success && !compare ? 1 : compare ? 2 : 5
         };
         if (compare && limit != 2) return null;
+        var comparisonMetric = ReadMetric(match.Groups["metric"].Value.Trim());
+        if (match.Groups["metric"].Success && (!compare || comparisonMetric is null)) return null;
+        var page = 1;
+        if (match.Groups["page"].Success &&
+            (compare || !int.TryParse(match.Groups["page"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out page) ||
+             page < 1 || (page - 1) * limit >= WinMon.Monitoring.CaptureReports.Keep)) return null;
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var date = match.Groups["day"].Value.ToLowerInvariant();
@@ -50,10 +111,11 @@ internal static partial class AiSavedIncidents
             _ => null
         };
         if (date.Length > 0 && day is null) return null;
-        return new(SavedIncidents: new(limit, compare, match.Groups["resource"].Value.ToLowerInvariant(), day));
+        return new(SavedIncidents: new(limit, compare, match.Groups["resource"].Value.ToLowerInvariant(), day,
+            ComparisonMetric: comparisonMetric, Page: page));
     }
 
-    internal static (string Text, bool HasData) Read(string folder, AiSavedIncidentQuery query, TimeZoneInfo zone,
+    internal static AiSavedIncidentReadout Read(string folder, AiSavedIncidentQuery query, TimeZoneInfo zone,
         CancellationToken token)
     {
         FlightRecorderWindow.SavedIncidentRow[] files;
@@ -63,51 +125,61 @@ internal static partial class AiSavedIncidents
         }
         catch (Exception error) when (FlightRecorderWindow.IsSavedIncidentReadError(error))
         {
-            return (Strings.SavedIncidentsFolderUnavailable, false);
+            return new(Strings.SavedIncidentsFolderUnavailable, false);
         }
-        if (files.Length == 0) return (Strings.SavedIncidentsEmpty, false);
+        if (files.Length == 0) return new(Strings.SavedIncidentsEmpty, false);
+
+        var candidates = files.Select(file => (File: file, Id: IdFor(file))).ToArray();
+        if (query.Pair is { } requested)
+        {
+            candidates = candidates.Where(item => item.Id == requested.First || item.Id == requested.Second).ToArray();
+            if (candidates.Length != 2 || candidates[0].Id == candidates[1].Id)
+                return new(Strings.AiIncidentSelectionUnavailable, false);
+        }
 
         var matches = new List<Match>();
+        var limit = query.Limit * query.Page;
         var unreadable = 0;
-        foreach (var file in files)
+        foreach (var (file, id) in candidates)
         {
-            IncidentRecording recording;
-            try
-            {
-                recording = IncidentRecording.Load(file.Path, token);
-            }
-            catch (Exception error) when (FlightRecorderWindow.IsSavedIncidentReadError(error))
+            if (Load(file, token) is not { } recording)
             {
                 unreadable++;
                 continue;
             }
             if (recording.SelectedIndex < 0) continue;
+            if (recording.SelectedIndex < 0) continue;
             var selected = recording.Observations[recording.SelectedIndex].Sample;
             var at = TimeZoneInfo.ConvertTime(selected.Timestamp, zone);
             if (query.Day is { } day && DateOnly.FromDateTime(at.DateTime) != day ||
                 !MatchesResource(query.Resource, recording.Trigger?.Metric ?? recording.Metric) ||
-                matches.Count == query.Limit && at < matches[^1].At) continue;
+                matches.Count == limit && at < matches[^1].At) continue;
 
             var trigger = recording.Trigger;
             var metric = trigger?.Metric ?? recording.Metric;
             // Use the generic metric labels. Paths, device names, probe targets and process names stay local.
             var label = CaptureReportText.MetricName(metric, new ResourceSample());
             if (trigger is not null) label += $" · {CaptureReportText.Value(metric, trigger.Value)}";
-            var summary = query.Compare ? IncidentTimeline.SummarizeResource(recording, recording.Metric) : null;
-            matches.Add(new(at, label, recording.Metric, summary));
-            matches = matches.OrderByDescending(item => item.At).Take(query.Limit).ToList();
+            var summary = query.Compare
+                ? IncidentTimeline.SummarizeResource(recording, query.ComparisonMetric ?? recording.Metric) : null;
+            matches.Add(new(file, id, at, label, metric, recording.Metric, summary));
+            matches = matches.OrderByDescending(item => item.At).Take(limit).ToList();
         }
 
+        if (query.Page > 1) matches = matches.Skip((query.Page - 1) * query.Limit).ToList();
         var incomplete = unreadable > 0 ? "\n" + Strings.Format(Strings.AiIncidentUnreadable, unreadable) : "";
-        if (matches.Count == 0) return (Strings.AiIncidentNone + incomplete, false);
-        if (query.Compare && matches.Count < 2) return (Strings.AiIncidentNeedTwo + incomplete, false);
-        if (query.Compare && matches[0].Metric != matches[1].Metric)
-            return (Strings.AiIncidentDifferentMetrics + incomplete, false);
+        if (query.Pair is not null && matches.Count < 2) return new(Strings.AiIncidentSelectionUnavailable + incomplete, false);
+        if (matches.Count == 0) return new(Strings.AiIncidentNone + incomplete, false);
+        if (query.Compare && matches.Count < 2) return new(Strings.AiIncidentNeedTwo + incomplete, false);
 
         var lines = new List<string> { Strings.SavedIncidents };
         if (query.Compare)
         {
-            var metric = matches[0].Metric;
+            var needsMetric = query.ComparisonMetric is null &&
+                (matches[0].Metric != matches[1].Metric || matches[0].TriggerMetric != matches[1].TriggerMetric);
+            if (needsMetric || matches.All(match => match.Summary!.ObservedCount == 0))
+                return ChooseMetric(matches[1], matches[0], incomplete, needsMetric, token);
+            var metric = query.ComparisonMetric ?? matches[0].Metric;
             lines.Add(CaptureReportText.MetricName(metric, new ResourceSample()));
             foreach (var match in matches.AsEnumerable().Reverse())
             {
@@ -119,10 +191,61 @@ internal static partial class AiSavedIncidents
         {
             lines.AddRange(matches.Select(Describe));
         }
-        return (string.Join("\n", lines) + incomplete, true);
+        return new(string.Join("\n", lines) + incomplete, true,
+            query.Compare ? new(matches[1].Id, matches[0].Id) : null);
     }
 
-    private static string Describe(Match match) => $"{Stamp(match.At)} · {match.Trigger}";
+    private static AiSavedIncidentReadout ChooseMetric(Match older, Match newer, string incomplete, bool needsMetric,
+        CancellationToken token)
+    {
+        var olderMetrics = ObservedMetrics(older.File, token);
+        var newerMetrics = ObservedMetrics(newer.File, token);
+        if (olderMetrics is null || newerMetrics is null) return new(Strings.AiIncidentSelectionUnavailable + incomplete, false);
+        var common = olderMetrics.Intersect(newerMetrics).ToArray();
+        var heading = needsMetric ? Strings.AiIncidentDifferentMetrics : Strings.AiIncidentMetricUnavailable;
+        var prefix = $"{heading}\n\n{Describe(older)}\n{Describe(newer)}\n\n";
+        if (common.Length == 0) return new(prefix + Strings.AiIncidentNoCommonMetric + incomplete, false);
+        return new(prefix + Strings.Format(Strings.AiIncidentCommonMetrics, string.Join(", ", common)) + incomplete,
+            false, new(older.Id, newer.Id));
+    }
+
+    private static string[]? ObservedMetrics(FlightRecorderWindow.SavedIncidentRow file, CancellationToken token)
+    {
+        if (Load(file, token) is not { SelectedIndex: >= 0 } recording) return null;
+        var observed = new HashSet<CaptureMetric>();
+        foreach (var row in recording.Observations)
+        {
+            token.ThrowIfCancellationRequested();
+            if (row.Sample.IsGap) continue;
+            foreach (var (metric, _) in ComparisonMetrics)
+                if (!observed.Contains(metric) && CaptureRules.Value(metric, row.Sample) is { } value && double.IsFinite(value))
+                    observed.Add(metric);
+            if (observed.Count == ComparisonMetrics.Length) break;
+        }
+        return ComparisonMetrics.Where(option => observed.Contains(option.Metric)).Select(option => option.Names[0]).ToArray();
+    }
+
+    private static IncidentRecording? Load(FlightRecorderWindow.SavedIncidentRow file, CancellationToken token)
+    {
+        try
+        {
+            var recording = IncidentRecording.Load(file.Path, token);
+            return System.IO.File.GetLastWriteTimeUtc(file.Path) == file.LastWriteUtc ? recording : null;
+        }
+        catch (Exception error) when (FlightRecorderWindow.IsSavedIncidentReadError(error))
+        {
+            return null;
+        }
+    }
+
+    private static string IdFor(FlightRecorderWindow.SavedIncidentRow file)
+    {
+        // Local file identities survive a new search and change when the file is replaced.
+        var identity = FormattableString.Invariant($"{file.Path.ToUpperInvariant()}\n{file.LastWriteUtc.Ticks}");
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)).AsSpan(0, 4));
+    }
+
+    private static string Describe(Match match) => $"#{match.Id} · {Stamp(match.At)} · {match.Trigger}";
 
     private static string Stamp(DateTimeOffset at) => at.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
 
@@ -163,7 +286,8 @@ internal static partial class AiSavedIncidents
         _ => false
     };
 
-    private sealed record Match(DateTimeOffset At, string Trigger, CaptureMetric Metric, IncidentTimeline.ResourceSummary? Summary);
+    private sealed record Match(FlightRecorderWindow.SavedIncidentRow File, string Id, DateTimeOffset At, string Trigger,
+        CaptureMetric TriggerMetric, CaptureMetric Metric, IncidentTimeline.ResourceSummary? Summary);
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:find|search(?:\s+for)?|list|show(?:\s+me)?|compare|what triggered)\s+" +
         @"(?:(?:my|the)\s+)?(?:(?:latest|last|most recent)\s+)?(?:(?:\d+|one|two|three|four|five)\s+)?" +
@@ -176,6 +300,16 @@ internal static partial class AiSavedIncidents
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?<compare>compare)|find|search(?:\s+for)?|list|show(?:\s+me)?)\s+" +
         @"(?:(?:my|the)\s+)?(?:(?<latest>latest|last|most recent)\s+)?(?:(?<count>[1-5]|one|two|three|four|five)\s+)?" +
         @"(?:saved\s+)?(?:(?<resource>" + Resource + @")\s+)?(?:incidents?|captures?)" +
-        @"(?:\s+(?:(?:on|from)\s+)?(?<day>today|yesterday|\d{4}-\d{2}-\d{2}))?\s*[?.!]?\s*$", Options)]
+        @"(?:\s+(?:(?:on|from)\s+)?(?<day>today|yesterday|\d{4}-\d{2}-\d{2}))?" +
+        @"(?:\s+page\s+(?<page>\d{1,3}))?" +
+        @"(?:\s+using\s+(?<metric>[\w /-]{1,60}))?\s*[?.!]?\s*$", Options)]
     private static partial Regex Query();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?compare\s+(?:(?:the\s+)?(?:saved\s+)?incidents?\s+)?#?(?<first>" + IncidentId +
+        @")\s+(?:and|with|to|vs\.?)\s+(?:(?:saved\s+)?incident\s+)?#?(?<second>" + IncidentId +
+        @")(?:\s+using\s+(?<metric>[\w /-]{1,60}))?\s*[?.!]?\s*$", Options)]
+    private static partial Regex SpecificComparison();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:use|compare using)\s+(?<metric>[\w /-]{1,60})\s*[?.!]?\s*$", Options)]
+    private static partial Regex UseMetric();
 }

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using MonCore.Monitoring;
@@ -81,11 +82,117 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    private static string SaveAiIncident(string folder, string name, DateTimeOffset at, CaptureMetric metric, double value)
+    [Test]
+    [SetCulture("en-US")]
+    public void AskAiUsesTheChosenMetricForExactlyTwoSavedIncidents()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with { AutoCapture = window.Preferences.AutoCapture with { Folder = _directory } };
+        var at = DateTimeOffset.UtcNow.AddHours(-2);
+        SaveAiIncident(_directory, "first-private", at, CaptureMetric.Cpu, 87, committed: 63);
+        SaveAiIncident(_directory, "second-private", at, CaptureMetric.Gpu, 54, committed: 76);
+        SaveAiIncident(_directory, "unrelated-private", at.AddMinutes(10), CaptureMetric.Cpu, 99, committed: 98);
+        var search = AiSavedIncidents.Read(_directory, new(5, false, "", null), TimeZoneInfo.Utc, CancellationToken.None).Text;
+        var first = FindIncidentId("87.0%");
+        var second = FindIncidentId("54.0%");
+        var pair = new AiIncidentPair(first[1..], second[1..]);
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+
+        FinishWindowCheck(window.AskAiAsync($"Compare incident {first} and {second}", client, _ => "key"));
+        Assert.That(handler.Payloads, Is.Empty);
+        var choice = ((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text;
+        Assert.That(choice, Does.Contain(Strings.AiIncidentDifferentMetrics).And.Contain(first).And.Contain(second)
+            .And.Contain(Strings.Format(Strings.AiIncidentCommonMetrics, "cpu, memory commit")).And.Not.Contain("99.0%"));
+
+        var conversation = (AiMessage[])ui.Field("_aiConversation").GetValue(window)!;
+        var stored = JsonSerializer.Serialize(conversation.Select(AiSavedMessage.From).ToArray());
+        var restored = JsonSerializer.Deserialize<AiSavedMessage[]>(stored)!.Select(message => message.Restore()).ToArray();
+        Assert.That(restored[^1].IncidentMetricChoice, Is.EqualTo(pair).Or.EqualTo(new AiIncidentPair(pair.Second, pair.First)));
+        Assert.That(JsonSerializer.Serialize(restored[^1]), Does.Not.Contain("IncidentMetricChoice"));
+        ui.Field("_aiConversation").SetValue(window, restored);
+
+        var visible = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var descriptor = DependencyPropertyDescriptor.FromProperty(UIElement.VisibilityProperty, typeof(Border));
+        EventHandler observe = (_, _) =>
+        {
+            if (panel.ReadingPreview.Visibility == Visibility.Visible) visible.TrySetResult();
+        };
+        descriptor.AddValueChanged(panel.ReadingPreview, observe);
+        try
+        {
+            var pending = window.AskAiAsync("Use memory commit", client, _ => "key");
+            FinishWindowCheck(Task.WhenAny(visible.Task, pending));
+            Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
+            Assert.That(handler.Payloads, Is.Empty);
+            var preview = panel.ReadingValues.Text;
+            Assert.That(preview, Does.Contain(Strings.FlightRecorderTrendCommitUtilization)
+                .And.Contain("Average 63.0%").And.Contain("Average 76.0%").And.Contain(first).And.Contain(second)
+                .And.Not.Contain("98.0%").And.Not.Contain("private"));
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FinishWindowCheck(pending);
+            Assert.That(handler.Payloads.Single(), Does.Contain("76.0%").And.Not.Contain("private"));
+        }
+        finally
+        {
+            descriptor.RemoveValueChanged(panel.ReadingPreview, observe);
+        }
+
+        string FindIncidentId(string value) => search.Split('\n')
+            .Single(line => line.StartsWith('#') && line.Contains(value, StringComparison.Ordinal)).Split(' ')[0];
+    }
+
+    [Test]
+    public void AskAiSpecificIncidentComparisonRejectsStaleOrDuplicateIds()
+    {
+        var at = DateTimeOffset.UtcNow.AddHours(-2);
+        var firstPath = SaveAiIncident(_directory, "first", at, CaptureMetric.Cpu, 87);
+        SaveAiIncident(_directory, "second", at.AddMinutes(1), CaptureMetric.Gpu, 54);
+        var list = AiSavedIncidents.Read(_directory, new(5, false, "", null), TimeZoneInfo.Utc, CancellationToken.None);
+        var ids = list.Text.Split('\n').Where(line => line.StartsWith('#')).Select(line => line.Split(' ')[0]).ToArray();
+        Assert.That(AiSavedIncidents.Resolve($"Compare incident {ids[0]} and {ids[0]} using CPU", at, TimeZoneInfo.Utc), Is.Null);
+        var range = AiSavedIncidents.Resolve($"Compare incident {ids[0]} and {ids[1]} using CPU", at, TimeZoneInfo.Utc);
+        Assert.That(range?.SavedIncidents?.ComparisonMetric, Is.EqualTo(CaptureMetric.Cpu));
+        File.SetLastWriteTimeUtc(firstPath, DateTime.UtcNow.AddMinutes(10));
+        var stale = AiSavedIncidents.Read(_directory, range!.Value.SavedIncidents!, TimeZoneInfo.Utc, CancellationToken.None);
+        Assert.That(stale, Is.EqualTo(new AiSavedIncidentReadout(Strings.AiIncidentSelectionUnavailable, false)));
+    }
+
+    [Test]
+    public void AskAiCanFindAndCompareIncidentsBeyondTheFirstSearchPage()
+    {
+        var at = DateTimeOffset.UtcNow.AddHours(-3);
+        for (var index = 0; index < 7; index++)
+            SaveAiIncident(_directory, $"capture-{index}", at.AddMinutes(index), CaptureMetric.Cpu, 41 + index);
+
+        var range = AiSavedIncidents.Resolve("Find saved incidents page 2", at.AddHours(1), TimeZoneInfo.Utc);
+        Assert.That(range?.SavedIncidents?.Page, Is.EqualTo(2));
+        var search = AiSavedIncidents.Read(_directory, range!.Value.SavedIncidents!, TimeZoneInfo.Utc, CancellationToken.None);
+        var ids = search.Text.Split('\n').Where(line => line.StartsWith('#')).Select(line => line.Split(' ')[0]).ToArray();
+        Assert.That(ids, Has.Length.EqualTo(2));
+        var comparison = AiSavedIncidents.Resolve($"Compare {ids[0]} with {ids[1]} using CPU", at.AddHours(1), TimeZoneInfo.Utc);
+        Assert.That(comparison, Is.Not.Null);
+        var summary = AiSavedIncidents.Read(_directory, comparison!.Value.SavedIncidents!, TimeZoneInfo.Utc, CancellationToken.None);
+        Assert.That(summary.HasData, Is.True);
+        Assert.That(summary.Text, Does.Contain("41.0%").And.Contain("42.0%").And.Not.Contain("47.0%"));
+    }
+
+    private static string SaveAiIncident(string folder, string name, DateTimeOffset at, CaptureMetric metric, double value,
+        ulong? committed = null)
     {
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, name + ".wmincident");
-        var sample = new MonitorSample(at, value, [], 0) { Resources = new() { GpuPercent = value } };
+        var sample = new MonitorSample(at, value, [], 0)
+        {
+            Resources = new()
+            {
+                GpuPercent = metric == CaptureMetric.Gpu ? value : null, CommittedBytes = committed,
+                CommitLimitBytes = committed is null ? null : 100UL
+            }
+        };
         new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
             [new(sample, null, [], null, null)], metric, 0)
         {

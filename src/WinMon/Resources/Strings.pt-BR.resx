@@ -3087,7 +3087,11 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiIncidentQuery" xml:space="preserve"><value>Experimente “Find saved CPU incidents yesterday” ou “Compare the last two disk latency incidents”.</value></data>
   <data name="AiIncidentNone" xml:space="preserve"><value>Nenhum incidente salvo corresponde à busca.</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>Apenas um incidente salvo corresponde à busca. Amplie o filtro para comparar dois.</value></data>
-  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>Os dois resultados mais recentes registraram métricas diferentes. Escolha uma métrica específica para comparar.</value></data>
+  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>Os incidentes têm gatilhos ou métricas salvas diferentes.</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>Nenhum dos incidentes registrou a métrica selecionada.</value></data>
+  <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>Responda com uma métrica registrada nos dois incidentes: {0}.</value></data>
+  <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>Nenhuma métrica de recurso foi registrada nos dois incidentes.</value></data>
+  <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>Um ou ambos os IDs de incidente estão indisponíveis. Pesquise novamente para obter os IDs atuais.</value></data>
   <data name="AiIncidentCoverage" xml:space="preserve"><value>Leituras válidas · {0} de {1} amostras · {2} amostras ausentes</value></data>
   <data name="AiIncidentUnreadable" xml:space="preserve"><value>Arquivos de incidentes que não puderam ser lidos · {0}</value></data>
   <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>

@@ -136,7 +136,7 @@ The Ask AI reply card shows a collapsed token count below its evidence. Expandin
 
 ### Saved incident search and comparison
 
-Ask AI searches the same retained capture folder as History. It filters by the recording's selection time and trigger metric, reports unreadable files, and sends only bounded summaries through the existing data approval flow. Comparisons use the two newest matching recordings with the same saved resource metric and share the resource summary calculation with MCP. Suggestions provides entry points for incident search and comparison, recorded process history, and charts.
+Ask AI searches the same retained capture folder as History and gives each result an ID tied to the saved file version. Comparisons accept two IDs or use the newest matches. They use the same resource summary calculation as MCP. When the recordings have different triggers or saved metrics, Ask AI can list their common measurements locally and retain the pair for a metric-only follow-up. The comparison summary uses the existing data approval flow.
 
 ### Slowdown correlation
 

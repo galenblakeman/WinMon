@@ -32,6 +32,9 @@ internal sealed record AiMessage(
     internal AiPortOwnerReference? PortOwner { get; init; }
 
     [JsonIgnore]
+    internal AiIncidentPair? IncidentMetricChoice { get; init; }
+
+    [JsonIgnore]
     internal AiSnapshotLabel[]? SnapshotLabels { get; init; }
 
     [JsonIgnore]

@@ -3087,7 +3087,11 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiIncidentQuery" xml:space="preserve"><value>试试输入“Find saved CPU incidents yesterday”或“Compare the last two disk latency incidents”。</value></data>
   <data name="AiIncidentNone" xml:space="preserve"><value>没有符合搜索条件的已保存事件。</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>只有一个已保存事件符合条件。请放宽筛选条件以比较两个事件。</value></data>
-  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>最新的两个匹配事件记录了不同指标。请选择要比较的具体指标。</value></data>
+  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>两个事件的触发条件或保存的指标不同。</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>两个事件均未记录所选指标。</value></data>
+  <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>请回复两个事件都记录的指标：{0}。</value></data>
+  <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>两个事件没有共同记录的资源指标。</value></data>
+  <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>一个或两个事件 ID 不可用。请重新搜索以获取当前 ID。</value></data>
   <data name="AiIncidentCoverage" xml:space="preserve"><value>有效读数 · {1} 个样本中有 {0} 个有效 · 缺失样本 {2} 个</value></data>
   <data name="AiIncidentUnreadable" xml:space="preserve"><value>无法读取的事件文件 · {0} 个</value></data>
   <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>

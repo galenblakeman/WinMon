@@ -441,6 +441,7 @@ public partial class MainWindow
         AiSpikeSelection? spike)
     {
         var followUp = offered == AiDataSources.None ? null :
+            AiSavedIncidents.MetricFollowUp(prompt, _aiConversation.LastOrDefault()?.IncidentMetricChoice) ??
             AiDataIntent.HistoryRangeFollowUp(prompt, _aiConversation) ??
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var question = followUp ?? prompt;
@@ -477,7 +478,8 @@ public partial class MainWindow
             return;
         }
         var mode = _preferences.DataMode;
-        if (mode == AiDataMode.Off && spike is null && AiDataIntent.Split(prompt).Any(AiSavedIncidents.Matches))
+        if (mode == AiDataMode.Off && spike is null && (AiDataIntent.Split(prompt).Any(AiSavedIncidents.Matches) ||
+            AiSavedIncidents.MetricFollowUp(prompt, _aiConversation.LastOrDefault()?.IncidentMetricChoice) is not null))
         {
             _aiStatus = Strings.AiIncidentNeedsData;
             UpdateAskAi();
@@ -487,6 +489,8 @@ public partial class MainWindow
         var prior = AiConversationContext.Select(_aiConversation, mode != AiDataMode.Off);
         var intent = IdentifyAiQuestion(prompt, prior, offered, spike);
         var direct = intent.Direct;
+        if (intent.IsFollowUp && direct is [{ Sources: AiDataSources.SavedIncidents }])
+            prior = []; // The selected pair and metric fully specify the comparison.
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
         using var operation = new AiRequestBudget(request.Token, requestClock ?? TimeProvider.System);
         _aiRequest = request;
@@ -510,6 +514,8 @@ public partial class MainWindow
         var networkStatus = Strings.NetworkProcessMonitoringUnavailable;
         var historyStatus = Strings.AiHistoryNoReadings;
         var incidentStatus = Strings.AiIncidentNone;
+        AiIncidentPair? incidentMetricChoice = null;
+        var directIncident = direct is [{ Sources: AiDataSources.SavedIncidents }];
         UpdateAskAi(turn);
         try
         {
@@ -518,7 +524,8 @@ public partial class MainWindow
                 await AnswerLocallyAsync();
                 return;
             }
-            await ReviewPriorChatAsync();
+            operation.Start();
+            if (!directIncident) await ReviewPriorChatAsync();
             var transport = client ?? AiClient.Shared;
             string? context = null;
             var autoApproved = false;
@@ -594,7 +601,6 @@ public partial class MainWindow
 
             async Task ReviewPriorChatAsync()
             {
-                operation.Start();
                 if (preferences.IsCloud &&
                     (_aiLastProvider != preferences.Provider || _preferences.DataMode != AiDataMode.AutoApprove) &&
                     AiConversationContext.NeedsApproval(prior, _aiLastProvider, preferences.Provider))
@@ -615,17 +621,20 @@ public partial class MainWindow
                 if (results is null) return false;
                 if (results.All(result => !result.HasData))
                 {
-                    if (direct is [{ IsResourceHistory: true } history] &&
+                    if (directIncident && incidentMetricChoice is not null ||
+                        direct is [{ IsResourceHistory: true } history] &&
                         (history.HistoryTime is null || history.Metric != AiSkillMetric.Cpu && SupportsHistoryChart(history.Metric)))
                     {
                         await SaveAskAiTurnAsync(turn, new("assistant", results[0].Text)
-                            { UsesWinMonContext = true, Usage = default(AiTokenUsage) }, _aiLastProvider,
+                            { UsesWinMonContext = true, Usage = default(AiTokenUsage), IncidentMetricChoice = incidentMetricChoice },
+                            _aiLastProvider,
                             conversationVersion);
                         return false;
                     }
                     _aiStatus = string.Join("\n", results.Select(result => result.Text));
                     return false;
                 }
+                if (directIncident) await ReviewPriorChatAsync();
                 context = string.Join("\n\n", results.Select(result => result.Text));
                 autoApproved = await ApproveAiContextAsync(preferences, context, direct, turn, request, operation);
                 var guidance = string.Join("\n", direct.Select(request => AiDataTool.AnswerGuidance(request.Sources)).Distinct());
@@ -638,7 +647,7 @@ public partial class MainWindow
                     if (intent.IsFollowUp) guidance = $"{intent.Question}\n{guidance}";
                 }
                 else if (intent.IsFollowUp)
-                    guidance = direct is [{ IsResourceHistory: true }]
+                    guidance = directIncident || direct is [{ IsResourceHistory: true }]
                         ? $"Answer this question using the newly collected WinMon snapshot: {intent.Question}\n{guidance}"
                         : "Answer the user's previous question now using this WinMon snapshot. " + guidance;
                 outbound[^1] = user with
@@ -709,6 +718,7 @@ public partial class MainWindow
                 {
                     WinMonData = context,
                     Charts = charts.Length == 0 ? null : charts,
+                    IncidentMetricChoice = incidentMetricChoice,
                     SnapshotLabels = snapshotLabels.Count > 0 ? snapshotLabels.ToArray() : null,
                     ReusedSnapshotIndices = reusedSnapshotIndices.Length > 0 ? reusedSnapshotIndices : null,
                     SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
@@ -784,9 +794,10 @@ public partial class MainWindow
                 {
                     var folder = _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
                     var token = operation.Token;
-                    var (text, hasData) = await Task.Run(() => AiSavedIncidents.Read(folder, query, zone, token), token);
-                    if (hasData) return RecordSnapshot(text);
-                    incidentStatus = text;
+                    var result = await Task.Run(() => AiSavedIncidents.Read(folder, query, zone, token), token);
+                    incidentMetricChoice = result.MetricChoice;
+                    if (result.HasData) return RecordSnapshot(result.Text);
+                    incidentStatus = result.Text;
                     return null;
                 }
                 if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.Slowdown or
