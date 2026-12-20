@@ -119,6 +119,9 @@ internal sealed partial class WindowDiagnostics
             foreach (var readout in readouts)
             {
                 heights.Add(readout.ActualHeight);
+                if (arcs.Contains(style) && width == MainWindow.DashboardMinimumWidth &&
+                    !readout.ValueLabel.FontSize.Equals(18d))
+                    throw new InvalidOperationException($"{style} did not use the 18-DIP reading for {readout.Label}.");
                 var shown = readout.ValueLabel.ActualWidth;
                 readout.ValueLabel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 if (readout.ValueLabel.DesiredSize.Width > shown + 0.5)

@@ -6,6 +6,6 @@ Below 900 DIPs of usable dashboard width, Search becomes a magnifier button in t
 
 The Processes toolbar hides the system-wide process, thread, and handle totals below the same threshold. Per-process columns stay available. Below 720 DIPs the History column shrinks from 160 to 64 DIPs and CPU, GPU, Memory, and I/O use narrower columns to leave room for process names.
 
-The full-view arc meters keep their live values and peak ticks in one row. Their header peak values and icons hide below 900 DIPs and the meter tooltip still reports the peak. The Ask AI dock retains its existing gauge sizing behavior.
+The full-view arc meters keep their live values and peak ticks in one row, including with Ask AI open. Their header peak values and icons hide below 900 DIPs and the meter tooltip still reports the peak.
 
 The implementation uses the activity header's measured width. The smallest-window layout additionally shortens the process sparklines to accommodate the 600-DIP minimum.

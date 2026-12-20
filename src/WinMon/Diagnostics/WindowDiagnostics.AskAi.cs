@@ -908,14 +908,14 @@ internal sealed partial class WindowDiagnostics
         var initial = window.AskAiDock.Width;
         window.Width = 1500;
         window.UpdateLayout();
-        VerifyMeterLayout(compact: false);
+        VerifyMeterLayout();
         for (var i = 0; i < 33; i++) ResizeWithKey(Key.Left);
         window.UpdateLayout();
         var widened = window.AskAiDock.Width;
         if (widened <= initial || Grid.GetColumnSpan(window.AskAiDock) != 1 ||
             window.Preferences.AskAiPanelWidth != widened)
             throw new InvalidOperationException("The Ask AI divider did not widen the dock beside the dashboard.");
-        VerifyMeterLayout(compact: true);
+        VerifyMeterLayout();
         var dataModeRight = panel.DataModeButton.TranslatePoint(new Point(panel.DataModeButton.ActualWidth, 0), panel).X;
         var askLeft = panel.Ask.TranslatePoint(new Point(), panel).X;
         if (askLeft - dataModeRight <= panel.DataModeButton.Margin.Right + 1)
@@ -934,7 +934,7 @@ internal sealed partial class WindowDiagnostics
             window.AskAiDock.Width != MonitorPreferences.AskAiMinimumWidth ||
             window.Preferences.AskAiPanelWidth != widened)
             throw new InvalidOperationException("The narrow window or divider crossed the combined minimum.");
-        VerifyMeterLayout(compact: true);
+        VerifyMeterLayout();
         await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-dashboard-minimum.png"), 1, token);
         window.Width = 1500;
         window.UpdateLayout();
@@ -944,11 +944,11 @@ internal sealed partial class WindowDiagnostics
         if (window.AskAiDock.Width != initial)
             throw new InvalidOperationException("The Ask AI divider did not respect the minimum width.");
         window.UpdateLayout();
-        VerifyMeterLayout(compact: false);
+        VerifyMeterLayout();
         window.Width = originalWidth;
         window.UpdateLayout();
 
-        void VerifyMeterLayout(bool compact)
+        void VerifyMeterLayout()
         {
             var promptRight = panel.Prompt.TranslatePoint(new Point(panel.Prompt.ActualWidth, 0), panel).X;
             var closeRight = panel.CloseChat.TranslatePoint(new Point(panel.CloseChat.ActualWidth, 0), panel).X;
@@ -962,7 +962,9 @@ internal sealed partial class WindowDiagnostics
             foreach (var meter in meters.Where(meter => meter.Visibility == Visibility.Visible))
             {
                 var right = meter.TranslatePoint(new Point(meter.ActualWidth, 0), window.FullView).X;
-                if (!meter.IsVisible || meter.CompactLayout != compact || meter.ActualWidth <= 0 || right > divider + 1)
+                if (meter.Gauge.Kind != window.Preferences.GaugeStyle)
+                    throw new InvalidOperationException($"Ask AI changed the selected style of the {meter.Label} meter.");
+                if (!meter.IsVisible || meter.ActualWidth <= 0 || right > divider + 1)
                     throw new InvalidOperationException($"Ask AI did not fit the {meter.Label} meter beside the divider.");
             }
         }
