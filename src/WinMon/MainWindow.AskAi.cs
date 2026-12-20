@@ -310,7 +310,6 @@ public partial class MainWindow
     private void UpdateAskAiAvailability()
     {
         AskAiButton.Visibility = _preferences.Ai.Enabled ? Visibility.Visible : Visibility.Collapsed;
-        StartupAppsView.ShowMoreActions(_preferences.Ai.Enabled);
         _flightRecorder?.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
         if (!_preferences.Ai.Enabled) CloseAskAi();
     }

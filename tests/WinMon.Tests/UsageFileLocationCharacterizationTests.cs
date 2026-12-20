@@ -76,6 +76,9 @@ public sealed class UsageFileLocationCharacterizationTests
             yield return nested;
     }
 
+    private MenuItem? FileLocationItem() =>
+        _view.CreateMoreMenu()?.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.OpenFileLocation));
+
     private void Invoke(bool expectNotice)
     {
         var existing = Application.Current.Windows.Cast<Window>().ToHashSet();
@@ -131,7 +134,7 @@ public sealed class UsageFileLocationCharacterizationTests
         {
             watch = _window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(Watch));
             timer.Start();
-            _view.OpenFileLocation.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FileLocationItem()?.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             if (failure is not null) throw failure;
             Assert.That(count, Is.EqualTo(expectNotice ? 1 : 0));
             Assert.That(Notices(), Is.Empty);
@@ -175,6 +178,7 @@ public sealed class UsageFileLocationCharacterizationTests
         var selection = _view.Rows.SelectedItem;
         var rows = _view.Rows.Items.Cast<object>().ToArray();
         var search = _view.SearchText;
+        Assert.That(FileLocationItem()?.IsEnabled, Is.Not.True);
         Invoke(false);
         Assert.That(_view.Rows.SelectedItem, Is.SameAs(selection));
         Assert.That(_view.Rows.Items.Cast<object>(), Is.EqualTo(rows));
@@ -197,12 +201,12 @@ public sealed class UsageFileLocationCharacterizationTests
         Select(app, archived);
         var row = (UsageDisplayRow)_view.Rows.SelectedItem;
         var selectedName = _view.SelectionName.Text;
-        Assert.That(_view.OpenFileLocation.IsEnabled, Is.True);
+        Assert.That(FileLocationItem()!.IsEnabled, Is.True);
         Invoke(true);
         Assert.That(_view.Rows.SelectedItem, Is.SameAs(row));
         Assert.That(row.App, Is.SameAs(app));
         Assert.That(_view.SelectionName.Text, Is.EqualTo(selectedName));
-        Assert.That(_view.OpenFileLocation.IsEnabled, Is.True);
+        Assert.That(FileLocationItem()!.IsEnabled, Is.True);
         Assert.That(_window.IsEnabled, Is.True);
         Assert.That(File.Exists(path), Is.False);
     }

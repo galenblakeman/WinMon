@@ -179,7 +179,6 @@ public partial class StartupAppsView : UserControl
         SelectionIdentity.Text = row?.Identity ?? "";
         PropertiesButton.IsEnabled = row is not null;
         CopyButton.IsEnabled = row is not null;
-        MoreActions.IsEnabled = row is not null;
         ActionAccent.SetResourceReference(Border.BackgroundProperty, row is null ? "Line" : "Accent");
         ActionsDrawer.Summarize(SelectionName.Text, SelectionIdentity.Text, row is not null);
     }
@@ -206,8 +205,6 @@ public partial class StartupAppsView : UserControl
         if (Rows.SelectedItem is DisplayEntry row) CopyRequested?.Invoke(DetailsText(row));
     }
 
-    private void OnManageInWindows(object sender, RoutedEventArgs e) => ManageRequested?.Invoke();
-
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
         _contextRow = null;
@@ -233,29 +230,27 @@ public partial class StartupAppsView : UserControl
         Rows.ContextMenu = CreateEntryMenu(row);
     }
 
-    internal void ShowMoreActions(bool show) =>
-        MoreActions.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-
     internal ContextMenu CreateEntryMenu(DisplayEntry row) => BuildEntryMenu(row, moreOnly: false);
 
-    internal ContextMenu? CreateMoreMenu() => Rows.SelectedItem is DisplayEntry row
-        ? ActionBarMenu.WithItems(BuildEntryMenu(row, moreOnly: true)) : null;
+    internal ContextMenu CreateMoreMenu() => BuildEntryMenu(Rows.SelectedItem as DisplayEntry, moreOnly: true);
 
     private void OnMoreActions(object sender, RoutedEventArgs e) =>
         ActionBarMenu.Open(MoreActions, CreateMoreMenu());
 
-    private ContextMenu BuildEntryMenu(DisplayEntry row, bool moreOnly)
+    private ContextMenu BuildEntryMenu(DisplayEntry? row, bool moreOnly)
     {
         var menu = ActionBarMenu.Create();
-        AddAskAiMenuItems?.Invoke(menu, row.Entry);
-        if (moreOnly) return menu;
-        var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
-        properties.Click += (_, _) => PropertiesRequested?.Invoke(row.Name, DetailsText(row));
-        menu.Items.Add(properties);
-        var copy = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
-        copy.Click += (_, _) => CopyRequested?.Invoke(DetailsText(row));
-        menu.Items.Add(copy);
-        menu.Items.Add(new Separator());
+        if (row is not null) AddAskAiMenuItems?.Invoke(menu, row.Entry);
+        if (!moreOnly && row is not null)
+        {
+            var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
+            properties.Click += (_, _) => PropertiesRequested?.Invoke(row.Name, DetailsText(row));
+            menu.Items.Add(properties);
+            var copy = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
+            copy.Click += (_, _) => CopyRequested?.Invoke(DetailsText(row));
+            menu.Items.Add(copy);
+            menu.Items.Add(new Separator());
+        }
         var manage = ProcessRow.ActionItem(Strings.StartupManageInWindows, ButtonIcon.Cog);
         manage.Click += (_, _) => ManageRequested?.Invoke();
         menu.Items.Add(manage);

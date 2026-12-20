@@ -125,10 +125,7 @@
                             <Button x:Name="CopyButton" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}"
                                     Click="OnCopyDetails" Content="{Binding [CopyDetails], Source={x:Static r:Strings.Text}}"
                                     Style="{DynamicResource ActionBarButton}" />
-                            <Button x:Name="ManageButton" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cog}"
-                                    Click="OnManageInWindows" Content="{Binding [StartupManageInWindows], Source={x:Static r:Strings.Text}}"
-                                    Style="{DynamicResource ActionBarButton}" />
-                            <Button x:Name="MoreActions" Click="OnMoreActions" IsEnabled="False" Visibility="Collapsed"
+                            <Button x:Name="MoreActions" Click="OnMoreActions"
                                     Style="{DynamicResource ActionBarMoreButton}" />
                             <Border Style="{DynamicResource ActionBarDivider}" />
                             <Button x:Name="HideActionsButton" Style="{DynamicResource ActionBarCollapseButton}" />

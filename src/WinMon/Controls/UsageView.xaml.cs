@@ -441,7 +441,6 @@ public partial class UsageView
         ActionsDrawer.Summarize(SelectionName.Text, SelectionDetail.Text, row is not null);
         Properties.IsEnabled = app is not null && _frame is not null;
         CopyDetails.IsEnabled = app is not null && _frame is not null;
-        OpenFileLocation.IsEnabled = app is { ImagePath.Length: > 0 } && !other;
         MoreActions.IsEnabled = app is not null && _frame is not null && !other;
         ArrangeActionBar();
     }
@@ -456,13 +455,6 @@ public partial class UsageView
     {
         if (Rows.SelectedItem is UsageDisplayRow { App: { } app } && _frame is { } frame)
             CopyRequested?.Invoke(UsageText.Details(app, frame));
-    }
-
-    private void OnOpenFileLocation(object sender, RoutedEventArgs e)
-    {
-        if (Rows.SelectedItem is UsageDisplayRow { App: { ImagePath.Length: > 0 } app } &&
-            app.Key != UsageLedger.OtherAppsKey)
-            OpenLocation(app.ImagePath);
     }
 
     private static void LoadIcon(UsageDisplayRow row, string path)
@@ -544,9 +536,9 @@ public partial class UsageView
             Add(Strings.CopyDetails, ButtonIcon.Copy, true, () => CopyRequested?.Invoke(UsageText.Details(app, frame)));
         if (!other && PopOutRequested is { } popOut)
             Add(Strings.PopOutMonitor, ButtonIcon.Compact, true, () => popOut(app));
-        if (moreOnly) return menu;
-        Add(Strings.OpenFileLocation, ButtonIcon.Folder, app.ImagePath.Length > 0 && !other,
+        Add(Strings.OpenFileLocation, ButtonIcon.Folder, app is { ImagePath.Length: > 0 } && !other,
             () => OpenLocation(app.ImagePath));
+        if (moreOnly) return menu;
         Add(Strings.Properties, ButtonIcon.Info, true,
             () => PropertiesRequested?.Invoke(UsageText.DisplayName(app), UsageText.Details(app, frame)));
         return menu;

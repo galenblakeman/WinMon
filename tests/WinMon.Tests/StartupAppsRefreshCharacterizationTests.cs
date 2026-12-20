@@ -12,25 +12,25 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
-    [Test]
-    public void StartupMoreOffersOnlyAskAiWhenEnabledForTheSelectedEntry()
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void StartupMoreAlwaysOffersWindowsSettingsAndAddsAskAiForAnEligibleSelection(bool ai, bool selected)
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
         var view = window.StartupAppsView;
         view.Update([new StartupEntry("Example", StartupSource.UserRun, "example.exe", "Run")], true);
-        view.Rows.SelectedIndex = -1;
-        Assert.That(view.CreateMoreMenu(), Is.Null);
-        view.Rows.SelectedIndex = 0;
-        window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Enabled = false } };
-        Assert.That(view.CreateMoreMenu(), Is.Null);
-        Assert.That(view.MoreActions.Visibility, Is.EqualTo(Visibility.Collapsed));
-
-        window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Enabled = true } };
-        var item = view.CreateMoreMenu()!.Items.Cast<MenuItem>().Single();
+        view.Rows.SelectedIndex = selected ? 0 : -1;
+        window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Enabled = ai } };
+        var expected = ai && selected
+            ? new[] { Strings.AskAi, Strings.StartupManageInWindows }
+            : new[] { Strings.StartupManageInWindows };
         Assert.Multiple(() =>
         {
-            Assert.That(item.Header, Is.EqualTo(Strings.AskAi));
+            Assert.That(view.CreateMoreMenu().Items.OfType<MenuItem>().Select(item => item.Header),
+                Is.EqualTo(expected));
             Assert.That(view.MoreActions.Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(view.MoreActions.IsEnabled, Is.True);
         });
@@ -81,14 +81,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         ], true);
         viewRows.SelectedIndex = -1;
         Assert.That(OpenMenu().Handled, Is.True);
+        var managementRequests = 0;
+        view.ManageRequested += () => managementRequests++;
+        view.CreateMoreMenu().Items.Cast<MenuItem>().Single()
+            .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.That(managementRequests, Is.EqualTo(1));
 
         viewRows.SelectedIndex = 1;
         (string Name, string Details)? properties = null;
         string? copied = null;
-        var managementRequests = 0;
         view.PropertiesRequested += (name, details) => properties = (name, details);
         view.CopyRequested += details => copied = details;
-        view.ManageRequested += () => managementRequests++;
 
         Assert.That(OpenMenu().Handled, Is.False);
         var items = viewRows.ContextMenu.Items.OfType<MenuItem>().ToArray();
@@ -102,7 +105,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(properties?.Name, Is.EqualTo("Beta"));
             Assert.That(properties?.Details, Does.Contain("beta.exe").And.Not.Contain("alpha.exe"));
             Assert.That(copied, Is.EqualTo(properties?.Details));
-            Assert.That(managementRequests, Is.EqualTo(1));
+            Assert.That(managementRequests, Is.EqualTo(2));
         });
 
         ContextMenuEventArgs OpenMenu()
