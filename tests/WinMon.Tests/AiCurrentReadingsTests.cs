@@ -69,7 +69,7 @@ public sealed class AiCurrentReadingsTests
 
         var wire = JsonSerializer.SerializeToElement(AiDataTool.RequestBody(
             new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "fixture" }, [new("user", "Compare")],
-            AiDataSources.None, [new(calls[0], "Crash evidence"), new(calls[1], "Health evidence")]));
+            AiDataSources.None, [new([new(calls[0], "Crash evidence"), new(calls[1], "Health evidence")])]));
         var messages = wire.GetProperty("messages");
         var uses = messages[1].GetProperty("content");
         var results = messages[2].GetProperty("content");
@@ -95,7 +95,7 @@ public sealed class AiCurrentReadingsTests
             new(new("live", new(AiDataSources.LivePerformance, AiSkillMetric.Io)), "Live")
         };
         var wire = JsonSerializer.SerializeToElement(AiDataTool.RequestBody(
-            new AiPreferences { Provider = AiProvider.OpenAi }, [new("user", "Compare")], AiDataSources.None, exchanges));
+            new AiPreferences { Provider = AiProvider.OpenAi }, [new("user", "Compare")], AiDataSources.None, [new(exchanges)]));
         var inputs = wire.GetProperty("messages")[2].GetProperty("tool_calls").EnumerateArray()
             .Select(item => item.GetProperty("function").GetProperty("arguments").GetString());
 
@@ -251,7 +251,7 @@ public sealed class AiCurrentReadingsTests
 
         var answer = new List<string?>();
         await foreach (var update in client.ChatAsync(settings, "fake-key", turn, AiDataSources.None,
-                           [new AiDataExchange(call!, readings)], CancellationToken.None))
+                           [new AiDataRound([new(call!, readings)])], CancellationToken.None))
             answer.Add(update.Text);
         using var sent = JsonDocument.Parse(handler.Bodies[1]);
         var messages = sent.RootElement.GetProperty("messages");
@@ -280,7 +280,7 @@ public sealed class AiCurrentReadingsTests
                            AiDataSources.Both | AiDataSources.History | AiDataSources.CurrentReadings, null, CancellationToken.None))
             call = update.DataCall ?? call;
         await foreach (var _ in client.ChatAsync(settings, "fake-key", turn, AiDataSources.None,
-                           [new AiDataExchange(call!, "CPU 57.1%")], CancellationToken.None, chartGuidance: "Chart guidance")) { }
+                           [new AiDataRound([new(call!, "CPU 57.1%")], "Chart guidance")], CancellationToken.None)) { }
 
         using var first = JsonDocument.Parse(handler.Bodies[0]);
         using var second = JsonDocument.Parse(handler.Bodies[1]);

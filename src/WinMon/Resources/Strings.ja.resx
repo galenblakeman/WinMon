@@ -3149,6 +3149,11 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>ホスト型の AI サービスに接続します。API の利用には料金がかかる場合があります。</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>この PC 上のモデルサーバーに接続します。</value></data>
+  <data name="AiRetryNeedsData" xml:space="preserve"><value>収集済みの測定値で再試行するには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
+  <data name="AiRetryKeptReply" xml:space="preserve"><value>再試行しても完全な回答が得られませんでした。以前の回答は変更されていません。</value></data>
+  <data name="AiReadingsCollected" xml:space="preserve"><value>測定値の収集日時: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>履歴で {0} を表示</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>プロセスで {0} を表示</value></data>
   <data name="PopOutMonitor" xml:space="preserve"><value>ポップアウト モニター</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>常に手前に表示</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>対象の使用率の履歴</value></data>

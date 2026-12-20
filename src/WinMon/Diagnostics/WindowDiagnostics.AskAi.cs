@@ -49,6 +49,8 @@ internal sealed partial class WindowDiagnostics
             await CaptureAskAiHistoryLayoutAsync(output, cancellationToken);
             await CaptureAskAiRuleDraftAsync(panel, output, cancellationToken);
             await CaptureAskAiRecordingConfirmationAsync(panel, client, output, cancellationToken);
+            await CaptureAskAiRetryAsync(panel, output, cancellationToken);
+            await CaptureAskAiNextStepsAsync(panel, output, cancellationToken);
             await CaptureAskAiChartsAsync(panel, output, cancellationToken);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (panel.Transcript.HasItems)
@@ -83,6 +85,78 @@ internal sealed partial class WindowDiagnostics
         {
             panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await pending.WaitAsync(token);
+            window.Preferences = original;
+        }
+    }
+
+    private async Task CaptureAskAiRetryAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var original = window.Preferences;
+        using var emptyHttp = new HttpClient(new AskAiDataHandler("", toolChunk:
+            """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"current","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"live_performance\"}"}}]}}]}"""));
+        using var failingHttp = new HttpClient(new AskAiFailingHandler());
+        try
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = (original with
+            {
+                Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi, CloudModel = "demo", CredentialId = Guid.NewGuid() }
+            }).WithAiDataMode(AiDataMode.AutoApprove);
+            await window.AskAiAsync("How does it look now?", new AiClient(emptyHttp, emptyHttp), _ => "demo-key",
+                () => new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 53.7, [], 0) { IntervalSeconds = 1 }).WaitAsync(token);
+            await window.AskAiAsync("Tell me more about paging", new AiClient(failingHttp, failingHttp), _ => "demo-key").WaitAsync(token);
+            window.UpdateLayout();
+            if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter reply ||
+                reply.ContentTemplate.FindName("RetryReply", reply) is not Button { IsVisible: true, IsEnabled: true } ||
+                reply.ContentTemplate.FindName("MessageEvidence", reply) is not Expander evidence ||
+                !panel.RetryQuestion.IsVisible)
+                throw new InvalidOperationException("Ask AI did not offer Retry for readings without analysis and a failed question. " +
+                    $"Failed question: {panel.RetryQuestion.IsVisible}, replies: {panel.Transcript.Items.Count}, status: {panel.Status.Text}");
+            evidence.IsExpanded = true;
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-retry.png"), 1, token);
+        }
+        finally
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = original;
+        }
+    }
+
+    private async Task CaptureAskAiNextStepsAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var original = window.Preferences;
+        using var http = new HttpClient(new AskAiDataHandler("CPU use peaked once and then settled.", callTool: false));
+        try
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = (original with
+            {
+                Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi, CloudModel = "demo", CredentialId = Guid.NewGuid() }
+            }).WithAiDataMode(AiDataMode.AutoApprove);
+            await window.AskAiAsync("Show CPU history for the last hour", new AiClient(http, http), _ => "demo-key").WaitAsync(token);
+            window.UpdateLayout();
+            if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter reply ||
+                reply.ContentTemplate.FindName("NextSteps", reply) is not ItemsControl { Items.Count: 2 } steps ||
+                steps.Items[0] is not AiNextStep { Kind: AiNextStepKind.History } history)
+                throw new InvalidOperationException($"Ask AI did not offer next steps for a recorded peak. {panel.Status.Text}");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-next-steps.png"), 1, token);
+
+            var button = (Button)VisualTreeHelper.GetChild(steps.ItemContainerGenerator.ContainerFromIndex(0), 0);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var recorder = window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
+            try
+            {
+                if (recorder.Selection?.Timestamp != history.Lead.Time)
+                    throw new InvalidOperationException("The Ask AI button did not open its recorded time in History.");
+            }
+            finally
+            {
+                recorder.Close();
+            }
+        }
+        finally
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.Preferences = original;
         }
     }
@@ -1108,7 +1182,7 @@ internal sealed partial class WindowDiagnostics
         {
             window.ServicesTab.IsChecked = true;
             SetAccess(true);
-            var direct = window.AskAiAsync("What apps have been using my computer the most?", client, _ => "demo-key",
+            var direct = window.AskAiAsync("What apps have used the most CPU this session?", client, _ => "demo-key",
                 () => throw new InvalidOperationException("An app ranking question did not require live readings."));
             if (panel.ReadingPreview.Visibility != Visibility.Visible || handler.Payloads.Count != 6 ||
                 panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewUsage, "OpenAI") ||
@@ -1121,7 +1195,7 @@ internal sealed partial class WindowDiagnostics
 
         async Task VerifyHardwareReviewAsync()
         {
-            const string hardwareQuestion = "What can you tell me about my computer hardware?";
+            const string hardwareQuestion = "Show my computer hardware info";
             const string hardwareFixture = "AskAiHardwareFixture";
             var payloadCount = handler.Payloads.Count;
             SetAccess(false);
@@ -1158,7 +1232,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyNetworkReviewAsync()
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            const string networkQuestion = "Which apps are sending or receiving the most?";
+            const string networkQuestion = "Which apps are sending or receiving the most data?";
             var payloadCount = handler.Payloads.Count;
             window.SetProcessNetworkForFixture(null);
             await window.AskAiAsync(networkQuestion, client, _ => "demo-key").WaitAsync(timeout.Token);
@@ -1206,7 +1280,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyRetainedHistoryReviewAsync()
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            var noHistory = "What happened at 14:15 on 2001-01-01?";
+            var noHistory = "Show performance history at 14:15 on 2001-01-01";
             var payloadCount = handler.Payloads.Count;
             await window.AskAiAsync(noHistory, client, _ => "demo-key").WaitAsync(timeout.Token);
             if (panel.Status.Text != Strings.AiHistoryNoReadings || handler.Payloads.Count != payloadCount)
@@ -1217,7 +1291,7 @@ internal sealed partial class WindowDiagnostics
                 [new ProcessUsage(123459, 7, "AskAiRecordedFixture", 80) { ImagePath = @"C:\private\recorded.exe" }], 0));
             window.Session.Record(historySample, historySample);
             var clock = at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-            var historyRequest = window.AskAiAsync($"What happened around {clock} local time today?", client, _ => "demo-key");
+            var historyRequest = window.AskAiAsync($"Show performance history at {clock} today", client, _ => "demo-key");
             await WaitForReviewAsync(historyRequest);
             var historyPreview = panel.ReadingValues.Text;
             if (handler.Payloads.Count != payloadCount ||
@@ -1243,7 +1317,7 @@ internal sealed partial class WindowDiagnostics
             var background = new ResourceTrendArchive();
             background.Add(new MonitorSample(backgroundTime, 73.1, [], 0) { IntervalSeconds = 1 });
             var payloadCount = handler.Payloads.Count;
-            var backgroundRequest = window.AskAiAsync("What happened around 2:15 p.m. yesterday?", client, _ => "demo-key",
+            var backgroundRequest = window.AskAiAsync("Show performance history at 14:15 yesterday", client, _ => "demo-key",
                 readBackgroundTrends: _ => Task.FromResult(background));
             await WaitForReviewAsync(backgroundRequest);
             var backgroundPreview = panel.ReadingValues.Text;
@@ -1265,7 +1339,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyCrashReviewAsync()
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            const string crashesQuestion = "Which apps have been crashing?";
+            const string crashesQuestion = "Show recent app crashes";
             SetAccess(false);
             var payloadCount = handler.Payloads.Count;
             await window.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (_, _, _) =>
@@ -1303,7 +1377,7 @@ internal sealed partial class WindowDiagnostics
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var payloadCount = handler.Payloads.Count;
-            var healthRequest = window.AskAiAsync("Is the disk slow or the CPU hot?", client, _ => "demo-key", () =>
+            var healthRequest = window.AskAiAsync("Show disk latency and CPU temperature", client, _ => "demo-key", () =>
                 new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 82, [], 0)
                 {
                     Resources = new ResourceSample
@@ -1367,7 +1441,7 @@ internal sealed partial class WindowDiagnostics
             ServiceObservation[] services = [new("Alpha", "Alpha service", 4, 123, 0), new("Beta", "Beta service", 4, 123, 0)];
             window.Session.Record(serviceSample, serviceSample,
                 new ServiceFrame(serviceSample, [new("shared", services, serviceHost, [serviceHost])]));
-            var serviceRequest = window.AskAiAsync("Which services are using my computer the most?", client, _ => "demo-key");
+            var serviceRequest = window.AskAiAsync("Which services are using the most CPU?", client, _ => "demo-key");
             await WaitForReviewAsync(serviceRequest);
             var servicePreview = panel.ReadingValues.Text;
             if (handler.Payloads.Count != payloadCount ||
@@ -1583,7 +1657,7 @@ internal sealed partial class WindowDiagnostics
 
     private async Task CaptureAskAiHistoryAsync(AskAiPanel panel, string output, CancellationToken cancellationToken)
     {
-        const string hardwareQuestion = "What can you tell me about my computer hardware?";
+        const string hardwareQuestion = "Show my computer hardware info";
         const string savedQuestion = "Explain the difference between an SSD and a hard drive.";
         const string snapshotFixture = "AskAiSavedHardwareFixture";
         var original = window.Preferences;
@@ -1843,7 +1917,9 @@ internal sealed partial class WindowDiagnostics
             var payload = await request.Content!.ReadAsStringAsync(cancellationToken);
             Payloads.Add(payload);
             using var body = JsonDocument.Parse(payload);
-            var chunk = callTool && body.RootElement.TryGetProperty("tools", out _)
+            var messages = body.RootElement.GetProperty("messages");
+            var hasResults = messages[messages.GetArrayLength() - 1].GetProperty("role").GetString() == "tool";
+            var chunk = callTool && !hasResults && body.RootElement.TryGetProperty("tools", out _)
                 ? toolChunk ?? """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"both\"}"}}]}}]}"""
                 : JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = reply } } } });
             var usage = reportUsage
@@ -1864,6 +1940,12 @@ internal sealed partial class WindowDiagnostics
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
             throw new InvalidOperationException("The Ask AI smoke request should have been canceled.");
         }
+    }
+
+    private sealed class AskAiFailingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromException<HttpResponseMessage>(new HttpRequestException("The scripted provider is unreachable."));
     }
 
     private sealed class AskAiDemoHandler : HttpMessageHandler

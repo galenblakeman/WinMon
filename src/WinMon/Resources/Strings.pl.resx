@@ -3149,6 +3149,11 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>Połącz się z hostowaną usługą AI. Korzystanie z API może wiązać się z opłatami.</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>Połącz się z serwerem modeli na tym komputerze.</value></data>
+  <data name="AiRetryNeedsData" xml:space="preserve"><value>Włącz odczyty w menu „Dane WinMon”, aby ponowić próbę z już zebranymi odczytami.</value></data>
+  <data name="AiRetryKeptReply" xml:space="preserve"><value>Ponowna próba nie zwróciła pełnej odpowiedzi. Wcześniejsza odpowiedź pozostała bez zmian.</value></data>
+  <data name="AiReadingsCollected" xml:space="preserve"><value>Odczyty zebrano: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>Pokaż {0} w historii</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>Pokaż {0} w procesach</value></data>
   <data name="PopOutMonitor" xml:space="preserve"><value>Monitor w osobnym oknie</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Zawsze na wierzchu</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>Historia użycia zasobów celu</value></data>

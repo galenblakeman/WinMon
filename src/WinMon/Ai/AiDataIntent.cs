@@ -15,6 +15,7 @@ internal static partial class AiDataIntent
     private const string RankedResource = @"(?:cpu|processor|memory|ram|disk|gpu|network|internet|wi-?fi|bandwidth)";
     private const string RecordedTopic = @"(?:(?:primary|secondary|second)\s+)?" + DiskLatencyTopic + "|" +
         Processor + @"\s+temp(?:erature)?";
+    private const string NetworkNamedItem = "drive|share|folder|printer|location|explorer";
     private const string OtherSharedTopic = @"hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability|" + GpuDetailTopic;
 
     internal static string[] Split(string question) => FollowUpQuestion().Split(question)
@@ -43,6 +44,29 @@ internal static partial class AiDataIntent
         return ApplyPreviousPeakMetric(question, requests, prior);
     }
 
+    /// <summary>
+    /// Whether WinMon understands the whole question, so a cloud model has nothing to interpret. Incident searches run on
+    /// this computer, and the tool cannot express a service host PID or a named startup entry.
+    /// </summary>
+    internal static bool IsPlainDataRequest(string question) => Split(question).All(part =>
+        PlainDataRequest().IsMatch(part) || AiSavedIncidents.Matches(part) || AiDiskCapacity.Matches(part) ||
+        Identify(part) is { ServiceHostPid: not null } or { Sources: AiDataSources.StartupApps, Application: not null });
+
+    // Every word must be one that the router reads as a resource, period, ranking or app subject.
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?:\s+me)?|list|plot|graph|chart|which|what(?:['’]s|\s+is)\s+using|" +
+        @"what(?=\s+(?:apps?|programs?|processes)\b)|how\s+busy\s+is)(?:[\s,:/-]+(?:" +
+        @"my|the|me|a|an|and|or|of|for|by|over|in|on|at|from|to|between|during|since|with|as|is|are|have|has|been|this|top|most|busiest|" +
+        @"live|current(?:ly)?|latest|recent|right|now|today|yesterday|last|past|previous|\d+|one|two|three|four|five|six|seven|ten|fifteen|twenty|thirty|" +
+        @"seconds?|minutes?|mins?|hours?|days?|week|session|start|started|winmon|monitoring|" +
+        @"pc|computer|machine|apps?|applications?|programs?|process(?:es)?|windows\s+services?|services?|[\w.-]+\.exe|" +
+        @"cpu|processor|gpu|graphics\s+card|memory|ram|vram|disk|drive|i|o|network|internet|wi|fi|wifi|bandwidth|primary|secondary|private|" +
+        @"use|uses|used|using|usage|utili[sz]ation|activity|traffic|data|time|peaks?|average|readings?|performance|history|" +
+        @"temp(?:erature)?s?|latency|response|commit(?:ted)?|paging|reads|pressure|reliability|fan|clock|speed|limits?|" +
+        @"sent|received|sending|receiving|uploads?|downloads?|uploading|downloading|line|bar|charts?|graphs?|plots?|" +
+        @"hardware|info(?:rmation)?|specs|system|health|startup|crash(?:ed|es|ing)?|hangs?" +
+        @")(?!\w))+\s*[?.!]*\s*$", IgnoreCase)]
+    private static partial Regex PlainDataRequest();
+
     internal static IEnumerable<AiSkillRequest> IdentifyClause(string question)
     {
         var request = Identify(question);
@@ -59,6 +83,9 @@ internal static partial class AiDataIntent
             return request.Metric == AiSkillMetric.NetworkRate && !AiQuestionRange.MentionsTime(question)
                 ? PeakMetrics(resources).Select(metric => new AiSkillRequest(AiDataSources.LivePerformance, metric)).Prepend(request)
                 : [default];
+        if (request is { Sources: AiDataSources.LivePerformance or AiDataSources.AppUsage, Application: null } &&
+            ResourceList().Match(question) is { Success: true } ranked && HistoryMetricName().IsMatch(ranked.Value))
+            return PeakMetrics(ranked.Value).Select(metric => request with { Metric = metric });
         return request is { Sources: AiDataSources.History } && (request.HistoryMinutes is not null || request.HistoryInterval)
             ? PeakMetrics(question, request.HistoryInterval).Select(metric => request with { Metric = metric })
             : [request];
@@ -162,6 +189,7 @@ internal static partial class AiDataIntent
     // Route clear questions even when a small local model does not issue a tool call.
     internal static AiSkillRequest Identify(string question)
     {
+        if (GeneralQuestion().IsMatch(question)) return default;
         if (AiSavedIncidents.Matches(question)) return new(AiDataSources.SavedIncidents);
         var processHistory = AiProcessHistory.Identify(question);
         if (processHistory.Sources != AiDataSources.None) return processHistory;
@@ -178,6 +206,11 @@ internal static partial class AiDataIntent
             return new(AiDataSources.SystemHealth);
         return IdentifyUsage(question);
     }
+
+    // Instructions, definitions and buying advice need no readings from this computer.
+    [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:show|tell|teach)\s+me\s+how\s+to\b|" +
+        @"^\s*what\s+(?:is|are)\s+an?\b|\b(?:price|costs?|best)\b", IgnoreCase)]
+    private static partial Regex GeneralQuestion();
 
     private static AiSkillRequest IdentifyCapacityOrServices(string question)
     {
@@ -310,7 +343,7 @@ internal static partial class AiDataIntent
         @"(?:(?:the|my|system)\s+)*(?:cpu|processor|gpu|graphics card|memory|ram|paging(?:\s+reads?)?|" +
         @"(?:memory\s+)?commit(?:ted)?(?:\s+(?:memory|charge))?|(?:primary\s+)?disk\s+activity)" +
         @"(?:\s+(?:usage|utili[sz]ation|load|history|rates?|reads per second))?" +
-        @"(?=\s*(?:$|[,.?!]|\b(?:and|over|in|for|during|from|between|on|at|today|yesterday|last|past|previous|change|vary|trend|perform)\b))", IgnoreCase)]
+        @"(?=\s*(?:$|[,.?!]|\b(?:and|over|in|for|during|from|between|on|at|today|yesterday|last|past|previous|changed?|vary|trend|perform)\b))", IgnoreCase)]
     private static partial Regex HistoryResourceTopic();
 
     [GeneratedRegex(@"\b(?:(?:apps?|applications?)\s+usage|(?:top|ranked)\s+(?:\d+\s+)?(?:apps|applications))\b", IgnoreCase)]
@@ -420,6 +453,7 @@ internal static partial class AiDataIntent
     private static partial Regex BareServiceQuestion();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:what|which)\s+(?:apps?\s+|programs?\s+)?(?:start|starts|launch|launches|run|runs)\s+(?:automatically\s+)?(?:at|on|after|with|when)\s+(?:sign[\s-]?in|log[\s-]?in|startup|boot|(?:I|Windows|my PC)\s+(?:sign in|log in|starts?|boots?))\b|" +
+        @"(?:which|what)\s+(?:apps?|programs?)\s+(?:start|launch|run)\s+with\s+Windows\b|" +
         @"(?:show(?:\s+me)?|list|check|summari[sz]e|compare|what|which)\b[^?.!]*\b(?:start[\s-]?up (?:apps?|programs?|entries|load|impact)|sign[\s-]?in (?:apps?|load))\b)", IgnoreCase)]
     private static partial Regex StartupQuestion();
 
@@ -450,19 +484,22 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?:\s+me)?|report|give me)\s+(?:the\s+)?(?<metric>app(?:lication)?|cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+usage\s+for\s+(?!(?:the\s+)?(?:today|yesterday|this\s+(?:week|session)|last|past|previous|since|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b)(?<app>[^?\r\n]{1,120}?)(?=\s+(?:today|yesterday|this week|(?:last|past|previous)\s|since\b|(?:over|for|during)\s+(?:the\s+)?(?:last|past|previous)\s|(?:on|for)\s+(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b)|[?.!]\s*$|\s*$)", IgnoreCase)]
     private static partial Regex NamedUsageLookup();
 
-    [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:(?:which|what|did|have any|has any)\s+(?:(?:any|my)\s+)?(?:apps?|applications?|programs?)\b[^?!.]*\bcrash(?:ed|es|ing)?\b|(?:do you see|were there|have there been|show(?: me)?|list|check(?: for)?|summari[sz]e|find|any|plot|chart|graph)\s+(?:(?:a|the)\s+chart\s+of\s+)?(?:(?:any|recent|recorded|app(?:lication)?s?|program)\s+)*(?:crashes|crash\s+(?:counts?|history))\b)", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:(?:which|what|did|have any|has any|has)\s+(?:(?:any|my)\s+)?(?:apps?|applications?|programs?|anything)\b[^?!.]*\bcrash(?:ed|es|ing)?\b|(?:do you see|were there|have there been|show(?: me)?|list|check(?: for)?|summari[sz]e|find|any|plot|chart|graph)\s+(?:(?:a|the)\s+chart\s+of\s+)?(?:(?:any|recent|recorded|app(?:lication)?s?|program)\s+)*(?:crashes|crash\s+(?:counts?|history))\b)", IgnoreCase)]
     private static partial Regex CrashQuestion();
 
     [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:plot|chart|graph|show(?: me)?\s+(?:a|the)\s+chart\s+of)\s+(?:app(?:lication)?\s+)?(?:crashes|crash\s+(?:counts?|history))\s+for\s+(?!(?:today|yesterday|(?:the\s+)?(?:last|past|previous)\s|(?:all|each|every|my|any)\s+(?:app|application)s?\b|(?:on\s+)?\d{4}-\d{2}-\d{2}\b))(?<app>[^?\r\n]{1,120}?)(?=\s+(?:today|yesterday|(?:(?:over|during|for)\s+)?(?:the\s+)?(?:last|past|previous)\s|(?:on\s+)?\d{4}-\d{2}-\d{2}\b)|[?!]?\s*$)", IgnoreCase)]
     private static partial Regex NamedCrashChart();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:why\s+(?:did|does|is)|did|has)\s+(?<app>[^?\r\n]{1,120}?)\s+(?:keep\s+)?(?:crash(?:ed|ing)?|hang(?:ing)?|freez(?:e|ing)|froze|(?:stop(?:ped)?|not)\s+responding)\b", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:why\s+(?:did|does|is)|did|has)\s+" +
+        @"(?!(?:my|this|that|the)\s+(?:computer|pc|machine|system|app(?:lication)?|program|(?:video|voice)\s+call|online\s+(?:meeting|game))\b|" +
+        @"(?:it|this|that)\s+(?:keep|crash|hang|freez|froze|stop|not))(?<app>[^?\r\n]{1,120}?)\s+(?:keep\s+)?(?:crash(?:ed|ing)?|hang(?:ing)?|freez(?:e|ing)|froze|(?:stop(?:ped)?|not)\s+responding)\b", IgnoreCase)]
     private static partial Regex NamedFailureQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:why|is|was|has|did|check|show|report|summari[sz]e|analy[sz]e)\b[^?!.]*\b(?:network|internet|connection|wi-fi|wifi)\b[^?!.]*\b(?:lag\w*|slow\w*|dropp?\w*|disconnect\w*|latency|timeouts?|reliability|packet loss)\b", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:why|is|was|has|did|check|show|report|summari[sz]e|analy[sz]e)\b[^?!.]*(?<!bluetooth\s)\b(?:network|internet|connection|wi-fi|wifi)\b(?!\s+(?:" +
+        NetworkNamedItem + @")s?\b)[^?!.]*\b(?:lag\w*|slow\w*|dropp?\w*|disconnect\w*|latency|timeouts?|reliability|packet loss)\b", IgnoreCase)]
     private static partial Regex ReliabilityQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:why\s+(?:is|was|does)|is)\s+(?:my|this|the)\s+(?:computer|pc|machine|system)\b[^?!.]*\b(?:slow\w*|lag\w*|freez\w*|frozen|unresponsive)\b|diagnose\s+(?:(?:my|this|the)\s+)?(?:slowdown|freeze)\b|" +
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:why\s+(?:is|was|does|did)|is)\s+(?:my|this|the)\s+(?:computer|pc|machine|system)\b[^?!.]*\b(?:slow\w*|lag\w*|freez\w*|frozen|unresponsive)\b|diagnose\s+(?:(?:my|this|the)\s+)?(?:slowdown|freeze)\b|" +
         @"(?:why\s+(?:was|is|did|does)|was|did)\s+(?:(?:my|the|this)\s+)?(?:video call|voice call|online meeting|online game)\b[^?!.]*\b(?:choppy|stutter\w*|lag\w*|freez\w*|froze|dropp?\w*)\b)", IgnoreCase)]
     private static partial Regex SlowdownQuestion();
 
@@ -510,8 +547,8 @@ internal static partial class AiDataIntent
     private static partial Regex HardwareQuestion();
 
     [GeneratedRegex(@"\b(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*\b(?:(?:sending|sent)\s+or\s+(?:receiving|received)|(?:receiving|received)\s+or\s+(?:sending|sent)|network (?:traffic|data|bandwidth)|bandwidth|upload\w*|download\w*|(?:sending|receiving|sent|received)\s+(?:the most|data|bytes|traffic))\b|\b(?:network (?:traffic|usage)|upload\w*|download\w*|bandwidth)\b[^?.!]*\b(?:by|per|for)\s+(?:apps?|process(?:es)?|programs?)\b|" +
-        @"\b(?:(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*|what(?:['’]s| is)\s+)\bus(?:e|es|ed|ing)\s+(?:(?:up|all|most|of|the|my|and|cpu|processor|memory|ram|disk|gpu)[\s,]+)*(?:network|internet|wi-?fi|bandwidth)\b" +
-        @"(?!\s+(?:drive|share|folder|printer|location|adapter|card|driver|service|port|account|explorer)s?\b)|" +
+        @"\b(?:(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*|what(?:['’]s| is)\s+)\bus(?:e|es|ed|ing)\s+(?:(?:up|all|most|of|the|my|and|cpu|processor|memory|ram|disk|gpu)[\s,]+)*(?:network|internet|wi-?fi|bandwidth|(?<=\bmost\s+)data)\b" +
+        @"(?!\s+(?:" + NetworkNamedItem + @"|adapter|card|driver|service|port|account)s?\b)|" +
         @"\b(?:apps|applications|processes|programs)\s+by\s+network\b", IgnoreCase)]
     private static partial Regex NetworkRanking();
 
@@ -530,7 +567,7 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"\b(?:my pc|this pc|my computer|this computer|my machine|this machine|cpu|memory|ram|disk|network|gpu|i/o)\b", IgnoreCase)]
     private static partial Regex ResourceQuestion();
 
-    [GeneratedRegex(@"\b(?:what(?:['’]s| is)|(?:which|what)\s+(?:apps?|applications?|process(?:es)?))\b[^?.!]*\b(?:using|used|consumed)\b[^?.!]*\b(?:most|highest)\b|\b(?:top|busiest)\s+(?:\d+\s+)?(?:apps?|applications?|process(?:es)?)\b", IgnoreCase)]
+    [GeneratedRegex(@"\b(?:what(?:['’]s| is)|(?:which|what)\s+(?:apps?|applications?|process(?:es)?|programs?))\b[^?.!]*\b(?:using|used|consumed)\b[^?.!]*\b(?:most|highest)\b|\b(?:top|busiest)\s+(?:\d+\s+)?(?:apps?|applications?|process(?:es)?|programs?)\b", IgnoreCase)]
     private static partial Regex AppRanking();
 
     [GeneratedRegex(@"\btop\s+(?:\d+\s+)?cpu\s+users?\b", IgnoreCase)]

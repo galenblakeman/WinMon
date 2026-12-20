@@ -102,7 +102,7 @@ WinMon remembers the model for each provider and the API address for each local 
 
 ### Use the Ask AI panel
 
-Select **Show token usage** next to **Enable Ask AI** in **Preferences → Ask AI**. It starts off for new setups. The token count beneath a reply expands to show input and output tokens and the number of model requests. Input can include earlier messages and WinMon readings. If the model requests readings and then receives them in a second call, both requests count toward the reply. The chat total above the prompt includes reported usage from saved replies. **Reported chat total** means some replies lack a full count.
+Select **Show token usage** next to **Enable Ask AI** in **Preferences → Ask AI**. It starts off for new setups. The token count beneath a reply expands to show input and output tokens and the number of model requests. Input can include earlier messages and WinMon readings. It also counts WinMon's instructions each time a model receives them, including when Claude reads them from its cache at a lower price. If the model requests readings and then receives them in a second call, both requests count toward the reply. The chat total above the prompt includes reported usage from saved replies. **Reported chat total** means some replies lack a full count.
 
 Each reply shows its provider and model name. Hover over the header to see the full label when it is truncated. Hover over a question or reply, or use **Tab** to focus its copy button, to copy that message’s text.
 
@@ -162,9 +162,23 @@ Ask **“What starts at sign-in?”** for enabled and unknown-state startup regi
 
 You can combine skills in a question, such as **“Which apps have been crashing, and is the disk slow or the CPU hot?”** WinMon collects the requested readings and shows one cloud approval preview for the combined results.
 
+WinMon collects the readings itself for exact requests such as **“Which apps used the most CPU today?”** or **“Plot CPU usage over the last hour”**. For other questions, OpenAI and Claude models choose which readings to request, and they can work out a period in any language, such as **“Welche Programme sind gestern abgestürzt?”** To do that, they receive this PC’s local date and time with the question while **WinMon data** is on. Local models get the readings that WinMon recognizes in an English question, because small models may not request any.
+
+For open questions, the model can take up to three rounds of readings before it answers. For example, it can find a CPU spike in History and then check which process caused it. In **Review every time**, each round of new readings needs your approval, and **Stop** works throughout. If a later step fails, the reply keeps the readings already collected under **WinMon data used**.
+
 Ask **“Is my computer performing okay?”** or **“Do you see any performance issues?”** for a live performance and system health overview. In the same chat, **“recent 24”** switches to the last 24 hours of retained resource trends, app usage and application crash records. WinMon reports the recorded coverage for each source.
 
-If a model cannot produce a usable answer, open **WinMon data used** to see any readings collected for the question. If there are no readings to show, the question stays in the prompt so you can edit and retry it or switch models in Preferences.
+If a model cannot produce a usable answer, open **WinMon data used** to see any readings collected for the question. If there are no readings to show, the question stays in the prompt so you can edit it or switch models in Preferences.
+
+Select **Retry** under the latest reply when it was cut off or has readings without analysis, or next to the status message when a question failed. You can switch the model or provider first. A retry uses the readings already collected for the question, and **WinMon data used** shows when they were collected. A different cloud provider receives them only after you review and approve them, including in **Auto**. The earlier reply stays until a better one is ready, and anything you have typed since is kept. To use fresh readings, ask the question again.
+
+A reply based on WinMon data can have up to two buttons:
+
+- **Show … in History** opens the time of the peak or crash, or its minute in **Longer trends** once the detailed reading has expired.
+- **Show … in Processes** finds the app that led the readings. If it has closed, Processes opens at the recorded time.
+- **Draft a … capture rule** puts an editable rule in the prompt. Nothing is saved until you send it and enable the draft.
+
+WinMon chooses the buttons from its own readings, not from the AI model's answer. They never change a setting or stop a process. A button disappears when its time or app is no longer available.
 
 Ask **“Are there any services I should disable?”** to review current service-host activity. Shared services appear under one combined host measurement. A usage reading alone cannot establish whether a service is safe to disable.
 

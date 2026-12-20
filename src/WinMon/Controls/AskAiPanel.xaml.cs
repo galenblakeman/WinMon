@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -20,6 +21,9 @@ internal sealed record AiChatLine(string Speaker, string Text, string? WinMonDat
     public bool HasEvidence => WinMonData is not null || EarlierSnapshots is { Length: > 0 };
     public AiChartView[]? Charts { get; init; }
     public string? RecordedIncidentId { get; init; }
+    public bool CanRetry { get; init; }
+    public string? ReadingsCollected { get; init; }
+    public ObservableCollection<AiNextStep>? NextSteps { get; init; }
     public string? UsageHeader { get; init; }
     public string? UsageBreakdown { get; init; }
     public string? UsageRequests { get; init; }
@@ -30,7 +34,8 @@ internal sealed record AiSendReview(string Title, string Text, string Action, st
 internal sealed record AiCaptureReview(AiCaptureDraft Draft, string Title, string Current, string Notice,
     bool NeedsPreferences, bool Saving);
 internal sealed record AiPanelState(AiPreferences Preferences, IReadOnlyList<AiMessage> Messages,
-    string PendingReply, string Status, bool Busy, AiDataMode DataMode, AiSendReview? Review, AiCaptureReview? Draft = null);
+    string PendingReply, string Status, bool Busy, AiDataMode DataMode, AiSendReview? Review, AiCaptureReview? Draft = null,
+    bool CanRetry = false);
 
 public partial class AskAiPanel : UserControl
 {
@@ -47,7 +52,11 @@ public partial class AskAiPanel : UserControl
     internal event Action? HistoryRequested;
     internal event Action? StopRequested;
     internal event Action<string>? AskRequested;
+    /// <summary>Raised with true for the latest reply, or false for a question that failed without one.</summary>
+    internal event Action<bool>? RetryRequested;
     internal Func<AiSuggestionContext>? ReadSuggestionContext { get; set; }
+    internal Func<AiLead, AiNextStep[]>? ReadNextSteps { get; set; }
+    internal event Action<AiNextStep>? NextStepRequested;
     internal event Action<AiDataMode>? DataModeChanged;
     internal event Action<bool>? SendApprovalRequested;
     internal event Action<AiCaptureDraft>? EnableDraftRequested;
@@ -113,7 +122,11 @@ public partial class AskAiPanel : UserControl
                 IsReply: true)
             {
                 Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray(),
-                RecordedIncidentId = message.RecordedIncidentId
+                RecordedIncidentId = message.RecordedIncidentId,
+                NextSteps = message.Lead is { } lead ? new(ReadNextSteps?.Invoke(lead) ?? []) : null,
+                CanRetry = message.Incomplete && index == messages.Count - 1 && index > 0 && messages[index - 1].Role == "user",
+                ReadingsCollected = message.WinMonData is not null && message.ReadingsAt is { } readAt
+                    ? Strings.Format(Strings.AiReadingsCollected, readAt.LocalDateTime) : null
             };
             if (!showTokenUsage) return line;
 
@@ -136,6 +149,25 @@ public partial class AskAiPanel : UserControl
             Strings.Format(chatUsage.IsPartial ? Strings.AiUsageReportedChatTotal : Strings.AiUsageChatTotal, chatUsage.Total);
     }
 
+    /// <summary>Drops buttons whose target has gone. Buttons that still apply stay in place and keep keyboard focus.</summary>
+    internal void RefreshNextSteps()
+    {
+        if (_messages is null || ReadNextSteps is null || Transcript.ItemsSource is not AiChatLine[] lines) return;
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (lines[index].NextSteps is not { } shown || _messages[index].Lead is not { } lead) continue;
+            var current = ReadNextSteps(lead);
+            foreach (var gone in shown.Except(current).ToArray()) shown.Remove(gone);
+            for (var position = 0; position < current.Length; position++)
+                if (!shown.Contains(current[position])) shown.Insert(position, current[position]);
+        }
+    }
+
+    private void OnNextStep(object sender, RoutedEventArgs args)
+    {
+        if (sender is Button { DataContext: AiNextStep step }) NextStepRequested?.Invoke(step);
+    }
+
     private void UpdateStatus(AiPanelState state)
     {
         Status.Text = (state.Status, state.Preferences) switch
@@ -155,6 +187,7 @@ public partial class AskAiPanel : UserControl
         Ask.IsEnabled = preferences.Enabled && preferences.Model.Length > 0 && !state.Busy &&
                         (!preferences.RequiresKey || preferences.ActiveCredentialId.HasValue) && state.Draft is null;
         Prompt.IsEnabled = Ask.IsEnabled;
+        RetryQuestion.Visibility = state.CanRetry && !state.Busy && state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
         Suggestions.IsEnabled = Prompt.IsEnabled;
         Composer.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
         UpdateTokenTotalVisibility();
@@ -336,7 +369,21 @@ public partial class AskAiPanel : UserControl
 
     private AiPromptSuggestion[] ReadSuggestions() => AiPromptSuggestions.Catalog(ReadSuggestionContext?.Invoke() ?? default);
 
-    internal void ClearPrompt() => Prompt.Clear();
+    private void OnRetryReply(object sender, RoutedEventArgs args)
+    {
+        if (Ask.IsEnabled) RetryRequested?.Invoke(true);
+    }
+
+    private void OnRetryQuestion(object sender, RoutedEventArgs args)
+    {
+        if (Ask.IsEnabled) RetryRequested?.Invoke(false);
+    }
+
+    /// <summary>Clears the prompt. After a retry, only the question that was sent again is cleared, not a new draft.</summary>
+    internal void ClearPrompt(string? onlyIf = null)
+    {
+        if (onlyIf is null || Prompt.Text.Trim() == onlyIf) Prompt.Clear();
+    }
     internal void FocusPrompt() { if (Prompt.IsEnabled) Prompt.Focus(); }
     private void OnClose(object sender, RoutedEventArgs args) => CloseRequested?.Invoke();
     private void OnNewChat(object sender, RoutedEventArgs args) => NewChatRequested?.Invoke();

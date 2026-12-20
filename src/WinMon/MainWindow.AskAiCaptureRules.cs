@@ -79,7 +79,10 @@ public partial class MainWindow
         catch (Exception error) when (AiText.IsRequestFailure(error))
         {
             if (conversationVersion == _aiConversationVersion)
+            {
                 _aiStatus = error is AiException { Failure: AiFailure.Response } ? Strings.AiCaptureNeedsCondition : AiText.Error(error);
+                _aiRetry = new(prompt);
+            }
         }
         finally
         {

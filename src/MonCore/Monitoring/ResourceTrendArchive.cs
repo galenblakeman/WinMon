@@ -307,6 +307,11 @@ public sealed class ResourceTrendArchive
         return FindBuckets(start.UtcTicks, end);
     }
 
+    /// <summary>Gets the retained minute that contains a time.</summary>
+    public ResourceTrendBucket? FindBucket(DateTimeOffset time) =>
+        _buckets.TryGetValue(time.UtcTicks - time.UtcTicks % TimeSpan.TicksPerMinute, out var bucket)
+            ? bucket.Freeze(_devices) : null;
+
     private ResourceTrendBucket[] FindBuckets(long startTicks, DateTimeOffset end)
     {
         return _buckets.Values.Where(bucket => bucket.StartUtc < end &&

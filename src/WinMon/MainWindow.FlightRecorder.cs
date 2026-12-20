@@ -45,16 +45,18 @@ public partial class MainWindow
         if (!_diagnosticMode) recorder.TrendSourceChanged += RefreshResourceTrends;
         recorder.SaveStarted += write => ExportWrites.Add(write);
         recorder.SaveFinished += write => ExportWrites.Remove(write);
-        recorder.RefreshRequested += (_, _) =>
-        {
-            var latest = Session.History.Samples;
-            recorder.Update(latest, IncidentTimeline.CaptureChanges(latest, Session.UsageHistory),
-                Session.Connections.Captures);
-            RefreshResourceTrends();
-        };
+        recorder.RefreshRequested += (_, _) => UpdateFlightRecorder(recorder);
         recorder.Closed += (_, _) => _flightRecorder = null;
         _flightRecorder = recorder;
         recorder.Show();
         ConfigureBackgroundTrendSource(recorder);
+    }
+
+    private void UpdateFlightRecorder(FlightRecorderWindow recorder)
+    {
+        var latest = Session.History.Samples;
+        recorder.Update(latest, IncidentTimeline.CaptureChanges(latest, Session.UsageHistory),
+            Session.Connections.Captures);
+        RefreshResourceTrends();
     }
 }

@@ -20,14 +20,14 @@ internal static class AiSlowdown
         "Only describe timing overlap that the readings show. Missing data is not evidence of an idle app or a healthy connection. " +
         "Use the before, during and after sample counts. Distinguish process-wide I/O from the saved trace of one volume.";
 
-    private sealed record Metric(string Label, string Unit, double? Reference, Func<MonitorSample, double?> Read,
+    private sealed record Metric(string Label, string Unit, double? Reference, CaptureMetric Recorded, Func<MonitorSample, double?> Read,
         Func<ProcessUsage, double?>? ReadProcess = null, bool HasByteContributor = false);
 
     internal static string Correlate(IReadOnlyList<MonitorSample> samples, IReadOnlyList<ConnectionCapture> traffic,
         ResourceTrendArchive? trends, DateTimeOffset start, DateTimeOffset end, AiSpikeSelection? selection = null,
-        string? retainedResourceSummary = null)
+        string? retainedResourceSummary = null, Action<AiLead>? addLead = null)
     {
-        var resources = Capture(samples, start, end, selection?.Center, selection?.Metric) ??
+        var resources = Capture(samples, start, end, selection?.Center, selection?.Metric, addLead) ??
                         Header(start, end) + "\n" + (retainedResourceSummary ??
                             $"{Strings.AiHistoryNoReadings}\n{Strings.Format(Strings.ConnectionsTrafficCoverage, 0)}");
         var probes = AiNetworkReliability.Capture(trends, samples, start, end, sharedWindow: true)
@@ -44,7 +44,7 @@ internal static class AiSlowdown
         $"{Strings.AiSlowdown}\n{Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end))}";
 
     internal static string? Capture(IReadOnlyList<MonitorSample> samples, DateTimeOffset start, DateTimeOffset end,
-        DateTimeOffset? selected = null, CaptureMetric? selectedMetric = null)
+        DateTimeOffset? selected = null, CaptureMetric? selectedMetric = null, Action<AiLead>? addLead = null)
     {
         var window = samples.Where(sample => sample.Timestamp > start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
@@ -52,15 +52,15 @@ internal static class AiSlowdown
         if (observed.Length == 0) return null;
         Metric[] metrics =
         [
-            new(Strings.CPU, "%", 85, sample => sample.TotalCpuPercent, process => process.ObservedCpuPercent),
-            new(Strings.DetailCommittedLimit, "%", 90, sample => sample.Resources.GetCommitUtilizationPercent(),
+            new(Strings.CPU, "%", 85, CaptureMetric.Cpu, sample => sample.TotalCpuPercent, process => process.ObservedCpuPercent),
+            new(Strings.DetailCommittedLimit, "%", 90, CaptureMetric.CommitUtilizationPercent, sample => sample.Resources.GetCommitUtilizationPercent(),
                 process => process.PrivateBytes, HasByteContributor: true),
-            new(Strings.DetailPagingReads, "", null, sample => sample.Resources.PagingReadsPerSecond),
-            new($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailAverageResponse}", "ms", 50,
+            new(Strings.DetailPagingReads, "", null, CaptureMetric.PagingReadsPerSecond, sample => sample.Resources.PagingReadsPerSecond),
+            new($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailAverageResponse}", "ms", 50, CaptureMetric.PrimaryDiskLatency,
                 sample => CaptureRules.Value(CaptureMetric.PrimaryDiskLatency, sample)),
-            new($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailAverageResponse}", "ms", 50,
+            new($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailAverageResponse}", "ms", 50, CaptureMetric.SecondaryDiskLatency,
                 sample => CaptureRules.Value(CaptureMetric.SecondaryDiskLatency, sample)),
-            new(Strings.AiReadingsGpuEngine, "%", 95, sample => sample.Resources.GpuPercent)
+            new(Strings.AiReadingsGpuEngine, "%", 95, CaptureMetric.Gpu, sample => sample.Resources.GpuPercent)
         ];
         var lines = new List<string>
         {
@@ -73,8 +73,9 @@ internal static class AiSlowdown
         if (selected is { } center)
             AddSelection(lines, observed, center, selectedMetric);
 
-        foreach (var metric in metrics)
-            AddMetricSummary(lines, observed, metric);
+        // The reading furthest over its reference is the strongest evidence.
+        var strongest = metrics.Select(metric => AddMetricSummary(lines, observed, metric)).ToArray().MaxBy(row => row.Strength);
+        if (strongest.Lead is { } lead) addLead?.Invoke(lead);
         return string.Join("\n", lines);
     }
 
@@ -110,14 +111,14 @@ internal static class AiSlowdown
             AddSelectedProcesses(lines, selection, chosen);
     }
 
-    private static void AddMetricSummary(List<string> lines, MonitorSample[] observed, Metric metric)
+    private static (double Strength, AiLead? Lead) AddMetricSummary(List<string> lines, MonitorSample[] observed, Metric metric)
     {
         var readings = observed.Select(sample => (Sample: sample, Value: metric.Read(sample)))
             .Where(row => row.Value is >= 0 and < double.PositiveInfinity).ToArray();
         if (readings.Length == 0)
         {
             lines.Add($"{metric.Label} · {Strings.Unavailable}");
-            return;
+            return default;
         }
         var peak = readings.MaxBy(row => row.Value);
         var average = readings.Average(row => row.Value)!.Value;
@@ -128,19 +129,22 @@ internal static class AiSlowdown
             lines.Add(Strings.Format(Strings.AiSlowdownElevated, readings.Count(row => row.Value >= reference),
                 readings.Length, Value(reference, metric.Unit)));
         }
-        if (metric.ReadProcess is { } readProcess && peak.Value >= metric.Reference && !peak.Sample.ResourceOnly)
-            AddPeakContributor(lines, peak.Sample, metric, readProcess);
+        var leader = metric.ReadProcess is { } readProcess && peak.Value >= metric.Reference && !peak.Sample.ResourceOnly
+            ? AddPeakContributor(lines, peak.Sample, metric, readProcess) : null;
+        return metric.Reference is { } limit
+            ? (peak.Value.Value / limit, new(peak.Sample.Timestamp, metric.Recorded, leader)) : default;
     }
 
-    private static void AddPeakContributor(List<string> lines, MonitorSample sample, Metric metric,
+    private static string? AddPeakContributor(List<string> lines, MonitorSample sample, Metric metric,
         Func<ProcessUsage, double?> readProcess)
     {
         var leader = sample.Processes.Select(process => (Process: process, Value: readProcess(process)))
             .Where(row => row.Value is > 0 and < double.PositiveInfinity).DefaultIfEmpty().MaxBy(row => row.Value);
-        if (leader.Process is not { } process || leader.Value is not { } value) return;
+        if (leader.Process is not { } process || leader.Value is not { } value) return null;
         var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
         lines.Add(Strings.Format(Strings.AiSlowdownContributor, AiSkillData.PublicName(name),
             metric.HasByteContributor ? UsageText.Bytes(value) : Value(value, metric.Unit)));
+        return process.Name;
     }
 
     private static string Value(double value, string unit) =>

@@ -3161,6 +3161,11 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>Conéctate a un servicio de IA alojado. El uso de la API puede generar cargos.</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>Conéctate a un servidor de modelos en este PC.</value></data>
+  <data name="AiRetryNeedsData" xml:space="preserve"><value>Activa las métricas en Datos de WinMon para reintentar con las métricas ya recopiladas.</value></data>
+  <data name="AiRetryKeptReply" xml:space="preserve"><value>El reintento no devolvió una respuesta completa. La respuesta anterior no ha cambiado.</value></data>
+  <data name="AiReadingsCollected" xml:space="preserve"><value>Métricas recopiladas: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>Mostrar {0} en Historial</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>Mostrar {0} en Procesos</value></data>
   <data name="PopOutMonitor" xml:space="preserve"><value>Monitor independiente</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Siempre visible</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>Historial de uso del elemento</value></data>

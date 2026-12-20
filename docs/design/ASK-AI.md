@@ -89,7 +89,7 @@ WinMon retries a tool-free Ollama request without streaming when the stream fail
 
 App usage interprets “over last day” as a rolling 24-hour window and “last 12 hours” as a rolling 12-hour window, both ending at the latest completed minute. WinMon checkpoints minute totals built from timestamped Usage samples and restores them on restart. The snapshot states the resolved window and totals the recorded duration from the selected minutes. Range-only follow-ups keep the ranking metric. Calendar dates use the daily archive.
 
-Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.
+Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID, and can then answer or [request another round](#multi-step-reads).
 
 **Capture rule drafting** supports system CPU, CPU and GPU temperatures, primary disk latency, commit utilization, paging reads, and named-app CPU. The draft card shows the current rule and lets the user edit the threshold and duration. Named-app drafts match the executable from the user's question and preserve other app rules. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited values staged for review.
 
@@ -159,3 +159,75 @@ Review mode previews a chat that contains a reply WinMon wrote from local incide
 Live questions that name the network together with CPU, memory, disk or GPU collect every named ranking. Network drives, adapters and service accounts no longer route to app traffic.
 
 Claude tool continuations originally offered only the skills already called and put answer guidance in the system text. Both changed the prompt ahead of Claude's thinking. Continuations now repeat the original system text and tools, replay the complete assistant turn, and place the guidance after the tool results.
+
+### Question routing tests
+
+`AiQuestionRoutingTests` lists realistic questions with the reads that `AiDataIntent.IdentifyRequests` starts for each one, split by whether [cloud providers route them the same way](#cloud-models-choose-the-readings). It covers every directly routed skill, combined questions, time ranges, general questions and near misses. An empty result sends the question to the model, which can still request a read. Each skill's own fixture keeps its wording variants and range checks.
+
+Writing the table exposed questions that started the wrong read, and these now route correctly. A frozen computer or video call checks for a slowdown instead of searching crashes for an app named “my PC”. Network drives, shares and printers, Internet Explorer and Bluetooth no longer read network probes. Instructions, definitions and buying advice collect nothing. A live or recorded app ranking that names several resources reads each one, and app questions about “data” rank network traffic.
+
+### Multi-step reads
+
+A model that requests data can use up to three rounds of reads for a question, so it can find a CPU spike in History and then check which process caused it. A question can make eight reads in total. That allows a full first round of four and as many follow-up reads, and it bounds how many snapshots one question can send or ask the user to review. Calls past the limit are answered with a note instead of a reading.
+
+Each round goes through the same read-only skills. Review mode groups a round's new snapshots into one approval, and declining ends the question without another request. The two-minute work budget covers the rounds together and starts again after an approval, as it did before. Stop cancels the current round, whether it is reading, waiting for approval or waiting for the provider.
+
+A local model's first round still resolves its time range from the question. A later round can also use a past time from the model for History, or a process the question did not name within the question's period. If a later read has no supported period, the model receives the clarification text, so the readings already collected still get an answer.
+
+After the last round, OpenAI and local providers receive no tools. Claude receives the same tools with `tool_choice` set to `none`, because removing them would invalidate its thinking. Every Claude request repeats the original system text and tools and replays each earlier assistant turn. The guidance after a round's results is built only from that round, so it never changes once sent.
+
+If a later request fails or returns nothing usable, the reply keeps the readings collected so far. The status line gives the reason for a connection, limit or key problem. A saved reply combines the snapshots, labels, charts and token usage from every round.
+
+### Cloud models choose the readings
+
+Keyword routing guesses at what an open question needs. “Why did my PC freeze?” always read the last 30 seconds, and the direct path sends no tools, so the model could not look further. For OpenAI and Claude, WinMon now routes a question directly only when `AiDataIntent.IsPlainDataRequest` understands every word of it as a resource, period, ranking or app subject. The model chooses the rest through `read_winmon_data` and can take follow-up rounds.
+
+Some requests stay direct for every provider. Port owners, live app details, disk capacity, recording and capture drafts are answered or prepared on the device. Saved incident searches, service host PIDs and named startup entries have no equivalent in the tool. Follow-ups that WinMon expands from the previous question, such as “last 7 days”, and **Explain spike** are already exact.
+
+Local providers keep the full keyword routing, since small models may not call tools.
+
+**Time periods.** The English parser returned nothing or a default period when a cloud model picked the skill for a question in another language. German “crashed yesterday” read the last 24 hours, and “last hour” in History was refused. The cloud tool therefore has `start` and `end` in local time for History, Process History, App Crashes, Network Reliability, Slowdown and network totals. The question carries the local weekday, date and time once, only when the tool is offered, and it is not saved with the chat. The alternative was relative values such as “yesterday 14:00”, which would not send the date but cannot express “last Monday”.
+
+WinMon validates each period. It must have started in the past and fall within the seven days of retained history. Slowdown accepts up to a day, and network totals must end now and cover 1 to 30 minutes. An unusable period falls back to an English one in the question. Otherwise the model receives the clarification text and can correct the call. The snapshot states the period that was read, so Review mode shows it before anything is sent. App usage keeps `usage_period` and `usage_date`, which already work in any language.
+
+### Retry
+
+**Retry** appears under the latest reply when the provider cut it off or WinMon saved readings without analysis. It also appears beside the status message after a failed request, including a failed capture rule draft. A stopped reply has no Retry, because the prompt still holds the question.
+
+A retry sends the earlier chat, the question and the readings already collected for it. The model is told when WinMon collected them and receives no tools, so old and new readings are not mixed in one answer. The reply shows the same collection time under **WinMon data used**. A question that collected nothing runs again from the start.
+
+The earlier reply leaves the chat only when a complete answer arrives. An answer that is cut off again replaces readings without analysis, but not another cut-off answer. The reply's token count includes the requests of the reply it replaced.
+
+The same provider can receive its approved readings again without another review. A different cloud provider always gets the existing review with the readings in it. Auto mode does not skip that review, because it covers fresh readings rather than ones collected for another provider. With WinMon data off, a question that has readings cannot be retried.
+
+A failed question and its readings stay in memory until the next question, another chat or exit. Charts that the model never chose are not kept with a saved reply, so a later retry can only show the ones that were.
+
+### Claude prompt caching
+
+Every round of a question repeats WinMon's tool definitions and system text. They come to about 8,900 characters, or roughly 2,200 to 3,000 tokens. That is above the 512-token minimum for Claude Haiku 5.5, which WinMon recommends. Anthropic charges 1.25 times the input price to write a five-minute cache entry and 0.1 times to read it on Haiku 5.5, or 0.05 times on Opus 5.5.
+
+These estimates compare captured requests with and without caching, starting from an empty cache. They use 3 to 4 characters per token and have not been checked against a live response.
+
+| Question | Requests | Input cost saved, Haiku 5.5 | Saved per 1,000 questions, Haiku 5.5 | Opus 5.5 |
+| --- | ---: | ---: | ---: | ---: |
+| No reads, no follow-up within five minutes | 1 | about 25% more | costs about $0.06–0.07 | costs about $2–3 |
+| One round of reads | 2 | 29% | $0.15–0.19 | $6–8 |
+| Three rounds of reads | 4 | 49% | $0.55–0.73 | $23–31 |
+
+A follow-up within five minutes also reads the first request from the cache, which raises the input saving to about 81% and 72%. Output is not discounted. A review that stays open for more than five minutes loses the cache, and the next request writes it again. On Haiku 5.5 the amounts are small, but the same mark saves more on larger models, and it is one property on the request.
+
+The mark sits at the end of the system text. Caching the whole conversation would save no more, because the last request changes `tool_choice` and that discards cached messages. It would also put questions and readings in the cache. Requests without tools are not marked, because they are sent once. Models with a higher minimum, such as Claude Haiku 4.5 at 4,096 tokens, ignore the mark at no charge.
+
+### Next-step buttons
+
+A reply based on WinMon data offers up to two buttons, in this order: open the time in History, show the process, draft a capture rule. A past peak with a known process uses the first two. A live CPU ranking has no past time, so it offers the process and an app CPU rule. A temperature, disk latency, commit or paging peak has no leading process, so it offers the time and a rule.
+
+Each skill records what stood out while it writes its snapshot: the highest reading, the reading furthest over its slowdown reference, the top app or the latest crash. This `AiLead` is saved with the chat and is never sent. The model's text is never searched, so a reply cannot point a button at a different process or value. When a question reads several skills, the last one wins because it is usually the closer look. Hardware, capacity, health and network reliability snapshots have no lead.
+
+The buttons only navigate or fill in the prompt. Show in Processes selects the app without the filter changes that the Usage and Network links make, because those filters are saved settings. The selection bar names the app even when a filter hides its row. A capture rule uses the same prompt and default threshold as the Capture suggestions, and still goes through the draft review.
+
+WinMon checks the targets when it shows a reply, after every live sample and again on click. History needs a sample within five seconds of the time, or a retained trend minute from the app's own archive. Times that only background collection recorded have no button. Processes needs the app to be running, or present in the sample at that time. Remaining buttons stay in place when another disappears, so keyboard focus is not lost.
+
+### Directly routed questions
+
+Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.

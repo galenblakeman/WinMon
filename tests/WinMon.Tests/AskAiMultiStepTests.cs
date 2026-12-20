@@ -1,0 +1,233 @@
+using System.Net;
+using System.Net.Http;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using MonCore.Monitoring;
+using NUnit.Framework;
+using WinMon.Ai;
+using WinMon.Controls;
+using WinMon.Resources;
+
+namespace WinMon.Tests;
+
+public sealed partial class MainWindowWorkflowCharacterizationTests
+{
+    private const string OpenQuestion = "What stands out over the last hour?";
+    private const string LiveRead = """{"scope":"live_performance"}""";
+
+    [Test]
+    [SetCulture("en-US")]
+    public void AskAiFollowsASpikeToItsProcessAndReviewsEachRound()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        var spike = DateTimeOffset.UtcNow.AddMinutes(-20);
+        window.Session.History.Add(new MonitorSample(spike, 91, [new(42, 1, "Worker.exe", 88)], 0) { IntervalSeconds = 1 });
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads("""{"scope":"history","window_minutes":60}"""),
+            Reads($$"""{"scope":"history","local_time":"{{spike.LocalDateTime:yyyy-MM-ddTHH:mm}}"}""",
+                """{"scope":"process_history","application":"Worker.exe"}"""),
+            Says("Worker caused it.\n[[chart:cpu-history]]"));
+        using var http = new HttpClient(provider);
+
+        var pending = window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key",
+            readBackgroundTrends: _ => Task.FromResult(new ResourceTrendArchive()));
+        Assert.That(panel.ReadingValues.Text, Does.Contain("91.0%").And.Not.Contain(Strings.AiProcessHistory), panel.Status.Text);
+        Assert.That(provider.Payloads, Has.Count.EqualTo(1));
+        Click(panel.ApproveReadings);
+        PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == Visibility.Visible);
+
+        Assert.That(provider.Payloads, Has.Count.EqualTo(2));
+        Assert.That(provider.Payloads[1], Does.Contain("\"tools\"").And.Not.Contain(Strings.AiProcessHistory));
+        Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
+        Assert.That(panel.ReadingValues.Text, Does.Contain(Strings.AiProcessHistory).And.Contain("42"));
+        Click(panel.ApproveReadings);
+        FinishWindowCheck(pending);
+
+        Assert.That(provider.Payloads, Has.Count.EqualTo(3));
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(reply.Text.Trim(), Is.EqualTo("Worker caused it."));
+        Assert.That(reply.WinMonData, Does.Contain("91.0%").And.Contain(Strings.AiProcessHistory));
+        Assert.That(reply.Charts, Has.Length.EqualTo(1));
+        var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^1];
+        Assert.That(saved.SnapshotLabels, Has.Length.EqualTo(3));
+        Assert.That(saved.Usage, Is.EqualTo(new AiTokenUsage(30, 6, 3, 3)));
+    }
+
+    [Test]
+    public void AskAiReplaysEveryClaudeTurnAndStopsAfterThreeRounds()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = (window.Preferences with { Ai = ChartProvider(AiProvider.Claude) }).WithAiDataMode(AiDataMode.AutoApprove);
+        using var provider = new ScriptedProvider(AiProvider.Claude,
+            Reads("""{"scope":"history","window_minutes":60}"""), Reads(LiveRead), Reads(LiveRead), Says("Done."));
+        using var http = new HttpClient(provider);
+        var trends = new ResourceTrendArchive();
+        trends.Add(new MonitorSample(DateTimeOffset.UtcNow.AddMinutes(-20), 91, [], 0) { IntervalSeconds = 1 });
+        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
+            readBackgroundTrends: _ => Task.FromResult(trends)));
+
+        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
+        var sent = provider.Payloads.Select(payload => JsonSerializer.Deserialize<JsonElement>(payload)).ToArray();
+        Assert.That(sent, Has.Length.EqualTo(4));
+        for (var index = 1; index < sent.Length; index++)
+        {
+            foreach (var unchanged in new[] { "system", "tools" })
+                Assert.That(sent[index].GetProperty(unchanged).GetRawText(), Is.EqualTo(sent[0].GetProperty(unchanged).GetRawText()));
+            var earlier = sent[index - 1].GetProperty("messages").EnumerateArray().Select(message => message.GetRawText()).ToArray();
+            var messages = sent[index].GetProperty("messages").EnumerateArray().ToArray();
+            Assert.That(messages.Take(earlier.Length).Select(message => message.GetRawText()), Is.EqualTo(earlier));
+            Assert.That(messages, Has.Length.EqualTo(earlier.Length + 2));
+            var thinking = messages[^2].GetProperty("content")[0];
+            Assert.That(thinking.GetProperty("thinking").GetString(), Is.EqualTo($"Step {index}"));
+            Assert.That(thinking.GetProperty("signature").GetString(), Is.EqualTo($"sig{index}"));
+        }
+        Assert.That(sent[0].GetProperty("system")[0].GetProperty("cache_control").GetProperty("type").GetString(), Is.EqualTo("ephemeral"));
+        Assert.That(provider.Payloads.Select(payload => payload.Split("cache_control").Length - 1), Is.All.EqualTo(1),
+            "Only the fixed tools and system text are cached, never the question or the readings.");
+        Assert.That(provider.Payloads[1], Does.Contain("[[chart:cpu-history]]"));
+        Assert.That(sent.Select(body => body.TryGetProperty("tool_choice", out var choice) ? choice.GetProperty("type").GetString() : null),
+            Is.EqualTo(new[] { null, null, null, "none" }));
+    }
+
+    [Test]
+    public void AskAiStopsReadingAtTheCallLimit()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads(LiveRead, LiveRead, LiveRead, LiveRead), Reads(LiveRead, LiveRead, LiveRead),
+            Reads(LiveRead, LiveRead), Says("Done."));
+        using var http = new HttpClient(provider);
+        var reads = 0;
+        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
+        {
+            reads++;
+            return ApprovalSample();
+        }));
+
+        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
+        Assert.That(reads, Is.EqualTo(AiDataTool.MaxQuestionCalls));
+        Assert.That(provider.Payloads, Has.Count.EqualTo(4));
+        Assert.That(provider.Payloads.Select(payload => payload.Contains("\"tools\"", StringComparison.Ordinal)),
+            Is.EqualTo(new[] { true, true, true, false }));
+        var last = JsonSerializer.Deserialize<JsonElement>(provider.Payloads[^1]).GetProperty("messages").EnumerateArray().Last();
+        Assert.That(last.GetProperty("content").GetString(), Is.EqualTo(AiDataTool.LimitReached));
+    }
+
+    [TestCase(false, TestName = "AskAiRoundTwo_DecliningSendsNothingFurther")]
+    [TestCase(true, TestName = "AskAiRoundTwo_StopCancelsTheProviderRequest")]
+    public void AskAiCanEndInTheSecondRound(bool stopWhileSending)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads(LiveRead), stopWhileSending ? null : Reads(LiveRead), Says("Unexpected."));
+        using var http = new HttpClient(provider);
+        var pending = window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
+        Click(panel.ApproveReadings);
+        var expected = stopWhileSending ? Visibility.Collapsed : Visibility.Visible;
+        PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == expected);
+        Assert.That(provider.Payloads, Has.Count.EqualTo(2));
+        Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(expected));
+
+        Click(stopWhileSending ? panel.Stop : panel.DeclineReadings);
+        FinishWindowCheck(pending);
+        Assert.That(provider.Payloads, Has.Count.EqualTo(2));
+        Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiStopped));
+        Assert.That(panel.Transcript.ItemsSource, Is.Empty);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AskAiKeepsCollectedReadingsWhenALaterRoundFails(bool rateLimited)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        // The second read has no supported period, so its clarification goes to the model.
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads(LiveRead), Reads("""{"scope":"network_traffic","metric":"network_total"}"""), Says(""))
+            { FinalStatus = rateLimited ? HttpStatusCode.TooManyRequests : HttpStatusCode.OK };
+        using var http = new HttpClient(provider);
+        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample));
+
+        Assert.That(provider.Payloads, Has.Count.EqualTo(3));
+        var last = JsonSerializer.Deserialize<JsonElement>(provider.Payloads[^1]).GetProperty("messages").EnumerateArray().Last();
+        Assert.That(last.GetProperty("content").GetString(), Is.EqualTo(Strings.AiClarifyNetworkRange));
+        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        Assert.That(reply.Text, Is.EqualTo(Strings.Format(Strings.AiReadingsWithoutAnalysis, Strings.AiDataUsed)));
+        Assert.That(reply.WinMonData, Does.Contain("47.3%"));
+        Assert.That(panel.Status.Text, Is.EqualTo(rateLimited ? Strings.AiLimit : ""));
+    }
+
+    [Test]
+    public void AskAiFollowUpReadsTheTimeItFoundAndRejectsAFutureOne()
+    {
+        var now = new DateTimeOffset(2026, 12, 18, 15, 0, 0, TimeSpan.Zero);
+        const string question = "What stands out yesterday?";
+        Assert.That(Resolve("2026-12-17T14:32"), Is.EqualTo(new AiQuestionRange(HistoryTime: "2026-12-17T14:32")));
+        Assert.That(Resolve("2026-12-18T15:01")?.HistoryTime, Is.Null);
+
+        AiQuestionRange? Resolve(string time) => AiQuestionRange.ResolveModelRequest(
+            new(AiDataSources.History, HistoryTime: time), question, now, TimeZoneInfo.Utc);
+    }
+
+    private static void PumpUntil(Func<bool> ready) => SpinWait.SpinUntil(() =>
+    {
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+        return ready();
+    }, TimeSpan.FromSeconds(10));
+
+    private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    private static ScriptedReply Reads(params string[] arguments) => new(null, arguments);
+    private static ScriptedReply Says(string text) => new(text, []);
+
+    private sealed record ScriptedReply(string? Text, string[] Arguments);
+
+    /// <summary>Returns the replies in order. A null reply waits for cancellation.</summary>
+    private sealed class ScriptedProvider(AiProvider provider, params ScriptedReply?[] replies) : HttpMessageHandler
+    {
+        internal List<string> Payloads { get; } = [];
+        internal HttpStatusCode FinalStatus { get; init; } = HttpStatusCode.OK;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Payloads.Add(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var step = Payloads.Count;
+            if (replies[step - 1] is not { } reply)
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                throw new InvalidOperationException("The provider call should have been canceled.");
+            }
+            object[] chunks = provider == AiProvider.Claude
+                ? [
+                    new { type = "content_block_start", index = 0, content_block = new { type = "thinking", thinking = "", signature = "" } },
+                    new { type = "content_block_delta", index = 0, delta = new { type = "thinking_delta", thinking = $"Step {step}" } },
+                    new { type = "content_block_delta", index = 0, delta = new { type = "signature_delta", signature = $"sig{step}" } },
+                    .. reply.Arguments.Select((arguments, index) => new { type = "content_block_start", index = index + 1,
+                        content_block = new { type = "tool_use", id = $"call_{step}_{index}", name = "read_winmon_data",
+                            input = JsonSerializer.Deserialize<JsonElement>(arguments) } }),
+                    new { type = "content_block_delta", index = 9, delta = new { type = "text_delta", text = reply.Text ?? "" } }
+                ]
+                : [
+                    new { choices = new[] { new { delta = new { content = reply.Text, tool_calls = reply.Arguments.Select((arguments, index) =>
+                        new { index, id = $"call_{step}_{index}", function = new { name = "read_winmon_data", arguments } }) } } } },
+                    new { choices = Array.Empty<object>(), usage = new { prompt_tokens = 10, completion_tokens = 2 } }
+                ];
+            var lines = chunks.Select(chunk => JsonSerializer.Serialize(chunk))
+                .Append(provider == AiProvider.Claude ? """{"type":"message_stop"}""" : "[DONE]");
+            return new(step == replies.Length ? FinalStatus : HttpStatusCode.OK)
+                { Content = new StringContent(string.Join("\n\n", lines.Select(line => $"data: {line}")) + "\n\n") };
+        }
+    }
+}

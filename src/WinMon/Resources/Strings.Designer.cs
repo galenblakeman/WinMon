@@ -158,6 +158,8 @@ public static partial class Strings
     public static string AiNetworkReliabilityUnavailable => Get(nameof(AiNetworkReliabilityUnavailable));
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
+    public static string AiNextStepHistory => Get(nameof(AiNextStepHistory));
+    public static string AiNextStepProcess => Get(nameof(AiNextStepProcess));
     public static string AiNoLocalPortOwner => Get(nameof(AiNoLocalPortOwner));
     public static string AiNoModelsReturned => Get(nameof(AiNoModelsReturned));
     public static string AiOllamaSetupNote => Get(nameof(AiOllamaSetupNote));
@@ -180,6 +182,7 @@ public static partial class Strings
     public static string AiQuestion => Get(nameof(AiQuestion));
     public static string AiQuestionReplyProblem => Get(nameof(AiQuestionReplyProblem));
     public static string AiReadingsAt => Get(nameof(AiReadingsAt));
+    public static string AiReadingsCollected => Get(nameof(AiReadingsCollected));
     public static string AiReadingsDiskActivity => Get(nameof(AiReadingsDiskActivity));
     public static string AiReadingsGpuEngine => Get(nameof(AiReadingsGpuEngine));
     public static string AiReadingsNetwork => Get(nameof(AiReadingsNetwork));
@@ -203,6 +206,8 @@ public static partial class Strings
     public static string AiReplyHistorySaveFailed => Get(nameof(AiReplyHistorySaveFailed));
     public static string AiResponseProblem => Get(nameof(AiResponseProblem));
     public static string AiRetryHistory => Get(nameof(AiRetryHistory));
+    public static string AiRetryKeptReply => Get(nameof(AiRetryKeptReply));
+    public static string AiRetryNeedsData => Get(nameof(AiRetryNeedsData));
     public static string AiReviewAppCrashes => Get(nameof(AiReviewAppCrashes));
     public static string AiReviewBoth => Get(nameof(AiReviewBoth));
     public static string AiReviewData => Get(nameof(AiReviewData));

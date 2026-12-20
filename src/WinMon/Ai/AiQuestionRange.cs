@@ -17,6 +17,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static readonly Regex CalendarDate = new(@"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)", Options);
     private static readonly Regex UsageDateToken = new(@"(?<![\d/])(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})(?![\d/])", Options);
     private static readonly Regex RelativeDate = new(@"\b(today|yesterday)\b", Options);
+    // "Est" and "ist" are ordinary words in French and German, so lowercase time zones count only after a clock time.
+    private const string WordTimeZone = @"\s*[ei]st\b";
     private static readonly Regex Clock = new(
         @"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", Options);
     private static readonly Regex LastDay = new(@"\b(?:last|past|previous)\s+(?:24\s*hours?|(?:one|1)\s+day|day)\b", Options);
@@ -42,14 +44,14 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private const string WindowClock = @"(?:[01]?[0-9]|2[0-3]):[0-5][0-9]";
     private static readonly Regex ClockWindow = new(
         $@"(?<![\d:])(?:(?:from\s+)?(?<start>{WindowClock})(?:\s+to\s+|\s*[–—-]\s*)|" +
-        $@"between\s+(?<start>{WindowClock})\s+and\s+)(?<end>{WindowClock})(?![\w:+-])",
+        $@"between\s+(?<start>{WindowClock})\s+and\s+)(?<end>{WindowClock})(?![\w:+-]|{WordTimeZone})",
         Options);
     private static readonly Regex EventRelativePeriod = new(@"\b(?:during|while|when)\b", Options);
     private static readonly Regex OtherTime = new(
         @"\b(?:today|yesterday|tomorrow|tonight|(?:last|past|previous|next|this)\s+(?:\d+|\w+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)|seconds?|minutes?|hours?|days?|weeks?|months?|years?|morning|afternoon|evening|night)|" +
         @"(?:mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)|" +
         @"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)?|" +
-        @"morning|afternoon|evening|night|noon|midnight|ago|since|until|before|after|between|from\s+(?=\d)|UTC|GMT|[ECMP][SD]T|CET|CEST|IST)\b|" +
+        @"morning|afternoon|evening|night|noon|midnight|ago|since|until|before|after|between|from\s+(?=\d)|UTC|GMT|EDT|[CMP][SD]T|CET|CEST|(?-i:[EI]ST))\b|" +
         @"\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?|\d{1,2}:\d{2}|\b\d+\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b|\b\d{1,2}\s*(?:a|p)\.?\s*m\.?(?!\w)|(?<=[\dT])(?:Z\b|[+-]\d{2}:?\d{2}\b)", Options);
 
     internal static bool MentionsTime(string question) => OtherTime.IsMatch(question);
@@ -137,6 +139,49 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
                 or AiDataSources.NetworkReliability or AiDataSources.Slowdown => ResolveTimedRequest(request, prompt, now, zone),
             _ => new AiQuestionRange()
+        };
+    }
+
+    /// <summary>
+    /// Resolves a read whose period can come from the model: any read by a cloud model, which understands other languages,
+    /// or a local model's follow-up to earlier results.
+    /// </summary>
+    internal static AiQuestionRange? ResolveModelRequest(AiSkillRequest request, string prompt, DateTimeOffset now, TimeZoneInfo zone) =>
+        request switch
+        {
+            // Without an English period to fall back on, the parser would silently substitute a skill's default period.
+            { Start: { } start, End: { } end } => ResolveExplicitRange(request, start, end, now, zone) ??
+                (MentionsTime(prompt) ? Resolve(request with
+                    { Start = null, End = null, HistoryInterval = request.Sources == AiDataSources.History }, prompt, now, zone) : null),
+            { Sources: AiDataSources.History, HistoryMinutes: { } minutes } => Resolve(request, prompt, now, zone) ??
+                Resolve(request with { HistoryMinutes = null, HistoryInterval = true }, prompt, now, zone) ?? new(HistoryMinutes: minutes),
+            { Sources: AiDataSources.History, HistoryTime: { } time } when
+                AiHistorySkill.TryResolveCenter(time, now, zone, out var center) && center <= now => new(HistoryTime: time),
+            { Sources: AiDataSources.ProcessHistory } => ResolveProcessWindow(prompt, now, zone) ??
+                                                         ResolveExtendedHistoryWindow(prompt, now, zone),
+            _ => Resolve(request, prompt, now, zone)
+        };
+
+    private static AiQuestionRange? ResolveExplicitRange(AiSkillRequest request, string start, string end,
+        DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var oldest = now.AddMinutes(-MaxHistoryMinutes);
+        // "The last seven days" can start at midnight, up to a day before the oldest readings.
+        if (!AiHistorySkill.TryResolveCenter(start, now, zone, out var first) ||
+            !AiHistorySkill.TryResolveCenter(end, now, zone, out var last) ||
+            first >= last || first >= now || last <= oldest || first < oldest.AddDays(-1)) return null;
+        if (first < oldest) first = oldest;
+        if (last > now) last = now;
+        return request.Sources switch
+        {
+            AiDataSources.History or AiDataSources.ProcessHistory => new(HistoryStart: first, HistoryEnd: last),
+            AiDataSources.Slowdown when last - first <= TimeSpan.FromDays(1) => new(HistoryStart: first, HistoryEnd: last),
+            AiDataSources.AppCrashes => new(CrashStart: first.ToUniversalTime(), CrashEnd: last.ToUniversalTime()),
+            AiDataSources.NetworkReliability => new(ProbeStart: first, ProbeEnd: last),
+            // App traffic is totalled over a rolling window that ends now.
+            AiDataSources.NetworkTraffic when request.Metric == AiSkillMetric.NetworkTotal && now - last <= TimeSpan.FromMinutes(2) =>
+                ResolveNetworkMinutes((int)(now - first).TotalMinutes, reliability: false),
+            _ => null
         };
     }
 
@@ -252,6 +297,11 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         var target = AiProcessHistory.Identify(question);
         if (target.Sources != AiDataSources.ProcessHistory || target.ProcessId != request.ProcessId ||
             !string.Equals(target.Application, request.Application, StringComparison.OrdinalIgnoreCase)) return null;
+        return ResolveProcessWindow(question, now, zone);
+    }
+
+    private static AiQuestionRange? ResolveProcessWindow(string question, DateTimeOffset now, TimeZoneInfo zone)
+    {
         if (MentionsClockWindow(question)) return ResolveClockWindow(question, now, zone);
         return RollingHistoryMinutes(question) is { } minutes and <= MinutesPerDay
             ? new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now) : null;
@@ -273,7 +323,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         var clockText = FormattableString.Invariant($"{hour:00}:{clock.Groups["minute"].Value}");
         var withoutClock = question.Remove(clock.Index, clock.Length).Insert(clock.Index, " ");
         if (!TryDate(withoutClock, out var date, out var relative, out var rest) ||
-            OtherTime.IsMatch(rest) || Regex.IsMatch(question[(clock.Index + clock.Length)..], @"^\s*(?:Z\b|[+-]\d{2}:?\d{2}\b)", Options))
+            OtherTime.IsMatch(rest) || Regex.IsMatch(question[(clock.Index + clock.Length)..], @"^\s*(?:Z\b|[+-]\d{2}:?\d{2}\b)|^" + WordTimeZone, Options))
             return null;
 
         return (date, relative) switch

@@ -82,20 +82,14 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionSavedIncidents, Strings.AiSuggestionSavedIncidentsPrompt),
             new(Strings.AiSuggestionCompareIncidents, Strings.AiSuggestionCompareIncidentsPrompt)
         ];
-        var rules = CaptureRuleSetting.Defaults;
-        var appCpu = rules.First(rule => rule.Metric == CaptureMetric.ApplicationCpu);
         AiPromptSuggestion[] capture =
         [
             new(Strings.AiSuggestionRecord, Strings.AiRecordingPrompt, DefaultValue: "60"),
-            Capture(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt, CaptureMetric.Cpu),
-            Capture(Strings.AiSuggestionDiskRule, Strings.AiSuggestionDiskRulePrompt, CaptureMetric.PrimaryDiskLatency),
-            Capture(Strings.AiSuggestionTemperatureRule, Strings.AiSuggestionTemperatureRulePrompt, CaptureMetric.CpuTemperature),
-            Capture(Strings.AiSuggestionGpuRule, Strings.AiSuggestionGpuRulePrompt, CaptureMetric.GpuTemperature),
-            Capture(Strings.AiSuggestionCommitRule, Strings.AiSuggestionCommitRulePrompt, CaptureMetric.CommitUtilizationPercent),
-            Capture(Strings.AiSuggestionPagingRule, Strings.AiSuggestionPagingRulePrompt, CaptureMetric.PagingReadsPerSecond),
-            new(Strings.AiSuggestionAppCpuRule,
-                string.Format(CultureInfo.InvariantCulture, Strings.AiSuggestionAppCpuRulePrompt, "{0}", appCpu.Threshold, appCpu.Seconds),
-                DefaultValue: executable),
+            .. new[]
+            {
+                CaptureMetric.Cpu, CaptureMetric.PrimaryDiskLatency, CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature,
+                CaptureMetric.CommitUtilizationPercent, CaptureMetric.PagingReadsPerSecond, CaptureMetric.ApplicationCpu
+            }.Select(metric => CaptureRule(metric, executable)!),
             .. context.HasEarlierReadings ? new AiPromptSuggestion[]
                 { new(Strings.AiSuggestionEarlierReadings, Strings.AiSuggestionEarlierReadingsPrompt) } : []
         ];
@@ -109,12 +103,28 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionsCapture, Children: capture),
             new(Strings.AiSuggestionsAll, Children: [.. live, .. activity, .. history, .. capture])
         ];
+    }
 
-        AiPromptSuggestion Capture(string label, string prompt, CaptureMetric metric)
+    /// <summary>The editable capture rule prompt for a metric, or null when Ask AI cannot draft a rule for it.</summary>
+    internal static AiPromptSuggestion? CaptureRule(CaptureMetric? metric, string? executable)
+    {
+        if (CaptureRuleSetting.Defaults.FirstOrDefault(rule => rule.Metric == metric) is not { } rule) return null;
+        var threshold = rule.Threshold.ToString(CultureInfo.InvariantCulture);
+        var seconds = rule.Seconds.ToString(CultureInfo.InvariantCulture);
+        return metric switch
         {
-            var rule = rules.First(rule => rule.Metric == metric);
-            return new(label, prompt, DefaultValue: rule.Threshold.ToString(CultureInfo.InvariantCulture),
-                SecondValue: rule.Seconds.ToString(CultureInfo.InvariantCulture));
-        }
+            CaptureMetric.Cpu => Resource(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt),
+            CaptureMetric.PrimaryDiskLatency => Resource(Strings.AiSuggestionDiskRule, Strings.AiSuggestionDiskRulePrompt),
+            CaptureMetric.CpuTemperature => Resource(Strings.AiSuggestionTemperatureRule, Strings.AiSuggestionTemperatureRulePrompt),
+            CaptureMetric.GpuTemperature => Resource(Strings.AiSuggestionGpuRule, Strings.AiSuggestionGpuRulePrompt),
+            CaptureMetric.CommitUtilizationPercent => Resource(Strings.AiSuggestionCommitRule, Strings.AiSuggestionCommitRulePrompt),
+            CaptureMetric.PagingReadsPerSecond => Resource(Strings.AiSuggestionPagingRule, Strings.AiSuggestionPagingRulePrompt),
+            CaptureMetric.ApplicationCpu when executable == Strings.AiSuggestionAppField || AiProcessHistory.IsExecutable(executable) =>
+                new(Strings.AiSuggestionAppCpuRule, string.Format(CultureInfo.InvariantCulture,
+                    Strings.AiSuggestionAppCpuRulePrompt, "{0}", threshold, seconds), DefaultValue: executable),
+            _ => null
+        };
+
+        AiPromptSuggestion Resource(string label, string prompt) => new(label, prompt, DefaultValue: threshold, SecondValue: seconds);
     }
 }
