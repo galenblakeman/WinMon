@@ -50,6 +50,7 @@ public partial class MainWindow
                 [AiDataSources.SystemHealth] = () => Strings.AiSystemHealthUnavailable,
                 [AiDataSources.DiskCapacity] = () => Strings.AiDiskCapacityUnavailable,
                 [AiDataSources.AppPorts] = () => Strings.ConnectionsUnavailable,
+                [AiDataSources.PortOwner] = () => Strings.ConnectionsUnavailable,
                 [AiDataSources.ServiceUsage] = () => Strings.ServicesUnavailable,
                 [AiDataSources.NetworkReliability] = () => Strings.AiNetworkReliabilityUnavailable,
                 [AiDataSources.Slowdown] = () => Strings.AiHistoryNoReadings
@@ -58,6 +59,7 @@ public partial class MainWindow
         private string _networkStatus = Strings.NetworkProcessMonitoringUnavailable;
         private string _historyStatus = Strings.AiHistoryNoReadings;
         private string _incidentStatus = Strings.AiIncidentNone;
+        private string _processStatus = Strings.AiReadingsUnavailable;
         private Task<IReadOnlyList<MonitorSample>>? _backgroundSamples;
         private Task<ResourceTrendArchive>? _backgroundTrends;
 
@@ -72,6 +74,7 @@ public partial class MainWindow
         {
             if (intent.PortLookup is { } lookup)
             {
+                operation.Start();
                 var result = await ReadLocalPortAsync(lookup);
                 return (result?.Text, Strings.ConnectionsUnavailable, result?.Owner);
             }
@@ -99,7 +102,6 @@ public partial class MainWindow
             var capture = window._samplingError == SamplingError.ReadingsUnavailable ? null : window.Session.Connections.Latest;
             if (lookup.NeedsOwnerRefresh(capture, DateTimeOffset.UtcNow))
             {
-                operation.Start();
                 var token = operation.Token;
                 capture = await Task.Run(() => lookup.RefreshOwners(token), token).WaitAsync(token) ?? capture;
             }
@@ -168,6 +170,7 @@ public partial class MainWindow
                 AiDataSources.NetworkTraffic => _networkStatus,
                 AiDataSources.History => _historyStatus,
                 AiDataSources.SavedIncidents => _incidentStatus,
+                AiDataSources.ProcessDetails => _processStatus,
                 _ => UnavailableMessages.TryGetValue(selection.Sources, out var message)
                     ? message() : Strings.AiReadingsUnavailable
             };
@@ -232,6 +235,18 @@ public partial class MainWindow
                 var sample = window._samplingError == SamplingError.ReadingsUnavailable
                     ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
                 return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, window._viewPaused));
+            }
+            if (selection.Sources == AiDataSources.PortOwner && selection.Port is { } port)
+                return RecordSnapshot((await ReadLocalPortAsync(new AiPortLookup(port, null)))?.Text);
+            if (selection.Sources == AiDataSources.ProcessDetails)
+            {
+                var sample = window._samplingError == SamplingError.ReadingsUnavailable
+                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var (details, status) = selection.ProcessId is { } pid
+                    ? AiLiveProcessDetails.ReadProcess(pid, sample, DateTimeOffset.UtcNow)
+                    : AiLiveProcessDetails.ReadApplication(selection.Application ?? "", sample, DateTimeOffset.UtcNow);
+                _processStatus = status;
+                return RecordSnapshot(details);
             }
             if (selection.Sources == AiDataSources.AppPorts)
             {

@@ -198,6 +198,14 @@ WinMon validates each period. It must have started in the past and fall within t
 
 What landed matches this design. The read takes a fresh endpoint table rather than the latest Connections capture, so the answer does not depend on whether that capture is recent.
 
+### Port owners and named processes for the model
+
+Port owner lookups and live details for a named app were answered only when the question matched a fixed English sentence. Other phrasings went to the model, which could not run either read. Live performance returns only the top five processes, so an idle app such as Codex did not appear.
+
+`port_owner` takes a port and runs the same `AiPortLookup` read as the direct path, including the owner refresh, for TCP and UDP. `process_details` takes an app name or executable, matched like Processes search, or a PID. A name lists up to five matching processes with CPU, memory and I/O. A PID gives the detailed readout from the port-owner follow-up: CPU, GPU, memory, I/O, threads, handles and start time. The direct routes are unchanged, so local models keep answering the fixed sentences.
+
+What landed matches this design. A tool read does not save the owner's identity for a later “that PID” follow-up; the model can pass the PID itself.
+
 ### Windows System log events
 
 The model could see application crashes but not the System log, so “why did my PC restart?” or “any disk errors this week?” had no evidence behind them. `WindowsHistoryEventReader` already read a curated set of System events for saved incidents: service crashes, resource exhaustion, disk, Ntfs, display driver resets, WHEA, firmware CPU limits, Windows Update, and storage resets (event 129 from any provider).

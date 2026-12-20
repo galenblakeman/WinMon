@@ -37,6 +37,20 @@ internal static partial class AiLiveProcessDetails
                 : Strings.Format(Strings.AiPortProcessNotObserved, owner.ProcessId));
         }
 
+        return (Describe(process, sample), "");
+    }
+
+    /// <summary>Live details for one PID in the latest full sample.</summary>
+    internal static (string? Snapshot, string Status) ReadProcess(int processId, MonitorSample? sample, DateTimeOffset now)
+    {
+        if (!HasFreshProcesses(sample, now))
+            return (null, Strings.AiReadingsUnavailable);
+        var process = sample.Processes.FirstOrDefault(process => process.ProcessId == processId);
+        return process is null ? (null, Strings.CliNoMatches) : (Describe(process, sample), "");
+    }
+
+    private static string Describe(ProcessUsage process, MonitorSample sample)
+    {
         var lines = new List<string>
         {
             ProcessTitle(process),
@@ -51,7 +65,7 @@ internal static partial class AiLiveProcessDetails
         };
         if (process.StartedAtUtc is { } start)
             lines.Add($"{Strings.ProcessStartedLabel} · {AiSkillData.Timestamp(start)}");
-        return (string.Join("\n", lines), "");
+        return string.Join("\n", lines);
     }
 
     internal static (string? Snapshot, string Status) ReadApplication(string name, MonitorSample? sample, DateTimeOffset now)
