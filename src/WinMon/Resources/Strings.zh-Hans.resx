@@ -3152,4 +3152,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiRetryNeedsData" xml:space="preserve"><value>请在“WinMon 数据”菜单中启用读数，以便使用已收集的读数重试。</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>重试未返回完整回答。之前的回答保持不变。</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>读数收集时间：{0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>在历史中显示 {0}</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>在进程中显示 {0}</value></data>
 </root>

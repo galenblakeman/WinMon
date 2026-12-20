@@ -3152,4 +3152,6 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiRetryNeedsData" xml:space="preserve"><value>Włącz odczyty w menu „Dane WinMon”, aby ponowić próbę z już zebranymi odczytami.</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>Ponowna próba nie zwróciła pełnej odpowiedzi. Wcześniejsza odpowiedź pozostała bez zmian.</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Odczyty zebrano: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>Pokaż {0} w historii</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>Pokaż {0} w procesach</value></data>
 </root>

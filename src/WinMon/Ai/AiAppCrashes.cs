@@ -16,16 +16,16 @@ internal static class AiAppCrashes
 
     internal static async Task<string?> ReadAsync(DateTimeOffset start, DateTimeOffset end, CancellationToken token,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? read = null, string? application = null,
-        Action<AiReplyChart>? addChart = null)
+        Action<AiReplyChart>? addChart = null, Action<AiLead>? addLead = null)
     {
         var provider = read is null ? Provider : new WindowsCrashEvidenceProvider(read);
         var events = await provider.ReadAsync(new(start, end), token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
-        return Format(events, start, end, application, addChart);
+        return Format(events, start, end, application, addChart, addLead);
     }
 
     private static string? Format(CrashEventResult result, DateTimeOffset start, DateTimeOffset end, string? application,
-        Action<AiReplyChart>? addChart)
+        Action<AiReplyChart>? addChart, Action<AiLead>? addLead)
     {
         var groups = CrashGroups.Build(result.Events.Where(item =>
             item.Timestamp >= start && item.Timestamp < end && item.CrashSignature is { } signature &&
@@ -57,6 +57,8 @@ internal static class AiAppCrashes
             addChart(new(AiChartMetric.AppCrashCount, chartCoverage,
                 apps.Take(AppLimit).Select(app => new AiChartPoint(app.Count, Label: app.Name)).ToArray(), start, end));
         }
+        if (groups.MaxBy(group => group.LastTime) is { } newest)
+            addLead?.Invoke(new(newest.LastTime, null, newest.Key.Application));
         if (application is null)
             AddAppCounts(lines, apps);
         else

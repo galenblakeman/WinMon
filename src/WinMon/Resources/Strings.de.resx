@@ -3164,4 +3164,6 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiRetryNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um es mit den bereits erfassten Messwerten erneut zu versuchen.</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>Der erneute Versuch hat keine vollständige Antwort geliefert. Die frühere Antwort bleibt unverändert.</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Messwerte erfasst: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>{0} im Verlauf anzeigen</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>{0} in Prozessen anzeigen</value></data>
 </root>

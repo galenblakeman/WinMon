@@ -158,6 +158,8 @@ public static partial class Strings
     public static string AiNetworkReliabilityUnavailable => Get(nameof(AiNetworkReliabilityUnavailable));
     public static string AiNetworkTraffic => Get(nameof(AiNetworkTraffic));
     public static string AiNewChat => Get(nameof(AiNewChat));
+    public static string AiNextStepHistory => Get(nameof(AiNextStepHistory));
+    public static string AiNextStepProcess => Get(nameof(AiNextStepProcess));
     public static string AiNoLocalPortOwner => Get(nameof(AiNoLocalPortOwner));
     public static string AiNoModelsReturned => Get(nameof(AiNoModelsReturned));
     public static string AiOllamaSetupNote => Get(nameof(AiOllamaSetupNote));

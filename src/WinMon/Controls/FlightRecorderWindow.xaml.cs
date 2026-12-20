@@ -240,7 +240,34 @@ internal partial class FlightRecorderWindow : Window
         }
     }
 
-    internal void SelectTrendMinuteForFixture(DateTimeOffset startUtc)
+    /// <summary>Shows a recorded time in detailed history, or its minute in Longer trends once the detail has expired.</summary>
+    internal void ShowTime(DateTimeOffset time, CaptureMetric? metric, bool detailed)
+    {
+        if (_fileBusy) return;
+        if (detailed)
+        {
+            HistoryMode.SelectedIndex = 0;
+            if (metric is { } chosen && Array.IndexOf(_metrics, chosen) is >= 0 and var index) Metric.SelectedIndex = index;
+            Select(Array.FindIndex(_samples, sample => sample.Timestamp == time));
+            return;
+        }
+
+        if (TrendSource.Visibility == Visibility.Visible) TrendSource.SelectedIndex = 0;
+        HistoryMode.SelectedIndex = 1;
+        if (time < DateTimeOffset.UtcNow.AddHours(-24)) TrendRange.SelectedIndex = 1;
+        var trend = Array.FindIndex(_trendMetrics, item => metric switch
+        {
+            CaptureMetric.CommitUtilizationPercent => item == ResourceTrendMetric.CommitUtilizationPercent,
+            CaptureMetric.PagingReadsPerSecond => item == ResourceTrendMetric.PagingReadsPerSecond,
+            _ => DetailMetric(item) == metric
+        });
+        if (trend >= 0) TrendMetric.SelectedIndex = trend;
+        SelectTrendMinute(Minute(time));
+    }
+
+    internal void SelectTrendMinuteForFixture(DateTimeOffset startUtc) => SelectTrendMinute(startUtc);
+
+    private void SelectTrendMinute(DateTimeOffset startUtc)
     {
         var index = Array.FindIndex(_trendBuckets, bucket => bucket.StartUtc == startUtc);
         if (index >= 0) TrendGraph.Select(index);

@@ -62,6 +62,7 @@ public partial class MainWindow
         internal Dictionary<string, AiReplyChart> ChartOffers { get; } = new(StringComparer.Ordinal);
         internal bool RequestedChartData { get; private set; }
         internal AiIncidentPair? IncidentMetricChoice { get; private set; }
+        internal AiLead? Lead { get; private set; }
 
         internal async Task<(string? Text, string Unavailable, AiPortOwnerReference? Owner)> ReadLocalAnswerAsync(
             AiQuestionIntent intent, AiMessage[] prior)
@@ -141,6 +142,8 @@ public partial class MainWindow
             ChartOffers.Add(id, chart);
         }
 
+        private void NoteLead(AiLead lead) => Lead = lead.Over(Lead);
+
         private AiQuestionRange? ResolveRange(AiSkillRequest selection, DateTimeOffset now, TimeZoneInfo zone, bool modelPeriod) =>
             spike is not null ? new AiQuestionRange()
             : modelPeriod ? AiQuestionRange.ResolveModelRequest(selection, question, now, zone)
@@ -194,7 +197,7 @@ public partial class MainWindow
             if (selection.Sources == AiDataSources.AppCrashes &&
                 range.CrashStart is { } start && range.CrashEnd is { } end)
             {
-                var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, overrides.Crashes, selection.Application, OfferChart);
+                var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, overrides.Crashes, selection.Application, OfferChart, NoteLead);
                 if (crashes is not null)
                     SnapshotLabels.Add(new(Strings.AiAppCrashes, $"{AiSkillData.Timestamp(start)} – {AiSkillData.Timestamp(end)}"));
                 return crashes;
@@ -205,7 +208,7 @@ public partial class MainWindow
                 AiDataSources.NetworkReliability => ReadNetworkReliability(range, now),
                 AiDataSources.History => await ReadHistoryAsync(selection, range, now, zone),
                 AiDataSources.ProcessHistory when range.HistoryStart is { } first && range.HistoryEnd is { } last =>
-                    RecordSnapshot(AiProcessHistory.Capture(selection, first, last, window.Session.History.Samples), history: true),
+                    RecordSnapshot(AiProcessHistory.Capture(selection, first, last, window.Session.History.Samples, NoteLead), history: true),
                 _ => null
             };
         }
@@ -269,11 +272,11 @@ public partial class MainWindow
                     }
                     if (!HasSamples(samples) && end - start >= TimeSpan.FromMinutes(1))
                     {
-                        retainedResources = AiHistorySkill.DescribeSlowdownTrends(window._resourceTrends, start, end, zone);
+                        retainedResources = AiHistorySkill.DescribeSlowdownTrends(window._resourceTrends, start, end, zone, NoteLead);
                         if (retainedResources is null && (overrides.BackgroundTrends is not null || canReadBackground))
                         {
                             var archive = await (overrides.BackgroundTrends ?? LoadBackgroundArchiveAsync)(operation.Token);
-                            if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone) is { } summary)
+                            if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone, NoteLead) is { } summary)
                                 retainedResources = $"{Strings.BackgroundCollectionTitle}\n{summary}";
                         }
                     }
@@ -283,7 +286,7 @@ public partial class MainWindow
                     Trace.TraceWarning("Ask AI could not read background slowdown history: {0}", error.GetType().Name);
                 }
             }
-            return RecordSnapshot(AiSlowdown.Correlate(samples, traffic, probeTrends, start, end, selection, retainedResources),
+            return RecordSnapshot(AiSlowdown.Correlate(samples, traffic, probeTrends, start, end, selection, retainedResources, NoteLead),
                 history: true);
 
             bool HasSamples(IReadOnlyList<MonitorSample> readings) =>
@@ -311,12 +314,12 @@ public partial class MainWindow
                 : null;
             var result = selection.Period == AiUsagePeriod.Last24Hours
                 ? await AiHistorySkill.CaptureLastDayAsync(now, zone, window.Session.History.Samples, window._resourceTrends,
-                    operation.Token, loadBackgroundTrends, OfferChart)
+                    operation.Token, loadBackgroundTrends, OfferChart, NoteLead)
                 : await AiHistorySkill.CaptureAsync(range.HistoryTime, now, zone,
                     window.Session.History.Samples, window._resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends,
                     lookbackMinutes: range.HistoryMinutes, peakMetric: selection.Metric,
                     intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd,
-                    addChart: SupportsHistoryChart(selection.Metric) ? OfferChart : null);
+                    addChart: SupportsHistoryChart(selection.Metric) ? OfferChart : null, addLead: NoteLead);
             _historyStatus = result.Status;
             return RecordSnapshot(result.Context, history: true);
         }
@@ -329,7 +332,7 @@ public partial class MainWindow
             var totals = selection.Metric == AiSkillMetric.NetworkTotal;
             var result = AiNetworkTraffic.Capture(enabled, capture,
                 totals ? window.Session.Connections.Captures : [], now, totals,
-                range.NetworkSeconds ?? window._preferences.ConnectionTrafficSeconds, selection.Application);
+                range.NetworkSeconds ?? window._preferences.ConnectionTrafficSeconds, selection.Application, NoteLead);
             _networkStatus = result.Status;
             return RecordSnapshot(result.Context);
         }
@@ -346,14 +349,14 @@ public partial class MainWindow
         {
             var live = selection.Sources.HasFlag(AiDataSources.LivePerformance)
                 ? AiSkillData.LivePerformance(overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample(),
-                    now, window._viewPaused, selection.Metric)
+                    now, window._viewPaused, selection.Metric, NoteLead)
                 : null;
             var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
                 ? AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes
                      ? AiSkillData.RecentAppUsage(window.Session.UsageHistory, now, selection.Metric, selection.Application, window._rollingUsage,
-                         OfferChart, minutes)
+                         OfferChart, minutes, NoteLead)
                     : AiSkillData.AppUsage(window.Session.Usage, window.Session.LatestFull?.Timestamp, window._usageArchive,
-                         now, selection.Metric, selection.Period, selection.Application, range.UsageDate, OfferChart)
+                         now, selection.Metric, selection.Period, selection.Application, range.UsageDate, OfferChart, NoteLead)
                 : null;
             RecordSnapshot(live);
             RecordSnapshot(usage);

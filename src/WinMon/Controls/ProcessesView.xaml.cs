@@ -449,6 +449,16 @@ public partial class ProcessesView
         SelectProcess(representative, true);
     }
 
+    /// <summary>
+    /// Finds a process from another view without touching the saved filters. The selection bar names it even when a
+    /// filter hides its row.
+    /// </summary>
+    internal void ShowWithCurrentFilters(ProcessUsage process, bool grouped)
+    {
+        ApplyNavigationSearch(process.Name);
+        SelectProcess(process, grouped);
+    }
+
     /// <summary>Relabel the toolbar; ranking, history, selection and scroll position stay intact.</summary>
     internal void ApplyLanguage(ProcessListSettings settings)
     {

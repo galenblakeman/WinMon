@@ -37,7 +37,7 @@ internal static partial class AiProcessHistory
         !text.Any(character => char.IsControl(character) || character is '/' or '\\' or ':');
 
     internal static string Capture(AiSkillRequest request, DateTimeOffset start, DateTimeOffset end,
-        IReadOnlyList<MonitorSample> samples)
+        IReadOnlyList<MonitorSample> samples, Action<AiLead>? addLead = null)
     {
         var window = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
@@ -60,6 +60,11 @@ internal static partial class AiProcessHistory
         if (observations.Any(row => row.Process.CreationTicks <= 0))
             lines.Add(Strings.AiProcessHistoryUnverified);
         if (observations.Length == 0) lines.Add(Strings.CliNoMatches);
+        else
+        {
+            var busiest = observations.MaxBy(row => row.Process.ObservedCpuPercent ?? 0)!;
+            addLead?.Invoke(new(busiest.At, CaptureMetric.ApplicationCpu, busiest.Process.Name));
+        }
         if (lifetimes.Length > LifetimeLimit)
             lines.Add(Strings.Format(Strings.ActivityTopCountFormat, LifetimeLimit));
         foreach (var lifetime in lifetimes.Take(LifetimeLimit))

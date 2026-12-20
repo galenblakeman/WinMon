@@ -94,6 +94,36 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
+                                        <!-- The button template measures content without a limit, so this leaves room for its padding, border and margin. -->
+                                        <Border x:Name="NextStepWidth" Margin="0,0,22,0" />
+                                        <ItemsControl x:Name="NextSteps" ItemsSource="{Binding NextSteps}" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button HorizontalAlignment="Left" Margin="0,8,8,0" Padding="6,4" Click="OnNextStep"
+                                                            AutomationProperties.Name="{Binding Label}">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                                <Style.Triggers>
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition Binding="{Binding Kind}" Value="CaptureRule" />
+                                                                            <Condition Binding="{Binding IsEnabled, ElementName=Ask}" Value="False" />
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <Setter Property="IsEnabled" Value="False" />
+                                                                    </MultiDataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                        <!-- A TextBlock keeps underscores in process names instead of reading them as access keys. -->
+                                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap"
+                                                                   MaxWidth="{Binding ActualWidth, ElementName=NextStepWidth}" />
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                         <ItemsControl x:Name="ReplyCharts" ItemsSource="{Binding Charts}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>

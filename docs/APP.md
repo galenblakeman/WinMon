@@ -172,6 +172,14 @@ If a model cannot produce a usable answer, open **WinMon data used** to see any 
 
 Select **Retry** under the latest reply when it was cut off or has readings without analysis, or next to the status message when a question failed. You can switch the model or provider first. A retry uses the readings already collected for the question, and **WinMon data used** shows when they were collected. A different cloud provider receives them only after you review and approve them, including in **Auto**. The earlier reply stays until a better one is ready, and anything you have typed since is kept. To use fresh readings, ask the question again.
 
+A reply based on WinMon data can have up to two buttons:
+
+- **Show … in History** opens the time of the peak or crash, or its minute in **Longer trends** once the detailed reading has expired.
+- **Show … in Processes** finds the app that led the readings. If it has closed, Processes opens at the recorded time.
+- **Draft a … capture rule** puts an editable rule in the prompt. Nothing is saved until you send it and enable the draft.
+
+WinMon chooses the buttons from its own readings, not from the AI model's answer. They never change a setting or stop a process. A button disappears when its time or app is no longer available.
+
 Ask **“Are there any services I should disable?”** to review current service-host activity. Shared services appear under one combined host measurement. A usage reading alone cannot establish whether a service is safe to disable.
 
 With WinMon readings enabled, ask **“What process is using port 47993?”** to check the current local TCP and UDP endpoints. WinMon answers locally with the process name when available, PID, protocol, and observed TCP state. Add **TCP** or **UDP** before **port** to narrow the lookup. This uses the Connections table independently of per-process traffic monitoring.

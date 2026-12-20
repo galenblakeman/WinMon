@@ -19,7 +19,8 @@ internal static class AiNetworkTraffic
         ProcessNetworkQuality.Discontinuity | ProcessNetworkQuality.CapacityExceeded;
 
     internal static (string? Context, string Status) Capture(bool enabled, ConnectionCapture? capture,
-        IReadOnlyList<ConnectionCapture> history, DateTimeOffset now, bool totals, int seconds, string? application = null)
+        IReadOnlyList<ConnectionCapture> history, DateTimeOffset now, bool totals, int seconds, string? application = null,
+        Action<AiLead>? addLead = null)
     {
         if (!enabled) return (null, Strings.NetworkProcessMonitoringDisabled);
         if (capture?.Network is not { } network) return (null, Strings.NetworkProcessMonitoringUnavailable);
@@ -32,12 +33,12 @@ internal static class AiNetworkTraffic
         var sort = totals ? ConnectionSortMetric.Received : ConnectionSortMetric.Receive;
         var rows = ConnectionQuery.Build(capture.Connections, capture.Owners, network, history, capture,
             new(Sort: sort, NetworkEnabled: true, TrafficSeconds: seconds));
-        return application is null ? FormatRankings(rows, capture.Sample.Timestamp, totals, seconds)
-            : FormatApplication(rows, capture.Sample.Timestamp, totals, seconds, application);
+        return application is null ? FormatRankings(rows, capture.Sample.Timestamp, totals, seconds, addLead)
+            : FormatApplication(rows, capture.Sample.Timestamp, totals, seconds, application, addLead);
     }
 
     private static (string? Context, string Status) FormatApplication(IEnumerable<ConnectionQueryRow> rows,
-        DateTimeOffset sampledAt, bool totals, int seconds, string application)
+        DateTimeOffset sampledAt, bool totals, int seconds, string application, Action<AiLead>? addLead)
     {
         var matches = rows.Where(row => row.Process is { } process &&
             AiSkillData.MatchesApplication(application, process.Name, process.AppName, process.ProductName)).ToArray();
@@ -49,6 +50,7 @@ internal static class AiNetworkTraffic
         };
         if (matches.Length == 0)
             lines.Add($"{AiSkillData.PublicName(application)} · {Strings.Unavailable}");
+        if (matches.Length > 0) addLead?.Invoke(new(null, null, matches[0].Process!.Name));
         if (matches.Length > Top)
             lines.Add(Strings.Format(Strings.ActivityTopCountFormat, Top));
         foreach (var row in matches.Take(Top))
@@ -69,7 +71,7 @@ internal static class AiNetworkTraffic
     }
 
     private static (string? Context, string Status) FormatRankings(IEnumerable<ConnectionQueryRow> rows,
-        DateTimeOffset sampledAt, bool totals, int seconds)
+        DateTimeOffset sampledAt, bool totals, int seconds, Action<AiLead>? addLead)
     {
         var labelled = rows.Where(row => row.Process is not null).ToArray();
         var receiveLabel = totals ? Strings.ConnectionsReceived : Strings.ConnectionsReceiveRate;
@@ -77,6 +79,9 @@ internal static class AiNetworkTraffic
         var received = Ranked(upload: false, receiveLabel);
         var sent = Ranked(upload: true, sendLabel);
         if (received.Length == 0 && sent.Length == 0) return (null, Strings.NetworkProcessMonitoringUnavailable);
+
+        var busiest = labelled.MaxBy(row => Math.Max(Traffic(row, upload: false, totals) ?? 0, Traffic(row, upload: true, totals) ?? 0))!;
+        addLead?.Invoke(new(null, null, busiest.Process!.Name));
 
         var lines = new List<string>
         {

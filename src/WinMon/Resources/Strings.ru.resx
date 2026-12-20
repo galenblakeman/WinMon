@@ -3152,4 +3152,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiRetryNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы повторить попытку с уже собранными показаниями.</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>Повторная попытка не дала полного ответа. Предыдущий ответ не изменён.</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Показания собраны: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>Показать {0} в истории</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>Показать {0} в процессах</value></data>
 </root>

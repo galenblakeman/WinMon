@@ -3152,4 +3152,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiRetryNeedsData" xml:space="preserve"><value>収集済みの測定値で再試行するには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>再試行しても完全な回答が得られませんでした。以前の回答は変更されていません。</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>測定値の収集日時: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>履歴で {0} を表示</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>プロセスで {0} を表示</value></data>
 </root>

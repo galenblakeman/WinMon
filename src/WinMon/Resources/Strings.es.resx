@@ -3164,4 +3164,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiRetryNeedsData" xml:space="preserve"><value>Activa las métricas en Datos de WinMon para reintentar con las métricas ya recopiladas.</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>El reintento no devolvió una respuesta completa. La respuesta anterior no ha cambiado.</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Métricas recopiladas: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>Mostrar {0} en Historial</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>Mostrar {0} en Procesos</value></data>
 </root>

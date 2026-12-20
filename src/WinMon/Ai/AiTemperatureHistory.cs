@@ -15,7 +15,7 @@ internal static class AiTemperatureHistory
         CancellationToken token,
         Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd,
-        Action<AiReplyChart>? addChart)
+        Action<AiReplyChart>? addChart, Action<AiLead>? addLead)
     {
         var cpu = metric == ResourceTrendMetric.CpuTemperature;
         var device = cpu ? Strings.CPU : Strings.GPU;
@@ -55,6 +55,9 @@ internal static class AiTemperatureHistory
                 ordered.Any(minute => minute.Background), ChartPoints(ordered, device));
             if (chart is not null) addChart(chart);
         }
+        var hottest = ordered.MaxBy(minute => minute.Reading.Maximum)!;
+        addLead?.Invoke(new(hottest.Reading.PeakUtcTicks is { } peak ? new DateTimeOffset(peak, TimeSpan.Zero) : hottest.Start,
+            cpu ? CaptureMetric.CpuTemperature : CaptureMetric.GpuTemperature, null));
         return (Format(ordered, start, end, zone, title, device, MissingTime()), "");
 
         double MissingTime() =>

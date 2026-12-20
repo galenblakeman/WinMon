@@ -41,6 +41,33 @@ public sealed class ResourceTrendViewTests
     }
 
     [Test]
+    public void ShowTime_OpensTheDetailedReadingOrItsTrendMinute()
+    {
+        var end = Minute(DateTimeOffset.UtcNow);
+        var old = Bucket(end.AddDays(-2), 64);
+        MonitorSample[] samples = [.. Enumerable.Range(1, 3).Select(second => new MonitorSample(end.AddSeconds(second), 10 * second, [], 0))];
+        var window = new FlightRecorderWindow(samples);
+        try
+        {
+            Show(window);
+            window.UpdateTrends(new(1, end, [old, Bucket(end.AddMinutes(-1), 20)]));
+
+            window.ShowTime(old.StartUtc.AddSeconds(20), CaptureMetric.Cpu, detailed: false);
+            Assert.That(window.HistoryMode.SelectedIndex, Is.EqualTo(1));
+            Assert.That(window.TrendRange.SelectedIndex, Is.EqualTo(1));
+            Assert.That(window.TrendSelection.Text, Does.Contain("64"));
+
+            window.ShowTime(samples[1].Timestamp, CaptureMetric.Cpu, detailed: true);
+            Assert.That(window.HistoryMode.SelectedIndex, Is.Zero);
+            Assert.That(window.Selection, Is.SameAs(samples[1]));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
     public void EmptyTrend_ShowsTheRecordingGuidanceWithoutEnablingNavigation()
     {
         var window = new FlightRecorderWindow([]);

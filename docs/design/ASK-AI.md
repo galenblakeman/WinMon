@@ -202,6 +202,16 @@ The same provider can receive its approved readings again without another review
 
 A failed question and its readings stay in memory until the next question, another chat or exit. Charts that the model never chose are not kept with a saved reply, so a later retry can only show the ones that were.
 
+### Next-step buttons
+
+A reply based on WinMon data offers up to two buttons, in this order: open the time in History, show the process, draft a capture rule. A past peak with a known process uses the first two. A live CPU ranking has no past time, so it offers the process and an app CPU rule. A temperature, disk latency, commit or paging peak has no leading process, so it offers the time and a rule.
+
+Each skill records what stood out while it writes its snapshot: the highest reading, the reading furthest over its slowdown reference, the top app or the latest crash. This `AiLead` is saved with the chat and is never sent. The model's text is never searched, so a reply cannot point a button at a different process or value. When a question reads several skills, the last one wins because it is usually the closer look. Hardware, capacity, health and network reliability snapshots have no lead.
+
+The buttons only navigate or fill in the prompt. Show in Processes selects the app without the filter changes that the Usage and Network links make, because those filters are saved settings. The selection bar names the app even when a filter hides its row. A capture rule uses the same prompt and default threshold as the Capture suggestions, and still goes through the draft review.
+
+WinMon checks the targets when it shows a reply, after every live sample and again on click. History needs a sample within five seconds of the time, or a retained trend minute from the app's own archive. Times that only background collection recorded have no button. Processes needs the app to be running, or present in the sample at that time. Remaining buttons stay in place when another disappears, so keyboard focus is not lost.
+
 ### Directly routed questions
 
 Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.

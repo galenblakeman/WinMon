@@ -60,6 +60,10 @@ internal sealed record AiMessage(
     [JsonIgnore]
     internal DateTimeOffset? ReadingsAt { get; init; }
 
+    /// <summary>What WinMon's own readings point to, for the buttons under the reply. It is never sent.</summary>
+    [JsonIgnore]
+    internal AiLead? Lead { get; init; }
+
     [JsonIgnore]
     internal AiReplyOrigin? Origin { get; init; }
 

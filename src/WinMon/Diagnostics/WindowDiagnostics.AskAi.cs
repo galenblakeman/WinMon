@@ -50,6 +50,7 @@ internal sealed partial class WindowDiagnostics
             await CaptureAskAiRuleDraftAsync(panel, output, cancellationToken);
             await CaptureAskAiRecordingConfirmationAsync(panel, client, output, cancellationToken);
             await CaptureAskAiRetryAsync(panel, output, cancellationToken);
+            await CaptureAskAiNextStepsAsync(panel, output, cancellationToken);
             await CaptureAskAiChartsAsync(panel, output, cancellationToken);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (panel.Transcript.HasItems)
@@ -113,6 +114,45 @@ internal sealed partial class WindowDiagnostics
                     $"Failed question: {panel.RetryQuestion.IsVisible}, replies: {panel.Transcript.Items.Count}, status: {panel.Status.Text}");
             evidence.IsExpanded = true;
             await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-retry.png"), 1, token);
+        }
+        finally
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = original;
+        }
+    }
+
+    private async Task CaptureAskAiNextStepsAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var original = window.Preferences;
+        using var http = new HttpClient(new AskAiDataHandler("CPU use peaked once and then settled.", callTool: false));
+        try
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = (original with
+            {
+                Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi, CloudModel = "demo", CredentialId = Guid.NewGuid() }
+            }).WithAiDataMode(AiDataMode.AutoApprove);
+            await window.AskAiAsync("Show CPU history for the last hour", new AiClient(http, http), _ => "demo-key").WaitAsync(token);
+            window.UpdateLayout();
+            if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter reply ||
+                reply.ContentTemplate.FindName("NextSteps", reply) is not ItemsControl { Items.Count: 2 } steps ||
+                steps.Items[0] is not AiNextStep { Kind: AiNextStepKind.History } history)
+                throw new InvalidOperationException($"Ask AI did not offer next steps for a recorded peak. {panel.Status.Text}");
+            await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-next-steps.png"), 1, token);
+
+            var button = (Button)VisualTreeHelper.GetChild(steps.ItemContainerGenerator.ContainerFromIndex(0), 0);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var recorder = window.OwnedWindows.OfType<FlightRecorderWindow>().Single();
+            try
+            {
+                if (recorder.Selection?.Timestamp != history.Lead.Time)
+                    throw new InvalidOperationException("The Ask AI button did not open its recorded time in History.");
+            }
+            finally
+            {
+                recorder.Close();
+            }
         }
         finally
         {

@@ -3152,4 +3152,6 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiRetryNeedsData" xml:space="preserve"><value>Ative as medições em Dados do WinMon para tentar novamente com as medições já coletadas.</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>A nova tentativa não retornou uma resposta completa. A resposta anterior não foi alterada.</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Medições coletadas: {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>Mostrar {0} em Histórico</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>Mostrar {0} em Processos</value></data>
 </root>

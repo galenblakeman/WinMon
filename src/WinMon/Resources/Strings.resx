@@ -3189,4 +3189,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiRetryNeedsData" xml:space="preserve"><value>Enable readings in WinMon data to retry with the readings already collected.</value></data>
   <data name="AiRetryKeptReply" xml:space="preserve"><value>The retry did not return a complete answer. The earlier reply is unchanged.</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Readings collected {0:g}</value></data>
+  <data name="AiNextStepHistory" xml:space="preserve"><value>Show {0} in History</value></data>
+  <data name="AiNextStepProcess" xml:space="preserve"><value>Show {0} in Processes</value></data>
 </root>

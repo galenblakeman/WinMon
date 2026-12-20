@@ -58,7 +58,10 @@ public partial class MainWindow
     {
         if (_askAiPanel is null)
         {
-            var panel = new AskAiPanel { ReadSuggestionContext = ReadAskAiSuggestionContext };
+            var panel = new AskAiPanel
+            {
+                ReadSuggestionContext = ReadAskAiSuggestionContext, ReadNextSteps = ReadAskAiNextSteps
+            };
             panel.CloseRequested += () =>
             {
                 CloseAskAi();
@@ -76,6 +79,11 @@ public partial class MainWindow
             };
             panel.AskRequested += async prompt => await AskAiAsync(prompt);
             panel.RetryRequested += async reply => await RetryAskAiAsync(reply);
+            panel.NextStepRequested += FollowAskAiNextStep;
+            Session.LiveSampleRecorded += _ =>
+            {
+                if (panel.IsVisible) panel.RefreshNextSteps();
+            };
             panel.DataModeChanged += SetAskAiDataMode;
             panel.SendApprovalRequested += approved => _aiSendApproval?.TrySetResult((approved, false));
             _askAiPanel = panel;
@@ -805,6 +813,7 @@ public partial class MainWindow
         {
             WinMonData = context,
             ReadingsAt = readingsAt,
+            Lead = readings.Lead ?? reused?.Lead,
             IncidentMetricChoice = readings.IncidentMetricChoice ?? reused?.IncidentMetricChoice,
             SnapshotLabels = readings.SnapshotLabels.Count > 0 ? readings.SnapshotLabels.ToArray() : reused?.SnapshotLabels,
             SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
