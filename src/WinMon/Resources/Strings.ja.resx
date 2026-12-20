@@ -3088,7 +3088,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiIncidentNone" xml:space="preserve"><value>検索に一致する保存済みインシデントはありません。</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>一致する保存済みインシデントは 1 件です。フィルターを広げて 2 件を比較してください。</value></data>
   <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>インシデントのトリガーまたは保存された指標が異なります。</value></data>
-  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>選択した指標はどちらのインシデントにも記録されていません。</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>選択した指標の測定値が両方のインシデントに必要です。</value></data>
   <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>両方のインシデントに記録された指標を入力してください: {0}。</value></data>
   <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>両方のインシデントに共通するリソース指標はありません。</value></data>
   <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>一方または両方のインシデント ID が利用できません。再検索して現在の ID を確認してください。</value></data>
@@ -3106,8 +3106,24 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>記録中に WinMon が測定値を受信しなかったため、インシデントは保存されませんでした。</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>記録時間を 1～{0} 秒の範囲で指定してください。</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>インシデント #{0} を保存しました。分析するには［履歴］→［保存済みインシデント］を開いてください。</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>インシデント #{0} を保存しました。「Analyze incident #{0}」と入力すると分析できます。</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon はインシデントを保存できませんでした。</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>インシデントを保存中…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>記録を開始</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>ページング・コミット・GPU の履歴をグラフ化</value></data>
+  <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>CPU と GPU の温度をグラフ化</value></data>
+  <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>ディスク遅延をグラフ化</value></data>
+  <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
+  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>アプリのクラッシュをグラフ化</value></data>
+  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionGpuRule" xml:space="preserve"><value>GPU 温度のルールを作成</value></data>
+  <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
+  <data name="AiSuggestionCommitRule" xml:space="preserve"><value>メモリ圧迫のルールを作成</value></data>
+  <data name="AiSuggestionCommitRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for memory pressure above {0}% for {1} seconds.</value></data>
+  <data name="AiSuggestionPagingRule" xml:space="preserve"><value>ページング読み取りのルールを作成</value></data>
+  <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
+  <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>アプリの CPU 使用率ルールを作成</value></data>
+  <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
 </root>

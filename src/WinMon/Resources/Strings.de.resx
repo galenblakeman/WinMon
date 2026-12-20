@@ -3100,7 +3100,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiIncidentNone" xml:space="preserve"><value>Keine gespeicherten Vorfälle entsprechen der Suche.</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>Nur ein gespeicherter Vorfall entspricht der Suche. Wählen Sie einen breiteren Filter für den Vergleich.</value></data>
   <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>Die Vorfälle haben unterschiedliche Auslöser oder gespeicherte Messgrößen.</value></data>
-  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>Keiner der Vorfälle enthält die gewählte Messgröße.</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>Die gewählte Messgröße muss in beiden Vorfällen vorhanden sein.</value></data>
   <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>Antworten Sie mit einer Messgröße, die in beiden Vorfällen erfasst wurde: {0}.</value></data>
   <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>Es gibt keine Messgröße, die in beiden Vorfällen erfasst wurde.</value></data>
   <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>Eine oder beide Vorfall-IDs sind nicht verfügbar. Suchen Sie erneut nach den aktuellen IDs.</value></data>
@@ -3118,8 +3118,24 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon hat während der Aufzeichnung keine Messwerte erhalten. Es wurde kein Vorfall gespeichert.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Wählen Sie eine Aufzeichnungsdauer von 1 bis {0} Sekunden.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Vorfall #{0} gespeichert. Öffnen Sie „Verlauf → Gespeicherte Vorfälle“, um ihn zu analysieren.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Vorfall #{0} gespeichert. Fragen Sie „Analyze incident #{0}“, um ihn zu untersuchen.</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon konnte den Vorfall nicht speichern.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Vorfall wird gespeichert …</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Aufzeichnung starten</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>Diagramm für Auslagerung, Speicher-Commit und GPU</value></data>
+  <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>CPU- und GPU-Temperaturen als Diagramm</value></data>
+  <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>Datenträgerlatenz als Diagramm</value></data>
+  <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
+  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>App-Abstürze als Diagramm</value></data>
+  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionGpuRule" xml:space="preserve"><value>GPU-Temperaturregel entwerfen</value></data>
+  <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
+  <data name="AiSuggestionCommitRule" xml:space="preserve"><value>Regel für Speicherdruck entwerfen</value></data>
+  <data name="AiSuggestionCommitRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for memory pressure above {0}% for {1} seconds.</value></data>
+  <data name="AiSuggestionPagingRule" xml:space="preserve"><value>Regel für Auslagerungslesevorgänge entwerfen</value></data>
+  <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
+  <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>App-CPU-Regel entwerfen</value></data>
+  <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
 </root>

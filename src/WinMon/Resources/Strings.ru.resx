@@ -3088,7 +3088,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiIncidentNone" xml:space="preserve"><value>Сохранённых инцидентов по запросу не найдено.</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>Найден только один сохранённый инцидент. Расширьте фильтр, чтобы сравнить два.</value></data>
   <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>У инцидентов разные триггеры или сохранённые показатели.</value></data>
-  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>Выбранный показатель не записан ни в одном из инцидентов.</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>Для выбранного показателя нужны данные из обоих инцидентов.</value></data>
   <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>Ответьте названием показателя, записанного в обоих инцидентах: {0}.</value></data>
   <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>Нет показателей ресурсов, записанных в обоих инцидентах.</value></data>
   <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>Один или оба идентификатора инцидентов недоступны. Повторите поиск, чтобы получить актуальные идентификаторы.</value></data>
@@ -3106,8 +3106,24 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>Во время записи WinMon не получил показаний. Инцидент не сохранён.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Выберите длительность записи от 1 до {0} с.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Инцидент #{0} сохранён. Для анализа откройте «История → Сохранённые инциденты».</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Инцидент #{0} сохранён. Введите «Analyze incident #{0}», чтобы проанализировать его.</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon не удалось сохранить инцидент.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Сохранение инцидента…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Начать запись</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>График подкачки, выделенной памяти и ГП</value></data>
+  <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>График температур ЦП и ГП</value></data>
+  <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>График задержки диска</value></data>
+  <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
+  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>График сбоев приложений</value></data>
+  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionGpuRule" xml:space="preserve"><value>Подготовить правило температуры ГП</value></data>
+  <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
+  <data name="AiSuggestionCommitRule" xml:space="preserve"><value>Подготовить правило нагрузки на память</value></data>
+  <data name="AiSuggestionCommitRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for memory pressure above {0}% for {1} seconds.</value></data>
+  <data name="AiSuggestionPagingRule" xml:space="preserve"><value>Подготовить правило чтения страниц</value></data>
+  <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
+  <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>Подготовить правило нагрузки ЦП для приложения</value></data>
+  <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
 </root>

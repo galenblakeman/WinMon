@@ -41,6 +41,10 @@ public sealed class AiPromptSuggestionsTests
             (Strings.AiSuggestionProcessHistory, AiDataSources.ProcessHistory),
             (Strings.AiSuggestionCpuChart, AiDataSources.History),
             (Strings.AiSuggestionAppChart, AiDataSources.AppUsage),
+            (Strings.AiSuggestionWeeklyCharts, AiDataSources.History),
+            (Strings.AiSuggestionTemperatureCharts, AiDataSources.History),
+            (Strings.AiSuggestionDiskLatencyChart, AiDataSources.History),
+            (Strings.AiSuggestionCrashChart, AiDataSources.AppCrashes),
             (Strings.AiSuggestionSavedIncidents, AiDataSources.SavedIncidents),
             (Strings.AiSuggestionCompareIncidents, AiDataSources.SavedIncidents)
         };
@@ -66,11 +70,15 @@ public sealed class AiPromptSuggestionsTests
             VerifyDraft(catalog, Strings.AiSuggestionCpuRule, CaptureMetric.Cpu);
             VerifyDraft(catalog, Strings.AiSuggestionDiskRule, CaptureMetric.PrimaryDiskLatency);
             VerifyDraft(catalog, Strings.AiSuggestionTemperatureRule, CaptureMetric.CpuTemperature);
+            VerifyDraft(catalog, Strings.AiSuggestionGpuRule, CaptureMetric.GpuTemperature);
+            VerifyDraft(catalog, Strings.AiSuggestionCommitRule, CaptureMetric.CommitUtilizationPercent);
+            VerifyDraft(catalog, Strings.AiSuggestionPagingRule, CaptureMetric.PagingReadsPerSecond);
             Get(catalog, Strings.AiRecordingStart, "60");
             Assert.That(catalog.Select(item => item.Label), Is.EquivalentTo(direct.Select(item => item.Label).Concat(
                 [Strings.AiSuggestionDiskSpace, Strings.AiSuggestionRunningApp, Strings.AiSuggestionListener,
                     Strings.AiSuggestionCpuRule, Strings.AiSuggestionDiskRule, Strings.AiSuggestionTemperatureRule,
-                    Strings.AiRecordingStart])));
+                    Strings.AiSuggestionGpuRule, Strings.AiSuggestionCommitRule, Strings.AiSuggestionPagingRule,
+                    Strings.AiSuggestionAppCpuRule, Strings.AiRecordingStart])));
         });
     }
 
@@ -80,8 +88,19 @@ public sealed class AiPromptSuggestionsTests
         var catalog = AllPrompts(default(AiSuggestionContext) with { Application = "worker.exe" });
         var (history, _, _) = Get(catalog, Strings.AiSuggestionProcessHistory, "worker.exe");
         Assert.That(AiDataIntent.IdentifyRequests(history).Single().Application, Is.EqualTo("worker.exe"));
-        foreach (var label in new[] { Strings.AiSuggestionCpuChart, Strings.AiSuggestionAppChart })
+        foreach (var label in new[] { Strings.AiSuggestionCpuChart, Strings.AiSuggestionAppChart,
+                     Strings.AiSuggestionWeeklyCharts, Strings.AiSuggestionTemperatureCharts,
+                     Strings.AiSuggestionDiskLatencyChart, Strings.AiSuggestionCrashChart })
             Assert.That(AiChartReply.ExplicitRequest().IsMatch(Get(catalog, label).Text), Is.True);
+        Assert.That(AiDataIntent.IdentifyRequests(Get(catalog, Strings.AiSuggestionWeeklyCharts).Text)
+            .Select(request => request.Metric),
+            Is.EquivalentTo(new[] { AiSkillMetric.Paging, AiSkillMetric.Commit, AiSkillMetric.Gpu }));
+        var withSpacedName = AllPrompts(default(AiSuggestionContext) with { Application = "build worker.exe" });
+        var (rule, _, _) = Get(withSpacedName, Strings.AiSuggestionAppCpuRule, "build worker.exe");
+        var defaults = CaptureRuleSetting.Defaults.Single(setting => setting.Metric == CaptureMetric.ApplicationCpu);
+        Assert.That(AiCaptureDraft.IsRequest(rule), Is.True);
+        Assert.That(AiCaptureDraft.FromPrompt(rule, CaptureMetric.ApplicationCpu),
+            Is.EqualTo(new AiCaptureDraft(CaptureMetric.ApplicationCpu, defaults.Threshold, defaults.Seconds, "build worker.exe")));
     }
 
     [Test]
@@ -243,7 +262,9 @@ public sealed class AiPromptSuggestionsTests
             Assert.That(AiPortLookup.Parse(listener)?.Port, Is.EqualTo(47993));
             Assert.That(AiLiveProcessDetails.IsPortOwnerFollowUp(owner), Is.True);
             Assert.That(withContext.Select(item => item.Label), Does.Contain(Strings.AiSuggestionEarlierReadings));
-            Assert.That(withContext.Length, Is.EqualTo(standalone.Length));
+            Assert.That(withContext.Select(item => item.Label), Does.Contain(Strings.AiSuggestionTopAppsToday)
+                .And.Contain(Strings.AiSuggestionTemperatureRule));
+            Assert.That(withContext.Length, Is.EqualTo(standalone.Length + 2));
             Assert.That(standalone.Select(item => item.Label), Does.Not.Contain(Strings.AiSuggestionPreviousPid));
             Assert.That(standalone.Select(item => item.Label), Does.Not.Contain(Strings.AiSuggestionEarlierReadings));
         });

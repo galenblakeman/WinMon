@@ -3088,7 +3088,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiIncidentNone" xml:space="preserve"><value>没有符合搜索条件的已保存事件。</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>只有一个已保存事件符合条件。请放宽筛选条件以比较两个事件。</value></data>
   <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>两个事件的触发条件或保存的指标不同。</value></data>
-  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>两个事件均未记录所选指标。</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>所选指标需要两个事件均有读数。</value></data>
   <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>请回复两个事件都记录的指标：{0}。</value></data>
   <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>两个事件没有共同记录的资源指标。</value></data>
   <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>一个或两个事件 ID 不可用。请重新搜索以获取当前 ID。</value></data>
@@ -3106,8 +3106,24 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon 在录制期间没有收到任何读数，未保存事件。</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>请选择 1 到 {0} 秒的录制时长。</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>已保存事件 #{0}。打开“历史记录 → 已保存事件”进行分析。</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>已保存事件 #{0}。输入“Analyze incident #{0}”进行分析。</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon 无法保存事件。</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>正在保存事件…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>开始录制</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>绘制分页、内存提交和 GPU 历史图表</value></data>
+  <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>绘制 CPU 和 GPU 温度图表</value></data>
+  <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>绘制磁盘延迟图表</value></data>
+  <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
+  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>绘制应用崩溃图表</value></data>
+  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionGpuRule" xml:space="preserve"><value>起草 GPU 温度规则</value></data>
+  <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
+  <data name="AiSuggestionCommitRule" xml:space="preserve"><value>起草内存压力规则</value></data>
+  <data name="AiSuggestionCommitRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for memory pressure above {0}% for {1} seconds.</value></data>
+  <data name="AiSuggestionPagingRule" xml:space="preserve"><value>起草分页读取规则</value></data>
+  <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
+  <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>起草应用 CPU 规则</value></data>
+  <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
 </root>

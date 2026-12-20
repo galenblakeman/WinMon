@@ -36,6 +36,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             .And.Not.Contain("54.0%").And.Not.Contain("45.0%").And.Not.Contain("private"));
     }
 
+    [TestCase("CPU", CaptureMetric.Cpu, CaptureMetric.ApplicationCpu)]
+    [TestCase("memory", CaptureMetric.Memory, CaptureMetric.ServiceMemory)]
+    [TestCase("memory commit", CaptureMetric.Memory, CaptureMetric.CommitUtilizationPercent)]
+    [TestCase("paging reads", CaptureMetric.Memory, CaptureMetric.PagingReadsPerSecond)]
+    [TestCase("network", CaptureMetric.Network, CaptureMetric.ApplicationNetwork)]
+    public void AskAiFindsSavedIncidentsByTheirActualTrigger(string resource, CaptureMetric savedMetric, CaptureMetric trigger)
+    {
+        var at = DateTimeOffset.UtcNow.AddHours(-2);
+        var matching = SaveAiIncident(_directory, "matches", at, savedMetric, 87, triggerMetric: trigger);
+        var unrelated = SaveAiIncident(_directory, "unrelated", at.AddMinutes(1), CaptureMetric.CpuTemperature, 80);
+        var query = AiSavedIncidents.Resolve($"Find saved {resource} incidents", at.AddHours(1), TimeZoneInfo.Utc);
+        Assert.That(query, Is.Not.Null);
+        var search = AiSavedIncidents.Read(_directory, query!.Value.SavedIncidents!, TimeZoneInfo.Utc, default);
+        Assert.That(search.Text, Does.Contain(AiSavedIncidents.IdFor(new(matching, File.GetLastWriteTimeUtc(matching))))
+            .And.Not.Contain(AiSavedIncidents.IdFor(new(unrelated, File.GetLastWriteTimeUtc(unrelated)))));
+    }
+
     [Test]
     [SetCulture("en-US")]
     public void AskAiComparesLatestMatchingSavedIncidentsOnlyAfterCloudApproval()
@@ -84,6 +101,52 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     [Test]
     [SetCulture("en-US")]
+    public void AskAiAnalyzesOnlyTheRequestedIncidentAfterCloudApproval()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with { AutoCapture = window.Preferences.AutoCapture with { Folder = _directory } };
+        var at = DateTimeOffset.UtcNow.AddHours(-2);
+        var path = SaveAiIncident(_directory, "private-name", at, CaptureMetric.Cpu, 87);
+        SaveAiIncident(_directory, "unrelated", at.AddMinutes(10), CaptureMetric.Cpu, 99);
+        var id = AiSavedIncidents.IdFor(new(path, File.GetLastWriteTimeUtc(path)));
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        var visible = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var descriptor = DependencyPropertyDescriptor.FromProperty(UIElement.VisibilityProperty, typeof(Border));
+        EventHandler observe = (_, _) =>
+        {
+            if (panel.ReadingPreview.Visibility == Visibility.Visible) visible.TrySetResult();
+        };
+        descriptor.AddValueChanged(panel.ReadingPreview, observe);
+        try
+        {
+            var pending = window.AskAiAsync($"Analyze incident #{id}", client, _ => "key");
+            FinishWindowCheck(Task.WhenAny(visible.Task, pending));
+            Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
+            Assert.That(panel.ReadingValues.Text, Does.Contain($"#{id}").And.Contain("87.0%")
+                .And.Contain(Strings.FlightRecorderEvents).And.Contain(Strings.AiNetworkReliability)
+                .And.Not.Contain("99.0%").And.Not.Contain("private-name"));
+            Assert.That(handler.Payloads, Is.Empty);
+            panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FinishWindowCheck(pending);
+            Assert.That(handler.Payloads.Single(), Does.Contain("87.0%").And.Not.Contain("private-name"));
+
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
+            FinishWindowCheck(window.AskAiAsync($"Analyze incident #{id}", client, UnexpectedProviderKey));
+            Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiIncidentSelectionUnavailable));
+            Assert.That(handler.Payloads, Has.Count.EqualTo(1));
+        }
+        finally
+        {
+            descriptor.RemoveValueChanged(panel.ReadingPreview, observe);
+        }
+    }
+
+    [Test]
+    [SetCulture("en-US")]
     public void AskAiUsesTheChosenMetricForExactlyTwoSavedIncidents()
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);
@@ -114,6 +177,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(restored[^1].IncidentMetricChoice, Is.EqualTo(pair).Or.EqualTo(new AiIncidentPair(pair.Second, pair.First)));
         Assert.That(JsonSerializer.Serialize(restored[^1]), Does.Not.Contain("IncidentMetricChoice"));
         ui.Field("_aiConversation").SetValue(window, restored);
+
+        FinishWindowCheck(window.AskAiAsync("Use GPU", client, UnexpectedProviderKey));
+        Assert.That(handler.Payloads, Is.Empty);
+        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text,
+            Does.Contain(Strings.AiIncidentMetricUnavailable)
+                .And.Contain(Strings.Format(Strings.AiIncidentCommonMetrics, "cpu, memory commit")));
 
         var visible = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var descriptor = DependencyPropertyDescriptor.FromProperty(UIElement.VisibilityProperty, typeof(Border));
@@ -181,7 +250,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     private static string SaveAiIncident(string folder, string name, DateTimeOffset at, CaptureMetric metric, double value,
-        ulong? committed = null)
+        ulong? committed = null, CaptureMetric? triggerMetric = null)
     {
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, name + ".wmincident");
@@ -196,7 +265,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
             [new(sample, null, [], null, null)], metric, 0)
         {
-            Trigger = new IncidentTrigger(metric, 10, 1, value, "", null, null)
+            Trigger = new IncidentTrigger(triggerMetric ?? metric, 10, 1, value, "", null, null)
         }.Save(path);
         return path;
     }

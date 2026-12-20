@@ -3125,7 +3125,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiIncidentNone" xml:space="preserve"><value>No saved incidents matched the search.</value></data>
   <data name="AiIncidentNeedTwo" xml:space="preserve"><value>Only one saved incident matched. Choose a broader filter to compare two.</value></data>
   <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>The incidents have different triggers or saved metrics.</value></data>
-  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>Neither incident recorded the selected metric.</value></data>
+  <data name="AiIncidentMetricUnavailable" xml:space="preserve"><value>The selected metric needs readings in both incidents.</value></data>
   <data name="AiIncidentCommonMetrics" xml:space="preserve"><value>Reply with a metric recorded in both incidents: {0}.</value></data>
   <data name="AiIncidentNoCommonMetric" xml:space="preserve"><value>No resource metric was recorded in both incidents.</value></data>
   <data name="AiIncidentSelectionUnavailable" xml:space="preserve"><value>One or both incident IDs are unavailable. Search again for the current IDs.</value></data>
@@ -3143,8 +3143,24 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiRecordingNoReadings" xml:space="preserve"><value>WinMon received no readings during the recording. No incident was saved.</value></data>
   <data name="AiRecordingPrompt" xml:space="preserve"><value>Record the next {0} seconds</value></data>
   <data name="AiRecordingRange" xml:space="preserve"><value>Choose a recording duration from 1 to {0} seconds.</value></data>
-  <data name="AiRecordingSaved" xml:space="preserve"><value>Saved incident #{0}. Open History → Saved incidents to analyze it.</value></data>
+  <data name="AiRecordingSaved" xml:space="preserve"><value>Saved incident #{0}. Ask “Analyze incident #{0}” to investigate it.</value></data>
   <data name="AiRecordingSaveFailed" xml:space="preserve"><value>WinMon could not save the incident.</value></data>
   <data name="AiRecordingSaving" xml:space="preserve"><value>Saving incident…</value></data>
   <data name="AiRecordingStart" xml:space="preserve"><value>Start recording</value></data>
+  <data name="AiSuggestionWeeklyCharts" xml:space="preserve"><value>Chart paging, commit, and GPU history</value></data>
+  <data name="AiSuggestionWeeklyChartsPrompt" xml:space="preserve"><value>Plot paging, memory commit, and GPU utilization over the last seven days</value></data>
+  <data name="AiSuggestionTemperatureCharts" xml:space="preserve"><value>Chart CPU and GPU temperatures</value></data>
+  <data name="AiSuggestionTemperatureChartsPrompt" xml:space="preserve"><value>Plot CPU and GPU temperatures over the last hour</value></data>
+  <data name="AiSuggestionDiskLatencyChart" xml:space="preserve"><value>Chart disk latency</value></data>
+  <data name="AiSuggestionDiskLatencyChartPrompt" xml:space="preserve"><value>Plot primary disk latency over the last hour</value></data>
+  <data name="AiSuggestionCrashChart" xml:space="preserve"><value>Chart app crashes</value></data>
+  <data name="AiSuggestionCrashChartPrompt" xml:space="preserve"><value>Plot app crash history yesterday</value></data>
+  <data name="AiSuggestionGpuRule" xml:space="preserve"><value>Draft a GPU temperature rule</value></data>
+  <data name="AiSuggestionGpuRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for GPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
+  <data name="AiSuggestionCommitRule" xml:space="preserve"><value>Draft a memory pressure rule</value></data>
+  <data name="AiSuggestionCommitRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for memory pressure above {0}% for {1} seconds.</value></data>
+  <data name="AiSuggestionPagingRule" xml:space="preserve"><value>Draft a paging reads rule</value></data>
+  <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
+  <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>Draft an app CPU rule</value></data>
+  <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
 </root>

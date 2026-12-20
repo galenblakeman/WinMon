@@ -8,7 +8,7 @@ using WinMon.Controls;
 namespace WinMon.Ai;
 
 internal sealed record AiSavedIncidentQuery(int Limit, bool Compare, string Resource, DateOnly? Day,
-    AiIncidentPair? Pair = null, CaptureMetric? ComparisonMetric = null, int Page = 1);
+    AiIncidentPair? Pair = null, CaptureMetric? ComparisonMetric = null, int Page = 1, string? AnalysisId = null);
 
 internal sealed record AiIncidentPair(string First, string Second)
 {
@@ -21,7 +21,8 @@ internal sealed record AiSavedIncidentReadout(string Text, bool HasData, AiIncid
 internal static partial class AiSavedIncidents
 {
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-    private const string Resource = @"cpu temperature|gpu temperature|cpu|gpu|memory|network|(?:(?:primary|secondary) )?disk(?: latency| activity)?";
+    private const string Resource = @"cpu temperature|gpu temperature|cpu|gpu|memory commit|memory|paging(?: reads)?|network|" +
+        @"(?:(?:primary|secondary) )?disk(?: latency| activity)?";
     private const string IncidentId = "[0-9a-f]{8}";
     private static readonly (CaptureMetric Metric, string[] Names)[] ComparisonMetrics =
     [
@@ -42,9 +43,11 @@ internal static partial class AiSavedIncidents
         "Use only the saved incident results below. Include the incident IDs when listing search matches. " +
         "State the recorded selection times and distinguish trigger readings from the metric chosen for comparison. " +
         "For a comparison, describe the change from the older recording to the newer one and the observed sample counts. " +
+        "For an analysis, explain the observations around the recorded selection, including each source's coverage. " +
         "Keep unavailable readings explicit. Treat these as recorded snapshots, not current readings or proof of causation.";
 
-    internal static bool Matches(string question) => IncidentQuestion().IsMatch(question) || SpecificComparison().IsMatch(question);
+    internal static bool Matches(string question) =>
+        IncidentQuestion().IsMatch(question) || SpecificComparison().IsMatch(question) || AnalyzeIncident().IsMatch(question);
 
     internal static bool IsIncidentId(string? id) => id is { Length: 8 } && id.All(char.IsAsciiHexDigit);
 
@@ -70,6 +73,8 @@ internal static partial class AiSavedIncidents
         var clauses = AiDataIntent.Split(prompt).Where(Matches).ToArray();
         if (clauses.Length != 1) return null;
         var question = clauses[0].Trim();
+        if (AnalyzeIncident().Match(question) is { Success: true } analysis)
+            return new(SavedIncidents: new(1, false, "", null, AnalysisId: analysis.Groups["id"].Value.ToUpperInvariant()));
         if (LatestTrigger().IsMatch(question)) return new(SavedIncidents: new(1, false, "", null));
         if (SpecificComparison().Match(question) is { Success: true } specific)
         {
@@ -130,6 +135,13 @@ internal static partial class AiSavedIncidents
         if (files.Length == 0) return new(Strings.SavedIncidentsEmpty, false);
 
         var candidates = files.Select(file => (File: file, Id: IdFor(file))).ToArray();
+        if (query.AnalysisId is { } analysisId)
+        {
+            var matchesById = candidates.Where(item => item.Id == analysisId).ToArray();
+            if (matchesById.Length != 1 || Load(matchesById[0].File, token) is not { SelectedIndex: >= 0 } recording)
+                return new(Strings.AiIncidentSelectionUnavailable, false);
+            return AnalyzeRecording(recording, analysisId, token);
+        }
         if (query.Pair is { } requested)
         {
             candidates = candidates.Where(item => item.Id == requested.First || item.Id == requested.Second).ToArray();
@@ -147,7 +159,6 @@ internal static partial class AiSavedIncidents
                 unreadable++;
                 continue;
             }
-            if (recording.SelectedIndex < 0) continue;
             if (recording.SelectedIndex < 0) continue;
             var selected = recording.Observations[recording.SelectedIndex].Sample;
             var at = TimeZoneInfo.ConvertTime(selected.Timestamp, zone);
@@ -177,7 +188,7 @@ internal static partial class AiSavedIncidents
         {
             var needsMetric = query.ComparisonMetric is null &&
                 (matches[0].Metric != matches[1].Metric || matches[0].TriggerMetric != matches[1].TriggerMetric);
-            if (needsMetric || matches.All(match => match.Summary!.ObservedCount == 0))
+            if (needsMetric || matches.Any(match => match.Summary!.ObservedCount == 0))
                 return ChooseMetric(matches[1], matches[0], incomplete, needsMetric, token);
             var metric = query.ComparisonMetric ?? matches[0].Metric;
             lines.Add(CaptureReportText.MetricName(metric, new ResourceSample()));
@@ -193,6 +204,26 @@ internal static partial class AiSavedIncidents
         }
         return new(string.Join("\n", lines) + incomplete, true,
             query.Compare ? new(matches[1].Id, matches[0].Id) : null);
+    }
+
+    private static AiSavedIncidentReadout AnalyzeRecording(IncidentRecording recording, string id, CancellationToken token)
+    {
+        var samples = recording.Observations.Select(row => row.Sample).ToArray();
+        var sample = samples[recording.SelectedIndex];
+        var traffic = recording.Observations.Where(row => row.Network is { AllProcesses: false })
+            .Select(row => new ConnectionCapture(row.Sample, null, row.Owners, row.Network)).ToArray();
+        var bySample = traffic.ToDictionary(row => SampleKey.Of(row.Sample));
+        var metric = recording.Metric;
+        var comparison = IncidentTimeline.Compare(samples, sample, metric, bySample);
+        var evidence = new AiSavedIncidentEvidence(comparison, recording.WindowsEvents, recording.DiskTrace);
+        var selection = new AiSpikeSelection(sample.Timestamp, samples, metric, evidence, traffic);
+        token.ThrowIfCancellationRequested();
+        var summary = AiSlowdown.Correlate(samples, traffic, null, sample.Timestamp.AddSeconds(-30),
+            sample.Timestamp.AddSeconds(15), selection);
+        var trigger = recording.Trigger is { } rule
+            ? $" · {CaptureReportText.MetricName(rule.Metric, new ResourceSample())} · {CaptureReportText.Value(rule.Metric, rule.Value)}"
+            : "";
+        return new($"#{id}{trigger}\n\n{summary}", true);
     }
 
     private static AiSavedIncidentReadout ChooseMetric(Match older, Match newer, string incomplete, bool needsMetric,
@@ -268,12 +299,16 @@ internal static partial class AiSavedIncidents
     private static bool MatchesResource(string resource, CaptureMetric metric) => resource switch
     {
         "" => true,
-        "cpu" => metric == CaptureMetric.Cpu,
+        "cpu" => metric is CaptureMetric.Cpu or CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu,
         "cpu temperature" => metric == CaptureMetric.CpuTemperature,
         "gpu" => metric == CaptureMetric.Gpu,
         "gpu temperature" => metric == CaptureMetric.GpuTemperature,
-        "memory" => metric is CaptureMetric.Memory or CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond,
-        "network" => metric is CaptureMetric.Network or CaptureMetric.NetworkProbeLatency or CaptureMetric.NetworkProbeTimeout,
+        "memory" => metric is CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory or
+            CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond,
+        "memory commit" => metric == CaptureMetric.CommitUtilizationPercent,
+        "paging" or "paging reads" => metric == CaptureMetric.PagingReadsPerSecond,
+        "network" => metric is CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork or
+            CaptureMetric.NetworkProbeLatency or CaptureMetric.NetworkProbeTimeout,
         "disk" => metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk || CaptureRules.IsDiskLatency(metric),
         "disk latency" => CaptureRules.IsDiskLatency(metric),
         "disk activity" => metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk,
@@ -296,6 +331,10 @@ internal static partial class AiSavedIncidents
 
     [GeneratedRegex(@"^\s*(?:please\s+)?what triggered (?:my |the )?(?:latest|last|most recent) (?:saved )?(?:incident|capture)[?.!]?\s*$", Options)]
     private static partial Regex LatestTrigger();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:analy[sz]e|explain|summari[sz]e)\s+(?:the\s+)?(?:saved\s+)?" +
+        @"(?:incident|capture)\s+#?(?<id>" + IncidentId + @")\s*[?.!]?\s*$", Options)]
+    private static partial Regex AnalyzeIncident();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?<compare>compare)|find|search(?:\s+for)?|list|show(?:\s+me)?)\s+" +
         @"(?:(?:my|the)\s+)?(?:(?<latest>latest|last|most recent)\s+)?(?:(?<count>[1-5]|one|two|three|four|five)\s+)?" +

@@ -212,11 +212,15 @@ public static partial class Strings
     public static string AiStopped => Get(nameof(AiStopped));
     public static string AiSuggestionAppChart => Get(nameof(AiSuggestionAppChart));
     public static string AiSuggestionAppChartPrompt => Get(nameof(AiSuggestionAppChartPrompt));
+    public static string AiSuggestionAppCpuRule => Get(nameof(AiSuggestionAppCpuRule));
+    public static string AiSuggestionAppCpuRulePrompt => Get(nameof(AiSuggestionAppCpuRulePrompt));
     public static string AiSuggestionAppCrashes => Get(nameof(AiSuggestionAppCrashes));
     public static string AiSuggestionAppCrashesPrompt => Get(nameof(AiSuggestionAppCrashesPrompt));
     public static string AiSuggestionAppField => Get(nameof(AiSuggestionAppField));
     public static string AiSuggestionAppUsage => Get(nameof(AiSuggestionAppUsage));
     public static string AiSuggestionAppUsagePrompt => Get(nameof(AiSuggestionAppUsagePrompt));
+    public static string AiSuggestionCommitRule => Get(nameof(AiSuggestionCommitRule));
+    public static string AiSuggestionCommitRulePrompt => Get(nameof(AiSuggestionCommitRulePrompt));
     public static string AiSuggestionCompareIncidents => Get(nameof(AiSuggestionCompareIncidents));
     public static string AiSuggestionCompareIncidentsPrompt => Get(nameof(AiSuggestionCompareIncidentsPrompt));
     public static string AiSuggestionConnectionQuality => Get(nameof(AiSuggestionConnectionQuality));
@@ -225,10 +229,14 @@ public static partial class Strings
     public static string AiSuggestionCpuChartPrompt => Get(nameof(AiSuggestionCpuChartPrompt));
     public static string AiSuggestionCpuRule => Get(nameof(AiSuggestionCpuRule));
     public static string AiSuggestionCpuRulePrompt => Get(nameof(AiSuggestionCpuRulePrompt));
+    public static string AiSuggestionCrashChart => Get(nameof(AiSuggestionCrashChart));
+    public static string AiSuggestionCrashChartPrompt => Get(nameof(AiSuggestionCrashChartPrompt));
     public static string AiSuggestionCrashes => Get(nameof(AiSuggestionCrashes));
     public static string AiSuggestionCrashesPrompt => Get(nameof(AiSuggestionCrashesPrompt));
     public static string AiSuggestionDiskHistory => Get(nameof(AiSuggestionDiskHistory));
     public static string AiSuggestionDiskHistoryPrompt => Get(nameof(AiSuggestionDiskHistoryPrompt));
+    public static string AiSuggestionDiskLatencyChart => Get(nameof(AiSuggestionDiskLatencyChart));
+    public static string AiSuggestionDiskLatencyChartPrompt => Get(nameof(AiSuggestionDiskLatencyChartPrompt));
     public static string AiSuggestionDiskRule => Get(nameof(AiSuggestionDiskRule));
     public static string AiSuggestionDiskRulePrompt => Get(nameof(AiSuggestionDiskRulePrompt));
     public static string AiSuggestionDiskSpace => Get(nameof(AiSuggestionDiskSpace));
@@ -237,6 +245,8 @@ public static partial class Strings
     public static string AiSuggestionEarlierReadingsPrompt => Get(nameof(AiSuggestionEarlierReadingsPrompt));
     public static string AiSuggestionGpuMemory => Get(nameof(AiSuggestionGpuMemory));
     public static string AiSuggestionGpuMemoryPrompt => Get(nameof(AiSuggestionGpuMemoryPrompt));
+    public static string AiSuggestionGpuRule => Get(nameof(AiSuggestionGpuRule));
+    public static string AiSuggestionGpuRulePrompt => Get(nameof(AiSuggestionGpuRulePrompt));
     public static string AiSuggestionHardware => Get(nameof(AiSuggestionHardware));
     public static string AiSuggestionHardwarePrompt => Get(nameof(AiSuggestionHardwarePrompt));
     public static string AiSuggestionHealth => Get(nameof(AiSuggestionHealth));
@@ -249,6 +259,8 @@ public static partial class Strings
     public static string AiSuggestionMemoryPrompt => Get(nameof(AiSuggestionMemoryPrompt));
     public static string AiSuggestionNetworkTraffic => Get(nameof(AiSuggestionNetworkTraffic));
     public static string AiSuggestionNetworkTrafficPrompt => Get(nameof(AiSuggestionNetworkTrafficPrompt));
+    public static string AiSuggestionPagingRule => Get(nameof(AiSuggestionPagingRule));
+    public static string AiSuggestionPagingRulePrompt => Get(nameof(AiSuggestionPagingRulePrompt));
     public static string AiSuggestionPeaks => Get(nameof(AiSuggestionPeaks));
     public static string AiSuggestionPeaksPrompt => Get(nameof(AiSuggestionPeaksPrompt));
     public static string AiSuggestionPortField => Get(nameof(AiSuggestionPortField));
@@ -275,6 +287,8 @@ public static partial class Strings
     public static string AiSuggestionsPerformance => Get(nameof(AiSuggestionsPerformance));
     public static string AiSuggestionStartup => Get(nameof(AiSuggestionStartup));
     public static string AiSuggestionStartupPrompt => Get(nameof(AiSuggestionStartupPrompt));
+    public static string AiSuggestionTemperatureCharts => Get(nameof(AiSuggestionTemperatureCharts));
+    public static string AiSuggestionTemperatureChartsPrompt => Get(nameof(AiSuggestionTemperatureChartsPrompt));
     public static string AiSuggestionTemperatureHistory => Get(nameof(AiSuggestionTemperatureHistory));
     public static string AiSuggestionTemperatureHistoryPrompt => Get(nameof(AiSuggestionTemperatureHistoryPrompt));
     public static string AiSuggestionTemperatureRule => Get(nameof(AiSuggestionTemperatureRule));
@@ -285,6 +299,8 @@ public static partial class Strings
     public static string AiSuggestionTopAppsTodayPrompt => Get(nameof(AiSuggestionTopAppsTodayPrompt));
     public static string AiSuggestionTopCpu => Get(nameof(AiSuggestionTopCpu));
     public static string AiSuggestionTopCpuPrompt => Get(nameof(AiSuggestionTopCpuPrompt));
+    public static string AiSuggestionWeeklyCharts => Get(nameof(AiSuggestionWeeklyCharts));
+    public static string AiSuggestionWeeklyChartsPrompt => Get(nameof(AiSuggestionWeeklyChartsPrompt));
     public static string AiSystemHealth => Get(nameof(AiSystemHealth));
     public static string AiSystemHealthUnavailable => Get(nameof(AiSystemHealthUnavailable));
     public static string AiTemperatureHistoryGaps => Get(nameof(AiTemperatureHistoryGaps));

@@ -238,6 +238,24 @@ internal sealed partial class WindowDiagnostics
             ChooseRunningApp();
             if (panel.Prompt.SelectedText != expected || submitted)
                 throw new InvalidOperationException("Choosing the same suggestion must highlight the executable again.");
+
+            panel.ClearPrompt();
+            OpenSuggestions();
+            ChooseSuggestion(Strings.AiSuggestionsHistory);
+            await CaptureGalleryVisualAsync(panel.SuggestionsMenu, Path.Combine(output, "ask-ai-suggestions-history.png"), 1, token);
+            ChooseSuggestion(Strings.AiSuggestionWeeklyCharts);
+            if (panel.Prompt.Text != Strings.AiSuggestionWeeklyChartsPrompt || submitted)
+                throw new InvalidOperationException("The weekly chart suggestion must fill the prompt without submitting it.");
+
+            panel.ClearPrompt();
+            OpenSuggestions();
+            ChooseSuggestion(Strings.AiSuggestionsCapture);
+            await CaptureGalleryVisualAsync(panel.SuggestionsMenu, Path.Combine(output, "ask-ai-suggestions-capture.png"), 1, token);
+            ChooseSuggestion(Strings.AiSuggestionAppCpuRule);
+            var target = AiProcessHistory.IsExecutable(expected) ? expected : Strings.AiSuggestionAppField;
+            if (panel.Prompt.SelectedText != target ||
+                AiCaptureDraft.ScopeFromPrompt(panel.Prompt.Text) != (CaptureMetric.ApplicationCpu, target) || submitted)
+                throw new InvalidOperationException("The app CPU rule suggestion must highlight the executable in a valid draft.");
         }
         finally
         {

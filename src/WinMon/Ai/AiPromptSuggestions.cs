@@ -56,9 +56,9 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionConnectionQuality, Strings.AiSuggestionConnectionQualityPrompt),
             new(Strings.AiSuggestionListener, Strings.AiSuggestionListenerPrompt,
                 DefaultValue: context.ListenerPort?.ToString(CultureInfo.InvariantCulture) ?? Strings.AiSuggestionPortField),
-            context.HasPortOwner
-                ? new(Strings.AiSuggestionPreviousPid, Strings.AiSuggestionPreviousPidPrompt)
-                : new(Strings.AiSuggestionTopAppsToday, Strings.AiSuggestionTopAppsTodayPrompt)
+            new(Strings.AiSuggestionTopAppsToday, Strings.AiSuggestionTopAppsTodayPrompt),
+            .. context.HasPortOwner ? new AiPromptSuggestion[]
+                { new(Strings.AiSuggestionPreviousPid, Strings.AiSuggestionPreviousPidPrompt) } : []
         ];
         AiPromptSuggestion[] history =
         [
@@ -71,18 +71,29 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionProcessHistory, Strings.AiSuggestionProcessHistoryPrompt, DefaultValue: executable),
             new(Strings.AiSuggestionCpuChart, Strings.AiSuggestionCpuChartPrompt),
             new(Strings.AiSuggestionAppChart, Strings.AiSuggestionAppChartPrompt),
+            new(Strings.AiSuggestionWeeklyCharts, Strings.AiSuggestionWeeklyChartsPrompt),
+            new(Strings.AiSuggestionTemperatureCharts, Strings.AiSuggestionTemperatureChartsPrompt),
+            new(Strings.AiSuggestionDiskLatencyChart, Strings.AiSuggestionDiskLatencyChartPrompt),
+            new(Strings.AiSuggestionCrashChart, Strings.AiSuggestionCrashChartPrompt),
             new(Strings.AiSuggestionSavedIncidents, Strings.AiSuggestionSavedIncidentsPrompt),
             new(Strings.AiSuggestionCompareIncidents, Strings.AiSuggestionCompareIncidentsPrompt)
         ];
         var rules = CaptureRuleSetting.Defaults;
+        var appCpu = rules.First(rule => rule.Metric == CaptureMetric.ApplicationCpu);
         AiPromptSuggestion[] capture =
         [
             new(Strings.AiRecordingStart, Strings.AiRecordingPrompt, DefaultValue: "60"),
             Capture(Strings.AiSuggestionCpuRule, Strings.AiSuggestionCpuRulePrompt, CaptureMetric.Cpu),
             Capture(Strings.AiSuggestionDiskRule, Strings.AiSuggestionDiskRulePrompt, CaptureMetric.PrimaryDiskLatency),
-            context.HasEarlierReadings
-                ? new(Strings.AiSuggestionEarlierReadings, Strings.AiSuggestionEarlierReadingsPrompt)
-                : Capture(Strings.AiSuggestionTemperatureRule, Strings.AiSuggestionTemperatureRulePrompt, CaptureMetric.CpuTemperature)
+            Capture(Strings.AiSuggestionTemperatureRule, Strings.AiSuggestionTemperatureRulePrompt, CaptureMetric.CpuTemperature),
+            Capture(Strings.AiSuggestionGpuRule, Strings.AiSuggestionGpuRulePrompt, CaptureMetric.GpuTemperature),
+            Capture(Strings.AiSuggestionCommitRule, Strings.AiSuggestionCommitRulePrompt, CaptureMetric.CommitUtilizationPercent),
+            Capture(Strings.AiSuggestionPagingRule, Strings.AiSuggestionPagingRulePrompt, CaptureMetric.PagingReadsPerSecond),
+            new(Strings.AiSuggestionAppCpuRule,
+                string.Format(CultureInfo.InvariantCulture, Strings.AiSuggestionAppCpuRulePrompt, "{0}", appCpu.Threshold, appCpu.Seconds),
+                DefaultValue: executable),
+            .. context.HasEarlierReadings ? new AiPromptSuggestion[]
+                { new(Strings.AiSuggestionEarlierReadings, Strings.AiSuggestionEarlierReadingsPrompt) } : []
         ];
 
         return
