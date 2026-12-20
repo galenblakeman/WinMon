@@ -102,8 +102,7 @@ internal static class AiHistorySkill
                     recorded ??= backgroundTrends;
                 }
             }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
-                                          or ArgumentException)
+            catch (Exception error) when (AiText.IsHistoryReadFailure(error))
             {
                 Trace.TraceWarning("Ask AI could not read background history: {0}", error.Message);
                 status = Strings.AiHistoryBackgroundReadFailed;
@@ -178,8 +177,7 @@ internal static class AiHistorySkill
                 if (readBackgroundSamples is not null && (MissingSeconds() > 0.01 || peaks.Count == 0))
                     AddSamples(await readBackgroundSamples(token).ConfigureAwait(false), background: true);
             }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
-                                          or ArgumentException)
+            catch (Exception error) when (AiText.IsHistoryReadFailure(error))
             {
                 Trace.TraceWarning("Ask AI could not read background history: {0}", error.Message);
                 status = Strings.AiHistoryBackgroundReadFailed;
@@ -361,8 +359,7 @@ internal static class AiHistorySkill
                 token.ThrowIfCancellationRequested();
                 buckets = SupplementTrendBuckets(buckets, archive.GetBuckets(end, end - start), metrics, ref usedBackground);
             }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
-                                          or ArgumentException)
+            catch (Exception error) when (AiText.IsHistoryReadFailure(error))
             {
                 Trace.TraceWarning("Ask AI could not read background history: {0}", error.Message);
                 status = Strings.AiHistoryBackgroundReadFailed;

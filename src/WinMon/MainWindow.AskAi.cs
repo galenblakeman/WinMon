@@ -39,37 +39,6 @@ public partial class MainWindow
     private string _aiStatus = "";
     private int _aiConversationVersion;
 
-    private static readonly IReadOnlyDictionary<AiDataSources, Func<string>> AiRangePrompts =
-        new Dictionary<AiDataSources, Func<string>>
-        {
-            [AiDataSources.History] = () => Strings.AiClarifyHistoryRange,
-            [AiDataSources.ProcessHistory] = () => Strings.AiProcessHistoryRange,
-            [AiDataSources.SavedIncidents] = () => Strings.AiIncidentQuery,
-            [AiDataSources.SystemHealth] = () => Strings.AiClarifyHistoryRange,
-            [AiDataSources.DiskCapacity] = () => Strings.AiReadingsUnavailable,
-            [AiDataSources.MemoryPressure] = () => Strings.AiReadingsUnavailable,
-            [AiDataSources.GpuMemory] = () => Strings.AiReadingsUnavailable,
-            [AiDataSources.AppCrashes] = () => Strings.AiClarifyCrashRange,
-            [AiDataSources.AppUsage] = () => Strings.AiClarifyUsageRange,
-            [AiDataSources.Both] = () => Strings.AiClarifyUsageRange,
-            [AiDataSources.NetworkReliability] = () => Strings.AiClarifyReliabilityRange,
-            [AiDataSources.Slowdown] = () => Strings.AiClarifySlowdownRange,
-            [AiDataSources.ServiceUsage] = () => Strings.ServicesUnavailable
-        };
-
-    private static readonly IReadOnlyDictionary<AiDataSources, Func<string>> AiUnavailableMessages =
-        new Dictionary<AiDataSources, Func<string>>
-        {
-            [AiDataSources.AppUsage] = () => Strings.AiUsageUnavailable,
-            [AiDataSources.HardwareInfo] = () => $"{Strings.MenuHardwareInfo}: {Strings.Unavailable}",
-            [AiDataSources.AppCrashes] = () => Strings.AiCrashUnavailable,
-            [AiDataSources.SystemHealth] = () => Strings.AiSystemHealthUnavailable,
-            [AiDataSources.DiskCapacity] = () => Strings.AiDiskCapacityUnavailable,
-            [AiDataSources.ServiceUsage] = () => Strings.ServicesUnavailable,
-            [AiDataSources.NetworkReliability] = () => Strings.AiNetworkReliabilityUnavailable,
-            [AiDataSources.Slowdown] = () => Strings.AiHistoryNoReadings
-        };
-
     private void OnToggleAskAi(object sender, RoutedEventArgs args)
     {
         if (!_preferences.Ai.Enabled || CompactMode || IsClosing) return;
@@ -522,10 +491,9 @@ public partial class MainWindow
         var turnUsage = default(AiTokenUsage);
         var responseModel = preferences.Model;
         var refresh = Stopwatch.StartNew();
-        var networkStatus = Strings.NetworkProcessMonitoringUnavailable;
-        var historyStatus = Strings.AiHistoryNoReadings;
-        var incidentStatus = Strings.AiIncidentNone;
-        AiIncidentPair? incidentMetricChoice = null;
+        var readings = new AiReadings(this, operation, offered, intent.Question, spike,
+            new(readLiveSample, readHardware, readBackgroundTrends, readCrashes, readDiskCapacity));
+        var cutOff = false;
         var directIncident = direct is [{ Sources: AiDataSources.SavedIncidents }];
         UpdateAskAi(turn);
         try
@@ -540,12 +508,7 @@ public partial class MainWindow
             var transport = client ?? AiClient.Shared;
             string? context = null;
             var autoApproved = false;
-            var snapshotLabels = new List<AiSnapshotLabel>();
-            var chartOffers = new Dictionary<string, AiReplyChart>(StringComparer.Ordinal);
-            Task<IReadOnlyList<MonitorSample>>? historyBackgroundSamples = null;
-            Task<ResourceTrendArchive>? historyBackgroundTrends = null;
             var explicitChart = AiChartReply.ExplicitRequest().IsMatch(prompt);
-            var requestedChartData = false;
             if (direct.Length > 0 && !await PrepareDirectDataAsync()) return;
 
             var key = (readKey ?? AiCredentials.Read)(preferences);
@@ -561,7 +524,7 @@ public partial class MainWindow
                         intent.DiskCapacity ? Strings.AiDiskCapacityNeedsData : Strings.AiPortLookupNeedsData;
                     return;
                 }
-                var (localSnapshot, unavailable, portOwner) = await ReadLocalAnswerAsync();
+                var (localSnapshot, unavailable, portOwner) = await readings.ReadLocalAnswerAsync(intent, prior);
                 if (localSnapshot is null)
                 {
                     _aiStatus = unavailable;
@@ -570,44 +533,6 @@ public partial class MainWindow
                 await SaveAskAiTurnAsync(turn, new("assistant", localSnapshot)
                     { WinMonData = localSnapshot, PortOwner = portOwner, Usage = default(AiTokenUsage) },
                     _aiLastProvider, conversationVersion);
-            }
-
-            async Task<(string? Text, string Unavailable, AiPortOwnerReference? Owner)> ReadLocalAnswerAsync()
-            {
-                if (intent.PortLookup is { } lookup)
-                {
-                    var result = await ReadLocalPortAsync(lookup);
-                    return (result?.Text, Strings.ConnectionsUnavailable, result?.Owner);
-                }
-                if (intent.PortProcessDetails || intent.Application is not null)
-                {
-                    var sample = _samplingError == SamplingError.ReadingsUnavailable
-                        ? null : readLiveSample is null ? Session.LatestFull : readLiveSample();
-                    var now = DateTimeOffset.UtcNow;
-                    if (intent.Application is { } application)
-                    {
-                        var (text, unavailable) = AiLiveProcessDetails.ReadApplication(application, sample, now);
-                        return (text, unavailable, null);
-                    }
-                    var owner = prior.LastOrDefault()?.PortOwner;
-                    var (details, unavailableOwner) = AiLiveProcessDetails.ReadPortOwner(owner, sample, now);
-                    return (details, unavailableOwner, owner);
-                }
-
-                operation.Start();
-                return (await ReadDiskCapacityAsync(), Strings.AiDiskCapacityUnavailable, null);
-            }
-
-            async Task<AiPortReadout?> ReadLocalPortAsync(AiPortLookup lookup)
-            {
-                var capture = _samplingError == SamplingError.ReadingsUnavailable ? null : Session.Connections.Latest;
-                if (lookup.NeedsOwnerRefresh(capture, DateTimeOffset.UtcNow))
-                {
-                    operation.Start();
-                    var token = operation.Token;
-                    capture = await Task.Run(() => lookup.RefreshOwners(token), token).WaitAsync(token) ?? capture;
-                }
-                return lookup.Read(capture, DateTimeOffset.UtcNow);
             }
 
             async Task ReviewPriorChatAsync()
@@ -628,18 +553,19 @@ public partial class MainWindow
 
             async Task<bool> PrepareDirectDataAsync()
             {
-                var results = await ReadResultsAsync(direct);
+                var results = await readings.ReadResultsAsync(direct);
                 if (results is null) return false;
                 if (results.All(result => !result.HasData))
                 {
-                    if (directIncident && incidentMetricChoice is not null ||
+                    if (directIncident && readings.IncidentMetricChoice is not null ||
                         direct is [{ Sources: AiDataSources.AppUsage, Period: AiUsagePeriod.Last12Hours }] ||
                         direct is [{ IsResourceHistory: true } history] &&
-                        (history.HistoryTime is null || history.Metric != AiSkillMetric.Cpu && SupportsHistoryChart(history.Metric)))
+                        (history.HistoryTime is null || history.Metric != AiSkillMetric.Cpu && AiReadings.SupportsHistoryChart(history.Metric)))
                     {
+                        // No provider has seen this reply, so Review mode must preview it before the next send.
                         await SaveAskAiTurnAsync(turn, new("assistant", results[0].Text)
-                            { UsesWinMonContext = true, Usage = default(AiTokenUsage), IncidentMetricChoice = incidentMetricChoice },
-                            _aiLastProvider,
+                            { UsesWinMonContext = true, Usage = default(AiTokenUsage), IncidentMetricChoice = readings.IncidentMetricChoice },
+                            _preferences.DataMode == AiDataMode.AutoApprove ? _aiLastProvider : null,
                             conversationVersion);
                         return false;
                     }
@@ -678,7 +604,7 @@ public partial class MainWindow
                     if (calls.Length > 0)
                     {
                         var requests = calls.Select(call => call.Request).ToArray();
-                        var results = await ReadResultsAsync(requests);
+                        var results = await readings.ReadResultsAsync(requests);
                         if (results is null) return false;
                         if (results.Any(result => result.HasData))
                         {
@@ -690,7 +616,7 @@ public partial class MainWindow
                         await ReadReplyAsync(AiDataSources.None, calls.Select((call, index) =>
                             new AiDataExchange(call, results[index].Text)).ToArray());
                     }
-                    var completedReply = AiChartReply.Parse(response.ToString(), chartOffers, explicitChart);
+                    var completedReply = AiChartReply.Parse(response.ToString(), readings.ChartOffers, explicitChart);
                     if (string.IsNullOrWhiteSpace(completedReply.Text) && completedReply.Charts.Length == 0 ||
                         AiText.IsPendingToolReply(completedReply.Text))
                         throw new AiException(AiFailure.Response);
@@ -723,15 +649,16 @@ public partial class MainWindow
                         if (turn[index].SnapshotApproval != preferences.Provider)
                             turn[index] = turn[index] with { SnapshotApproval = preferences.Provider };
                 }
-                var (text, charts) = AiChartReply.Parse(response.ToString(), chartOffers, explicitChart);
-                if (explicitChart && requestedChartData && chartOffers.Count == 0)
+                var (text, charts) = AiChartReply.Parse(response.ToString(), readings.ChartOffers, explicitChart);
+                if (explicitChart && readings.RequestedChartData && readings.ChartOffers.Count == 0)
                     text = $"{text.TrimEnd()}\n\n{Strings.AiChartUnavailable}";
+                if (cutOff && !showReadingsWithoutAnalysis) text = $"{text.TrimEnd()}\n\n{Strings.AiReplyCutOff}";
                 await SaveAskAiTurnAsync(turn, new("assistant", text)
                 {
                     WinMonData = context,
                     Charts = charts.Length == 0 ? null : charts,
-                    IncidentMetricChoice = incidentMetricChoice,
-                    SnapshotLabels = snapshotLabels.Count > 0 ? snapshotLabels.ToArray() : null,
+                    IncidentMetricChoice = readings.IncidentMetricChoice,
+                    SnapshotLabels = readings.SnapshotLabels.Count > 0 ? readings.SnapshotLabels.ToArray() : null,
                     ReusedSnapshotIndices = reusedSnapshotIndices.Length > 0 ? reusedSnapshotIndices : null,
                     SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
                     SnapshotAutoApproval = autoApproved ? preferences.Provider : null,
@@ -741,290 +668,15 @@ public partial class MainWindow
                 }, preferences.Provider, conversationVersion);
             }
 
-            async Task<(string Text, bool HasData)[]?> ReadResultsAsync(AiSkillRequest[] selections)
-            {
-                var now = DateTimeOffset.UtcNow;
-                var zone = TimeZoneInfo.Local;
-                var ranges = ResolveRanges(selections, now, zone);
-                if (ranges is null) return null;
-
-                var results = new (string Text, bool HasData)[selections.Length];
-                for (var index = 0; index < selections.Length; index++)
-                {
-                    var selection = selections[index];
-                    requestedChartData |= selection.Sources == AiDataSources.AppCrashes ||
-                        selection.Sources.HasFlag(AiDataSources.AppUsage) ||
-                        selection.Sources == AiDataSources.History && SupportsHistoryChart(selection.Metric);
-                    var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
-                    results[index] = (data ?? UnavailableReadings(selection, now), data is not null);
-                }
-                return results;
-            }
-
-            void OfferChart(AiReplyChart chart)
-            {
-                if (!chart.IsValid()) return;
-                var id = chart.Id;
-                for (var suffix = 2; chartOffers.ContainsKey(id); suffix++) id = $"{chart.Id}-{suffix}";
-                chartOffers.Add(id, chart);
-            }
-
-            AiQuestionRange[]? ResolveRanges(AiSkillRequest[] selections, DateTimeOffset now, TimeZoneInfo zone)
-            {
-                var ranges = new AiQuestionRange[selections.Length];
-                for (var index = 0; index < selections.Length; index++)
-                {
-                    var selection = selections[index];
-                    var resolved = spike is not null ? new AiQuestionRange()
-                        : AiQuestionRange.Resolve(selection, intent.Question, now, zone);
-                    if (resolved is not { } range)
-                    {
-                        _aiStatus = AiRangePrompts.TryGetValue(selection.Sources, out var promptForRange)
-                            ? promptForRange() : Strings.AiClarifyNetworkRange;
-                        return null;
-                    }
-                    ranges[index] = range;
-                }
-                return ranges;
-            }
-
-            string UnavailableReadings(AiSkillRequest selection, DateTimeOffset now)
-            {
-                if (selection is { Sources: AiDataSources.AppUsage, Period: AiUsagePeriod.Last12Hours } &&
-                    AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes)
-                {
-                    var end = RollingUsageArchive.CompletedMinuteEnd(now);
-                    return $"{AiSkillData.RecentUsageCoverage(end.AddMinutes(-minutes), end, 0)}\n\n{Strings.AiUsageUnavailable}";
-                }
-                return selection.Sources switch
-                {
-                    AiDataSources.NetworkTraffic => networkStatus,
-                    AiDataSources.History => historyStatus,
-                    AiDataSources.SavedIncidents => incidentStatus,
-                    _ => AiUnavailableMessages.TryGetValue(selection.Sources, out var message)
-                        ? message() : Strings.AiReadingsUnavailable
-                };
-            }
-
-            async Task<string?> ReadWinMonDataAsync(AiSkillRequest selection, AiQuestionRange range,
-                DateTimeOffset now, TimeZoneInfo zone)
-            {
-                operation.Token.ThrowIfCancellationRequested();
-                if (_preferences.DataMode == AiDataMode.Off || offered == AiDataSources.None) return null;
-                if (selection.Sources == AiDataSources.SavedIncidents && range.SavedIncidents is { } query)
-                {
-                    var folder = _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
-                    var token = operation.Token;
-                    var result = await Task.Run(() => AiSavedIncidents.Read(folder, query, zone, token), token);
-                    incidentMetricChoice = result.MetricChoice;
-                    if (result.HasData) return RecordSnapshot(result.Text);
-                    incidentStatus = result.Text;
-                    return null;
-                }
-                if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.Slowdown or
-                    AiDataSources.NetworkReliability or AiDataSources.History or AiDataSources.ProcessHistory)
-                    return await ReadRecordedDataAsync(selection, range, now, zone);
-                return await ReadLiveDataAsync(selection, range, now);
-            }
-
-            async Task<string?> ReadRecordedDataAsync(AiSkillRequest selection, AiQuestionRange range,
-                DateTimeOffset now, TimeZoneInfo zone)
-            {
-                if (selection.Sources == AiDataSources.AppCrashes &&
-                    range.CrashStart is { } start && range.CrashEnd is { } end)
-                {
-                    var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes, selection.Application, OfferChart);
-                    if (crashes is not null)
-                        snapshotLabels.Add(new(Strings.AiAppCrashes, $"{AiSkillData.Timestamp(start)} – {AiSkillData.Timestamp(end)}"));
-                    return crashes;
-                }
-                return selection.Sources switch
-                {
-                    AiDataSources.Slowdown => await ReadSlowdownAsync(range, now, zone),
-                    AiDataSources.NetworkReliability => ReadNetworkReliability(range, now),
-                    AiDataSources.History => await ReadHistoryAsync(selection, range, now, zone),
-                    AiDataSources.ProcessHistory when range.HistoryStart is { } first && range.HistoryEnd is { } last =>
-                        RecordSnapshot(AiProcessHistory.Capture(selection, first, last, Session.History.Samples), history: true),
-                    _ => null
-                };
-            }
-
-            async Task<string?> ReadLiveDataAsync(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
-            {
-                if (selection.Sources == AiDataSources.HardwareInfo)
-                    return RecordSnapshot(await AiHardwareSkill.ReadAsync(operation.Token, readHardware));
-                if (selection.Sources == AiDataSources.DiskCapacity)
-                    return RecordSnapshot(await ReadDiskCapacityAsync());
-                if (selection.Sources == AiDataSources.StartupApps)
-                    return RecordSnapshot(await AiStartupApps.ReadAsync(_startupCapture?.Snapshot, operation.Token,
-                        StartupInventoryReaderForFixture, selection.Application));
-                if (selection.Sources is AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
-                {
-                    var sample = _samplingError == SamplingError.ReadingsUnavailable
-                        ? null : readLiveSample is null ? Session.LatestFull : readLiveSample();
-                    return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, _viewPaused));
-                }
-                if (selection.Sources == AiDataSources.ServiceUsage)
-                    return RecordSnapshot(AiServiceUsage.Capture(_samplingError is null ? Session.Services.Find(null) : null,
-                        now, _viewPaused, selection.Metric, selection.Application, selection.ServiceHostPid));
-                return selection.Sources switch
-                {
-                    AiDataSources.SystemHealth => ReadSystemHealth(),
-                    AiDataSources.NetworkTraffic => ReadNetworkTraffic(selection, range, now),
-                    AiDataSources.CurrentReadings => ReadCurrentReadings(now),
-                    _ => ReadPerformanceAndUsage(selection, range, now)
-                };
-            }
-
-            string? ReadSystemHealth()
-            {
-                var sample = readLiveSample is null ? Session.LatestFull : readLiveSample();
-                // The chart may hold a previous reading through a brief sensor miss.
-                var temperature = _diagnosticMode ? sample?.Resources.CpuTemperature : _cpuTemperature?.Reading;
-                var enabled = _preferences.CpuTemperatureMonitoringEnabled || _diagnosticMode && temperature is not null;
-                return RecordSnapshot(AiSystemHealth.Capture(sample, DateTimeOffset.UtcNow, temperature, enabled, _viewPaused));
-            }
-
-            async Task<string?> ReadSlowdownAsync(AiQuestionRange range, DateTimeOffset now, TimeZoneInfo zone)
-            {
-                var samples = spike?.Samples ?? Session.History.Samples;
-                var selection = spike ?? (range.SlowdownTime is { } at ? new(at, samples) : null);
-                var start = range.HistoryStart ?? (selection?.Center ?? now).AddSeconds(-30);
-                var end = range.HistoryEnd ?? selection?.Center.AddSeconds(15) ?? now;
-                if (spike is null && end > now) end = now;
-                var traffic = spike is null ? Session.Connections.Captures : spike.Traffic ?? [];
-                var probeTrends = spike?.Incident is null ? _resourceTrends : null;
-                string? retainedResources = null;
-                if (spike is null && !HasSamples(samples))
-                {
-                    var canReadBackground = !_diagnosticMode && BackgroundTrendReader.Supported;
-                    try
-                    {
-                        if (canReadBackground && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
-                        {
-                            var recent = await ReadBackgroundRecentSamplesAsync(now,
-                                RecentResourceHistory.RetentionSeconds, operation.Token);
-                            if (HasSamples(recent)) samples = recent;
-                        }
-                        if (!HasSamples(samples) && end - start >= TimeSpan.FromMinutes(1))
-                        {
-                            retainedResources = AiHistorySkill.DescribeSlowdownTrends(_resourceTrends, start, end, zone);
-                            if (retainedResources is null && (readBackgroundTrends is not null || canReadBackground))
-                            {
-                                var archive = await (readBackgroundTrends ?? LoadBackgroundArchiveAsync)(operation.Token);
-                                if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone) is { } summary)
-                                    retainedResources = $"{Strings.BackgroundCollectionTitle}\n{summary}";
-                            }
-                        }
-                    }
-                    catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or ArgumentException)
-                    {
-                        Trace.TraceWarning("Ask AI could not read background slowdown history: {0}", error.GetType().Name);
-                    }
-                }
-                return RecordSnapshot(AiSlowdown.Correlate(samples, traffic, probeTrends, start, end, selection, retainedResources),
-                    history: true);
-
-                bool HasSamples(IReadOnlyList<MonitorSample> readings) =>
-                    readings.Any(sample => !sample.IsGap && sample.Timestamp > start && sample.Timestamp <= end);
-            }
-
-            string? ReadNetworkReliability(AiQuestionRange range, DateTimeOffset now)
-            {
-                var seconds = range.NetworkSeconds ?? AiNetworkReliability.DefaultSeconds;
-                return RecordSnapshot(AiNetworkReliability.Capture(_resourceTrends, Session.History.Samples,
-                        range.ProbeStart ?? now.AddSeconds(-seconds), range.ProbeEnd ?? now),
-                    history: true);
-            }
-
-            async Task<string?> ReadHistoryAsync(AiSkillRequest selection, AiQuestionRange range,
-                DateTimeOffset now, TimeZoneInfo zone)
-            {
-                var canReadBackground = !_diagnosticMode && BackgroundTrendReader.Supported;
-                Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples = canReadBackground
-                    ? token => historyBackgroundSamples ??= ReadBackgroundRecentSamplesAsync(now, RecentResourceHistory.RetentionSeconds, token)
-                    : null;
-                Func<CancellationToken, Task<ResourceTrendArchive>>? loadBackgroundTrends = readBackgroundTrends is not null || canReadBackground
-                    ? token => historyBackgroundTrends ??= readBackgroundTrends is { } read
-                        ? read(token) : Task.Run(() => LoadBackgroundArchiveAsync(token), token)
-                    : null;
-                var result = selection.Period == AiUsagePeriod.Last24Hours
-                    ? await AiHistorySkill.CaptureLastDayAsync(now, zone, Session.History.Samples, _resourceTrends,
-                        operation.Token, loadBackgroundTrends, OfferChart)
-                    : await AiHistorySkill.CaptureAsync(range.HistoryTime, now, zone,
-                        Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends,
-                        lookbackMinutes: range.HistoryMinutes, peakMetric: selection.Metric,
-                        intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd,
-                        addChart: SupportsHistoryChart(selection.Metric) ? OfferChart : null);
-                historyStatus = result.Status;
-                return RecordSnapshot(result.Context, history: true);
-            }
-
-            string? ReadNetworkTraffic(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
-            {
-                var (capture, frame, owners, network, enabled) = ConnectionReadings(live: true);
-                if (_diagnosticMode && Session.LatestFull is { } latest)
-                    capture = new ConnectionCapture(latest, frame, owners, network);
-                var totals = selection.Metric == AiSkillMetric.NetworkTotal;
-                var result = AiNetworkTraffic.Capture(enabled, capture,
-                    totals ? Session.Connections.Captures : [], now, totals,
-                    range.NetworkSeconds ?? _preferences.ConnectionTrafficSeconds, selection.Application);
-                networkStatus = result.Status;
-                return RecordSnapshot(result.Context);
-            }
-
-            string? ReadCurrentReadings(DateTimeOffset now)
-            {
-                var sample = readLiveSample is null ? Session.LatestFull : readLiveSample();
-                var readings = AiCurrentReadings.Capture(sample, now, _viewPaused);
-                return readings is null ? null :
-                    RecordSnapshot($"{Strings.AiLivePerformance}\n{readings.ToDisplayText()}");
-            }
-
-            string? ReadPerformanceAndUsage(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
-            {
-                var live = selection.Sources.HasFlag(AiDataSources.LivePerformance)
-                    ? AiSkillData.LivePerformance(readLiveSample is null ? Session.LatestFull : readLiveSample(),
-                        now, _viewPaused, selection.Metric)
-                    : null;
-                var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
-                    ? AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes
-                         ? AiSkillData.RecentAppUsage(Session.UsageHistory, now, selection.Metric, selection.Application, _rollingUsage,
-                             OfferChart, minutes)
-                        : AiSkillData.AppUsage(Session.Usage, Session.LatestFull?.Timestamp, _usageArchive,
-                             now, selection.Metric, selection.Period, selection.Application, range.UsageDate, OfferChart)
-                    : null;
-                RecordSnapshot(live);
-                RecordSnapshot(usage);
-                if (live is null && usage is null) return null;
-                return selection.Sources == AiDataSources.Both
-                    ? (live ?? Strings.AiReadingsUnavailable) + "\n\n" + (usage ?? Strings.AiUsageUnavailable)
-                    : live ?? usage;
-            }
-
-            string? RecordSnapshot(string? data, bool history = false)
-            {
-                if (data is not null) snapshotLabels.Add(AiSnapshotLabel.FromContext(data, history));
-                return data;
-            }
-
-            async Task<string?> ReadDiskCapacityAsync()
-            {
-                var token = operation.Token;
-                var reader = readDiskCapacity ?? AiDiskCapacity.Read;
-                var volumes = await Task.Run(() => reader(token), token).WaitAsync(token);
-                token.ThrowIfCancellationRequested();
-                return AiDiskCapacity.Format(volumes, DateTimeOffset.UtcNow);
-            }
-
             async Task<AiDataCall[]> ReadReplyAsync(AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges)
             {
                 operation.Token.ThrowIfCancellationRequested();
                 responseModel = preferences.Model;
+                cutOff = false;
                 var requested = new List<AiDataCall>();
                 var requestUsage = default(AiTokenUsage);
-                var chartGuidance = chartOffers.Count == 0 ? null : string.Join("\n",
-                    chartOffers.Select(offer => AiChartReply.Offer(offer.Key, offer.Value)));
+                var chartGuidance = readings.ChartOffers.Count == 0 ? null : string.Join("\n",
+                    readings.ChartOffers.Select(offer => AiChartReply.Offer(offer.Key, offer.Value)));
                 try
                 {
                     await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, exchanges,
@@ -1034,10 +686,11 @@ public partial class MainWindow
                         if (update.Usage is { } usage) requestUsage += usage;
                         if (update.Model is { } model) responseModel = model;
                         if (update.DataCall is { } dataCall) requested.Add(dataCall);
+                        cutOff |= update.CutOff;
                         if (update.Text is not { } text) continue;
                         response.Append(text);
                         if (refresh.Elapsed < AiRefreshInterval) continue;
-                        UpdateAskAi(turn, AiChartReply.Parse(response.ToString(), chartOffers, streaming: true).Text);
+                        UpdateAskAi(turn, AiChartReply.Parse(response.ToString(), readings.ChartOffers, streaming: true).Text);
                         refresh.Restart();
                     }
                 }
@@ -1063,11 +716,6 @@ public partial class MainWindow
             if (AskAiDock.IsVisible && !IsClosing) _askAiPanel?.FocusPrompt();
         }
     }
-
-    private static bool SupportsHistoryChart(AiSkillMetric metric) =>
-        metric is AiSkillMetric.Cpu or AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
-            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
-            AiSkillMetric.Commit or AiSkillMetric.Gpu;
 
     private static AiDataSources OfferedAiSources(AiDataMode mode)
     {

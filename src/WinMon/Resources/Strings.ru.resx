@@ -3097,6 +3097,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiChartViewData" xml:space="preserve"><value>Показать данные</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Пик за каждые {0} мин</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>Для этого запроса нет показаний для построения графика.</value></data>
+  <data name="AiReplyCutOff" xml:space="preserve"><value>Этот ответ был прерван до завершения. Задайте более узкий вопрос, чтобы получить полный ответ.</value></data>
   <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>История процесса, последние 30 минут</value></data>
   <data name="AiSuggestionCpuChart" xml:space="preserve"><value>График ЦП, последний час</value></data>
   <data name="AiSuggestionTopMemory" xml:space="preserve"><value>Процессы с наибольшим потреблением памяти</value></data>

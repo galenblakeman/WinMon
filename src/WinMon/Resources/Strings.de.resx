@@ -3109,6 +3109,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiChartViewData" xml:space="preserve"><value>Daten anzeigen</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Spitzenwert je {0} Min.</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>Für diese Anfrage liegen keine Messwerte für ein Diagramm vor.</value></data>
+  <data name="AiReplyCutOff" xml:space="preserve"><value>Diese Antwort wurde vorzeitig abgebrochen. Stellen Sie eine enger gefasste Frage, um eine vollständige Antwort zu erhalten.</value></data>
   <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Prozessverlauf, letzte 30 Minuten</value></data>
   <data name="AiSuggestionCpuChart" xml:space="preserve"><value>CPU-Diagramm, letzte Stunde</value></data>
   <data name="AiSuggestionTopMemory" xml:space="preserve"><value>Prozesse mit hoher Speichernutzung</value></data>

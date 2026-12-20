@@ -3097,6 +3097,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiChartViewData" xml:space="preserve"><value>データを表示</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>{0} 分ごとのピーク</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>このリクエストでグラフに表示できる測定値がありません。</value></data>
+  <data name="AiReplyCutOff" xml:space="preserve"><value>この回答は途中で打ち切られました。完全な回答を得るには、質問の範囲を絞ってください。</value></data>
   <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>プロセス履歴（過去 30 分）</value></data>
   <data name="AiSuggestionCpuChart" xml:space="preserve"><value>CPU グラフ（過去 1 時間）</value></data>
   <data name="AiSuggestionTopMemory" xml:space="preserve"><value>メモリ使用量の多いプロセス</value></data>

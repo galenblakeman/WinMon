@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using MonCore.Monitoring;
 
 namespace WinMon.Ai;
@@ -28,10 +29,12 @@ internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMet
 {
     internal bool IsResourceHistory => Sources == AiDataSources.History && Period != AiUsagePeriod.Last24Hours;
 }
-internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
+/// <summary>Claude's complete tool turn. Its thinking is only valid when replayed exactly, after the same system text and tools.</summary>
+internal sealed record AiClaudeTurn(JsonObject[] Content, AiDataSources Offered);
+internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null, AiClaudeTurn? ClaudeTurn = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null,
-    AiTokenUsage? Usage = null);
+    AiTokenUsage? Usage = null, bool CutOff = false);
 
 internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMetric = null)
 {
@@ -110,7 +113,10 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private static readonly string[] Periods = ["session", "today", "yesterday", "this_week", "last_seven_days", "last_24_hours", "last_12_hours"];
 
     internal const int MaxCalls = 4;
+    // Thinking counts toward this limit, so leave room for an answer after it.
+    private const int ClaudeMaxTokens = 16_000;
     private readonly SortedDictionary<int, PendingCall> _pending = new();
+    private readonly SortedDictionary<int, JsonObject> _claudeBlocks = new();
 
     internal static object RequestBody(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
         AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric = null,
@@ -120,21 +126,37 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var draftGuidance = DescribeDraftMetric(draftMetric);
         var includeGuidance = available != AiDataSources.None || exchanges is not null || draftGuidance is not null || chartGuidance is not null;
         var wireMessages = new List<object>();
-        var system = SystemGuidance(available, exchanges, draftGuidance);
-        if (chartGuidance is not null) system += "\n\n" + chartGuidance;
-        if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
-        wireMessages.AddRange(messages);
-        if (exchanges is not null) AddExchanges(wireMessages, exchanges, claude);
+        var answerGuidance = exchanges is null ? null :
+            string.Join(" ", exchanges.Select(exchange => AnswerGuidance(exchange.Call.Request.Sources)).Distinct());
+        string system;
+        if (claude && exchanges is not null)
+        {
+            var turn = exchanges[0].Call.ClaudeTurn ?? throw new ArgumentException("Claude's tool turn is missing.", nameof(exchanges));
+            // Changing the system text or tools here would invalidate the thinking in Claude's turn.
+            available = turn.Offered;
+            system = SystemGuidance(available, null, null);
+            wireMessages.AddRange(messages);
+            AddClaudeExchanges(wireMessages, turn, exchanges,
+                chartGuidance is null ? answerGuidance! : $"{answerGuidance}\n\n{chartGuidance}");
+        }
+        else
+        {
+            system = SystemGuidance(available, answerGuidance, draftGuidance);
+            if (chartGuidance is not null) system += "\n\n" + chartGuidance;
+            if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
+            wireMessages.AddRange(messages);
+            if (exchanges is not null) AddExchanges(wireMessages, exchanges);
+        }
 
         var body = new Dictionary<string, object>
         {
             ["model"] = preferences.Model, ["messages"] = wireMessages, ["stream"] = stream
         };
-        if (claude) body["max_tokens"] = 2048;
+        if (claude) body["max_tokens"] = ClaudeMaxTokens;
         if (claude && includeGuidance) body["system"] = system;
         if (preferences.Provider == AiProvider.OpenAi) body["store"] = false;
         if (!claude && stream && includeUsage) body["stream_options"] = new { include_usage = true };
-        AddToolDefinitions(body, available, exchanges, draftMetric, draftGuidance, system, claude);
+        AddToolDefinitions(body, available, draftMetric, draftGuidance, system, claude);
         if (claude && exchanges is not null) body["tool_choice"] = new { type = "none" };
         return body;
     }
@@ -151,54 +173,46 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         _ => null
     };
 
-    private static string SystemGuidance(AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
-        string? draftGuidance)
+    private static string SystemGuidance(AiDataSources available, string? answerGuidance, string? draftGuidance)
     {
         var system = draftGuidance is not null
             ? $"Draft one automatic capture rule for {draftGuidance}. Use the requested threshold in those units and duration in seconds. " +
               "Call draft_capture_rule once if both values are specified and the trigger is above the threshold. " +
               "The user will review the draft in WinMon."
-            : exchanges is null ? Guidance : Guidance + " " + string.Join(" ",
-            exchanges.Select(exchange => AnswerGuidance(exchange.Call.Request.Sources)).Distinct());
+            : answerGuidance is null ? Guidance : $"{Guidance} {answerGuidance}";
         if (available.HasFlag(AiDataSources.CurrentReadings)) system += CurrentReadingsGuidance;
         return system;
     }
 
-    private static void AddExchanges(List<object> wireMessages, IReadOnlyList<AiDataExchange> exchanges, bool claude)
+    private static void AddClaudeExchanges(List<object> wireMessages, AiClaudeTurn turn,
+        IReadOnlyList<AiDataExchange> exchanges, string guidance)
     {
-        if (claude)
+        wireMessages.Add(new { role = "assistant", content = turn.Content });
+        wireMessages.Add(new
         {
-            wireMessages.Add(new
-            {
-                role = "assistant", content = exchanges.Select(exchange => new
-                {
-                    type = "tool_use", id = exchange.Call.Id, name = Name, input = Input(exchange.Call.Request)
-                }).ToArray()
-            });
-            wireMessages.Add(new
-            {
-                role = "user", content = exchanges.Select(exchange => new
-                    { type = "tool_result", tool_use_id = exchange.Call.Id, content = exchange.Text }).ToArray()
-            });
-        }
-        else
+            role = "user", content = exchanges.Select(object (exchange) => new
+                { type = "tool_result", tool_use_id = exchange.Call.Id, content = exchange.Text })
+                .Append(new { type = "text", text = guidance }).ToArray()
+        });
+    }
+
+    private static void AddExchanges(List<object> wireMessages, IReadOnlyList<AiDataExchange> exchanges)
+    {
+        wireMessages.Add(new
         {
-            wireMessages.Add(new
+            role = "assistant", content = "",
+            tool_calls = exchanges.Select(exchange => new
             {
-                role = "assistant", content = "",
-                tool_calls = exchanges.Select(exchange => new
-                {
-                    id = exchange.Call.Id, type = "function",
-                    function = new { name = Name, arguments = JsonSerializer.Serialize(Input(exchange.Call.Request)) }
-                }).ToArray()
-            });
-            wireMessages.AddRange(exchanges.Select(exchange =>
-                new { role = "tool", tool_call_id = exchange.Call.Id, content = exchange.Text }));
-        }
+                id = exchange.Call.Id, type = "function",
+                function = new { name = Name, arguments = JsonSerializer.Serialize(Input(exchange.Call.Request)) }
+            }).ToArray()
+        });
+        wireMessages.AddRange(exchanges.Select(exchange =>
+            new { role = "tool", tool_call_id = exchange.Call.Id, content = exchange.Text }));
     }
 
     private static void AddToolDefinitions(Dictionary<string, object> body, AiDataSources available,
-        IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric, string? draftGuidance, string system, bool claude)
+        CaptureMetric? draftMetric, string? draftGuidance, string system, bool claude)
     {
         if (draftMetric is { } metric && draftGuidance is not null)
         {
@@ -219,17 +233,15 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 : new object[] { new { type = "function",
                     function = new { name = DraftName, description = system, parameters = schema } } };
         }
-        else if (available != AiDataSources.None || claude && exchanges is not null)
+        else if (available != AiDataSources.None)
         {
-            var allowed = available != AiDataSources.None ? available : exchanges!.Aggregate(AiDataSources.None,
-                (sources, exchange) => sources | exchange.Call.Request.Sources);
             var schema = new
             {
                 type = "object",
                 properties = new
                 {
                     scope = new { type = "string", @enum = Enum.GetValues<AiDataSources>()
-                        .Where(source => source != AiDataSources.None && allowed.HasFlag(source)).Select(Scope).ToArray() },
+                        .Where(source => source != AiDataSources.None && available.HasFlag(source)).Select(Scope).ToArray() },
                     metric = new { type = "string", @enum = Metrics },
                     usage_period = new { type = "string", @enum = Periods },
                     usage_date = new { type = "string", description = "App usage only. YYYY-MM-DD, instead of usage_period." },
@@ -245,7 +257,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 required = new[] { "scope" },
                 additionalProperties = false
             };
-            var description = allowed.HasFlag(AiDataSources.CurrentReadings) ? Description + CurrentReadingsGuidance : Description;
+            var description = available.HasFlag(AiDataSources.CurrentReadings) ? Description + CurrentReadingsGuidance : Description;
             body["tools"] = claude
                 ? new object[] { new { name = Name, description, input_schema = schema } }
                 : new object[] { new { type = "function",
@@ -328,6 +340,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     internal void ObserveClaude(JsonElement root, string? type)
     {
+        RecordClaudeBlock(root, type);
         if (type == "content_block_start" && root.TryGetProperty("content_block", out var block) &&
             AiClient.ReadString(block, "type") == "tool_use")
         {
@@ -347,7 +360,34 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         }
     }
 
-    internal AiDataCall[] Complete() => _pending.Values.Select(Complete).ToArray();
+    private void RecordClaudeBlock(JsonElement root, string? type)
+    {
+        if (type == "content_block_start" && root.TryGetProperty("content_block", out var block) &&
+            block.ValueKind == JsonValueKind.Object)
+        {
+            _claudeBlocks[Index(root)] = JsonObject.Create(block.Clone())!;
+            return;
+        }
+        if (type != "content_block_delta" || !root.TryGetProperty("delta", out var delta)) return;
+        var field = AiClient.ReadString(delta, "type") switch
+        {
+            "text_delta" => "text", "thinking_delta" => "thinking", "signature_delta" => "signature", _ => null
+        };
+        if (field is not null && _claudeBlocks.TryGetValue(Index(root), out var recorded))
+            recorded[field] = (string?)recorded[field] + AiClient.ReadString(delta, field);
+    }
+
+    internal AiDataCall[] Complete()
+    {
+        var calls = _pending.Values.Select(Complete).ToArray();
+        if (_claudeBlocks.Count == 0) return calls;
+        foreach (var (index, pending) in _pending)
+            _claudeBlocks[index]["input"] = JsonNode.Parse(pending.Arguments.ToString());
+        // The API rejects empty text blocks. Thinking with no visible text still carries its signature.
+        var turn = new AiClaudeTurn(_claudeBlocks.Values
+            .Where(block => (string?)block["type"] != "text" || (string?)block["text"] is { Length: > 0 }).ToArray(), available);
+        return calls.Select(call => call with { ClaudeTurn = turn }).ToArray();
+    }
 
     private AiDataCall Complete(PendingCall pending)
     {

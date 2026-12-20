@@ -33,7 +33,7 @@ internal static class AiTemperatureHistory
                 Add(FromSamples(await readBackgroundSamples(token).ConfigureAwait(false), start, end, includeEnd, cpu),
                     background: true, clipped: true);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+        catch (Exception error) when (AiText.IsHistoryReadFailure(error))
         {
             Trace.TraceWarning("Ask AI could not read background temperature history: {0}", error.Message);
             status = Strings.AiHistoryBackgroundReadFailed;

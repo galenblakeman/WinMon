@@ -64,6 +64,7 @@ public partial class AskAiPanel : UserControl
     internal void Update(AiPanelState state)
     {
         var preferences = state.Preferences;
+        var follow = FollowsLatest(state);
         if (!ReferenceEquals(_messages, state.Messages) || _showTokenUsage != preferences.ShowTokenUsage)
             UpdateTranscript(state.Messages, preferences.ShowTokenUsage);
 
@@ -78,8 +79,14 @@ public partial class AskAiPanel : UserControl
         UpdateDataMode(preferences, state.DataMode);
         UpdateDataReview(state);
         UpdateCaptureDraft(state.Draft);
-        if (state.Busy || state.Messages.Count > 0) Scroll.ScrollToEnd();
+        if (follow && (state.Busy || state.Messages.Count > 0)) Scroll.ScrollToEnd();
     }
+
+    // Keep the reader's place if they scrolled up, until they send a question or open another chat.
+    private bool FollowsLatest(AiPanelState state) =>
+        Scroll.VerticalOffset >= Scroll.ScrollableHeight - 1 ||
+        _messages is not { Count: > 0 } shown || state.Messages.Count == 0 || !ReferenceEquals(shown[0], state.Messages[0]) ||
+        state.Busy && state.Messages.Count > shown.Count;
 
     internal void SetTokenUsageVisible(bool show)
     {

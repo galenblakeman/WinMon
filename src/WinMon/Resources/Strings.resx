@@ -3134,6 +3134,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiChartViewData" xml:space="preserve"><value>View data</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Peak per {0} min</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>There are no readings to chart for this request.</value></data>
+  <data name="AiReplyCutOff" xml:space="preserve"><value>This answer was cut off before it finished. Ask a narrower question for a complete answer.</value></data>
   <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Process history, last 30 minutes</value></data>
   <data name="AiSuggestionCpuChart" xml:space="preserve"><value>CPU chart, last hour</value></data>
   <data name="AiSuggestionTopMemory" xml:space="preserve"><value>Top memory processes</value></data>

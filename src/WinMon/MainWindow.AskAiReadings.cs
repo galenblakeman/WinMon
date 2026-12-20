@@ -1,0 +1,386 @@
+using System.Diagnostics;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
+using WinMon.Ai;
+using WinMon.Monitoring;
+using WinMon.Resources;
+
+namespace WinMon;
+
+public partial class MainWindow
+{
+    /// <summary>Replacement readers that tests supply to Ask AI.</summary>
+    private sealed record AiReadingOverrides(
+        Func<MonitorSample?>? LiveSample,
+        Func<CancellationToken, Task<HardwareInventorySnapshot>>? Hardware,
+        Func<CancellationToken, Task<ResourceTrendArchive>>? BackgroundTrends,
+        Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? Crashes,
+        Func<CancellationToken, IReadOnlyList<AiDiskCapacity.Volume>>? DiskCapacity);
+
+    /// <summary>Collects the WinMon readings for one Ask AI question, with the labels and charts that go with them.</summary>
+    private sealed class AiReadings(MainWindow window, AiRequestBudget operation, AiDataSources offered, string question,
+        AiSpikeSelection? spike, AiReadingOverrides overrides)
+    {
+        private static readonly IReadOnlyDictionary<AiDataSources, Func<string>> RangePrompts =
+            new Dictionary<AiDataSources, Func<string>>
+            {
+                [AiDataSources.History] = () => Strings.AiClarifyHistoryRange,
+                [AiDataSources.ProcessHistory] = () => Strings.AiProcessHistoryRange,
+                [AiDataSources.SavedIncidents] = () => Strings.AiIncidentQuery,
+                [AiDataSources.SystemHealth] = () => Strings.AiClarifyHistoryRange,
+                [AiDataSources.DiskCapacity] = () => Strings.AiReadingsUnavailable,
+                [AiDataSources.MemoryPressure] = () => Strings.AiReadingsUnavailable,
+                [AiDataSources.GpuMemory] = () => Strings.AiReadingsUnavailable,
+                [AiDataSources.AppCrashes] = () => Strings.AiClarifyCrashRange,
+                [AiDataSources.AppUsage] = () => Strings.AiClarifyUsageRange,
+                [AiDataSources.Both] = () => Strings.AiClarifyUsageRange,
+                [AiDataSources.NetworkReliability] = () => Strings.AiClarifyReliabilityRange,
+                [AiDataSources.Slowdown] = () => Strings.AiClarifySlowdownRange,
+                [AiDataSources.ServiceUsage] = () => Strings.ServicesUnavailable
+            };
+
+        private static readonly IReadOnlyDictionary<AiDataSources, Func<string>> UnavailableMessages =
+            new Dictionary<AiDataSources, Func<string>>
+            {
+                [AiDataSources.AppUsage] = () => Strings.AiUsageUnavailable,
+                [AiDataSources.HardwareInfo] = () => $"{Strings.MenuHardwareInfo}: {Strings.Unavailable}",
+                [AiDataSources.AppCrashes] = () => Strings.AiCrashUnavailable,
+                [AiDataSources.SystemHealth] = () => Strings.AiSystemHealthUnavailable,
+                [AiDataSources.DiskCapacity] = () => Strings.AiDiskCapacityUnavailable,
+                [AiDataSources.ServiceUsage] = () => Strings.ServicesUnavailable,
+                [AiDataSources.NetworkReliability] = () => Strings.AiNetworkReliabilityUnavailable,
+                [AiDataSources.Slowdown] = () => Strings.AiHistoryNoReadings
+            };
+
+        private string _networkStatus = Strings.NetworkProcessMonitoringUnavailable;
+        private string _historyStatus = Strings.AiHistoryNoReadings;
+        private string _incidentStatus = Strings.AiIncidentNone;
+        private Task<IReadOnlyList<MonitorSample>>? _backgroundSamples;
+        private Task<ResourceTrendArchive>? _backgroundTrends;
+
+        internal List<AiSnapshotLabel> SnapshotLabels { get; } = [];
+        internal Dictionary<string, AiReplyChart> ChartOffers { get; } = new(StringComparer.Ordinal);
+        internal bool RequestedChartData { get; private set; }
+        internal AiIncidentPair? IncidentMetricChoice { get; private set; }
+
+        internal async Task<(string? Text, string Unavailable, AiPortOwnerReference? Owner)> ReadLocalAnswerAsync(
+            AiQuestionIntent intent, AiMessage[] prior)
+        {
+            if (intent.PortLookup is { } lookup)
+            {
+                var result = await ReadLocalPortAsync(lookup);
+                return (result?.Text, Strings.ConnectionsUnavailable, result?.Owner);
+            }
+            if (intent.PortProcessDetails || intent.Application is not null)
+            {
+                var sample = window._samplingError == SamplingError.ReadingsUnavailable
+                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var now = DateTimeOffset.UtcNow;
+                if (intent.Application is { } application)
+                {
+                    var (text, unavailable) = AiLiveProcessDetails.ReadApplication(application, sample, now);
+                    return (text, unavailable, null);
+                }
+                var owner = prior.LastOrDefault()?.PortOwner;
+                var (details, unavailableOwner) = AiLiveProcessDetails.ReadPortOwner(owner, sample, now);
+                return (details, unavailableOwner, owner);
+            }
+
+            operation.Start();
+            return (await ReadDiskCapacityAsync(), Strings.AiDiskCapacityUnavailable, null);
+        }
+
+        private async Task<AiPortReadout?> ReadLocalPortAsync(AiPortLookup lookup)
+        {
+            var capture = window._samplingError == SamplingError.ReadingsUnavailable ? null : window.Session.Connections.Latest;
+            if (lookup.NeedsOwnerRefresh(capture, DateTimeOffset.UtcNow))
+            {
+                operation.Start();
+                var token = operation.Token;
+                capture = await Task.Run(() => lookup.RefreshOwners(token), token).WaitAsync(token) ?? capture;
+            }
+            return lookup.Read(capture, DateTimeOffset.UtcNow);
+        }
+
+        internal async Task<(string Text, bool HasData)[]?> ReadResultsAsync(AiSkillRequest[] selections)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var zone = TimeZoneInfo.Local;
+            var ranges = ResolveRanges(selections, now, zone);
+            if (ranges is null) return null;
+
+            var results = new (string Text, bool HasData)[selections.Length];
+            for (var index = 0; index < selections.Length; index++)
+            {
+                var selection = selections[index];
+                RequestedChartData |= selection.Sources == AiDataSources.AppCrashes ||
+                    selection.Sources.HasFlag(AiDataSources.AppUsage) ||
+                    selection.Sources == AiDataSources.History && SupportsHistoryChart(selection.Metric);
+                var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
+                results[index] = (data ?? UnavailableReadings(selection, now), data is not null);
+            }
+            return results;
+        }
+
+        private void OfferChart(AiReplyChart chart)
+        {
+            if (!chart.IsValid()) return;
+            var id = chart.Id;
+            for (var suffix = 2; ChartOffers.ContainsKey(id); suffix++) id = $"{chart.Id}-{suffix}";
+            ChartOffers.Add(id, chart);
+        }
+
+        private AiQuestionRange[]? ResolveRanges(AiSkillRequest[] selections, DateTimeOffset now, TimeZoneInfo zone)
+        {
+            var ranges = new AiQuestionRange[selections.Length];
+            for (var index = 0; index < selections.Length; index++)
+            {
+                var selection = selections[index];
+                var resolved = spike is not null ? new AiQuestionRange()
+                    : AiQuestionRange.Resolve(selection, question, now, zone);
+                if (resolved is not { } range)
+                {
+                    window._aiStatus = RangePrompts.TryGetValue(selection.Sources, out var promptForRange)
+                        ? promptForRange() : Strings.AiClarifyNetworkRange;
+                    return null;
+                }
+                ranges[index] = range;
+            }
+            return ranges;
+        }
+
+        private string UnavailableReadings(AiSkillRequest selection, DateTimeOffset now)
+        {
+            if (selection is { Sources: AiDataSources.AppUsage, Period: AiUsagePeriod.Last12Hours } &&
+                AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes)
+            {
+                var end = RollingUsageArchive.CompletedMinuteEnd(now);
+                return $"{AiSkillData.RecentUsageCoverage(end.AddMinutes(-minutes), end, 0)}\n\n{Strings.AiUsageUnavailable}";
+            }
+            return selection.Sources switch
+            {
+                AiDataSources.NetworkTraffic => _networkStatus,
+                AiDataSources.History => _historyStatus,
+                AiDataSources.SavedIncidents => _incidentStatus,
+                _ => UnavailableMessages.TryGetValue(selection.Sources, out var message)
+                    ? message() : Strings.AiReadingsUnavailable
+            };
+        }
+
+        private async Task<string?> ReadWinMonDataAsync(AiSkillRequest selection, AiQuestionRange range,
+            DateTimeOffset now, TimeZoneInfo zone)
+        {
+            operation.Token.ThrowIfCancellationRequested();
+            if (window._preferences.DataMode == AiDataMode.Off || offered == AiDataSources.None) return null;
+            if (selection.Sources == AiDataSources.SavedIncidents && range.SavedIncidents is { } query)
+            {
+                var folder = window._preferences.AutoCapture.Folder ?? window._preferenceStore.DefaultCaptureFolder;
+                var token = operation.Token;
+                var result = await Task.Run(() => AiSavedIncidents.Read(folder, query, zone, token), token);
+                IncidentMetricChoice = result.MetricChoice;
+                if (result.HasData) return RecordSnapshot(result.Text);
+                _incidentStatus = result.Text;
+                return null;
+            }
+            if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.Slowdown or
+                AiDataSources.NetworkReliability or AiDataSources.History or AiDataSources.ProcessHistory)
+                return await ReadRecordedDataAsync(selection, range, now, zone);
+            return await ReadLiveDataAsync(selection, range, now);
+        }
+
+        private async Task<string?> ReadRecordedDataAsync(AiSkillRequest selection, AiQuestionRange range,
+            DateTimeOffset now, TimeZoneInfo zone)
+        {
+            if (selection.Sources == AiDataSources.AppCrashes &&
+                range.CrashStart is { } start && range.CrashEnd is { } end)
+            {
+                var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, overrides.Crashes, selection.Application, OfferChart);
+                if (crashes is not null)
+                    SnapshotLabels.Add(new(Strings.AiAppCrashes, $"{AiSkillData.Timestamp(start)} – {AiSkillData.Timestamp(end)}"));
+                return crashes;
+            }
+            return selection.Sources switch
+            {
+                AiDataSources.Slowdown => await ReadSlowdownAsync(range, now, zone),
+                AiDataSources.NetworkReliability => ReadNetworkReliability(range, now),
+                AiDataSources.History => await ReadHistoryAsync(selection, range, now, zone),
+                AiDataSources.ProcessHistory when range.HistoryStart is { } first && range.HistoryEnd is { } last =>
+                    RecordSnapshot(AiProcessHistory.Capture(selection, first, last, window.Session.History.Samples), history: true),
+                _ => null
+            };
+        }
+
+        private async Task<string?> ReadLiveDataAsync(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
+        {
+            if (selection.Sources == AiDataSources.HardwareInfo)
+                return RecordSnapshot(await AiHardwareSkill.ReadAsync(operation.Token, overrides.Hardware));
+            if (selection.Sources == AiDataSources.DiskCapacity)
+                return RecordSnapshot(await ReadDiskCapacityAsync());
+            if (selection.Sources == AiDataSources.StartupApps)
+                return RecordSnapshot(await AiStartupApps.ReadAsync(window._startupCapture?.Snapshot, operation.Token,
+                    window.StartupInventoryReaderForFixture, selection.Application));
+            if (selection.Sources is AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
+            {
+                var sample = window._samplingError == SamplingError.ReadingsUnavailable
+                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, window._viewPaused));
+            }
+            if (selection.Sources == AiDataSources.ServiceUsage)
+                return RecordSnapshot(AiServiceUsage.Capture(window._samplingError is null ? window.Session.Services.Find(null) : null,
+                    now, window._viewPaused, selection.Metric, selection.Application, selection.ServiceHostPid));
+            return selection.Sources switch
+            {
+                AiDataSources.SystemHealth => ReadSystemHealth(),
+                AiDataSources.NetworkTraffic => ReadNetworkTraffic(selection, range, now),
+                AiDataSources.CurrentReadings => ReadCurrentReadings(now),
+                _ => ReadPerformanceAndUsage(selection, range, now)
+            };
+        }
+
+        private string? ReadSystemHealth()
+        {
+            var sample = overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+            // The chart may hold a previous reading through a brief sensor miss.
+            var temperature = window._diagnosticMode ? sample?.Resources.CpuTemperature : window._cpuTemperature?.Reading;
+            var enabled = window._preferences.CpuTemperatureMonitoringEnabled || window._diagnosticMode && temperature is not null;
+            return RecordSnapshot(AiSystemHealth.Capture(sample, DateTimeOffset.UtcNow, temperature, enabled, window._viewPaused));
+        }
+
+        private async Task<string?> ReadSlowdownAsync(AiQuestionRange range, DateTimeOffset now, TimeZoneInfo zone)
+        {
+            var samples = spike?.Samples ?? window.Session.History.Samples;
+            var selection = spike ?? (range.SlowdownTime is { } at ? new(at, samples) : null);
+            var start = range.HistoryStart ?? (selection?.Center ?? now).AddSeconds(-30);
+            var end = range.HistoryEnd ?? selection?.Center.AddSeconds(15) ?? now;
+            if (spike is null && end > now) end = now;
+            var traffic = spike is null ? window.Session.Connections.Captures : spike.Traffic ?? [];
+            var probeTrends = spike?.Incident is null ? window._resourceTrends : null;
+            string? retainedResources = null;
+            if (spike is null && !HasSamples(samples))
+            {
+                var canReadBackground = !window._diagnosticMode && BackgroundTrendReader.Supported;
+                try
+                {
+                    if (canReadBackground && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
+                    {
+                        var recent = await ReadBackgroundRecentSamplesAsync(now,
+                            RecentResourceHistory.RetentionSeconds, operation.Token);
+                        if (HasSamples(recent)) samples = recent;
+                    }
+                    if (!HasSamples(samples) && end - start >= TimeSpan.FromMinutes(1))
+                    {
+                        retainedResources = AiHistorySkill.DescribeSlowdownTrends(window._resourceTrends, start, end, zone);
+                        if (retainedResources is null && (overrides.BackgroundTrends is not null || canReadBackground))
+                        {
+                            var archive = await (overrides.BackgroundTrends ?? LoadBackgroundArchiveAsync)(operation.Token);
+                            if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone) is { } summary)
+                                retainedResources = $"{Strings.BackgroundCollectionTitle}\n{summary}";
+                        }
+                    }
+                }
+                catch (Exception error) when (AiText.IsHistoryReadFailure(error))
+                {
+                    Trace.TraceWarning("Ask AI could not read background slowdown history: {0}", error.GetType().Name);
+                }
+            }
+            return RecordSnapshot(AiSlowdown.Correlate(samples, traffic, probeTrends, start, end, selection, retainedResources),
+                history: true);
+
+            bool HasSamples(IReadOnlyList<MonitorSample> readings) =>
+                readings.Any(sample => !sample.IsGap && sample.Timestamp > start && sample.Timestamp <= end);
+        }
+
+        private string? ReadNetworkReliability(AiQuestionRange range, DateTimeOffset now)
+        {
+            var seconds = range.NetworkSeconds ?? AiNetworkReliability.DefaultSeconds;
+            return RecordSnapshot(AiNetworkReliability.Capture(window._resourceTrends, window.Session.History.Samples,
+                    range.ProbeStart ?? now.AddSeconds(-seconds), range.ProbeEnd ?? now),
+                history: true);
+        }
+
+        private async Task<string?> ReadHistoryAsync(AiSkillRequest selection, AiQuestionRange range,
+            DateTimeOffset now, TimeZoneInfo zone)
+        {
+            var canReadBackground = !window._diagnosticMode && BackgroundTrendReader.Supported;
+            Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples = canReadBackground
+                ? token => _backgroundSamples ??= ReadBackgroundRecentSamplesAsync(now, RecentResourceHistory.RetentionSeconds, token)
+                : null;
+            Func<CancellationToken, Task<ResourceTrendArchive>>? loadBackgroundTrends = overrides.BackgroundTrends is not null || canReadBackground
+                ? token => _backgroundTrends ??= overrides.BackgroundTrends is { } read
+                    ? read(token) : Task.Run(() => LoadBackgroundArchiveAsync(token), token)
+                : null;
+            var result = selection.Period == AiUsagePeriod.Last24Hours
+                ? await AiHistorySkill.CaptureLastDayAsync(now, zone, window.Session.History.Samples, window._resourceTrends,
+                    operation.Token, loadBackgroundTrends, OfferChart)
+                : await AiHistorySkill.CaptureAsync(range.HistoryTime, now, zone,
+                    window.Session.History.Samples, window._resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends,
+                    lookbackMinutes: range.HistoryMinutes, peakMetric: selection.Metric,
+                    intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd,
+                    addChart: SupportsHistoryChart(selection.Metric) ? OfferChart : null);
+            _historyStatus = result.Status;
+            return RecordSnapshot(result.Context, history: true);
+        }
+
+        private string? ReadNetworkTraffic(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
+        {
+            var (capture, frame, owners, network, enabled) = window.ConnectionReadings(live: true);
+            if (window._diagnosticMode && window.Session.LatestFull is { } latest)
+                capture = new ConnectionCapture(latest, frame, owners, network);
+            var totals = selection.Metric == AiSkillMetric.NetworkTotal;
+            var result = AiNetworkTraffic.Capture(enabled, capture,
+                totals ? window.Session.Connections.Captures : [], now, totals,
+                range.NetworkSeconds ?? window._preferences.ConnectionTrafficSeconds, selection.Application);
+            _networkStatus = result.Status;
+            return RecordSnapshot(result.Context);
+        }
+
+        private string? ReadCurrentReadings(DateTimeOffset now)
+        {
+            var sample = overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+            var readings = AiCurrentReadings.Capture(sample, now, window._viewPaused);
+            return readings is null ? null :
+                RecordSnapshot($"{Strings.AiLivePerformance}\n{readings.ToDisplayText()}");
+        }
+
+        private string? ReadPerformanceAndUsage(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
+        {
+            var live = selection.Sources.HasFlag(AiDataSources.LivePerformance)
+                ? AiSkillData.LivePerformance(overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample(),
+                    now, window._viewPaused, selection.Metric)
+                : null;
+            var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
+                ? AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes
+                     ? AiSkillData.RecentAppUsage(window.Session.UsageHistory, now, selection.Metric, selection.Application, window._rollingUsage,
+                         OfferChart, minutes)
+                    : AiSkillData.AppUsage(window.Session.Usage, window.Session.LatestFull?.Timestamp, window._usageArchive,
+                         now, selection.Metric, selection.Period, selection.Application, range.UsageDate, OfferChart)
+                : null;
+            RecordSnapshot(live);
+            RecordSnapshot(usage);
+            if (live is null && usage is null) return null;
+            return selection.Sources == AiDataSources.Both
+                ? (live ?? Strings.AiReadingsUnavailable) + "\n\n" + (usage ?? Strings.AiUsageUnavailable)
+                : live ?? usage;
+        }
+
+        private string? RecordSnapshot(string? data, bool history = false)
+        {
+            if (data is not null) SnapshotLabels.Add(AiSnapshotLabel.FromContext(data, history));
+            return data;
+        }
+
+        private async Task<string?> ReadDiskCapacityAsync()
+        {
+            var token = operation.Token;
+            var reader = overrides.DiskCapacity ?? AiDiskCapacity.Read;
+            var volumes = await Task.Run(() => reader(token), token).WaitAsync(token);
+            token.ThrowIfCancellationRequested();
+            return AiDiskCapacity.Format(volumes, DateTimeOffset.UtcNow);
+        }
+
+        internal static bool SupportsHistoryChart(AiSkillMetric metric) =>
+            metric is AiSkillMetric.Cpu or AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
+                AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
+                AiSkillMetric.Commit or AiSkillMetric.Gpu;
+    }
+}

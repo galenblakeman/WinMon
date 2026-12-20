@@ -88,14 +88,6 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
             .Take(512).ToArray();
     }
 
-    internal async IAsyncEnumerable<string> StreamAsync(AiPreferences preferences, string? key,
-        IReadOnlyList<AiMessage> messages, [EnumeratorCancellation] CancellationToken token)
-    {
-        await foreach (var update in ChatAsync(preferences, key, messages, AiDataSources.None, null, token)
-                           .ConfigureAwait(false))
-            if (update.Text is { } text) yield return text;
-    }
-
     internal IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
         IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
         CancellationToken token, CaptureMetric? draftMetric = null, string? chartGuidance = null) =>
@@ -149,7 +141,8 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         var usage = CompletionUsage(root);
         yield return new AiChatUpdate(text.Length <= ReplyLimit ? text : text[..ReplyLimit],
             Model: model.Length > 0 ? model : null,
-            Usage: hasUsage ? usage : usage.ReportedRequests > 0 ? AiTokenUsage.Unavailable + usage : null);
+            Usage: hasUsage ? usage : usage.ReportedRequests > 0 ? AiTokenUsage.Unavailable + usage : null,
+            CutOff: text.Length > ReplyLimit || IsCutOff(ReadString(choices[0], "finish_reason")));
     }
 
     private async IAsyncEnumerable<AiChatUpdate> ReadChatStreamAsync(AiPreferences preferences, string? key,
@@ -202,6 +195,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         long? claudeInput = null;
         long? claudeOutput = null;
         string? reportedModel = null;
+        string? stopReason = null;
         while (await ReadSseDataAsync(reader, token).ConfigureAwait(false) is { } payload)
         {
             if (!isClaude && payload == "[DONE]")
@@ -221,24 +215,30 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
                 reportedModel = model;
                 yield return new AiChatUpdate(Model: model);
             }
-            var text = isClaude ? ClaudeText(root, tool, ref finished) : CompletionText(root, tool, ref finished);
+            var text = isClaude ? ClaudeText(root, tool, ref finished, ref stopReason)
+                : CompletionText(root, tool, ref finished, ref stopReason);
             if (isClaude && finished) break;
             if (text is not { Length: > 0 }) continue;
-            yield return new AiChatUpdate(text.Length <= remaining ? text : text[..remaining]);
-            remaining -= text.Length;
-            if (remaining <= 0)
+            if (text.Length > remaining)
             {
+                yield return new AiChatUpdate(text[..remaining], CutOff: true);
                 if (usage.ReportedRequests > 0) yield return new AiChatUpdate(Usage: usage);
                 yield break;
             }
+            yield return new AiChatUpdate(text);
+            remaining -= text.Length;
         }
 
         if (!finished) throw new AiException(AiFailure.Response);
         if (isClaude && claudeInput is { } input && claudeOutput is { } output)
             usage = new(input, output, 1, 1);
         if (usage.ReportedRequests > 0) yield return new AiChatUpdate(Usage: usage);
+        if (IsCutOff(stopReason)) yield return new AiChatUpdate(CutOff: true);
         foreach (var call in tool?.Complete() ?? []) yield return new AiChatUpdate(DataCall: call);
     }
+
+    private static bool IsCutOff(string? stopReason) => stopReason is
+        "length" or "content_filter" or "max_tokens" or "model_context_window_exceeded" or "refusal";
 
     private static AiTokenUsage CompletionUsage(JsonElement root) =>
         root.TryGetProperty("usage", out var usage) &&
@@ -289,23 +289,26 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
                                  root.TryGetProperty("message", out var message)
             ? ReadString(message, "model") : ReadString(root, "model"));
 
-    private static string? CompletionText(JsonElement root, AiDataTool? tool, ref bool finished)
+    private static string? CompletionText(JsonElement root, AiDataTool? tool, ref bool finished, ref string? stopReason)
     {
         if (!root.TryGetProperty("choices", out var choices) ||
             choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)
             return null;
         var choice = choices[0];
-        finished |= ReadString(choice, "finish_reason") is not null;
+        stopReason = ReadString(choice, "finish_reason") ?? stopReason;
+        finished |= stopReason is not null;
         if (!choice.TryGetProperty("delta", out var delta)) return null;
         tool?.ObserveCompletion(delta);
         return ReadString(delta, "content");
     }
 
-    private static string? ClaudeText(JsonElement root, AiDataTool? tool, ref bool finished)
+    private static string? ClaudeText(JsonElement root, AiDataTool? tool, ref bool finished, ref string? stopReason)
     {
         var eventType = ReadString(root, "type");
         tool?.ObserveClaude(root, eventType);
         finished = eventType == "message_stop";
+        if (eventType == "message_delta" && root.TryGetProperty("delta", out var ending))
+            stopReason = ReadString(ending, "stop_reason") ?? stopReason;
         if (eventType == "content_block_delta" && root.TryGetProperty("delta", out var delta) &&
             ReadString(delta, "type") == "text_delta")
             return ReadString(delta, "text");

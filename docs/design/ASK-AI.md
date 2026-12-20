@@ -151,3 +151,11 @@ The command landed in Ask AI, the Capture suggestions and the quick picks at the
 ### Slowdown correlation
 
 One slowdown snapshot aligns resource pressure, ICMP probe attempts, and per-app counter changes to the selected time window. Each source reports its own observed coverage. Saved incidents supply their own evidence. The existing review flow handles the combined snapshot.
+
+### Reply and review safeguards
+
+Review mode previews a chat that contains a reply WinMon wrote from local incident or history data, even when the provider has not changed. Damaged background archives and saved chat files are skipped so the rest of the request or chat list still works. Replies that a provider or WinMon cuts short say so, and streaming leaves the transcript in place after the reader scrolls up.
+
+Live questions that name the network together with CPU, memory, disk or GPU collect every named ranking. Network drives, adapters and service accounts no longer route to app traffic.
+
+Claude tool continuations originally offered only the skills already called and put answer guidance in the system text. Both changed the prompt ahead of Claude's thinking. Continuations now repeat the original system text and tools, replay the complete assistant turn, and place the guidance after the tool results.

@@ -75,16 +75,17 @@ public sealed class AiCurrentReadingsTests
         var results = messages[2].GetProperty("content");
         Assert.That(uses.EnumerateArray().Select(use => use.GetProperty("id").GetString()),
             Is.EqualTo(new[] { "crashes", "health" }));
-        Assert.That(results.EnumerateArray().Select(result => result.GetProperty("tool_use_id").GetString()),
+        Assert.That(uses.EnumerateArray().Select(use => use.GetProperty("input").GetProperty("scope").GetString()),
+            Is.EqualTo(new[] { "app_crashes", "system_health" }));
+        Assert.That(results.EnumerateArray().SkipLast(1).Select(result => result.GetProperty("tool_use_id").GetString()),
             Is.EqualTo(new[] { "crashes", "health" }));
-        Assert.That(results.EnumerateArray().Select(result => result.GetProperty("content").GetString()),
+        Assert.That(results.EnumerateArray().SkipLast(1).Select(result => result.GetProperty("content").GetString()),
             Is.EqualTo(new[] { "Crash evidence", "Health evidence" }));
         Assert.That(wire.GetProperty("tool_choice").GetProperty("type").GetString(), Is.EqualTo("none"));
     }
 
-    [TestCase(AiProvider.Claude)]
-    [TestCase(AiProvider.OpenAi)]
-    public void ContinuationsPreserveScopeSpecificInputs(AiProvider provider)
+    [Test]
+    public void ContinuationsPreserveScopeSpecificInputs()
     {
         var exchanges = new AiDataExchange[]
         {
@@ -94,12 +95,9 @@ public sealed class AiCurrentReadingsTests
             new(new("live", new(AiDataSources.LivePerformance, AiSkillMetric.Io)), "Live")
         };
         var wire = JsonSerializer.SerializeToElement(AiDataTool.RequestBody(
-            new AiPreferences { Provider = provider }, [new("user", "Compare")], AiDataSources.None, exchanges));
-        var inputs = provider == AiProvider.Claude
-            ? wire.GetProperty("messages")[1].GetProperty("content").EnumerateArray()
-                .Select(item => item.GetProperty("input").GetRawText())
-            : wire.GetProperty("messages")[2].GetProperty("tool_calls").EnumerateArray()
-                .Select(item => item.GetProperty("function").GetProperty("arguments").GetString());
+            new AiPreferences { Provider = AiProvider.OpenAi }, [new("user", "Compare")], AiDataSources.None, exchanges));
+        var inputs = wire.GetProperty("messages")[2].GetProperty("tool_calls").EnumerateArray()
+            .Select(item => item.GetProperty("function").GetProperty("arguments").GetString());
 
         Assert.That(inputs, Is.EqualTo(new[]
         {
@@ -246,7 +244,7 @@ public sealed class AiCurrentReadingsTests
         await foreach (var update in client.ChatAsync(settings, "fake-key", turn, AiDataSources.Both, null, CancellationToken.None))
             if (update.DataCall is { } requested) call = requested;
 
-        Assert.That(call, Is.EqualTo(new AiDataCall("call_1",
+        Assert.That(call! with { ClaudeTurn = null }, Is.EqualTo(new AiDataCall("call_1",
             new AiSkillRequest(AiDataSources.Both, AiSkillMetric.Io, AiUsagePeriod.Today))));
         Assert.That(handler.Bodies.Single(),
             Does.Contain("read_winmon_data").And.Contain("live_performance").And.Contain("app_usage").And.Not.Contain(readings));
@@ -267,6 +265,42 @@ public sealed class AiCurrentReadingsTests
             Assert.That(claude ? sent.RootElement.GetProperty("tool_choice").GetProperty("type").GetString() :
                 sent.RootElement.TryGetProperty("tools", out _) ? "offered" : "none", Is.EqualTo("none"));
         });
+    }
+
+    [Test]
+    public async Task ClaudeContinuationReplaysItsThinkingAfterAnUnchangedPrompt()
+    {
+        using var handler = new ReadingHandler(claude: true, thinking: true);
+        using var http = new HttpClient(handler);
+        var client = new AiClient(http, http);
+        var settings = new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "test" };
+        AiMessage[] turn = [new("user", "How busy is my PC?")];
+        AiDataCall? call = null;
+        await foreach (var update in client.ChatAsync(settings, "fake-key", turn,
+                           AiDataSources.Both | AiDataSources.History | AiDataSources.CurrentReadings, null, CancellationToken.None))
+            call = update.DataCall ?? call;
+        await foreach (var _ in client.ChatAsync(settings, "fake-key", turn, AiDataSources.None,
+                           [new AiDataExchange(call!, "CPU 57.1%")], CancellationToken.None, chartGuidance: "Chart guidance")) { }
+
+        using var first = JsonDocument.Parse(handler.Bodies[0]);
+        using var second = JsonDocument.Parse(handler.Bodies[1]);
+        foreach (var unchanged in new[] { "system", "tools", "max_tokens" })
+            Assert.That(second.RootElement.GetProperty(unchanged).GetRawText(),
+                Is.EqualTo(first.RootElement.GetProperty(unchanged).GetRawText()), unchanged);
+        Assert.That(first.RootElement.GetProperty("max_tokens").GetInt32(), Is.GreaterThanOrEqualTo(16_000));
+        var messages = second.RootElement.GetProperty("messages");
+        Assert.That(messages[0].GetRawText(), Is.EqualTo(first.RootElement.GetProperty("messages")[0].GetRawText()));
+        using var expected = JsonDocument.Parse("""
+            [{"type":"thinking","thinking":"Check load","signature":"sig+/="},
+             {"type":"redacted_thinking","data":"opaque"},
+             {"type":"tool_use","id":"call_1","name":"read_winmon_data","input":{"scope":"both","metric":"io","usage_period":"today"}}]
+            """);
+        Assert.That(JsonElement.DeepEquals(messages[1].GetProperty("content"), expected.RootElement), Is.True,
+            messages[1].GetRawText());
+        var results = messages[2].GetProperty("content");
+        Assert.That(results[0].GetProperty("type").GetString(), Is.EqualTo("tool_result"));
+        Assert.That(results[1].GetProperty("text").GetString(),
+            Does.Contain(AiDataTool.AnswerGuidance(AiDataSources.Both)).And.Contain("Chart guidance"));
     }
 
     [Test]
@@ -313,7 +347,7 @@ public sealed class AiCurrentReadingsTests
             Assert.Throws<AiException>(() => tool.Complete());
     }
 
-    private sealed class ReadingHandler(bool claude) : HttpMessageHandler
+    private sealed class ReadingHandler(bool claude, bool thinking = false) : HttpMessageHandler
     {
         internal List<string> Bodies { get; } = [];
 
@@ -322,6 +356,19 @@ public sealed class AiCurrentReadingsTests
             Bodies.Add(await request.Content!.ReadAsStringAsync(token));
             var stream = (claude, Bodies.Count == 1) switch
             {
+                (true, true) when thinking => """
+                    data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+                    data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Check "}}
+                    data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"load"}}
+                    data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig+/="}}
+                    data: {"type":"content_block_start","index":1,"content_block":{"type":"redacted_thinking","data":"opaque"}}
+                    data: {"type":"content_block_start","index":2,"content_block":{"type":"text","text":""}}
+                    data: {"type":"content_block_start","index":3,"content_block":{"type":"tool_use","id":"call_1","name":"read_winmon_data","input":{}}}
+                    data: {"type":"content_block_delta","index":3,"delta":{"type":"input_json_delta","partial_json":"{\"scope\":\"both\",\"metric\":\"io\","}}
+                    data: {"type":"content_block_delta","index":3,"delta":{"type":"input_json_delta","partial_json":"\"usage_period\":\"today\"}"}}
+                    data: {"type":"message_delta","delta":{"stop_reason":"tool_use"}}
+                    data: {"type":"message_stop"}
+                    """,
                 (true, true) => """
                     data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"call_1","name":"read_winmon_data","input":{}}}
                     data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"scope\":\"both\",\"metric\":\"io\",\"usage_period\":\"today\"}"}}

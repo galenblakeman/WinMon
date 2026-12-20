@@ -136,9 +136,9 @@ public sealed class AiClientTests
             LocalAddress = AiEndpoint.Ollama, LocalModel = "local-test", CloudModel = "cloud-test"
         };
         var replies = new List<string>();
-        await foreach (var text in client.StreamAsync(settings, "fake-key", [new("user", "Question")],
+        await foreach (var update in client.ChatAsync(settings, "fake-key", [new("user", "Question")], AiDataSources.None, null,
                            CancellationToken.None))
-            replies.Add(text);
+            if (update.Text is { } text) replies.Add(text);
 
         Assert.Multiple(() =>
         {
@@ -174,10 +174,11 @@ public sealed class AiClientTests
         using var cloud = new HttpClient(handler);
         using var local = new HttpClient(unused);
         var replies = new List<string>();
-        await foreach (var reply in new AiClient(local, cloud).StreamAsync(
+        await foreach (var update in new AiClient(local, cloud).ChatAsync(
                            new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "claude-test", CloudModel = "openai-test" },
-                           "claude-fake-key", [new("user", "Question")], CancellationToken.None))
-            replies.Add(reply);
+                           "claude-fake-key", [new("user", "Question")], AiDataSources.None, null,
+                           CancellationToken.None))
+            if (update.Text is { } reply) replies.Add(reply);
 
         Assert.Multiple(() =>
         {
@@ -200,9 +201,52 @@ public sealed class AiClientTests
         var client = new AiClient(http, http);
         Assert.That(async () =>
         {
-            await foreach (var _ in client.StreamAsync(new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "test" },
-                               "test-key", [new("user", "Question")], CancellationToken.None)) { }
+            await foreach (var _ in client.ChatAsync(new AiPreferences { Provider = AiProvider.Claude, ClaudeModel = "test" },
+                               "test-key", [new("user", "Question")], AiDataSources.None, null,
+                               CancellationToken.None)) { }
         }, Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
+    }
+
+    [TestCase(AiProvider.Claude, "max_tokens", true)]
+    [TestCase(AiProvider.Claude, "refusal", true)]
+    [TestCase(AiProvider.Claude, "end_turn", false)]
+    [TestCase(AiProvider.OpenAi, "length", true)]
+    [TestCase(AiProvider.OpenAi, "stop", false)]
+    public async Task ReportsRepliesTheProviderCutOff(AiProvider provider, string reason, bool cutOff)
+    {
+        using var http = new HttpClient(new Reply(provider == AiProvider.Claude
+            ? $$$"""
+               data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Partial"}}
+               data: {"type":"message_delta","delta":{"stop_reason":"{{{reason}}}"}}
+               data: {"type":"message_stop"}
+               """
+            : $$$"""
+               data: {"choices":[{"delta":{"content":"Partial"}}]}
+               data: {"choices":[{"delta":{},"finish_reason":"{{{reason}}}"}]}
+               data: [DONE]
+               """));
+        Assert.That(await IsCutOffAsync(http, provider), Is.EqualTo(cutOff));
+    }
+
+    [TestCase(AiClient.ReplyLimit, false)]
+    [TestCase(AiClient.ReplyLimit + 1, true)]
+    public async Task ReportsRepliesCutAtTheLocalLimit(int length, bool cutOff)
+    {
+        using var http = new HttpClient(new Reply($$$"""
+            data: {"choices":[{"delta":{"content":"{{{new string('a', length)}}}"}}]}
+            data: [DONE]
+            """));
+        Assert.That(await IsCutOffAsync(http, AiProvider.OpenAi), Is.EqualTo(cutOff));
+    }
+
+    private static async Task<bool> IsCutOffAsync(HttpClient http, AiProvider provider)
+    {
+        var cutOff = false;
+        await foreach (var update in new AiClient(http, http).ChatAsync(
+                           new AiPreferences { Provider = provider, ClaudeModel = "test", CloudModel = "test" }, "test-key",
+                           [new("user", "Question")], AiDataSources.None, null, CancellationToken.None))
+            cutOff |= update.CutOff;
+        return cutOff;
     }
 
     [Test]
@@ -213,8 +257,9 @@ public sealed class AiClientTests
         var client = new AiClient(http, http);
         Assert.That(async () =>
         {
-            await foreach (var _ in client.StreamAsync(new AiPreferences { LocalModel = "test" }, null,
-                               [new("user", "Question")], CancellationToken.None)) { }
+            await foreach (var _ in client.ChatAsync(new AiPreferences { LocalModel = "test" }, null,
+                               [new("user", "Question")], AiDataSources.None, null,
+                               CancellationToken.None)) { }
         }, Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
         Assert.That(handler.Bodies, Has.Count.EqualTo(1));
     }
@@ -305,9 +350,10 @@ public sealed class AiClientTests
             """);
         using var chatHttp = new HttpClient(chat);
         var text = new List<string>();
-        await foreach (var part in new AiClient(chatHttp, cloudHttp).StreamAsync(preferences, key,
-                           [new AiMessage("user", "Hello")], CancellationToken.None))
-            text.Add(part);
+        await foreach (var update in new AiClient(chatHttp, cloudHttp).ChatAsync(preferences, key,
+                           [new AiMessage("user", "Hello")], AiDataSources.None, null,
+                           CancellationToken.None))
+            if (update.Text is { } part) text.Add(part);
         Assert.That(text, Is.EqualTo(new[] { "Local reply" }));
         Assert.That(chat.Uri, Is.EqualTo(new Uri(endpoint, "chat/completions").AbsoluteUri));
         Assert.That(chat.Authorization, Is.EqualTo(local.Authorization));

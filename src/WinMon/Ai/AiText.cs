@@ -28,4 +28,8 @@ internal static partial class AiText
     internal static bool IsRequestFailure(Exception error) =>
         error is AiException or Win32Exception or HttpRequestException or IOException or OperationCanceledException or
             JsonException or InvalidOperationException or FormatException;
+
+    // InvalidDataException reports a damaged archive and does not derive from IOException.
+    internal static bool IsHistoryReadFailure(Exception error) =>
+        error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException;
 }

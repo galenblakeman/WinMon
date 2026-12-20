@@ -3097,6 +3097,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiChartViewData" xml:space="preserve"><value>Wyświetl dane</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Wartość szczytowa co {0} min</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>Brak odczytów do wyświetlenia na wykresie dla tego zapytania.</value></data>
+  <data name="AiReplyCutOff" xml:space="preserve"><value>Ta odpowiedź została ucięta przed końcem. Zadaj węższe pytanie, aby uzyskać pełną odpowiedź.</value></data>
   <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Historia procesu, ostatnie 30 minut</value></data>
   <data name="AiSuggestionCpuChart" xml:space="preserve"><value>Wykres CPU, ostatnia godzina</value></data>
   <data name="AiSuggestionTopMemory" xml:space="preserve"><value>Procesy najbardziej obciążające pamięć</value></data>

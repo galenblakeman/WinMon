@@ -3109,6 +3109,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiChartViewData" xml:space="preserve"><value>Voir les données</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Pic par intervalle de {0} min</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>Aucune mesure ne peut être tracée pour cette demande.</value></data>
+  <data name="AiReplyCutOff" xml:space="preserve"><value>Cette réponse a été interrompue avant la fin. Posez une question plus précise pour obtenir une réponse complète.</value></data>
   <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Historique d’un processus, 30 dernières minutes</value></data>
   <data name="AiSuggestionCpuChart" xml:space="preserve"><value>Graphique du processeur, dernière heure</value></data>
   <data name="AiSuggestionTopMemory" xml:space="preserve"><value>Processus les plus gourmands en mémoire</value></data>

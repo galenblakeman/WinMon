@@ -199,6 +199,7 @@ public static partial class Strings
     public static string AiRecordingStart => Get(nameof(AiRecordingStart));
     public static string AiRefreshModels => Get(nameof(AiRefreshModels));
     public static string AiRemoveKey => Get(nameof(AiRemoveKey));
+    public static string AiReplyCutOff => Get(nameof(AiReplyCutOff));
     public static string AiReplyHistorySaveFailed => Get(nameof(AiReplyHistorySaveFailed));
     public static string AiResponseProblem => Get(nameof(AiResponseProblem));
     public static string AiRetryHistory => Get(nameof(AiRetryHistory));
