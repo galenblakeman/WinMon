@@ -358,22 +358,26 @@ public sealed class WindowKeyboardCharacterizationTests
             _window.UpdateLayout();
             var header = Bounds(_window.ActivityHeader);
             var top = Bounds(_window.ActivityTopSelector);
-            var search = Bounds(_window.ActivitySearchBorder);
+            var narrow = width < MainWindow.NarrowDashboardWidth;
+            var search = Bounds(narrow ? _window.ActivitySearchButton : _window.ActivitySearchBorder);
             var firstControl = Bounds(first);
             var summary = Bounds(stats);
             var ranking = first as StackPanel ?? (StackPanel)first.Parent;
             Assert.Multiple(() =>
             {
                 Assert.That(ranking.Children.OfType<TextBlock>().First().Text, Is.EqualTo("Sort by"), tab);
-                Assert.That(stats.IsVisible, Is.True, tab);
+                Assert.That(stats.IsVisible, Is.EqualTo(!narrow || tab != "Processes"), tab);
                 Assert.That(top.Left, Is.GreaterThanOrEqualTo(Bounds(_window.UsageTab).Right), tab);
                 Assert.That(search.Left - top.Right, Is.InRange(0, 10), tab);
                 Assert.That(Bounds(_window.ActivityPanelToggle).Left - search.Right, Is.InRange(0, 10), tab);
                 Assert.That(firstControl.Top, Is.GreaterThanOrEqualTo(header.Bottom), tab);
-                Assert.That(summary.Top, Is.GreaterThanOrEqualTo(firstControl.Top), tab);
-                Assert.That(summary.Top, Is.LessThan(firstControl.Bottom), tab);
-                Assert.That(summary.Left, Is.GreaterThan(firstControl.Right), tab);
-                Assert.That(header.Right - summary.Right, Is.InRange(0, 10), tab);
+                if (stats.IsVisible)
+                {
+                    Assert.That(summary.Top, Is.GreaterThanOrEqualTo(firstControl.Top), tab);
+                    Assert.That(summary.Top, Is.LessThan(firstControl.Bottom), tab);
+                    Assert.That(summary.Left, Is.GreaterThan(firstControl.Right), tab);
+                    Assert.That(header.Right - summary.Right, Is.InRange(0, 10), tab);
+                }
             });
         }
 

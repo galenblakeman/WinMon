@@ -374,7 +374,9 @@ public partial class App
             {
                 Directory.CreateDirectory(output);
                 await Task.Delay(TimeSpan.FromSeconds(8), timeout.Token);
-                await new WindowDiagnostics(window).CaptureSearchDiagnosticsAsync(output, timeout.Token);
+                var diagnostics = new WindowDiagnostics(window);
+                await diagnostics.CaptureSearchDiagnosticsAsync(output, timeout.Token);
+                await diagnostics.CaptureNarrowSearchDiagnosticsAsync(output, timeout.Token);
             }
             else if (snapshotsOnly)
             {

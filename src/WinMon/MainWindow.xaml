@@ -925,17 +925,22 @@
                             </Grid.RowDefinitions>
                             <Border
                                 x:Name="ActivityHeader"
+                                SizeChanged="OnActivityHeaderSizeChanged"
                                 Margin="0"
                                 Padding="0"
                                 Background="{DynamicResource SectionHeaderSurface}"
                                 BorderBrush="{DynamicResource Line}"
                                 BorderThickness="0,0,0,1">
                                 <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" MinWidth="120" MaxWidth="276" />
+                                        <ColumnDefinition x:Name="ActivitySearchColumn" Width="*" MinWidth="120" MaxWidth="276" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel KeyboardNavigation.TabNavigation="Once" Orientation="Horizontal">
@@ -987,6 +992,7 @@
                                         x:Name="ActivitySearchBorder"
                                         Grid.Column="3"
                                         Margin="8,0"
+                                        IsKeyboardFocusWithinChanged="OnActivitySearchFocusChanged"
                                         VerticalAlignment="Center"
                                         Background="{DynamicResource SearchSurface}"
                                         BorderThickness="1"
@@ -1074,6 +1080,29 @@
                                                 Visibility="Collapsed" />
                                         </Grid>
                                     </Border>
+                                    <Button x:Name="ActivitySearchButton"
+                                            Grid.Column="3"
+                                            Width="28" Height="28"
+                                            Margin="8,0"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="{Binding [ActivitySearch], Source={x:Static resources:Strings.Text}}"
+                                            Click="OnOpenActivitySearch"
+                                            ToolTip="{Binding ToolTip, ElementName=ActivitySearchBox}"
+                                            Visibility="Collapsed">
+                                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                                   Text="{Binding [SearchGlyph], Source={x:Static resources:Strings.Text}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Visibility, ElementName=ClearSearchButton}" Value="Visible">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button>
                                     <controls:ActivityPanelButton
                                         x:Name="ActivityPanelToggle"
                                         Grid.Column="4"

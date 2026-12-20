@@ -87,11 +87,22 @@ public partial class ProcessesView
     private ProcessListFrame? _frame;
     private bool _closing;
     private bool _loadingSettings;
+    private bool _narrowColumns;
     private ProcessSelection? _liveSelection;
     private readonly SuspendedProcessTracker _suspended = new();
     private readonly Dictionary<(int ProcessId, long CreationTicks), bool?> _observedSuspensions = [];
     private readonly ProcessActionDependencies? _actionDependencies;
     internal bool IsHistorical => _frame?.Selected is not null;
+
+    internal void UseNarrowColumns(bool narrow)
+    {
+        if (_narrowColumns == narrow) return;
+        _narrowColumns = narrow;
+        ProcessRow.SetColumnWidths(ProcessColumns, narrow);
+        foreach (var row in _rows) ProcessRow.SetColumnWidths(row, narrow);
+        foreach (var row in _pinnedRows) ProcessRow.SetColumnWidths(row, narrow);
+        ProcessRow.SetColumnWidths(OtherRow, narrow);
+    }
 
     public ProcessesView() : this(null)
     {
@@ -630,6 +641,7 @@ public partial class ProcessesView
 
     private void EnableRowActions(ProcessRow row)
     {
+        if (_narrowColumns) ProcessRow.SetColumnWidths(row, true);
         row.AddAskAiMenuItems = AddAskAiMenuItems;
         row.EnableProcessActions(CanEndProcess, EndProcess);
         row.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),

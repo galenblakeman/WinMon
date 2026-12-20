@@ -84,10 +84,10 @@ internal sealed partial class WindowDiagnostics
         await File.WriteAllTextAsync(Path.Combine(output, "gauges.json"), JsonSerializer.Serialize(new
         {
             Styles = Enum.GetNames<GaugeStyle>(), Themes = new[] { "Dark", "Light" }.Concat(ThemeFinishes.Names),
-            Widths = new[] { 1000, 836 },
+            Widths = new[] { 1000, 836, (int)MainWindow.DashboardMinimumWidth },
             ReadoutHeight = heights.Single(), NetworkPeakOnArcs = true, CornerLabelsOnArcs = true,
             UnavailableHidesGauges = true, PreferenceRoundTrip = true, SettingsPreview = true,
-            AlwaysNativePeakLabelsAndTooltips = true
+            NativePeakValuesAndTooltips = true
         }), cancellationToken);
         return;
 
@@ -98,14 +98,14 @@ internal sealed partial class WindowDiagnostics
             {
                 fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = style };
                 fixture.ApplyTheme();
-                foreach (var width in new[] { 1000d, 836d })
+                foreach (var width in new[] { 1000d, 836d, MainWindow.DashboardMinimumWidth })
                 {
                     Draw(width);
                     VerifyReadoutWidths(style, width);
                     VerifyGaugeVisibility(style);
                     VerifyGaugeArcGeometry(style, width);
                     if (style == GaugeStyle.Bowl) VerifyBowlAlignment(width);
-                    VerifyGaugePeakLabels(style);
+                    VerifyGaugePeakLabels(style, width);
                     await CaptureVisualAsync(visual,
                         Path.Combine(output,
                             $"gauges-{style.ToString().ToLowerInvariant()}-{theme.ToLowerInvariant()}-{width}.png"),
@@ -141,9 +141,10 @@ internal sealed partial class WindowDiagnostics
         {
             // The needle is a full-size half circle; arcs holding the value are at most slightly wider.
             var widening = style == GaugeStyle.Needle ? 1 : MetricGauge.BowlWidening;
+            var minRadius = width == MainWindow.DashboardMinimumWidth ? 35 : 38;
             if (arcs.Contains(style) && readouts.Any(readout =>
                     readout.Gauge.ArcBounds() is var (_, radiusX, radiusY) &&
-                    (radiusX < radiusY - 0.001 || radiusX > radiusY * widening + 0.001 || radiusY < 38)))
+                    (radiusX < radiusY - 0.001 || radiusX > radiusY * widening + 0.001 || radiusY < minRadius)))
                 throw new InvalidOperationException(
                     $"{style} is not a full-size, nearly round half circle at {width} DIPs: " + string.Join(", ",
                         readouts.Select(readout => readout.Gauge.ArcBounds()).Select(arc =>
@@ -169,10 +170,11 @@ internal sealed partial class WindowDiagnostics
             }
         }
 
-        void VerifyGaugePeakLabels(GaugeStyle style)
+        void VerifyGaugePeakLabels(GaugeStyle style, double width)
         {
             var scaled = fixture.NetworkMetric.ScaleLabel;
-            if (arcs.Contains(style) != (scaled.Visibility == Visibility.Visible) ||
+            var visible = arcs.Contains(style) && width >= MainWindow.NarrowDashboardWidth;
+            if (visible != (scaled.Visibility == Visibility.Visible) ||
                 (arcs.Contains(style) && scaled.Text != RateText.Short(64_009_520)) ||
                 (arcs.Contains(style) && scaled.Text == "100M"))
                 throw new InvalidOperationException($"{style} showed the network peak wrongly.");
@@ -192,7 +194,7 @@ internal sealed partial class WindowDiagnostics
                 Strings.Format(Strings.TemperatureCelsiusValue, 37d));
             if (gpuDetail.Text != expectedGpuDetail)
                 throw new InvalidOperationException($"{style} did not show the GPU clock and temperature.");
-            if (fixture.NetworkMetric.PeakIconVisible != arcs.Contains(style))
+            if (fixture.NetworkMetric.PeakIconVisible != visible)
                 throw new InvalidOperationException($"{style} showed the network peak icon wrongly.");
         }
 
@@ -800,9 +802,10 @@ internal sealed partial class WindowDiagnostics
     internal static bool InvalidGaugeCorner(GaugeStyle style, (MetricReadout Readout, string Text) corner)
     {
         var arc = style is GaugeStyle.Bowl or GaugeStyle.Needle or GaugeStyle.SegmentedArc;
+        var visible = arc && !corner.Readout.HidePeakLabel;
         return corner.Readout.ScaleLabel.Text != (arc ? corner.Text : "") ||
                (arc && !ReferenceEquals(corner.Readout.ScaleLabel.ToolTip, corner.Readout.ToolTip)) ||
-               corner.Readout.ScaleLabel.Visibility == Visibility.Visible != arc ||
-               corner.Readout.PeakIconVisible != arc;
+               corner.Readout.ScaleLabel.Visibility == Visibility.Visible != visible ||
+               corner.Readout.PeakIconVisible != visible;
     }
 }

@@ -413,6 +413,15 @@ public sealed class ProcessRow : Grid
         _io.ToolTip = Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations;
     }
 
+    internal static void SetColumnWidths(Grid grid, bool narrow)
+    {
+        grid.ColumnDefinitions[1].Width = new GridLength(narrow ? 64 : 160);
+        grid.ColumnDefinitions[2].Width = new GridLength(narrow ? 45 : 55);
+        grid.ColumnDefinitions[3].Width = new GridLength(narrow ? 46 : 62);
+        grid.ColumnDefinitions[4].Width = new GridLength(narrow ? 76 : 90);
+        grid.ColumnDefinitions[5].Width = new GridLength(narrow ? 83 : 95);
+    }
+
     internal void Update(ProcessUsage usage, IReadOnlyList<MonitorSample> samples, int seconds, bool showPid,
         ProcessGraphData? data, bool grouped = false, PinnedProcessState state = PinnedProcessState.Present)
     {

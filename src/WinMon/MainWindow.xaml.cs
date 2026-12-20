@@ -1293,6 +1293,13 @@ public partial class MainWindow
             return;
         }
 
+        if (_narrowDashboard && ActivitySearchBorder.IsKeyboardFocusWithin)
+        {
+            ActivitySearchButton.Focus();
+            e.Handled = true;
+            return;
+        }
+
         if (SelectedSample is null || ActivityTopSelector.IsDropDownOpen || Processes.HasOpenDropDown ||
             (ConnectionsTab.IsChecked == true && ConnectionView.HasOpenDropDown)) return;
         ReturnToLive();

@@ -10,6 +10,38 @@ namespace WinMon;
 
 public partial class MainWindow
 {
+    internal const double NarrowDashboardWidth = 900;
+    private bool _narrowDashboard;
+
+    private void UpdateProcessCountsVisibility() =>
+        Processes.SystemCounts.Visibility = !_narrowDashboard && ProcessesTab.IsChecked == true
+            ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnActivityHeaderSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged || e.NewSize.Width <= 0) return;
+        Processes.UseNarrowColumns(e.NewSize.Width < 720);
+        var narrow = e.NewSize.Width < NarrowDashboardWidth;
+        if (_narrowDashboard == narrow) return;
+        _narrowDashboard = narrow;
+
+        var restoreSearchFocus = !narrow && ActivitySearchButton.IsKeyboardFocused;
+        ActivitySearchColumn.MinWidth = narrow ? 0 : 120;
+        ActivitySearchColumn.Width = narrow ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        Grid.SetRow(ActivitySearchBorder, narrow ? 1 : 0);
+        Grid.SetColumn(ActivitySearchBorder, narrow ? 0 : 3);
+        Grid.SetColumnSpan(ActivitySearchBorder, narrow ? 5 : 1);
+        ActivitySearchBorder.Margin = narrow ? new Thickness(8, 0, 8, 4) : new Thickness(8, 0, 8, 0);
+        ActivitySearchBorder.Visibility = !narrow || ActivitySearchBorder.IsKeyboardFocusWithin
+            ? Visibility.Visible : Visibility.Collapsed;
+        if (restoreSearchFocus) FocusActivitySearch();
+        ActivitySearchButton.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed;
+
+        UpdateProcessCountsVisibility();
+        foreach (var metric in Metrics)
+            metric.HidePeakLabel = narrow;
+    }
+
     private void InitializeActivityToolbar()
     {
         BuildActivityTopChoices();
@@ -102,8 +134,25 @@ public partial class MainWindow
 
     private void FocusActivitySearch()
     {
+        if (ActivitySearchBorder.Visibility == Visibility.Collapsed)
+        {
+            ActivitySearchBorder.Visibility = Visibility.Visible;
+            ActivitySearchBorder.UpdateLayout();
+        }
         ActivitySearchBox.Focus();
         ActivitySearchBox.SelectAll();
+    }
+
+    private void OnOpenActivitySearch(object sender, RoutedEventArgs e)
+    {
+        RevealActivityPanel();
+        FocusActivitySearch();
+    }
+
+    private void OnActivitySearchFocusChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_narrowDashboard && e.NewValue is false)
+            ActivitySearchBorder.Visibility = Visibility.Collapsed;
     }
 
     private void RevealActivityPanel()
@@ -130,7 +179,7 @@ public partial class MainWindow
     private void OnClearActivitySearch(object sender, RoutedEventArgs e)
     {
         ActivitySearchBox.Clear();
-        ActivitySearchBox.Focus();
+        FocusActivitySearch();
     }
 
     private void OnToggleChartResources(object sender, RoutedEventArgs e)

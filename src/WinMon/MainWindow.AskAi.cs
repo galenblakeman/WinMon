@@ -18,8 +18,7 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    internal const double DashboardMinimumWidth = 820;
-    internal const double DockedDashboardMinimumWidth = 780;
+    internal const double DashboardMinimumWidth = 600;
     private static readonly TimeSpan AiRefreshInterval = TimeSpan.FromMilliseconds(100);
     private const double AskAiResizeStep = 10;
     private const double CompactMeterWidth = 920;
@@ -79,7 +78,7 @@ public partial class MainWindow
             AskAiContent.Content = panel;
         }
 
-        MinWidth = DockedDashboardMinimumWidth + MonitorPreferences.AskAiMinimumWidth;
+        MinWidth = DashboardMinimumWidth + MonitorPreferences.AskAiMinimumWidth;
         if (WindowState == WindowState.Normal && Width < MinWidth) Width = MinWidth;
         AskAiDock.Visibility = Visibility.Visible;
         ArrangeAskAiDock();
@@ -214,7 +213,7 @@ public partial class MainWindow
     }
 
     private double AskAiWidthLimit =>
-        Math.Clamp(FullView.ActualWidth - DockedDashboardMinimumWidth,
+        Math.Clamp(FullView.ActualWidth - DashboardMinimumWidth,
             MonitorPreferences.AskAiMinimumWidth, MonitorPreferences.AskAiMaximumWidth);
 
     private double ClampAskAiWidth(double width) => Math.Clamp(width, MonitorPreferences.AskAiMinimumWidth, AskAiWidthLimit);

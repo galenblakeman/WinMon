@@ -89,6 +89,7 @@ public sealed class MetricReadout : Grid
     private bool _compactLayout;
     private bool _valid;
     private bool _peakLabel;
+    private bool _hidePeakLabel;
     private MetricLimitMarker _limitMarker;
     internal MetricLimitMarker LimitMarker => _limitMarker;
     private string _fullCornerLabel = "";
@@ -214,12 +215,24 @@ public sealed class MetricReadout : Grid
             AutomationProperties.SetName(ScaleLabel, _fullCornerLabel);
     }
 
+    internal bool HidePeakLabel
+    {
+        get => _hidePeakLabel;
+        set
+        {
+            if (value == _hidePeakLabel) return;
+            _hidePeakLabel = value;
+            ShowParts();
+        }
+    }
+
     private void ShowParts()
     {
         Gauge.Visibility = _valid && _style != GaugeStyle.None ? Visibility.Visible : Visibility.Hidden;
         // Arcs keep the label's space on every readout so all arcs share one size and position.
         ScaleLabel.Visibility = !IsArc ? Visibility.Collapsed
-            : _valid && ScaleLabel.Text.Length > 0 ? Visibility.Visible : Visibility.Hidden;
+            : _valid && (!_peakLabel || !_hidePeakLabel) && ScaleLabel.Text.Length > 0
+                ? Visibility.Visible : Visibility.Hidden;
         _corner.Visibility = ScaleLabel.Visibility;
         _peakIcon.Visibility = _peakLabel && ScaleLabel.Visibility == Visibility.Visible
             ? Visibility.Visible
@@ -352,9 +365,11 @@ public sealed class MetricReadout : Grid
         // Before the first layout there is no width to fit; the larger sizes stand until then.
         var width = ActualWidth > 0 ? ActualWidth : double.PositiveInfinity;
         var narrow = IsArc || width - 27 < 118;
-        ValueLabel.FontSize = _compactLayout ? (width < 70 ? 14 : 20) : narrow ? 22 : 27;
-        _unit.FontSize = _compactLayout ? 11 : narrow ? 13 : 16;
-        DetailLabel.FontSize = narrow ? 13 : 14;
+        var tight = width < 92;
+        ValueLabel.FontSize = _compactLayout ? (width < 70 ? 14 : 20)
+            : tight ? (_style == GaugeStyle.LeftBar ? 16 : 20) : narrow ? 22 : 27;
+        _unit.FontSize = tight && _style == GaugeStyle.LeftBar ? 10 : _compactLayout || tight ? 11 : narrow ? 13 : 16;
+        DetailLabel.FontSize = tight ? 11 : narrow ? 13 : 14;
         switch (_style)
         {
             case GaugeStyle.LeftBar:

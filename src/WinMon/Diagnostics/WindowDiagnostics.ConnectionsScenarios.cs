@@ -365,13 +365,13 @@ internal sealed partial class WindowDiagnostics
             fixture.UpdateLayout();
             var divider = fixture.AskAiDock.TranslatePoint(new Point(), fixture.FullView).X;
             RequireConnectionsScenario(fixture.AskAiDock.IsVisible &&
-                                       Math.Abs(divider - MainWindow.DockedDashboardMinimumWidth) < 1,
+                                       Math.Abs(divider - MainWindow.DashboardMinimumWidth) < 1,
                 "Ask AI must dock beside the minimum-width dashboard.");
             VerifyAutoCaptureScenarioToolbar(fixture);
             VerifyConnectionsScenarioToolbar(fixture);
             FrameworkElement[] controls =
             [
-                fixture.AskAiButton, fixture.ActivityTopSelector, fixture.ActivitySearchBorder,
+                fixture.AskAiButton, fixture.ActivityTopSelector, fixture.ActivitySearchButton,
                 fixture.ActivityPanelToggle, view.ConnectionCounts
             ];
             foreach (var control in controls)
@@ -382,9 +382,15 @@ internal sealed partial class WindowDiagnostics
                     $"The dock obscures {control.Name} at minimum width.");
             }
 
-            RequireConnectionsScenario(view.HeaderScroller.ScrollableWidth <= 1 &&
-                                       FindConnectionsScenarioScroller(view.Rows)?.ScrollableWidth <= 1,
-                "All Connections columns must be visible at minimum width.");
+            var scroller = FindConnectionsScenarioScroller(view.Rows) ??
+                           throw new InvalidOperationException("The docked Connections scroller was not realized.");
+            scroller.ScrollToRightEnd();
+            fixture.UpdateLayout();
+            RequireConnectionsScenario(scroller.HorizontalOffset > 0 &&
+                                       Math.Abs(view.HeaderScroller.HorizontalOffset -
+                                                Math.Min(scroller.HorizontalOffset, view.HeaderScroller.ScrollableWidth)) < 1,
+                "All Connections columns must be reachable with matching headers at minimum width.");
+            scroller.ScrollToLeftEnd();
             await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-ask-ai-minimum.png"),
                 cancellationToken);
         }

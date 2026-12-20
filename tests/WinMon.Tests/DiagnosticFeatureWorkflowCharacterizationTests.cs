@@ -64,6 +64,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var historyStyles = InstallHistoryDiagnosticStyles();
         var names = new[]
         {
+            "ask-ai-dashboard-minimum.png",
             "ask-ai-data-review.png", "ask-ai-network-review.png", "ask-ai-combined-review.png",
             "ask-ai-explain-spike-review.png", "ask-ai-history-cloud-review.png", "ask-ai-capture-rule-draft.png",
             "ask-ai-usage-hidden.png"
@@ -129,6 +130,22 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         Assert.That(window.AskAiDock.Width, Is.EqualTo(canceled ? initial : widened));
         Assert.That(window.Preferences.AskAiPanelWidth, Is.EqualTo(window.AskAiDock.Width));
+
+        var preferredWidth = window.Preferences.AskAiPanelWidth;
+        window.Width = MainWindow.DashboardMinimumWidth;
+        window.UpdateLayout();
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.ActualWidth, Is.EqualTo(880).Within(1));
+            Assert.That(window.ActivityHeader.ActualWidth, Is.EqualTo(600).Within(1));
+            Assert.That(window.AskAiDock.ActualWidth, Is.EqualTo(280).Within(1));
+            Assert.That(window.ActivitySearchButton.IsVisible, Is.True);
+            Assert.That(window.Preferences.AskAiPanelWidth, Is.EqualTo(preferredWidth));
+        });
+
+        window.Width = 1500;
+        window.UpdateLayout();
+        Assert.That(window.AskAiDock.Width, Is.EqualTo(preferredWidth));
     }
 
     private static List<string> InstallHistoryDiagnosticStyles()

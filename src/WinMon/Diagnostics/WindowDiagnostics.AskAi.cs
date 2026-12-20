@@ -935,6 +935,7 @@ internal sealed partial class WindowDiagnostics
             window.Preferences.AskAiPanelWidth != widened)
             throw new InvalidOperationException("The narrow window or divider crossed the combined minimum.");
         VerifyMeterLayout(compact: true);
+        await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-dashboard-minimum.png"), 1, token);
         window.Width = 1500;
         window.UpdateLayout();
         if (window.AskAiDock.Width != widened)
@@ -954,7 +955,7 @@ internal sealed partial class WindowDiagnostics
             if (Math.Abs(promptRight - closeRight) > 1)
                 throw new InvalidOperationException("The Ask AI header buttons must stay at the right edge of the panel.");
             var divider = window.AskAiDock.TranslatePoint(new Point(), window.FullView).X;
-            if (divider < MainWindow.DockedDashboardMinimumWidth - 1)
+            if (divider < MainWindow.DashboardMinimumWidth - 1)
                 throw new InvalidOperationException("Ask AI crossed the dashboard minimum width.");
             var meters = new[] { window.CpuMetric, window.MemoryMetric, window.DiskMetric,
                 window.SecondaryDiskMetric, window.NetworkMetric, window.GpuMetric };
