@@ -3153,10 +3153,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Sempre no topo</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>Histórico de utilização do alvo</value></data>
   <data name="PopOutNoHistory" xml:space="preserve"><value>Não há histórico do alvo para este intervalo.</value></data>
-  <data name="PopOutSelectSeries" xml:space="preserve"><value>Selecione um recurso para exibir seu histórico.</value></data>
-  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>A atividade por unidade está indisponível. A taxa de E/S inclui todas as operações de E/S do processo.</value></data>
   <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} de {1} do limite de confirmação</value></data>
-  <data name="PopOutIoRate" xml:space="preserve"><value>E/S: {0}</value></data>
   <data name="PopOutProcessCount" xml:space="preserve"><value>Processos: {0}</value></data>
   <data name="PopOutSharedHost" xml:space="preserve"><value>O uso individual está indisponível em um host de serviços compartilhado.</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Inativo</value></data>

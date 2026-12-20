@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Directional process I/O (December 20, 2026)
+
+Two 30-second Debug profiles compared the desktop sampler before and after retaining the separate read and write rates. Each run warmed up for 20 seconds and retained 51 samples with 150 process entries. Process CPU changed from 18.13 to 19.16 ms/s, and managed allocation changed from 158.9 to 157.9 KiB/s. The sandbox exposed three processes, so this pair checks a small live workload and cannot resolve the cost at larger process counts. Raw profiles are under `artifacts/pop-out-io-profile`.
+
 ## Usage row ordering and History trend drawing (December 19, 2026)
 
 Three alternating pairs of Release WPF runs measured a detached Usage list with 512 synthetic apps and a day-wide History trend chart. Each scenario warmed 350 calls and measured seven batches of 600 Usage updates or 450 trend redraws. The Usage list retained its selected row and collection across stable updates. Median Usage update time went from 0.45 ms to 0.42 ms, and median managed allocations went from 309,288 to 297,403 bytes per update. Median trend update time went from 0.63 ms to 0.61 ms, with about 543,300 managed bytes per update in both builds. The timing ranges overlapped in both scenarios. Fifty prepared trend cases produced matching retained geometry, glyphs, and bitmap hashes. This fixture measures detached WPF work with fixed synthetic inputs. Raw samples are in `artifacts/crap/ponytail-wpf-followup/perf/summary.json`.

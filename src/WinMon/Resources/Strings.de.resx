@@ -3165,10 +3165,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Immer im Vordergrund</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>Auslastungsverlauf des Ziels</value></data>
   <data name="PopOutNoHistory" xml:space="preserve"><value>Für diesen Zeitraum ist kein Verlauf für das Ziel verfügbar.</value></data>
-  <data name="PopOutSelectSeries" xml:space="preserve"><value>Wählen Sie eine Ressource aus, um ihren Verlauf anzuzeigen.</value></data>
-  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>Die Aktivität einzelner Laufwerke ist nicht verfügbar. Die E/A-Rate umfasst alle E/A-Vorgänge des Prozesses.</value></data>
   <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} von {1} Zusicherungslimit</value></data>
-  <data name="PopOutIoRate" xml:space="preserve"><value>E/A: {0}</value></data>
   <data name="PopOutProcessCount" xml:space="preserve"><value>Prozesse: {0}</value></data>
   <data name="PopOutSharedHost" xml:space="preserve"><value>In einem gemeinsamen Diensthost ist die individuelle Auslastung nicht verfügbar.</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Inaktiv</value></data>

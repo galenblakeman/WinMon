@@ -52,6 +52,7 @@ public partial class App
                 ["--connections-smoke-output"] = (2, StartupMode.ServicesDiagnostic),
                 ["--smoke-output"] = (2, StartupMode.DashboardDiagnostic),
                 ["--feature-smoke-output"] = (2, StartupMode.DashboardDiagnostic),
+                ["--pop-out-smoke-output"] = (2, StartupMode.DashboardDiagnostic),
                 ["--snapshot-smoke-output"] = (2, StartupMode.DashboardDiagnostic),
                 ["--search-smoke-output"] = (2, StartupMode.DashboardDiagnostic),
                 ["--compact-smoke-output"] = (2, StartupMode.DashboardDiagnostic),

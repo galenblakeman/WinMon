@@ -1,21 +1,25 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Monitoring;
-using WinMon.Preferences;
 
 namespace WinMon.Controls;
 
 internal partial class PopOutMonitorWindow : Window
 {
     private const int MaximumSeconds = 1800;
-    private readonly List<MonitorSample> _history = [];
+    private readonly List<PopOutReading> _history = [];
     private MonitorSample? _lastObserved;
-    private MonitorSample? _heldEnd;
+    private PopOutReading[]? _heldHistory;
     private MonitorSample? _selection;
     private PopOutReading? _current;
+    private WindowsGpuDevice[] _gpuDevices = [];
+    private long _gpuDiscoveryAt;
+    private bool _gpuDiscoveryRunning;
     private bool _ready;
 
     internal PopOutMonitorWindow(PopOutTarget target, bool useSeriesPatterns)
@@ -32,21 +36,14 @@ internal partial class PopOutMonitorWindow : Window
         Chart.SampleSelected += (_, sample) =>
         {
             if (_history.Count == 0 || sample.IsGap) return;
-            _heldEnd ??= _history[^1];
+            HoldChart();
             _selection = sample;
             RefreshChart();
         };
         Chart.LiveRequested += (_, _) => Resume();
-        foreach (var box in new[] { CpuSeries, MemorySeries, NetworkSeries, GpuSeries })
-        {
-            AutomationProperties.SetName(box, Strings.Format(Strings.ShowOnChart, box.Content));
-            box.Checked += OnChartOptionsChanged;
-            box.Unchecked += OnChartOptionsChanged;
-        }
         SetRangeLabel(TwoMinutes, 2);
         SetRangeLabel(TenMinutes, 10);
         SetRangeLabel(ThirtyMinutes, 30);
-        Layout.SelectedIndex = 0;
         TwoMinutes.IsChecked = true;
         _ready = true;
     }
@@ -62,15 +59,15 @@ internal partial class PopOutMonitorWindow : Window
         if (reading.Exited && _lastObserved is not null)
         {
             // Keep the last lifetime's trace in view even if the dashboard continues recording another PID owner.
-            _history.RemoveAll(sample => CpuGraph.Moment(sample) > CpuGraph.Moment(_lastObserved));
+            _history.RemoveAll(item => CpuGraph.Moment(item.Chart) > CpuGraph.Moment(_lastObserved));
             return;
         }
 
-        _history.Add(reading.Chart);
+        _history.Add(reading);
         if (reading.ProcessCount is > 0) _lastObserved = reading.Chart;
         var start = LastMoment.Value - MaximumSeconds;
         var end = 0;
-        while (end < _history.Count && (CpuGraph.Moment(_history[end]) < start ||
+        while (end < _history.Count && (CpuGraph.Moment(_history[end].Chart) < start ||
                                        _history.Count - end > MaximumSeconds + 1)) end++;
         if (end > 0) _history.RemoveRange(0, end);
     }
@@ -82,23 +79,68 @@ internal partial class PopOutMonitorWindow : Window
         TargetDetails.Text = Details(reading);
         TargetStatus.Text = Status(reading);
         CpuValue.Text = Percent(reading?.Chart.TotalCpuPercent);
-        MemoryValue.Text = Percent(resources?.MemoryPercent);
-        MemoryDetail.Text = resources?.UsedMemoryBytes is { } bytes
-            ? resources.TotalMemoryBytes is > 0 and var limit
-                ? Strings.Format(Strings.PopOutMemoryCommit, TableMetricText.Memory(bytes), TableMetricText.Memory(limit))
-                : TableMetricText.Memory(bytes)
+        CpuThreads.Text = PopOutTarget.JoinDetails(Strings.Threads,
+            reading?.ThreadCount?.ToString("N0") ?? Strings.MissingReading);
+        MemoryValue.Text = MemorySize(resources?.UsedMemoryBytes);
+        MemoryDetail.Text = resources?.MemoryPercent is { } share && resources.TotalMemoryBytes is { } limit
+            ? Strings.Format(Strings.PopOutMemoryCommit, Percent(share), TableMetricText.Memory(limit))
             : "";
         MemoryDetail.ToolTip = MemoryDetail.Text;
-        IoDetail.Text = reading?.IoRate is { } io
-            ? Strings.Format(Strings.PopOutIoRate, TableMetricText.IoRate(io))
-            : "";
-        IoDetail.ToolTip = IoDetail.Text;
-        NetworkValue.Text = resources?.ReceiveBytesPerSecond is { } rx
-            ? $"↓ {RateText.Format(rx * 8)}"
-            : Strings.MissingReading;
-        NetworkDetail.Text = resources?.SendBytesPerSecond is { } send ? $"↑ {RateText.Format(send * 8)}" : "";
+        var totalIo = reading is { ReadIoRate: null, WriteIoRate: null, IoRate: not null };
+        IoValue.Text = totalIo
+            ? IoReading(Strings.ActivityTotal, reading?.IoRate)
+            : IoReading(Strings.DiskTraceRead, reading?.ReadIoRate);
+        IoWriteValue.Text = IoReading(Strings.DiskTraceWrite, reading?.WriteIoRate);
+        IoWriteValue.Visibility = totalIo ? Visibility.Collapsed : Visibility.Visible;
+        var networkIncomplete = reading?.NetworkIncomplete == true;
+        NetworkValue.Text = NetworkRate(resources?.ReceiveBytesPerSecond, "↓", networkIncomplete);
+        NetworkSendValue.Text = NetworkRate(resources?.SendBytesPerSecond, "↑", networkIncomplete);
+        NetworkValue.ToolTip = NetworkSendValue.ToolTip =
+            networkIncomplete ? Strings.NetworkProcessMonitoringIncomplete : null;
         GpuValue.Text = Percent(resources?.GpuPercent);
-        RefreshChart();
+        RefreshGpuDetails();
+        if (_heldHistory is null) RefreshChart();
+    }
+
+    private void RefreshGpuDetails()
+    {
+        var resources = _current?.Chart.Resources;
+        var engine = resources?.GpuEngine ?? "";
+        GpuEngineValue.Text = engine;
+        GpuEngineValue.Visibility = engine.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        GpuEngineValue.ToolTip = PopOutTarget.JoinDetails(Strings.DetailBusiestEngine, engine);
+
+        var adapter = resources?.GpuId ?? "";
+        var name = resources?.GpuName ?? "";
+        // DXGI adapter IDs are local to this boot. Restored samples can only use their recorded name.
+        if (name.Length == 0 && adapter.Length > 0 && _current?.HasLiveSample == true)
+        {
+            name = WindowsGpuDevices.FindByAdapter(_gpuDevices, adapter)?.Name ?? "";
+            if (name.Length == 0 && !_gpuDiscoveryRunning &&
+                (_gpuDiscoveryAt == 0 || Stopwatch.GetElapsedTime(_gpuDiscoveryAt) >= TimeSpan.FromSeconds(30)))
+                _ = DiscoverGpuAdaptersAsync();
+        }
+
+        GpuAdapterValue.Text = name.Length == 0 ? Strings.MissingReading : name;
+        GpuAdapterValue.Visibility = adapter.Length == 0 && name.Length == 0
+            ? Visibility.Collapsed : Visibility.Visible;
+        GpuAdapterValue.ToolTip = PopOutTarget.JoinDetails(Strings.DetailAdapterName, GpuAdapterValue.Text);
+    }
+
+    private async Task DiscoverGpuAdaptersAsync()
+    {
+        _gpuDiscoveryAt = Stopwatch.GetTimestamp();
+        _gpuDiscoveryRunning = true;
+        try
+        {
+            _gpuDevices = await Task.Run(WindowsGpuDevices.Discover);
+        }
+        finally
+        {
+            _gpuDiscoveryRunning = false;
+        }
+
+        if (IsVisible) RefreshGpuDetails();
     }
 
     private string Details(PopOutReading? reading)
@@ -127,51 +169,42 @@ internal partial class PopOutMonitorWindow : Window
     {
         if (!_ready) return;
         var seconds = ThirtyMinutes.IsChecked == true ? MaximumSeconds : TenMinutes.IsChecked == true ? 600 : 120;
-        var mask = (CpuSeries.IsChecked == true ? 1 : 0) | (MemorySeries.IsChecked == true ? 2 : 0) |
-                   (NetworkSeries.IsChecked == true ? 8 : 0) | (GpuSeries.IsChecked == true ? 16 : 0);
-        var end = _heldEnd ?? _history.LastOrDefault();
+        IReadOnlyList<PopOutReading> history = _heldHistory is { } held ? held : _history;
+        var end = history.Count == 0 ? null : history[^1].Chart;
         var start = end is null ? 0 : CpuGraph.Moment(end) - seconds;
-        var available = 0;
-        if (end is not null)
+        if (_chartHistory is null || !ReferenceEquals(_chartTail, end))
         {
-            var endMoment = CpuGraph.Moment(end);
-            for (var i = _history.Count - 1; i >= 0; i--)
-            {
-                var sample = _history[i];
-                var moment = CpuGraph.Moment(sample);
-                if (moment < start) break;
-                if (moment > endMoment) continue;
-                if (sample.TotalCpuPercent is not null) available |= 1;
-                if (sample.Resources.MemoryPercent is not null) available |= 2;
-                if (CpuGraph.NetworkBitsPerSecond(sample.Resources) is not null) available |= 8;
-                if (sample.Resources.GpuPercent is not null) available |= 16;
-                if (available == 27) break;
-            }
+            _chartHistory = history.Select(item => item.Chart).ToArray();
+            _chartTail = end;
         }
-
-        if (_selection is not null && (CpuGraph.Moment(_selection) < start || !_history.Contains(_selection)))
+        if (_selection is not null && (CpuGraph.Moment(_selection) < start || !_chartHistory.Contains(_selection)))
             _selection = null;
-        Chart.VisibleMetrics = mask & available;
-        Chart.ChartType = Layout.SelectedIndex == 1 ? ResourceChartType.SmallMultiples : ResourceChartType.Overlay;
-        // CpuGraph keeps its data through render. Only replace this snapshot when samples or the held edge change.
-        if (_chartHistory is null || !ReferenceEquals(_chartTail, _history.LastOrDefault()))
-        {
-            _chartHistory = _history.ToArray();
-            _chartTail = _history.LastOrDefault();
-        }
-        Chart.SetResourceData(_chartHistory, seconds, _selection, _heldEnd);
-        EmptyChart.Visibility = Chart.VisibleMetrics == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyChart.Text = available != 0 ? Strings.PopOutSelectSeries : Strings.PopOutNoHistory;
+        var peaks = PopOutPeaks.Find(history, seconds);
+        ShowPeak(CpuPeak, peaks.Cpu, Percent);
+        ShowPeak(MemoryPeak, peaks.Memory, MemorySize);
+        var totalIo = peaks is { ReadIo: null, WriteIo: null, Io: not null };
+        if (totalIo) ShowPeak(IoPeak, peaks.Io, value => IoReading(Strings.ActivityTotal, value));
+        else ShowPeak(IoPeak, peaks.ReadIo, value => IoReading(Strings.DiskTraceRead, value));
+        ShowPeak(IoWritePeak, peaks.WriteIo, value => IoReading(Strings.DiskTraceWrite, value));
+        IoWritePeak.Visibility = totalIo ? Visibility.Collapsed : Visibility.Visible;
+        ShowPeak(NetworkReceivePeak, peaks.Receive, rate => NetworkRate(rate, "↓"));
+        ShowPeak(NetworkSendPeak, peaks.Send, rate => NetworkRate(rate, "↑"));
+        ShowPeak(GpuPeak, peaks.Gpu, Percent);
+
+        var heldEnd = _heldHistory is not null ? end : null;
+        Chart.VisibleMetrics = peaks.VisibleMetrics;
+        Chart.SetResourceData(_chartHistory, seconds, _selection, heldEnd);
+        EmptyChart.Visibility = peaks.VisibleMetrics == 0 ? Visibility.Visible : Visibility.Collapsed;
         PauseButton.IsEnabled = _history.Count > 0;
-        PauseButton.Content = _heldEnd is null ? Strings.PauseChartView : Strings.ReturnToLive;
+        PauseButton.Content = heldEnd is null ? Strings.PauseChartView : Strings.ReturnToLive;
         ReviewTime.Text = _selection is not null ? Strings.Format(Strings.ChartReviewingAt, _selection.Timestamp.ToLocalTime())
-            : _heldEnd is not null ? Strings.Format(Strings.ChartPausedAt, _heldEnd.Timestamp.ToLocalTime()) : "";
+            : heldEnd is not null ? Strings.Format(Strings.ChartPausedAt, heldEnd.Timestamp.ToLocalTime()) : "";
     }
 
     private MonitorSample[]? _chartHistory;
     private MonitorSample? _chartTail;
 
-    private void OnChartOptionsChanged(object sender, RoutedEventArgs e) => RefreshChart();
+    private void OnChartRangeChanged(object sender, RoutedEventArgs e) => RefreshChart();
 
     private void OnPause(object sender, RoutedEventArgs e) => TogglePause();
 
@@ -185,17 +218,23 @@ internal partial class PopOutMonitorWindow : Window
 
     private void TogglePause()
     {
-        if (_heldEnd is not null) Resume();
+        if (_heldHistory is not null) Resume();
         else if (_history.Count > 0)
         {
-            _heldEnd = _history[^1];
+            HoldChart();
             RefreshChart();
         }
     }
 
+    private void HoldChart()
+    {
+        // Retain the available ranges at the pause instant while live history continues rolling.
+        _heldHistory ??= _history.ToArray();
+    }
+
     private void Resume()
     {
-        _heldEnd = null;
+        _heldHistory = null;
         _selection = null;
         RefreshChart();
     }
@@ -210,6 +249,28 @@ internal partial class PopOutMonitorWindow : Window
     private static string Percent(double? value)
     {
         return value is { } percent ? Strings.Format(Strings.PercentOneDecimal, percent) : Strings.MissingReading;
+    }
+
+    private static string MemorySize(ulong? value) =>
+        value is { } bytes ? TableMetricText.Memory(bytes) : Strings.MissingReading;
+
+    private static string IoReading(string label, double? value) =>
+        label + " " + (value is { } rate ? TableMetricText.IoRate(rate) : Strings.MissingReading);
+
+    private static string NetworkRate(double? value, string direction, bool incomplete = false) =>
+        direction + " " + (incomplete ? "≈ " : "") +
+        (value is { } rate ? RateText.Format(rate * 8) : Strings.MissingReading);
+
+    private static void ShowPeak<T>(TextBlock label, PopOutPeak<T>? peak, Func<T?, string> format)
+        where T : struct, IComparable<T>
+    {
+        var incomplete = peak?.Incomplete == true;
+        var value = (incomplete ? "≈ " : "") + format(peak?.Value);
+        label.Text = Strings.Format(Strings.GaugePeakValue, value);
+        label.ToolTip = peak is { } observed
+            ? Strings.Format(Strings.RowHistoryPeakAt, value, observed.At.ToLocalTime().ToString("G")) +
+              (incomplete ? "\n" + Strings.NetworkProcessMonitoringIncomplete : "")
+            : null;
     }
 
     private static string DescribeSample(MonitorSample sample)

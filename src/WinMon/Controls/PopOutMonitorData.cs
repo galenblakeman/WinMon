@@ -29,14 +29,16 @@ internal sealed record PopOutTarget(
 
 internal sealed record PopOutReading(
     MonitorSample Chart, int? ProcessCount = null, double? IoRate = null,
-    ServiceObservation? Service = null, bool SharedHost = false, bool Exited = false)
+    ServiceObservation? Service = null, bool SharedHost = false, bool Exited = false,
+    bool NetworkIncomplete = false, double? ReadIoRate = null, double? WriteIoRate = null,
+    long? ThreadCount = null, bool HasLiveSample = false)
 {
     internal static PopOutReading Observe(PopOutTarget target, MonitorSample sample, bool full,
         ServiceFrame? services, ProcessNetworkFrame? network)
     {
         if (sample.IsGap || sample.ResourceOnly) return new(CreateChart(sample));
         if (target.Kind == PopOutTargetKind.Service)
-            return ObserveService(target, sample, services, network);
+            return ObserveService(target, sample, full, services, network);
 
         List<ProcessUsage> members = [];
         var pidReused = false;
@@ -57,15 +59,17 @@ internal sealed record PopOutReading(
                 members.Add(process);
         }
 
-        if (members.Count > 0) return Summarize(sample, members, network);
+        if (members.Count > 0)
+            return Summarize(sample, members, network, full, target.Kind == PopOutTargetKind.App ? target.Key : null);
         // A retained compact sample may omit idle processes. Only a complete live observation establishes absence.
         var absent = full && sample.UnavailableProcesses == 0 &&
                      (sample.TotalCpuPercent is not null || sample.IndependentProcessReadings);
         return new(CreateChart(sample), absent ? 0 : null,
-            Exited: (absent || full && pidReused) && target.Kind == PopOutTargetKind.Process);
+            Exited: (absent || full && pidReused) && target.Kind == PopOutTargetKind.Process,
+            ThreadCount: absent && target.Kind == PopOutTargetKind.App ? 0 : null);
     }
 
-    private static PopOutReading ObserveService(PopOutTarget target, MonitorSample sample,
+    private static PopOutReading ObserveService(PopOutTarget target, MonitorSample sample, bool full,
         ServiceFrame? frame, ProcessNetworkFrame? network)
     {
         if (frame is not { Available: true }) return new(CreateChart(sample));
@@ -79,7 +83,7 @@ internal sealed record PopOutReading(
                 IReadOnlyList<ProcessUsage> members = target.IncludeWorkers && group.Processes.Count > 0
                     ? group.Processes
                     : [group.Host];
-                return Summarize(sample, members, network) with { Service = service };
+                return Summarize(sample, members, network, full) with { Service = service };
             }
         }
 
@@ -87,17 +91,21 @@ internal sealed record PopOutReading(
     }
 
     private static PopOutReading Summarize(MonitorSample sample, IReadOnlyList<ProcessUsage> members,
-        ProcessNetworkFrame? network)
+        ProcessNetworkFrame? network, bool full, string? appKey = null)
     {
         double? cpu = 0;
         ulong? memory = 0;
-        double? io = 0;
+        long? threads = 0;
+        double? io = 0, readIo = 0, writeIo = 0;
         var gpuByEngine = new Dictionary<(string Adapter, string Engine), double>();
         foreach (var process in members)
         {
             cpu += Valid(process.ObservedCpuPercent);
             memory += process.PrivateBytes;
+            threads += process.ThreadCount;
             io += Valid(process.IoBytesPerSecond);
+            readIo += Valid(process.ReadIoBytesPerSecond);
+            writeIo += Valid(process.WriteIoBytesPerSecond);
             if (Valid(process.GpuPercent) is { } gpu)
             {
                 var engine = (process.GpuId, process.GpuEngine);
@@ -105,33 +113,63 @@ internal sealed record PopOutReading(
             }
         }
 
-        var gpuPercent = gpuByEngine.Count == 0 ? (double?)null : gpuByEngine.Values.Max();
-        var (receive, send) = Traffic(members, network);
-        return new(CreateChart(sample, Percent(cpu), memory, Percent(gpuPercent), receive, send), members.Count,
-            Valid(io));
+        KeyValuePair<(string Adapter, string Engine), double>? busiest = gpuByEngine.Count == 0
+            ? null
+            : gpuByEngine.MaxBy(entry => entry.Value);
+        var (receive, send, incomplete) = Traffic(members, network, appKey);
+        var chart = CreateChart(sample, Percent(cpu), memory, Percent(busiest?.Value), receive, send, busiest?.Key);
+        return new(chart, members.Count, Valid(io), NetworkIncomplete: incomplete,
+            ReadIoRate: Valid(readIo), WriteIoRate: Valid(writeIo), ThreadCount: threads, HasLiveSample: full);
     }
 
-    private static (double? Receive, double? Send) Traffic(IReadOnlyList<ProcessUsage> members,
-        ProcessNetworkFrame? network)
+    private static string SampleGpuAdapterName(ResourceSample resources, string adapter)
     {
-        const ProcessNetworkQuality unusable = ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp |
+        if (adapter.Length == 0) return "";
+        if (resources.GpuName.Length > 0 && StringComparer.OrdinalIgnoreCase.Equals(resources.GpuId, adapter))
+            return resources.GpuName;
+        return resources.GpuThermals.FirstOrDefault(reading =>
+            StringComparer.OrdinalIgnoreCase.Equals(reading.AdapterId, adapter))?.Name ?? "";
+    }
+
+    private static (double? Receive, double? Send, bool Incomplete) Traffic(IReadOnlyList<ProcessUsage> members,
+        ProcessNetworkFrame? network, string? appKey)
+    {
+        const ProcessNetworkQuality unusable = ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.WarmingUp;
+        const ProcessNetworkQuality incomplete =
             ProcessNetworkQuality.Incomplete | ProcessNetworkQuality.CapacityExceeded | ProcessNetworkQuality.Discontinuity;
         if (network is null || (network.Quality & unusable) != 0) return default;
-        double? receive = 0, send = 0;
-        var readings = network.Processes;
-        foreach (var process in members)
+
+        var pending = members.Select(member => member.Identity).ToHashSet();
+        if (appKey is not null)
         {
-            if (network.CurrentLifetimes?.Contains(process.Identity) == false) return default;
-            var reading = readings.FirstOrDefault(item => item.Identity == process.Identity && item.IsCurrent != false);
-            receive += Valid(reading?.ReceiveBytesPerSecond);
-            send += Valid(reading?.SendBytesPerSecond);
+            // Connections can still identify a traffic owner omitted from a compacted CPU observation.
+            foreach (var owner in network.Owners)
+                if (StringComparer.OrdinalIgnoreCase.Equals(ProcessRanking.GroupKey(owner), appKey))
+                    pending.Add(owner.Identity);
         }
 
-        return (Valid(receive), Valid(send));
+        double receive = 0, send = 0;
+        var hasRates = false;
+        foreach (var reading in network.Processes)
+        {
+            if (pending.Count == 0) break;
+            var identity = reading.Identity;
+            if (!pending.Remove(identity) || reading.IsCurrent == false ||
+                network.CurrentLifetimes?.Contains(identity) == false) continue;
+            if (Valid(reading.ReceiveBytesPerSecond) is not { } rx || Valid(reading.SendBytesPerSecond) is not { } tx)
+                return default;
+            receive += rx;
+            send += tx;
+            hasRates = true;
+        }
+
+        if (!hasRates || !double.IsFinite(receive) || !double.IsFinite(send)) return default;
+        return (receive, send, pending.Count > 0 || (network.Quality & incomplete) != 0);
     }
 
     private static MonitorSample CreateChart(MonitorSample sample, double? cpu = null, ulong? memory = null,
-        double? gpu = null, double? receive = null, double? send = null)
+        double? gpu = null, double? receive = null, double? send = null,
+        (string Adapter, string Engine)? busiest = null)
     {
         // Adapt to the existing chart's slots. This projection carries target readings only.
         return new MonitorSample(sample.Timestamp.ToLocalTime(), cpu, [], 0, sample.IsGap, sample.MonotonicTimestamp)
@@ -141,6 +179,9 @@ internal sealed record PopOutReading(
                 UsedMemoryBytes = memory,
                 TotalMemoryBytes = sample.Resources.CommitLimitBytes,
                 GpuPercent = gpu,
+                GpuId = busiest?.Adapter ?? "",
+                GpuEngine = busiest?.Engine ?? "",
+                GpuName = busiest is { } engine ? SampleGpuAdapterName(sample.Resources, engine.Adapter) : "",
                 ReceiveBytesPerSecond = receive,
                 SendBytesPerSecond = send
             }

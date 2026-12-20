@@ -3165,10 +3165,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Toujours au premier plan</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>Historique d’utilisation de la cible</value></data>
   <data name="PopOutNoHistory" xml:space="preserve"><value>Aucun historique de la cible pour cette période.</value></data>
-  <data name="PopOutSelectSeries" xml:space="preserve"><value>Sélectionnez une ressource pour afficher son historique.</value></data>
-  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>L’activité par lecteur est indisponible. Le débit d’E/S couvre toutes les E/S du processus.</value></data>
   <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} sur {1} de la limite d’engagement</value></data>
-  <data name="PopOutIoRate" xml:space="preserve"><value>E/S : {0}</value></data>
   <data name="PopOutProcessCount" xml:space="preserve"><value>Processus : {0}</value></data>
   <data name="PopOutSharedHost" xml:space="preserve"><value>L’utilisation individuelle est indisponible dans un hôte de services partagé.</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Inactif</value></data>

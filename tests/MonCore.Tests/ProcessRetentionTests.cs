@@ -16,7 +16,9 @@ public sealed class ProcessRetentionTests
             Idle(6) with { CpuAvailable = false },
             Idle(8) with { CpuPercent = 0.1 },
             Idle(10) with { IoBytesPerSecond = 1 },
-            Idle(12) with { GpuPercent = 0 }
+            Idle(12) with { GpuPercent = 0 },
+            Idle(14) with { ReadIoBytesPerSecond = 1 },
+            Idle(15) with { WriteIoBytesPerSecond = 1 }
         };
         var pinned = Idle(3);
         var large = Idle(1) with { WorkingSetBytes = 50, ThreadCount = 50, HandleCount = 50 };

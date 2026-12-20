@@ -342,13 +342,18 @@ public partial class App
 
     private async Task RunDiagnosticsAsync(MainWindow window, string output, bool featuresOnly,
         bool snapshotsOnly = false, bool searchOnly = false, bool compactOnly = false, bool examplesOnly = false,
-        bool chartsOnly = false, bool gaugesOnly = false)
+        bool chartsOnly = false, bool gaugesOnly = false, bool popOutOnly = false)
     {
         var exitCode = 0;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         try
         {
-            if (gaugesOnly)
+            if (popOutOnly)
+            {
+                Directory.CreateDirectory(output);
+                await new WindowDiagnostics(window).CapturePopOutMonitorsAsync(output, timeout.Token);
+            }
+            else if (gaugesOnly)
             {
                 Directory.CreateDirectory(output);
                 await WindowDiagnostics.CaptureGaugeDiagnosticsAsync(output, timeout.Token);

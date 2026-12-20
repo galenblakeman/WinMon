@@ -3153,10 +3153,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Поверх всех окон</value></data>
   <data name="PopOutChart" xml:space="preserve"><value>История использования ресурсов объекта</value></data>
   <data name="PopOutNoHistory" xml:space="preserve"><value>За этот период нет истории для выбранного объекта.</value></data>
-  <data name="PopOutSelectSeries" xml:space="preserve"><value>Выберите ресурс, чтобы показать его историю.</value></data>
-  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>Активность отдельных дисков недоступна. Скорость ввода-вывода учитывает все операции процесса.</value></data>
   <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} из {1} лимита выделения памяти</value></data>
-  <data name="PopOutIoRate" xml:space="preserve"><value>Ввод-вывод: {0}</value></data>
   <data name="PopOutProcessCount" xml:space="preserve"><value>Процессы: {0}</value></data>
   <data name="PopOutSharedHost" xml:space="preserve"><value>В общем узле служб индивидуальные показатели недоступны.</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Неактивно</value></data>

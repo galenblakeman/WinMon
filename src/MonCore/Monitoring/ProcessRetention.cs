@@ -39,7 +39,8 @@ public static class ProcessRetention
     private static bool HasActivity(ProcessUsage process)
     {
         return process.HasHadAppWindow || process.HasAppWindow == true || !process.CpuAvailable ||
-               process.CpuPercent > 0 || process.IoBytesPerSecond > 0 || process.GpuPercent is not null;
+               process.CpuPercent > 0 || process.GpuPercent is not null || process.IoBytesPerSecond > 0 ||
+               (process.IoBytesPerSecond is null && (process.ReadIoBytesPerSecond > 0 || process.WriteIoBytesPerSecond > 0));
     }
 
     private static ulong WorkingSetThreshold(IReadOnlyList<ProcessUsage> processes, int count)

@@ -8,7 +8,7 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private async Task CapturePopOutMonitorsAsync(string output, CancellationToken cancellationToken)
+    internal async Task CapturePopOutMonitorsAsync(string output, CancellationToken cancellationToken)
     {
         var fixture = new MainWindow(true) { Width = 860, Height = 680 };
         fixture.Loaded -= fixture.OnLoaded;
@@ -23,6 +23,22 @@ internal sealed partial class WindowDiagnostics
             if (process.Window.Chart.VisibleMetrics != 27 ||
                 process.Window.Target.Lifetime.ProcessId != 12000)
                 throw new InvalidOperationException("The individual monitor did not show the selected lifetime.");
+            if (process.Window.CpuThreads.Text != PopOutTarget.JoinDetails(Strings.Threads, "48") ||
+                process.Window.GpuEngineValue.Text != "3D" ||
+                process.Window.GpuAdapterValue.Text != "Fixture Integrated GPU")
+                throw new InvalidOperationException("The individual monitor did not show its thread count and GPU details.");
+            if (!process.Window.NetworkValue.Text.Contains('≈') || !process.Window.NetworkReceivePeak.Text.Contains('≈'))
+                throw new InvalidOperationException("The individual monitor did not show approximate traffic and its peak.");
+            if (process.Window.IoValue.Text != Strings.DiskTraceRead + " " + TableMetricText.IoRate(400_000) ||
+                process.Window.IoWriteValue.Text != Strings.DiskTraceWrite + " " + TableMetricText.IoRate(100_000) ||
+                process.Window.IoWritePeak.Text != Strings.Format(Strings.GaugePeakValue,
+                    Strings.DiskTraceWrite + " " + TableMetricText.IoRate(100_000)))
+                throw new InvalidOperationException("The individual monitor did not show independent process I/O rates.");
+            var shortPeak = process.Window.CpuPeak.Text;
+            process.Window.TenMinutes.IsChecked = true;
+            if (process.Window.CpuPeak.Text == shortPeak)
+                throw new InvalidOperationException("The selected chart range did not change the process peak.");
+            process.Window.TwoMinutes.IsChecked = true;
             using (var duplicate = OpenProcess(primary, PopOutTargetKind.Process))
             {
                 if (duplicate.Window != process.Window)
@@ -39,12 +55,14 @@ internal sealed partial class WindowDiagnostics
             using var app = OpenProcess(fixture.Processes.Rows.First(row => row.Visibility == Visibility.Visible),
                 PopOutTargetKind.App);
             app.Window.Width = app.Window.MinWidth;
-            app.Window.Layout.SelectedIndex = 1;
+            app.Window.Height = app.Window.MinHeight;
             app.Window.TenMinutes.IsChecked = true;
-            if (app.Window.Chart.ChartType != ResourceChartType.SmallMultiples ||
-                !app.Window.TargetDetails.Text.Contains(Strings.Format(Strings.PopOutProcessCount, 2),
+            if (!app.Window.TargetDetails.Text.Contains(Strings.Format(Strings.PopOutProcessCount, 2),
                     StringComparison.Ordinal))
                 throw new InvalidOperationException("The app monitor did not combine both executable members.");
+            if (app.Window.CpuThreads.Text != PopOutTarget.JoinDetails(Strings.Threads, "60") ||
+                app.Window.GpuEngineValue.Text != "Copy" || app.Window.GpuAdapterValue.Text != "Fixture GeForce RTX 4070")
+                throw new InvalidOperationException("The app monitor did not show its summed threads and busiest adapter.");
             var usageFrame = fixture.CurrentUsageFrame();
             var usageApp = usageFrame.Apps.Single(item => item.Key == app.Window.Target.Key);
             using (var fromUsage = InvokeMonitor(fixture.UsageView.CreateMenu(usageApp, usageFrame),
@@ -69,6 +87,7 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The service monitor did not show attributed, pausable history.");
             await CaptureWindowContentAsync(service.Window, Path.Combine(output, "pop-out-service.png"),
                 cancellationToken);
+            VerifyPausedPopOutKeepsPeaks(fixture, service.Window);
             var sharedGroup = fixture.Session.Services.Frames[^1].Groups.Single(group => group.Shared);
             fixture.ServiceView.ExpandGroup(sharedGroup.Key);
             var sharedRow = fixture.ServiceView.Rows.Items.OfType<ServiceDisplayRow>()
@@ -89,6 +108,24 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
+    private static void VerifyPausedPopOutKeepsPeaks(MainWindow fixture, PopOutMonitorWindow monitor)
+    {
+        var peak = monitor.CpuPeak.Text;
+        var current = monitor.CpuValue.Text;
+        var timestamp = fixture.Session.LatestFull!.Timestamp.AddMinutes(31);
+        var sample = new MonitorSample(timestamp, 80, [], 0);
+        monitor.Add(new PopOutReading(sample, ProcessCount: 1));
+        monitor.Refresh();
+        if (monitor.CpuPeak.Text != peak || monitor.CpuValue.Text == current)
+            throw new InvalidOperationException("Holding the chart did not preserve its peak alongside the live reading.");
+        monitor.TenMinutes.IsChecked = true;
+        if (monitor.CpuPeak.Text == peak)
+            throw new InvalidOperationException("The paused chart lost the earlier peak after live history rolled.");
+        monitor.PauseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (monitor.CpuPeak.Text != Strings.Format(Strings.GaugePeakValue, monitor.CpuValue.Text))
+            throw new InvalidOperationException("Resuming did not restore peaks from the live range.");
+    }
+
     private static void SeedPopOutScenario(MainWindow fixture)
     {
         var tree = new ServiceTree();
@@ -99,25 +136,33 @@ internal sealed partial class WindowDiagnostics
             new("wuauserv", "Windows Update", 4, 4820, 1),
             new("BITS", "Background Intelligent Transfer Service", 4, 4820, 1)
         ]);
-        for (var i = 0; i < 90; i++)
+        for (var i = -1; i < 90; i++)
         {
-            var load = 7 + 19 * Math.Exp(-Math.Pow((i - 67) / 10d, 2));
+            var load = i < 0 ? 65 : 7 + 19 * Math.Exp(-Math.Pow((i - 67) / 10d, 2));
             var browser = ServicesScenarioProcess(12000, 20, 0, "browser.exe", load, 1229) with
             {
-                AppName = "Browser", HasAppWindow = true, GpuPercent = load / 2, GpuId = "gpu0", GpuEngine = "3D"
+                AppName = "Browser", HasAppWindow = true, ThreadCount = 48, GpuPercent = load / 2,
+                GpuId = "gpu0", GpuEngine = "3D",
+                IoBytesPerSecond = 500_000, ReadIoBytesPerSecond = 400_000, WriteIoBytesPerSecond = 100_000
             };
             var helper = browser with
             {
                 ProcessId = 12001, CreationTicks = 21, CpuPercent = load / 3, WorkingSetBytes = 750_000_000,
-                PrivateBytes = 730_000_000, HasAppWindow = false
+                PrivateBytes = 730_000_000, HasAppWindow = false, ThreadCount = 12, GpuPercent = load,
+                GpuId = "gpu1", GpuEngine = "Copy"
             };
-            var agent = ServicesScenarioProcess(6240, 50, 0, "build-agent.exe", load / 2, 640);
+            var agent = ServicesScenarioProcess(6240, 50, 0, "build-agent.exe", load / 2, 640) with { ThreadCount = 18 };
             var shared = ServicesScenarioProcess(4820, 60, 0, "svchost.exe", 1, 128);
-            var sample = new MonitorSample(now.AddSeconds(i - 89), 45, [browser, helper, agent, shared], 0)
+            var timestamp = i < 0 ? now.AddMinutes(-6) : now.AddSeconds(i - 89);
+            var sample = new MonitorSample(timestamp, 45, [browser, helper, agent, shared], 0)
             {
-                Resources = new ResourceSample { CommitLimitBytes = 32L * 1024 * 1024 * 1024 }
+                Resources = new ResourceSample
+                {
+                    CommitLimitBytes = 32L * 1024 * 1024 * 1024, GpuId = "gpu0", GpuName = "Fixture Integrated GPU",
+                    GpuThermals = [new("gpu1", "Fixture GeForce RTX 4070", null, null, null, null, null)]
+                }
             };
-            var network = new ProcessNetworkFrame(i, 1, ProcessNetworkQuality.Provisional,
+            var network = new ProcessNetworkFrame(i, 1, ProcessNetworkQuality.Incomplete,
                 [new(12000, 20, 0, 0, 150_000 * load, 10_000), new(12001, 21, 0, 0, 100_000, 20_000)]);
             fixture.Session.Record(sample, sample, tree.Capture(sample, catalog), network: network);
         }
@@ -134,6 +179,8 @@ internal sealed partial class WindowDiagnostics
         var item = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.PopOutMonitor));
         item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         var monitor = Application.Current.Windows.OfType<PopOutMonitorWindow>().Last(window => window.Target.Kind == kind);
+        if (monitor.Chart.ChartType != ResourceChartType.SmallMultiples)
+            throw new InvalidOperationException("The pop-out chart did not use Small multiples.");
         monitor.UpdateLayout();
         return new(monitor);
     }

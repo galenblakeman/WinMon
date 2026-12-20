@@ -3,12 +3,19 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:WinMon.Controls"
     xmlns:r="clr-namespace:WinMon.Resources"
-    Width="710" Height="448" MinWidth="550" MinHeight="370" WindowStartupLocation="CenterScreen"
+    Width="710" Height="450" MinWidth="550" MinHeight="450" WindowStartupLocation="CenterScreen"
     Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}"
     UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="PeakReadout" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+        </Style>
+    </Window.Resources>
     <Grid Background="{DynamicResource Surface}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -29,67 +36,76 @@
                 IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" />
         </Grid>
         <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{DynamicResource Line}" Padding="8,8">
-            <UniformGrid Rows="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.78*" />
+                    <ColumnDefinition Width="1.02*" />
+                    <ColumnDefinition Width="1.23*" />
+                    <ColumnDefinition Width="1.03*" />
+                    <ColumnDefinition Width="0.94*" />
+                </Grid.ColumnDefinitions>
                 <StackPanel Margin="4,0">
-                    <CheckBox x:Name="CpuSeries" Foreground="{DynamicResource CpuAccent}" IsChecked="True"
-                        Content="{Binding [CPU], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock Foreground="{DynamicResource CpuAccent}"
+                        Text="{Binding [CPU], Source={x:Static r:Strings.Text}}" />
                     <TextBlock x:Name="CpuValue" FontWeight="SemiBold" Margin="0,3,0,0" />
+                    <TextBlock x:Name="CpuPeak" Style="{StaticResource PeakReadout}" />
+                    <TextBlock x:Name="CpuThreads" Style="{StaticResource PeakReadout}" />
                 </StackPanel>
-                <StackPanel Margin="4,0">
-                    <CheckBox x:Name="MemorySeries" Foreground="{DynamicResource MemoryAccent}" IsChecked="True"
-                        Content="{Binding [Memory], Source={x:Static r:Strings.Text}}" />
+                <StackPanel Grid.Column="1" Margin="4,0">
+                    <TextBlock Foreground="{DynamicResource MemoryAccent}"
+                        Text="{Binding [Memory], Source={x:Static r:Strings.Text}}" />
                     <TextBlock x:Name="MemoryValue" FontWeight="SemiBold" Margin="0,3,0,0" />
                     <TextBlock x:Name="MemoryDetail" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="MemoryPeak" Style="{StaticResource PeakReadout}" />
                 </StackPanel>
-                <StackPanel Margin="4,0">
-                    <TextBlock Foreground="{DynamicResource DiskAccent}"
-                        Text="{Binding [Disk], Source={x:Static r:Strings.Text}}" />
-                    <TextBlock x:Name="DiskValue" FontWeight="SemiBold" Margin="0,3,0,0"
-                        Text="{Binding [MissingReading], Source={x:Static r:Strings.Text}}"
-                        ToolTip="{Binding [PopOutDiskUnavailable], Source={x:Static r:Strings.Text}}" />
-                    <TextBlock x:Name="IoDetail" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                <StackPanel Grid.Column="2" Margin="4,0">
+                    <TextBlock Foreground="{DynamicResource DiskAccent}" TextTrimming="CharacterEllipsis"
+                        Text="{Binding [ReadWriteIO], Source={x:Static r:Strings.Text}}"
+                        ToolTip="{Binding [ReadWriteIOIncludesFileNetworkAndDeviceOperations], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock x:Name="IoValue" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    <TextBlock x:Name="IoWriteValue" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="IoPeak" Style="{StaticResource PeakReadout}" />
+                    <TextBlock x:Name="IoWritePeak" Style="{StaticResource PeakReadout}" Margin="0" />
                 </StackPanel>
-                <StackPanel Margin="4,0">
-                    <CheckBox x:Name="NetworkSeries" Foreground="{DynamicResource NetworkAccent}" IsChecked="True"
-                        Content="{Binding [Network], Source={x:Static r:Strings.Text}}" />
+                <StackPanel Grid.Column="3" Margin="4,0">
+                    <TextBlock Foreground="{DynamicResource NetworkAccent}"
+                        Text="{Binding [Network], Source={x:Static r:Strings.Text}}" />
                     <TextBlock x:Name="NetworkValue" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap" />
-                    <TextBlock x:Name="NetworkDetail" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="NetworkSendValue" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="NetworkReceivePeak" Style="{StaticResource PeakReadout}" />
+                    <TextBlock x:Name="NetworkSendPeak" Style="{StaticResource PeakReadout}" Margin="0" />
                 </StackPanel>
-                <StackPanel Margin="4,0">
-                    <CheckBox x:Name="GpuSeries" Foreground="{DynamicResource GpuAccent}" IsChecked="True"
-                        Content="{Binding [GPU], Source={x:Static r:Strings.Text}}" />
+                <StackPanel Grid.Column="4" Margin="4,0">
+                    <TextBlock Foreground="{DynamicResource GpuAccent}"
+                        Text="{Binding [GPU], Source={x:Static r:Strings.Text}}" />
                     <TextBlock x:Name="GpuValue" FontWeight="SemiBold" Margin="0,3,0,0" />
+                    <TextBlock x:Name="GpuPeak" Style="{StaticResource PeakReadout}" />
+                    <TextBlock x:Name="GpuEngineValue" Style="{StaticResource PeakReadout}" TextTrimming="CharacterEllipsis"
+                        TextWrapping="NoWrap" />
+                    <TextBlock x:Name="GpuAdapterValue" Style="{StaticResource PeakReadout}" TextTrimming="CharacterEllipsis"
+                        LineHeight="14" LineStackingStrategy="BlockLineHeight" MaxHeight="28" Margin="0" />
                 </StackPanel>
-            </UniformGrid>
+            </Grid>
         </Border>
-        <DockPanel Grid.Row="2" Background="{DynamicResource SectionHeaderSurface}" LastChildFill="False">
-            <TextBlock Margin="10,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold"
-                Text="{Binding [ChartDisplay], Source={x:Static r:Strings.Text}}" />
-            <ComboBox x:Name="Layout" Margin="0,5" MinWidth="140" SelectionChanged="OnChartOptionsChanged"
-                AutomationProperties.Name="{Binding [ChartDisplay], Source={x:Static r:Strings.Text}}">
-                <ComboBoxItem Content="{Binding [ChartOverlay], Source={x:Static r:Strings.Text}}" />
-                <ComboBoxItem Content="{Binding [ChartSmallMultiples], Source={x:Static r:Strings.Text}}" />
-            </ComboBox>
-        </DockPanel>
-        <Grid Grid.Row="3" Margin="5,5,9,0">
-            <local:CpuGraph x:Name="Chart" ShowGrid="True" Focusable="True"
+        <Grid Grid.Row="2" Margin="5,5,9,0">
+            <local:CpuGraph x:Name="Chart" ChartType="SmallMultiples" ShowGrid="True" Focusable="True"
                 AutomationProperties.Name="{Binding [PopOutChart], Source={x:Static r:Strings.Text}}" />
             <TextBlock x:Name="EmptyChart" HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="{DynamicResource Surface}" Foreground="{DynamicResource Muted}" Padding="8"
                 TextWrapping="Wrap" Text="{Binding [PopOutNoHistory], Source={x:Static r:Strings.Text}}" />
         </Grid>
-        <Border Grid.Row="4" Background="{DynamicResource SectionHeaderSurface}" BorderBrush="{DynamicResource Line}"
+        <Border Grid.Row="3" Background="{DynamicResource SectionHeaderSurface}" BorderBrush="{DynamicResource Line}"
             BorderThickness="0,1,0,0" Padding="8,5">
             <DockPanel LastChildFill="True">
                 <Button x:Name="PauseButton" DockPanel.Dock="Left" MinWidth="88" Click="OnPause"
                     Content="{Binding [PauseChartView], Source={x:Static r:Strings.Text}}" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <RadioButton x:Name="TwoMinutes" Style="{DynamicResource RangeChip}"
-                        Checked="OnChartOptionsChanged" Margin="4,0,0,0" />
+                        Checked="OnChartRangeChanged" Margin="4,0,0,0" />
                     <RadioButton x:Name="TenMinutes" Style="{DynamicResource RangeChip}"
-                        Checked="OnChartOptionsChanged" Margin="4,0,0,0" />
+                        Checked="OnChartRangeChanged" Margin="4,0,0,0" />
                     <RadioButton x:Name="ThirtyMinutes" Style="{DynamicResource RangeChip}"
-                        Checked="OnChartOptionsChanged" Margin="4,0,0,0" />
+                        Checked="OnChartRangeChanged" Margin="4,0,0,0" />
                 </StackPanel>
                 <TextBlock x:Name="ReviewTime" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                     Foreground="{DynamicResource Muted}" />

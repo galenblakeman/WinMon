@@ -13,7 +13,7 @@ such as MonCore.Tests to build and test that project and its dependencies. Exits
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('all', 'full', 'feature', 'snapshot', 'search', 'compact', 'services', 'usage', 'connections', 'capture', 'chart', 'gauges', 'stress', 'network-speed', 'memory-speed', 'disk-speed')]
+    [ValidateSet('all', 'full', 'feature', 'pop-out', 'snapshot', 'search', 'compact', 'services', 'usage', 'connections', 'capture', 'chart', 'gauges', 'stress', 'network-speed', 'memory-speed', 'disk-speed')]
     [string[]]$Smoke = @(),
     [switch]$Store,
     [switch]$SkipTests,
@@ -30,6 +30,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $modes = [ordered]@{
     full = '--smoke-output'
     feature = '--feature-smoke-output'
+    'pop-out' = '--pop-out-smoke-output'
     snapshot = '--snapshot-smoke-output'
     search = '--search-smoke-output'
     compact = '--compact-smoke-output'
