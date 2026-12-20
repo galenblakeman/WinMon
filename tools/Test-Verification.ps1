@@ -106,6 +106,17 @@ try {
     Write-Report ($pass + $skip.Replace('readable metadata', 'an unexpected environment')) 1 -Skipped 1
     Assert-Check (!(Get-TestSummary $path).Passed) 'A changed native-drive prerequisite must fail.'
 
+    $skip = '<UnitTestResult testName="EmptyNarrationPurgesTheLocalVoiceQueueAndCanBeDisposed" outcome="NotExecuted"><Output><ErrorInfo><Message>The Windows SAPI voice is unavailable.</Message></ErrorInfo></Output></UnitTestResult>'
+    Write-Report ($pass + $skip) 1 -Skipped 1
+    foreach ($store in @($false, $true)) {
+        $summary = Get-TestSummary $path $store
+        Assert-Check ($summary.Passed -and $summary.Executed -eq 1 -and $summary.Detail.Contains('not-executed=1')) 'Both variants must report an unavailable Windows SAPI voice as a known skip.'
+    }
+    Write-Report ($pass + $skip.Replace('voice is unavailable.', 'voice failed during narration.')) 1 -Skipped 1
+    Assert-Check (!(Get-TestSummary $path).Passed) 'An unfamiliar narration skip must fail.'
+    Write-Report ($pass + $skip.Replace('NotExecuted', 'Failed')) 1 -Failed 1
+    Assert-Check (!(Get-TestSummary $path).Passed) 'A narration test failure must fail verification.'
+
     $path = Join-Path $directory 'MonCore.Windows.Tests.trx'
     $skip = '<UnitTestResult testName="InstalledServicePipeIdentityAndScmPidAgreeWithoutProtocolRequests" outcome="NotExecuted"><Output><ErrorInfo><Message>Requires the running protected WinMon network service and pipe access.</Message></ErrorInfo></Output></UnitTestResult>'
     Write-Report ($pass + $skip) 1 -Skipped 1

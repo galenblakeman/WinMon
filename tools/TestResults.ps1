@@ -38,6 +38,7 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
         'WinMon.Mcp.Tests/MeasureUsagePublication' = 'Focused before/after measurement of publishing immutable Usage totals'
         'WinMon.Tests/AvailableFreeSpace_ReadsNetworkShareWhenAvailable' = 'No administrative share is available to read through UNC.'
         'WinMon.Tests/AvailableNativeDriveDiscoveryPreservesOrderNamesLabelsAndReturnsFreshChoices' = 'Requires stable native logical drives with readable metadata and at least one ready drive.'
+        'WinMon.Tests/EmptyNarrationPurgesTheLocalVoiceQueueAndCanBeDisposed' = 'The Windows SAPI voice is unavailable.'
         'MonCore.Windows.Tests/VerifyPublisher_ExtractsAuthenticodeCertificateBeforeRejectingAnotherPublisher' = 'The signed .NET host is not installed at the standard path.'
         'WinMon.NetworkSetup.Tests/VerifyPublisher_ExtractsAuthenticodeCertificateBeforeRejectingAnotherPublisher' = 'The signed .NET host is not installed at the standard path.'
         'WinMon.Cli.Tests/DevelopmentOrStoreBuildCannotLaunchSetupWithoutSignedBundle' = 'Missing-bundle check is only applicable to builds without setup assets.'
