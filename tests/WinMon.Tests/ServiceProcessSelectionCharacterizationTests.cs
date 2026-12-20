@@ -94,7 +94,7 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         Click("Properties");
         Assert.That(_copies, Is.Empty);
         Assert.That(_properties, Is.Empty);
-        AssertServiceControlsDisabled();
+        AssertServiceControlsDisabled(hasSelection: false);
     }
 
     [Test]
@@ -163,7 +163,7 @@ public sealed class ServiceProcessSelectionCharacterizationTests
             Click("Properties");
             Assert.That(_copies, Is.Empty);
             Assert.That(_properties, Is.Empty);
-            AssertServiceControlsDisabled();
+            AssertServiceControlsDisabled(hasSelection: false);
         }
         else
         {
@@ -221,12 +221,22 @@ public sealed class ServiceProcessSelectionCharacterizationTests
         AssertServiceControlsDisabled();
     }
 
-    private void AssertServiceControlsDisabled()
+    private void AssertServiceControlsDisabled(bool hasSelection = true)
     {
-        foreach (var name in new[] { "Start", "Stop", "Restart" })
+        var menu = _view.CreateMoreMenu();
+        Assert.That(Button("MoreActions").IsEnabled, Is.EqualTo(hasSelection));
+        if (!hasSelection)
         {
-            Assert.That(Button(name).IsEnabled, Is.False);
-            Click(name);
+            Assert.That(menu, Is.Null);
+            return;
+        }
+
+        Assert.That(menu, Is.Not.Null);
+        foreach (var label in new[] { Strings.StartService, Strings.StopService, Strings.RestartService })
+        {
+            var item = menu!.Items.OfType<MenuItem>().Single(entry => Equals(entry.Header, label));
+            Assert.That(item.IsEnabled, Is.False);
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         }
     }
 

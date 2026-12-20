@@ -6,6 +6,9 @@
     xmlns:r="clr-namespace:WinMon.Resources"
     x:Name="Root"
     Foreground="{DynamicResource Text}">
+    <UserControl.Resources>
+        <ResourceDictionary Source="ActivityTableResources.xaml" />
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="8" />
@@ -275,7 +278,7 @@
         </ScrollViewer>
         <ListBox
             x:Name="Rows"
-            Template="{DynamicResource ActivityTableTemplate}"
+            Template="{StaticResource ActivityTableTemplate}"
             Grid.Row="3"
             Grid.Column="1"
             Padding="0"

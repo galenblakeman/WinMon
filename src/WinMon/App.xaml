@@ -604,18 +604,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- Keep the activity panel visible through the table when the window is disabled during shutdown. -->
-        <ControlTemplate x:Key="ActivityTableTemplate" TargetType="ListBox">
-            <Border Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    Padding="1"
-                    SnapsToDevicePixels="True">
-                <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
-                    <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                </ScrollViewer>
-            </Border>
-        </ControlTemplate>
         <!--  Segmented range choice: a filled chip marks the selection; themed selection colors also cover Windows high contrast.  -->
         <Style x:Key="RangeChip" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource ChipText}" />

@@ -248,9 +248,6 @@ public sealed class ConnectionsKeyboardCharacterizationTests
 
     private static void Layout(ConnectionsView view)
     {
-        // This windowless fixture has no App.xaml resources. Use the default ListBox template
-        // to realize the view's own row template and exercise routed events from its children.
-        view.Rows.ClearValue(Control.TemplateProperty);
         view.Measure(new Size(1000, 700));
         view.Arrange(new Rect(0, 0, 1000, 700));
         view.UpdateLayout();
