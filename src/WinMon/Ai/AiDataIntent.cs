@@ -144,8 +144,8 @@ internal static partial class AiDataIntent
         if (specialized.Sources != AiDataSources.None) return specialized;
         var recorded = IdentifyCrashesOrHistory(question);
         if (recorded.Sources != AiDataSources.None) return recorded;
-        if (ReliabilityQuestion().IsMatch(question)) return new(AiDataSources.NetworkReliability);
         if (SlowdownQuestion().IsMatch(question)) return new(AiDataSources.Slowdown);
+        if (ReliabilityQuestion().IsMatch(question)) return new(AiDataSources.NetworkReliability);
         if (HardwareQuestion().IsMatch(question)) return new(AiDataSources.HardwareInfo);
         if (HealthQuestion().IsMatch(question))
             return new(AiQuestionRange.MentionsTime(question) ? AiDataSources.History : AiDataSources.SystemHealth);
@@ -427,7 +427,8 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:why|is|was|has|did|check|show|report|summari[sz]e|analy[sz]e)\b[^?!.]*\b(?:network|internet|connection|wi-fi|wifi)\b[^?!.]*\b(?:lag\w*|slow\w*|dropp?\w*|disconnect\w*|latency|timeouts?|reliability|packet loss)\b", IgnoreCase)]
     private static partial Regex ReliabilityQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:why\s+(?:is|was|does)|is)\s+(?:my|this|the)\s+(?:computer|pc|machine|system)\b[^?!.]*\b(?:slow\w*|lag\w*|freez\w*|frozen|unresponsive)\b|diagnose\s+(?:(?:my|this|the)\s+)?(?:slowdown|freeze)\b)", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:why\s+(?:is|was|does)|is)\s+(?:my|this|the)\s+(?:computer|pc|machine|system)\b[^?!.]*\b(?:slow\w*|lag\w*|freez\w*|frozen|unresponsive)\b|diagnose\s+(?:(?:my|this|the)\s+)?(?:slowdown|freeze)\b|" +
+        @"(?:why\s+(?:was|is|did|does)|was|did)\s+(?:(?:my|the|this)\s+)?(?:video call|voice call|online meeting|online game)\b[^?!.]*\b(?:choppy|stutter\w*|lag\w*|freez\w*|froze|dropp?\w*)\b)", IgnoreCase)]
     private static partial Regex SlowdownQuestion();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:is|are)\s+(?:(?:my|the|this)\s+)?(?:(?:disk|drive|ssd|hdd|storage)\s+(?:slow|lagging)|" +

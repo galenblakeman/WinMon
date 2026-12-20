@@ -64,7 +64,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use system_health for current disk response times, CPU and GPU temperatures, and the selected GPU's fan speed, clock speed and temperature limits. " +
         "Use disk_capacity for current free and total space on local fixed volumes, including questions about needing more disk space. " +
         "Use memory_pressure for available RAM, committed memory and paging reads. Use gpu_memory for dedicated and shared GPU memory. " +
-        "Use slowdown for a computer that is slow or unresponsive now. " +
+        "Use slowdown to correlate resource pressure, network probes, and per-app traffic for a slowdown or stuttering call. " +
         "Use network_reliability for recent lag, latency, or timeout evidence from configured probes. " +
         "Use service_usage for live Windows service hosts by CPU, private memory, or process I/O. Default to CPU. " +
         "Pass application with the Windows service name or display name for a named lookup. " +
@@ -95,7 +95,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Disk Capacity reads live free and total space for local fixed volumes. Memory Pressure reads current available RAM, commit and paging. " +
         "GPU Memory reads the sampled adapter, busiest engine, dedicated memory used and total, and shared memory used. " +
         "For disk_capacity, memory_pressure or gpu_memory send only scope. " +
-        "Slowdown summarizes recent samples, sustained resource pressure and available process context. Send only scope. " +
+        "Slowdown correlates resource pressure, probes, and app traffic in the same window, with separate coverage. Send only scope. " +
         "Network Reliability summarizes retained latency probes for a recent period. Send only scope. " +
         "Service Usage ranks current Windows service hosts. Use metric cpu, memory, or io and omit usage_period. " +
         "Startup Apps reads enabled and unknown-state entries and observed startup load when available. Send only scope. " +

@@ -86,14 +86,18 @@ public sealed class AiDiagnosticSkillsTests
                 [new("Application", IncidentEventCoverageStatus.Complete)], false),
             new("C:", IncidentDiskTraceStatus.Shortened, Now, Now.AddSeconds(3), 2, 2048, 1,
                 0, false, [new(12345, 1, "TraceWriter", 1, 512, 512)]));
-        var snapshot = AiSlowdown.Capture(new(Now, [before, during, after], CaptureMetric.Cpu, evidence));
+        MonitorSample[] samples = [before, during, after];
+        var snapshot = AiSlowdown.Correlate(samples, [], null, Now.AddSeconds(-30), Now.AddSeconds(15),
+            new(Now, samples, CaptureMetric.Cpu, evidence));
         Assert.That(snapshot, Does.Contain(Strings.FlightRecorderBefore).And.Contain(Strings.FlightRecorderAfter)
             .And.Contain("NearEvent").And.Contain(Strings.FlightRecorderEventComplete).And.Contain("TraceWriter")
             .And.Contain(Strings.DiskTracePartial).And.Not.Contain("OutsideEvent").And.Not.Contain("private message")
             .And.Not.Contain("12345"));
         var gap = during with { IsGap = true };
-        Assert.That(AiSlowdown.Capture(new(Now, [gap], CaptureMetric.Cpu, evidence)),
-            Does.Contain(Strings.AiHistoryNoReadings).And.Contain("NearEvent"));
+        Assert.That(AiSlowdown.Correlate([gap], [], null, Now.AddSeconds(-30), Now.AddSeconds(15),
+                new(Now, [gap], CaptureMetric.Cpu, evidence)),
+            Does.Contain(Strings.AiHistoryNoReadings).And.Contain("NearEvent").And.Contain(Strings.AiSlowdownNoProbes)
+                .And.Contain(Strings.NetworkProcessMonitoringUnavailable));
     }
 
     [Test]
@@ -197,6 +201,74 @@ public sealed class AiDiagnosticSkillsTests
         Assert.That(AiQuestionRange.Resolve(request, earlier, Now, TimeZoneInfo.Utc)?.SlowdownTime,
             Is.EqualTo(new DateTimeOffset(2026, 12, 19, 17, 55, 0, TimeSpan.Zero)));
         Assert.That(AiQuestionRange.Resolve(request, later, Now, TimeZoneInfo.Utc), Is.Null);
+    }
+
+    [TestCase("Why did my video call stutter in the last 10 minutes?", 45, 45)]
+    [TestCase("Diagnose the slowdown from 17:50 to 18:00 today", 0, 0)]
+    public void SlowdownUsesOneRequestedWindow(string question, int startSecond, int endSecond)
+    {
+        var request = AiDataIntent.IdentifyRequests(question).Single();
+        Assert.That(request.Sources, Is.EqualTo(AiDataSources.Slowdown));
+        var range = AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc);
+        Assert.That(range?.HistoryStart, Is.EqualTo(new DateTimeOffset(2026, 12, 19, 17, 50, startSecond, TimeSpan.Zero)));
+        Assert.That(range?.HistoryEnd, Is.EqualTo(new DateTimeOffset(2026, 12, 19, 18, 0, endSecond, TimeSpan.Zero)));
+    }
+
+    [Test]
+    [SetCulture("en-US")]
+    public void SlowdownArchivedResourcesExcludeMinutesThatCrossTheWindowBoundary()
+    {
+        var archive = new ResourceTrendArchive();
+        archive.Add(Sample(Now.AddSeconds(-75), 97));
+        archive.Add(Sample(Now.AddSeconds(-15), 52));
+        archive.Add(Sample(Now.AddSeconds(20), 98));
+
+        var summary = AiHistorySkill.DescribeSlowdownTrends(archive, Now.AddSeconds(-90), Now.AddSeconds(30),
+            TimeZoneInfo.Utc);
+        Assert.That(summary, Does.Contain("52").And.Not.Contain("97").And.Not.Contain("98"));
+    }
+
+    [Test]
+    public void SlowdownCountsTheProbeAtACompletedMinuteBoundaryOnce()
+    {
+        var end = Now.AddSeconds(15);
+        var start = end.AddMinutes(-1);
+        var before = Sample(start, probe: new("router.internal", NetworkProbeOutcome.Reply, 25));
+        var boundary = Sample(end, probe: new("router.internal", NetworkProbeOutcome.Timeout, null));
+        var archive = new ResourceTrendArchive();
+        archive.Add(before);
+        archive.Add(boundary);
+
+        var snapshot = AiSlowdown.Correlate([before, boundary], [], archive, start, end);
+        Assert.That(snapshot, Does.Contain(Strings.Format(Strings.AiProbeSummary, 1, 0, 1, 0,
+            Strings.Unavailable, Strings.Unavailable)).And.Not.Contain("router.internal"));
+    }
+
+    [Test]
+    public void SlowdownTrafficDoesNotBridgeGapsOrCounterSessionsOrUseAnOutsideBaseline()
+    {
+        var owner = new ProcessUsage(5, 42, "Meeting app", 0) { ImagePath = @"C:\private\calls.exe" };
+        var newOwner = new ProcessUsage(6, 44, "Unobserved baseline", 0);
+        var restarted = Guid.NewGuid();
+        var traffic = new[]
+        {
+            At(-7, 0), At(-6, 7_000), At(-5, 7_192), At(-4, 7_192, repeated: true), At(-3, 8_192),
+            At(-2, 0, gap: true), At(-1, 77_000), At(0, 999_000, restarted), At(1, 999_500, restarted)
+        };
+        var snapshot = AiSlowdownTraffic.Capture(traffic, Now.AddSeconds(-6), Now);
+        Assert.That(snapshot, Does.Contain(Strings.Format(Strings.ConnectionsTrafficCoverage, 3))
+            .And.Contain($"Meeting app · {Strings.ConnectionsReceived}: {WinMon.Controls.UsageText.Bytes(1192)}")
+            .And.Contain(Strings.NetworkProcessMonitoringIncomplete).And.Not.Contain("Unobserved baseline")
+            .And.Not.Contain("private"));
+
+        ConnectionCapture At(int offset, long bytes, Guid counterSession = default, bool repeated = false, bool gap = false)
+        {
+            var readings = new List<ProcessNetworkReading> { new(owner.ProcessId, owner.CreationTicks, bytes, 0, null, null) };
+            if (offset == 0) readings.Add(new(newOwner.ProcessId, newOwner.CreationTicks, 42_000, 0, null, null));
+            return new(Sample(Now.AddSeconds(offset)) with { IsGap = gap }, null, [owner, newOwner],
+                new ProcessNetworkFrame(repeated ? offset + 10 : offset + 11, 1, ProcessNetworkQuality.None, readings)
+                    { CounterSessionId = counterSession });
+        }
     }
 
     [Test]

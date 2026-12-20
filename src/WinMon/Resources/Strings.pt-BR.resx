@@ -3095,4 +3095,5 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
   <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
   <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
+  <data name="AiSlowdownNoProbes" xml:space="preserve"><value>Nenhuma tentativa de sondagem foi registrada neste intervalo.</value></data>
 </root>

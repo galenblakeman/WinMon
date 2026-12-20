@@ -12,15 +12,17 @@ internal static class AiNetworkReliability
         "a connection outage or its cause. Do not infer observations from minutes with no probes. " +
         "Numbered target labels apply only within this snapshot.";
 
-    internal static string? Capture(ResourceTrendArchive archive, IReadOnlyList<MonitorSample> samples,
-        DateTimeOffset start, DateTimeOffset end)
+    internal static string? Capture(ResourceTrendArchive? archive, IReadOnlyList<MonitorSample> samples,
+        DateTimeOffset start, DateTimeOffset end, bool sharedWindow = false)
     {
-        var buckets = archive.GetBuckets(end, end - start)
+        var buckets = archive?.GetBuckets(end, end - start)
             .Where(bucket => bucket.StartUtc >= start && bucket.StartUtc.AddMinutes(1) <= end &&
                 bucket.NetworkProbes is { Length: > 0 })
-            .ToArray();
+            .ToArray() ?? [];
         var archivedMinutes = buckets.Select(bucket => bucket.StartUtc).ToHashSet();
-        var recent = samples.Where(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end &&
+        var recent = samples.Where(sample => !sample.IsGap &&
+                (sharedWindow ? sample.Timestamp > start && sample.Timestamp <= end
+                    : sample.Timestamp >= start && sample.Timestamp < end) &&
                 sample.Resources.NetworkProbe is not null && !archivedMinutes.Contains(Minute(sample.Timestamp)))
             .Select(sample => (sample.Timestamp, Probe: sample.Resources.NetworkProbe!)).ToArray();
         if (buckets.Length == 0 && recent.Length == 0) return null;
@@ -33,11 +35,9 @@ internal static class AiNetworkReliability
             .GroupBy(probe => probe.Target, StringComparer.OrdinalIgnoreCase)
             .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        var lines = new List<string>
-        {
-            Strings.AiNetworkReliability,
-            Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end))
-        };
+        var lines = new List<string> { Strings.AiNetworkReliability };
+        if (!sharedWindow)
+            lines.Add(Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end)));
         if (buckets.Length > 0)
             lines.Add(Strings.Format(Strings.AiHistoryTrendCoverage, AiSkillData.Timestamp(buckets[0].StartUtc),
                 AiSkillData.Timestamp(buckets[^1].StartUtc.AddMinutes(1)), buckets.Length));
@@ -65,6 +65,10 @@ internal static class AiNetworkReliability
         }
     }
 
-    private static DateTimeOffset Minute(DateTimeOffset timestamp) =>
-        new(timestamp.UtcTicks - timestamp.UtcTicks % TimeSpan.TicksPerMinute, TimeSpan.Zero);
+    private static DateTimeOffset Minute(DateTimeOffset timestamp)
+    {
+        // The archive assigns a completed probe to the minute ending at its reading time.
+        var tick = Math.Max(0, timestamp.UtcTicks - 1);
+        return new(tick - tick % TimeSpan.TicksPerMinute, TimeSpan.Zero);
+    }
 }

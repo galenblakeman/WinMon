@@ -236,7 +236,7 @@ internal partial class FlightRecorderWindow : Window
             var evidence = _openedRecording
                 ? new AiSavedIncidentEvidence(IncidentTimeline.Compare(_samples, sample, metric, _traffic), _events, _diskTrace)
                 : null;
-            explain(new(sample.Timestamp, _samples, metric, evidence));
+            explain(new(sample.Timestamp, _samples, metric, evidence, _traffic.Values.ToArray()));
         }
     }
 

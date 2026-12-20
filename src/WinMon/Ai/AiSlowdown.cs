@@ -5,7 +5,8 @@ using WinMon.Controls;
 namespace WinMon.Ai;
 
 internal sealed record AiSpikeSelection(DateTimeOffset Center, IReadOnlyList<MonitorSample> Samples,
-    CaptureMetric? Metric = null, AiSavedIncidentEvidence? Incident = null);
+    CaptureMetric? Metric = null, AiSavedIncidentEvidence? Incident = null,
+    IReadOnlyList<ConnectionCapture>? Traffic = null);
 
 internal static class AiSlowdown
 {
@@ -13,27 +14,39 @@ internal static class AiSlowdown
         "Explain the strongest observed evidence for the slowdown and its coverage. Distinguish repeated elevated " +
         "readings from a single peak. Treat paging as context alongside commit use and disk latency. " +
         "A leading process or a nearby event is an observation, not proof of a cause. State when the evidence is inconclusive. " +
+        "Compare resource pressure, probe results, and per-app network totals within the stated window. " +
+        "Report each source's coverage independently. Probe attempts are intermittent, and app traffic is " +
+        "observed counter differences between captured readings, not packet timing or proof of congestion. " +
+        "Only describe timing overlap that the readings show. Missing data is not evidence of an idle app or a healthy connection. " +
         "Use the before, during and after sample counts. Distinguish process-wide I/O from the saved trace of one volume.";
 
     private sealed record Metric(string Label, string Unit, double? Reference, Func<MonitorSample, double?> Read,
         Func<ProcessUsage, double?>? ReadProcess = null, bool HasByteContributor = false);
 
-    internal static string? Capture(AiSpikeSelection selection)
+    internal static string Correlate(IReadOnlyList<MonitorSample> samples, IReadOnlyList<ConnectionCapture> traffic,
+        ResourceTrendArchive? trends, DateTimeOffset start, DateTimeOffset end, AiSpikeSelection? selection = null,
+        string? retainedResourceSummary = null)
     {
-        var start = selection.Center.AddSeconds(-30);
-        var end = selection.Center.AddSeconds(15);
-        var data = Capture(selection.Samples, start, end, selection.Center, selection.Metric);
-        if (selection is not { Incident: { } evidence, Metric: { } metric }) return data;
-        data ??= $"{Strings.AiSlowdown}\n" +
-                 Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end)) +
-                 $"\n{Strings.AiHistoryNoReadings}";
-        return data + "\n\n" + evidence.Format(selection.Center, metric);
+        var resources = Capture(samples, start, end, selection?.Center, selection?.Metric) ??
+                        Header(start, end) + "\n" + (retainedResourceSummary ??
+                            $"{Strings.AiHistoryNoReadings}\n{Strings.Format(Strings.ConnectionsTrafficCoverage, 0)}");
+        var probes = AiNetworkReliability.Capture(trends, samples, start, end, sharedWindow: true)
+                     ?? $"{Strings.AiNetworkReliability}\n{Strings.AiSlowdownNoProbes}";
+        var appTraffic = AiSlowdownTraffic.Capture(traffic, start, end) ??
+                         $"{Strings.AiNetworkTraffic}\n{Strings.NetworkProcessMonitoringUnavailable}\n" +
+                         Strings.Format(Strings.ConnectionsTrafficCoverage, 0);
+        var snapshot = $"{resources}\n\n{probes}\n\n{appTraffic}";
+        return selection is { Incident: { } evidence, Metric: { } metric }
+            ? snapshot + "\n\n" + evidence.Format(selection.Center, metric) : snapshot;
     }
+
+    private static string Header(DateTimeOffset start, DateTimeOffset end) =>
+        $"{Strings.AiSlowdown}\n{Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end))}";
 
     internal static string? Capture(IReadOnlyList<MonitorSample> samples, DateTimeOffset start, DateTimeOffset end,
         DateTimeOffset? selected = null, CaptureMetric? selectedMetric = null)
     {
-        var window = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp <= end)
+        var window = samples.Where(sample => sample.Timestamp > start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
         var observed = window.Where(sample => !sample.IsGap).ToArray();
         if (observed.Length == 0) return null;
@@ -51,17 +64,37 @@ internal static class AiSlowdown
         ];
         var lines = new List<string>
         {
-            Strings.AiSlowdown,
-            Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end)),
+            Header(start, end),
             Strings.Format(Strings.AiHistoryCoverage, AiSkillData.Timestamp(observed[0].Timestamp),
                 AiSkillData.Timestamp(observed[^1].Timestamp), observed.Length, window.Length - observed.Length)
         };
+        if (ObservedSeconds(observed, start) is { } seconds)
+            lines.Add(Strings.Format(Strings.ConnectionsTrafficCoverage, seconds));
         if (selected is { } center)
             AddSelection(lines, observed, center, selectedMetric);
 
         foreach (var metric in metrics)
             AddMetricSummary(lines, observed, metric);
         return string.Join("\n", lines);
+    }
+
+    private static double? ObservedSeconds(MonitorSample[] samples, DateTimeOffset start)
+    {
+        var intervals = samples.Where(sample => sample.IntervalSeconds is > 0 and < double.PositiveInfinity)
+            .Select(sample => (Start: sample.Timestamp.AddSeconds(
+                -Math.Min(sample.IntervalSeconds, (sample.Timestamp - start).TotalSeconds)), End: sample.Timestamp))
+            .OrderBy(interval => interval.Start);
+        double? seconds = null;
+        var coveredThrough = start;
+        foreach (var interval in intervals)
+        {
+            seconds ??= 0;
+            if (interval.End <= coveredThrough) continue;
+            var first = interval.Start > coveredThrough ? interval.Start : coveredThrough;
+            seconds += (interval.End - first).TotalSeconds;
+            coveredThrough = interval.End;
+        }
+        return seconds is { } observed ? Math.Round(observed, 2) : null;
     }
 
     private static void AddSelection(List<string> lines, MonitorSample[] observed, DateTimeOffset center,

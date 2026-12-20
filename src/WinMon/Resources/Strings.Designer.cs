@@ -191,6 +191,7 @@ public static partial class Strings
     public static string AiSlowdown => Get(nameof(AiSlowdown));
     public static string AiSlowdownContributor => Get(nameof(AiSlowdownContributor));
     public static string AiSlowdownElevated => Get(nameof(AiSlowdownElevated));
+    public static string AiSlowdownNoProbes => Get(nameof(AiSlowdownNoProbes));
     public static string AiSlowdownSelectedTime => Get(nameof(AiSlowdownSelectedTime));
     public static string AiSnapshotReuseNotice => Get(nameof(AiSnapshotReuseNotice));
     public static string AiStop => Get(nameof(AiStop));

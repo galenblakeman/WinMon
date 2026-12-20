@@ -476,6 +476,14 @@ internal static class AiHistorySkill
         else lines.AddRange(apps);
     }
 
+    internal static string? DescribeSlowdownTrends(ResourceTrendArchive archive, DateTimeOffset start,
+        DateTimeOffset end, TimeZoneInfo zone)
+    {
+        var buckets = archive.GetBuckets(end, end - start)
+            .Where(bucket => bucket.StartUtc >= start && bucket.StartUtc.AddMinutes(1) <= end).ToArray();
+        return DescribeTrends(buckets, start, null, end, Metrics(), zone, background: false)?.Text;
+    }
+
     private static HistoryEvidence? DescribeTrends(ResourceTrendArchive archive, DateTimeOffset start,
         DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false,
         bool chart = false) =>

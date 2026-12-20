@@ -296,6 +296,9 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
 
     private static AiQuestionRange? ResolveSlowdown(string question, DateTimeOffset now, TimeZoneInfo zone)
     {
+        if (MentionsClockWindow(question)) return ResolveClockWindow(question, now, zone);
+        if (RollingHistoryMinutes(question) is { } minutes)
+            return new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now);
         if (!OtherTime.IsMatch(question)) return new AiQuestionRange();
         if (ResolveHistory(question)?.HistoryTime is not { } time ||
             !AiHistorySkill.TryResolveCenter(time, now, zone, out var center)) return null;

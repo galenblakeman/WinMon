@@ -852,14 +852,46 @@ public partial class MainWindow
 
             async Task<string?> ReadSlowdownAsync(AiQuestionRange range, DateTimeOffset now, TimeZoneInfo zone)
             {
-                var selected = spike ?? (range.SlowdownTime is { } at ? new(at, Session.History.Samples) : null);
-                var data = selected is { } recorded ? AiSlowdown.Capture(recorded)
-                    : AiSlowdown.Capture(Session.History.Samples, now.AddSeconds(-30), now);
-                if (data is null && range.SlowdownTime is { } historical)
-                    return await ReadWinMonDataAsync(new(AiDataSources.History),
-                        new(HistoryTime: historical.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture)),
-                        now, zone);
-                return RecordSnapshot(data, history: true);
+                var samples = spike?.Samples ?? Session.History.Samples;
+                var selection = spike ?? (range.SlowdownTime is { } at ? new(at, samples) : null);
+                var start = range.HistoryStart ?? (selection?.Center ?? now).AddSeconds(-30);
+                var end = range.HistoryEnd ?? selection?.Center.AddSeconds(15) ?? now;
+                if (spike is null && end > now) end = now;
+                var traffic = spike is null ? Session.Connections.Captures : spike.Traffic ?? [];
+                var probeTrends = spike?.Incident is null ? _resourceTrends : null;
+                string? retainedResources = null;
+                if (spike is null && !HasSamples(samples))
+                {
+                    var canReadBackground = !_diagnosticMode && BackgroundTrendReader.Supported;
+                    try
+                    {
+                        if (canReadBackground && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
+                        {
+                            var recent = await ReadBackgroundRecentSamplesAsync(now,
+                                RecentResourceHistory.RetentionSeconds, operation.Token);
+                            if (HasSamples(recent)) samples = recent;
+                        }
+                        if (!HasSamples(samples) && end - start >= TimeSpan.FromMinutes(1))
+                        {
+                            retainedResources = AiHistorySkill.DescribeSlowdownTrends(_resourceTrends, start, end, zone);
+                            if (retainedResources is null && (readBackgroundTrends is not null || canReadBackground))
+                            {
+                                var archive = await (readBackgroundTrends ?? LoadBackgroundArchiveAsync)(operation.Token);
+                                if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone) is { } summary)
+                                    retainedResources = $"{Strings.BackgroundCollectionTitle}\n{summary}";
+                            }
+                        }
+                    }
+                    catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or ArgumentException)
+                    {
+                        Trace.TraceWarning("Ask AI could not read background slowdown history: {0}", error.GetType().Name);
+                    }
+                }
+                return RecordSnapshot(AiSlowdown.Correlate(samples, traffic, probeTrends, start, end, selection, retainedResources),
+                    history: true);
+
+                bool HasSamples(IReadOnlyList<MonitorSample> readings) =>
+                    readings.Any(sample => !sample.IsGap && sample.Timestamp > start && sample.Timestamp <= end);
             }
 
             string? ReadNetworkReliability(AiQuestionRange range, DateTimeOffset now)
