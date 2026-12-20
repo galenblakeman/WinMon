@@ -2854,7 +2854,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Inferior al valor de referencia de captura de WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Cierres inesperados de aplicaciones</value></data>
   <data name="AiReviewAppCrashes" xml:space="preserve"><value>¿Enviar los cierres inesperados registrados a {0}?</value></data>
-  <data name="AiCrashWindow" xml:space="preserve"><value>Registro de aplicaciones de Windows · Últimas 24 horas · {0} – {1}</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Registro de aplicaciones de Windows · {0} – {1}</value></data>
   <data name="AiCrashCoverageComplete" xml:space="preserve"><value>El registro conservado abarca el intervalo solicitado.</value></data>
   <data name="AiCrashCoveragePartial" xml:space="preserve"><value>La cobertura del registro de aplicaciones es parcial. Los recuentos se basan en las entradas que WinMon pudo leer.</value></data>
   <data name="AiCrashOldest" xml:space="preserve"><value>Evento de aplicación más antiguo conservado · {0}</value></data>

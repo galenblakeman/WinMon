@@ -5,7 +5,10 @@ using WinMon.Resources;
 
 namespace WinMon.Ai;
 
-internal enum AiChartMetric { CpuHistory, AppCpuTime, AppGpuTime, AppIo, CpuTemperature, GpuTemperature, PrimaryDiskLatency, SecondaryDiskLatency }
+internal enum AiChartMetric
+{
+    CpuHistory, AppCpuTime, AppGpuTime, AppIo, CpuTemperature, GpuTemperature, PrimaryDiskLatency, SecondaryDiskLatency, AppCrashCount
+}
 
 internal sealed record AiChartPoint(double Value, DateTimeOffset? Time = null, string? Label = null,
     bool StartsSegment = false);
@@ -27,6 +30,7 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
         AiChartMetric.GpuTemperature => "gpu-temperature",
         AiChartMetric.PrimaryDiskLatency => "primary-disk-latency",
         AiChartMetric.SecondaryDiskLatency => "secondary-disk-latency",
+        AiChartMetric.AppCrashCount => "app-crashes",
         _ => "app-usage"
     };
     [JsonIgnore]
@@ -39,6 +43,7 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
         AiChartMetric.SecondaryDiskLatency => $"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailAverageResponse}",
         AiChartMetric.AppCpuTime => $"{Strings.AiAppUsage} · {Strings.UsageCpuTime}",
         AiChartMetric.AppGpuTime => $"{Strings.AiAppUsage} · {Strings.UsageGpuTime}",
+        AiChartMetric.AppCrashCount => Strings.AiAppCrashes,
         _ => $"{Strings.AiAppUsage} · {Strings.IO}"
     };
 
@@ -52,6 +57,7 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
     {
         AiChartMetric.CpuHistory => value is >= 0 and <= 100,
         AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => ThermalHistory.IsTemperature(value),
+        AiChartMetric.AppCrashCount => value is >= 1 and <= int.MaxValue && value == Math.Truncate(value),
         _ => double.IsFinite(value) && value >= 0
     };
 

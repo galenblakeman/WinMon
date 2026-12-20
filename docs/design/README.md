@@ -4,7 +4,7 @@
 
 - [Ask AI implementation plan](ASK-AI.md) stages the docked assistant, provider setup, current readings, and reviewed automatic capture rules.
 - [Ask AI local providers](ASK-AI-LOCAL-PROVIDERS.md) covers the grouped picker, local setup, and endpoint-scoped credentials.
-- [Charts in Ask AI replies](ASK-AI-CHARTS.md) describes inline CPU utilization, CPU and GPU temperature, disk latency, and app usage charts across all Ask AI providers.
+- [Charts in Ask AI replies](ASK-AI-CHARTS.md) describes inline CPU utilization, CPU and GPU temperature, disk latency, app usage, and app crash charts across all Ask AI providers.
 - [Ponytail audit fixes](PONYTAIL-AUDIT-FIXES.md) records the capture, usage history, and Ask AI changes.
 
 - [Memory and probe capture rules](MEMORY-AND-PROBE-CAPTURES.md) extends automatic incidents to commit utilization, paging reads, and per-target probe latency and timeouts.

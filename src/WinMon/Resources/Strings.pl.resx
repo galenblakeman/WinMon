@@ -2842,7 +2842,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Poniżej domyślnego progu rejestrowania WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Awarie aplikacji</value></data>
   <data name="AiReviewAppCrashes" xml:space="preserve"><value>Wysłać zapisane awarie aplikacji do {0}?</value></data>
-  <data name="AiCrashWindow" xml:space="preserve"><value>Dziennik aplikacji systemu Windows · Ostatnie 24 godziny · {0} – {1}</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Dziennik aplikacji systemu Windows · {0} – {1}</value></data>
   <data name="AiCrashCoverageComplete" xml:space="preserve"><value>Zachowany dziennik obejmuje żądany przedział.</value></data>
   <data name="AiCrashCoveragePartial" xml:space="preserve"><value>Dziennik aplikacji obejmuje tylko część przedziału. Liczby dotyczą wpisów odczytanych przez WinMon.</value></data>
   <data name="AiCrashOldest" xml:space="preserve"><value>Najstarsze zachowane zdarzenie aplikacji · {0}</value></data>

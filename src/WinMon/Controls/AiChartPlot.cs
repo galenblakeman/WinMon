@@ -33,6 +33,7 @@ internal sealed class AiChartView(AiReplyChart chart)
             AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => $"{point.Value:0.0} °C",
             AiChartMetric.PrimaryDiskLatency or AiChartMetric.SecondaryDiskLatency => Strings.Format(Strings.NetworkProbeMilliseconds, point.Value),
             AiChartMetric.AppIo => UsageText.Bytes(point.Value),
+            AiChartMetric.AppCrashCount => point.Value.ToString("N0"),
             _ => $"{point.Value:0.##} {Strings.AutoCaptureSecondsUnit}"
         }, point.Value)).ToArray();
 

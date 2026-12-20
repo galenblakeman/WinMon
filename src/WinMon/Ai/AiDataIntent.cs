@@ -184,6 +184,9 @@ internal static partial class AiDataIntent
 
     private static AiSkillRequest IdentifyCrashesOrHistory(string question)
     {
+        var namedCrashChart = NamedCrashChart().Match(question);
+        if (namedCrashChart.Success)
+            return new(AiDataSources.AppCrashes, Application: namedCrashChart.Groups["app"].Value.Trim());
         if (CrashQuestion().IsMatch(question)) return new(AiDataSources.AppCrashes);
         var namedFailure = NamedFailureQuestion().Match(question);
         if (namedFailure.Success)
@@ -412,8 +415,11 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:show(?:\s+me)?|report|give me)\s+(?:the\s+)?(?<metric>app(?:lication)?|cpu(?: time)?|gpu(?: time)?|disk(?: i/o)?|i/o)\s+usage\s+for\s+(?!(?:the\s+)?(?:today|yesterday|this\s+(?:week|session)|last|past|previous|since|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b)(?<app>[^?\r\n]{1,120}?)(?=\s+(?:today|yesterday|this week|(?:last|past|previous)\s|since\b|(?:over|for|during)\s+(?:the\s+)?(?:last|past|previous)\s|(?:on|for)\s+(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b)|[?.!]\s*$|\s*$)", IgnoreCase)]
     private static partial Regex NamedUsageLookup();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:which|what|did|have any|has any)\s+(?:(?:any|my)\s+)?(?:apps?|applications?|programs?)\b[^?!.]*\bcrash(?:ed|es|ing)?\b|(?:do you see|were there|have there been|show(?: me)?|list|check(?: for)?|summari[sz]e|find|any)\s+(?:(?:any|recent|recorded|app(?:lication)?s?|program)\s+)*crashes\b)", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:(?:which|what|did|have any|has any)\s+(?:(?:any|my)\s+)?(?:apps?|applications?|programs?)\b[^?!.]*\bcrash(?:ed|es|ing)?\b|(?:do you see|were there|have there been|show(?: me)?|list|check(?: for)?|summari[sz]e|find|any|plot|chart|graph)\s+(?:(?:a|the)\s+chart\s+of\s+)?(?:(?:any|recent|recorded|app(?:lication)?s?|program)\s+)*(?:crashes|crash\s+(?:counts?|history))\b)", IgnoreCase)]
     private static partial Regex CrashQuestion();
+
+    [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:plot|chart|graph|show(?: me)?\s+(?:a|the)\s+chart\s+of)\s+(?:app(?:lication)?\s+)?(?:crashes|crash\s+(?:counts?|history))\s+for\s+(?!(?:today|yesterday|(?:the\s+)?(?:last|past|previous)\s|(?:all|each|every|my|any)\s+(?:app|application)s?\b|(?:on\s+)?\d{4}-\d{2}-\d{2}\b))(?<app>[^?\r\n]{1,120}?)(?=\s+(?:today|yesterday|(?:(?:over|during|for)\s+)?(?:the\s+)?(?:last|past|previous)\s|(?:on\s+)?\d{4}-\d{2}-\d{2}\b)|[?!]?\s*$)", IgnoreCase)]
+    private static partial Regex NamedCrashChart();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:why\s+(?:did|does|is)|did|has)\s+(?<app>[^?\r\n]{1,120}?)\s+(?:keep\s+)?(?:crash(?:ed|ing)?|hang(?:ing)?|freez(?:e|ing)|froze|(?:stop(?:ped)?|not)\s+responding)\b", IgnoreCase)]
     private static partial Regex NamedFailureQuestion();

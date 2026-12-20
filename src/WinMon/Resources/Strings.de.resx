@@ -2854,7 +2854,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Unter dem Standard-Erfassungswert von WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>App-Abstürze</value></data>
   <data name="AiReviewAppCrashes" xml:space="preserve"><value>Aufgezeichnete App-Abstürze an {0} senden?</value></data>
-  <data name="AiCrashWindow" xml:space="preserve"><value>Windows-Anwendungsprotokoll · Letzte 24 Stunden · {0} – {1}</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Windows-Anwendungsprotokoll · {0} – {1}</value></data>
   <data name="AiCrashCoverageComplete" xml:space="preserve"><value>Das gespeicherte Protokoll deckt den angefragten Zeitraum ab.</value></data>
   <data name="AiCrashCoveragePartial" xml:space="preserve"><value>Das Anwendungsprotokoll ist nur teilweise verfügbar. Die Zahlen basieren auf den lesbaren Einträgen.</value></data>
   <data name="AiCrashOldest" xml:space="preserve"><value>Ältestes gespeichertes Anwendungsereignis · {0}</value></data>

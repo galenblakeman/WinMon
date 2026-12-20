@@ -2842,7 +2842,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiHealthBelowReference" xml:space="preserve"><value>WinMon 기본 캡처 기준값 {0} 미만</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>앱 충돌</value></data>
   <data name="AiReviewAppCrashes" xml:space="preserve"><value>기록된 앱 충돌을 {0}에 보내시겠습니까?</value></data>
-  <data name="AiCrashWindow" xml:space="preserve"><value>Windows 응용 프로그램 로그 · 최근 24시간 · {0} – {1}</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Windows 응용 프로그램 로그 · {0} – {1}</value></data>
   <data name="AiCrashCoverageComplete" xml:space="preserve"><value>보존된 로그에 요청 시간 범위가 포함됩니다.</value></data>
   <data name="AiCrashCoveragePartial" xml:space="preserve"><value>응용 프로그램 로그 범위가 일부만 포함됩니다. 건수는 WinMon에서 읽을 수 있었던 기록을 기준으로 합니다.</value></data>
   <data name="AiCrashOldest" xml:space="preserve"><value>보존된 가장 오래된 응용 프로그램 이벤트 · {0}</value></data>

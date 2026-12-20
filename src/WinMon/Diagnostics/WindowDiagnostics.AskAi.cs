@@ -112,6 +112,13 @@ internal sealed partial class WindowDiagnostics
                 "The secondary disk briefly reached 22.8 ms.", AiChartMetric.SecondaryDiskLatency);
             await CaptureAsync("usage", $"Plot the top apps by CPU time on {day:yyyy-MM-dd}",
                 "Build Worker used the most CPU time.", AiChartMetric.AppCpuTime);
+            await CaptureAsync("app-crashes", $"Plot app crash history on {day:yyyy-MM-dd}",
+                "Editor had the most recorded crashes.", AiChartMetric.AppCrashCount,
+                (first, _, _) => new CrashEventResult(
+                    [.. Enumerable.Range(1, 6).Select(hour => Crash(first.AddHours(hour), "Editor.exe")),
+                        Crash(first.AddHours(7), "Player.exe"), Crash(first.AddHours(8), "Player.exe"),
+                        Crash(first.AddHours(9), "Browser.exe")],
+                    new("Application", IncidentEventCoverageStatus.Complete), false, first.AddDays(-1)));
         }
         finally
         {
@@ -121,7 +128,12 @@ internal sealed partial class WindowDiagnostics
             window.ApplyTheme();
         }
 
-        async Task CaptureAsync(string filename, string prompt, string reply, AiChartMetric metric)
+        static IncidentEvent Crash(DateTimeOffset at, string app) =>
+            new(at, "Application Error", 1000, IncidentEventLevel.Error, "", 1,
+                CrashSignature: new(CrashKind.Crash, app, "1.0", "fault.dll", "1.0", 1, 1));
+
+        async Task CaptureAsync(string filename, string prompt, string reply, AiChartMetric metric,
+            Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.Preferences = (original with
@@ -129,7 +141,8 @@ internal sealed partial class WindowDiagnostics
                 Ai = new AiPreferences { Enabled = true, LocalModel = "demo" }
             }).WithAiDataMode(AiDataMode.Review);
             using var http = new HttpClient(new AskAiDataHandler(reply, callTool: false));
-            await window.AskAiAsync(prompt, new AiClient(http, http), readBackgroundTrends: _ => Task.FromResult(trends))
+            await window.AskAiAsync(prompt, new AiClient(http, http), readBackgroundTrends: _ => Task.FromResult(trends),
+                    readCrashes: readCrashes)
                 .WaitAsync(token);
             var line = ((AiChatLine[])panel.Transcript.ItemsSource).LastOrDefault();
             if (line?.Charts is not [{ Chart.Metric: var actual }] || actual != metric)

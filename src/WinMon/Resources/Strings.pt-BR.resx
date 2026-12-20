@@ -2842,7 +2842,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Abaixo do valor de referência padrão de captura do WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Falhas de aplicativos</value></data>
   <data name="AiReviewAppCrashes" xml:space="preserve"><value>Enviar as falhas registradas para {0}?</value></data>
-  <data name="AiCrashWindow" xml:space="preserve"><value>Log de aplicativos do Windows · Últimas 24 horas · {0} – {1}</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Log de aplicativos do Windows · {0} – {1}</value></data>
   <data name="AiCrashCoverageComplete" xml:space="preserve"><value>O log retido cobre o intervalo solicitado.</value></data>
   <data name="AiCrashCoveragePartial" xml:space="preserve"><value>A cobertura do log de aplicativos é parcial. As contagens incluem os registros que o WinMon conseguiu ler.</value></data>
   <data name="AiCrashOldest" xml:space="preserve"><value>Evento de aplicativo mais antigo retido · {0}</value></data>

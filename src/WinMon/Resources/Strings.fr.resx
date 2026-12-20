@@ -2854,7 +2854,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiHealthBelowReference" xml:space="preserve"><value>Sous le seuil de capture par défaut de WinMon ({0})</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>Plantages des applications</value></data>
   <data name="AiReviewAppCrashes" xml:space="preserve"><value>Envoyer les plantages enregistrés à {0} ?</value></data>
-  <data name="AiCrashWindow" xml:space="preserve"><value>Journal Application de Windows · Dernières 24 heures · {0} – {1}</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Journal Application de Windows · {0} – {1}</value></data>
   <data name="AiCrashCoverageComplete" xml:space="preserve"><value>Le journal conservé couvre la période demandée.</value></data>
   <data name="AiCrashCoveragePartial" xml:space="preserve"><value>La couverture du journal Application est partielle. Les totaux reposent sur les entrées que WinMon a pu lire.</value></data>
   <data name="AiCrashOldest" xml:space="preserve"><value>Événement d’application le plus ancien conservé · {0}</value></data>

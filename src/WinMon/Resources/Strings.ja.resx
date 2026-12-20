@@ -2842,7 +2842,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiHealthBelowReference" xml:space="preserve"><value>WinMon の既定のキャプチャ基準値（{0}）未満</value></data>
   <data name="AiAppCrashes" xml:space="preserve"><value>アプリのクラッシュ</value></data>
   <data name="AiReviewAppCrashes" xml:space="preserve"><value>記録済みのアプリのクラッシュを {0} に送信しますか？</value></data>
-  <data name="AiCrashWindow" xml:space="preserve"><value>Windows アプリケーションログ · 過去 24 時間 · {0} ～ {1}</value></data>
+  <data name="AiCrashWindow" xml:space="preserve"><value>Windows アプリケーションログ · {0} ～ {1}</value></data>
   <data name="AiCrashCoverageComplete" xml:space="preserve"><value>保持されているログは要求された時間範囲を網羅しています。</value></data>
   <data name="AiCrashCoveragePartial" xml:space="preserve"><value>アプリケーションログの範囲は一部に限られます。件数は WinMon が読み取れた記録に基づきます。</value></data>
   <data name="AiCrashOldest" xml:space="preserve"><value>保持されている最も古いアプリケーションイベント · {0}</value></data>

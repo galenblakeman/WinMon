@@ -727,7 +727,8 @@ public partial class MainWindow
                 for (var index = 0; index < selections.Length; index++)
                 {
                     var selection = selections[index];
-                    requestedChartData |= selection.Sources.HasFlag(AiDataSources.AppUsage) ||
+                    requestedChartData |= selection.Sources == AiDataSources.AppCrashes ||
+                        selection.Sources.HasFlag(AiDataSources.AppUsage) ||
                         selection.Sources == AiDataSources.History && SupportsHistoryChart(selection.Metric);
                     var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
                     results[index] = (data ?? UnavailableReadings(selection.Sources), data is not null);
@@ -797,7 +798,7 @@ public partial class MainWindow
                 if (selection.Sources == AiDataSources.AppCrashes &&
                     range.CrashStart is { } start && range.CrashEnd is { } end)
                 {
-                    var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes, selection.Application);
+                    var crashes = await AiAppCrashes.ReadAsync(start, end, operation.Token, readCrashes, selection.Application, OfferChart);
                     if (crashes is not null)
                         snapshotLabels.Add(new(Strings.AiAppCrashes, $"{AiSkillData.Timestamp(start)} – {AiSkillData.Timestamp(end)}"));
                     return crashes;
