@@ -12,6 +12,7 @@ internal static partial class AiDataIntent
         @"(?:graphics )?clock(?: speed| frequency)?|temp(?:erature)? limits?|" +
         @"(?:warning(?: and (?:maximum|max))?|maximum|max)\s+temp(?:erature)?s?)";
     private const string DiskLatencyTopic = @"(?:disk|drive)\s+(?:latency|response time)";
+    private const string RankedResource = @"(?:cpu|processor|memory|ram|disk|gpu|network|internet|wi-?fi|bandwidth)";
     private const string RecordedTopic = @"(?:(?:primary|secondary|second)\s+)?" + DiskLatencyTopic + "|" +
         Processor + @"\s+temp(?:erature)?";
     private const string OtherSharedTopic = @"hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability|" + GpuDetailTopic;
@@ -52,6 +53,12 @@ internal static partial class AiDataIntent
             if (CombinedDiskLatencies().IsMatch(question))
                 return [request with { Metric = AiSkillMetric.DiskLatency }, request with { Metric = AiSkillMetric.SecondaryDiskLatency }];
         }
+        if (request is { Sources: AiDataSources.NetworkTraffic, Application: null } &&
+            ResourceList().Match(question).Value is { } resources && HistoryMetricName().IsMatch(resources))
+            // Live rankings cover every named resource. The model chooses the skills for a recorded period.
+            return request.Metric == AiSkillMetric.NetworkRate && !AiQuestionRange.MentionsTime(question)
+                ? PeakMetrics(resources).Select(metric => new AiSkillRequest(AiDataSources.LivePerformance, metric)).Prepend(request)
+                : [default];
         return request is { Sources: AiDataSources.History } && (request.HistoryMinutes is not null || request.HistoryInterval)
             ? PeakMetrics(question, request.HistoryInterval).Select(metric => request with { Metric = metric })
             : [request];
@@ -503,9 +510,13 @@ internal static partial class AiDataIntent
     private static partial Regex HardwareQuestion();
 
     [GeneratedRegex(@"\b(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*\b(?:(?:sending|sent)\s+or\s+(?:receiving|received)|(?:receiving|received)\s+or\s+(?:sending|sent)|network (?:traffic|data|bandwidth)|bandwidth|upload\w*|download\w*|(?:sending|receiving|sent|received)\s+(?:the most|data|bytes|traffic))\b|\b(?:network (?:traffic|usage)|upload\w*|download\w*|bandwidth)\b[^?.!]*\b(?:by|per|for)\s+(?:apps?|process(?:es)?|programs?)\b|" +
-        @"\b(?:(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*|what(?:['’]s| is)\s+)\bus(?:e|es|ed|ing)\s+(?:(?:up|all|most|of|the|my)\s+)*(?:network|internet|wi-?fi|bandwidth)\b|" +
+        @"\b(?:(?:apps?|applications?|process(?:es)?|programs?)\b[^?.!]*|what(?:['’]s| is)\s+)\bus(?:e|es|ed|ing)\s+(?:(?:up|all|most|of|the|my|and|cpu|processor|memory|ram|disk|gpu)[\s,]+)*(?:network|internet|wi-?fi|bandwidth)\b" +
+        @"(?!\s+(?:drive|share|folder|printer|location|adapter|card|driver|service|port|account|explorer)s?\b)|" +
         @"\b(?:apps|applications|processes|programs)\s+by\s+network\b", IgnoreCase)]
     private static partial Regex NetworkRanking();
+
+    [GeneratedRegex(@"\b" + RankedResource + @"(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)" + RankedResource + @")+\b", IgnoreCase)]
+    private static partial Regex ResourceList();
 
     [GeneratedRegex(@"\b(?:totals?|total bytes|sent|received|uploaded|downloaded|since start|(?:last|past|previous) \w+ min(?:ute)?s?|since (?:the )?(?:session start|winmon started|monitoring started))\b", IgnoreCase)]
     private static partial Regex NetworkTotals();

@@ -36,6 +36,24 @@ public sealed class AiNetworkTrafficTests
         Assert.That(AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc), Is.Not.Null);
     }
 
+    [TestCase("Which app is using the network drive?")]
+    [TestCase("What processes use network service account?")]
+    [TestCase("Which apps used the most network and CPU yesterday?")]
+    public void NetworkNamesAndRecordedCombinationsAreLeftToTheModel(string question) =>
+        Assert.That(AiDataIntent.IdentifyRequests(question), Is.Empty);
+
+    [TestCase("Which apps are using the most network and CPU?", new[] { AiSkillMetric.Cpu })]
+    [TestCase("Which apps are using the most CPU and network right now?", new[] { AiSkillMetric.Cpu })]
+    [TestCase("Which apps are using the most CPU, memory and network?", new[] { AiSkillMetric.Cpu, AiSkillMetric.Memory })]
+    public void NetworkWithOtherResourcesRanksEachOfThem(string question, object metrics)
+    {
+        var requests = AiDataIntent.IdentifyRequests(question);
+        Assert.That(requests, Is.EqualTo(((AiSkillMetric[])metrics)
+            .Select(metric => new AiSkillRequest(AiDataSources.LivePerformance, metric))
+            .Prepend(new AiSkillRequest(AiDataSources.NetworkTraffic, AiSkillMetric.NetworkRate))));
+        Assert.That(requests.All(request => AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc) is not null), Is.True);
+    }
+
     [TestCase("Which apps are using the most CPU while the network is slow?")]
     [TestCase("Which processes are using the most CPU right now?")]
     public void NetworkMentionsKeepTheRequestedCpuRanking(string question) =>
