@@ -246,7 +246,9 @@ public sealed class UsageViewTests
             Assert.That(propertiesName, Is.EqualTo("first"));
             Assert.That(propertiesDetails, Does.Contain("first"));
             Assert.That(copied, Does.Contain("first"));
-            Assert.That(view.OpenFileLocation.IsEnabled, Is.True);
+            var location = view.CreateMoreMenu()!.Items.OfType<MenuItem>()
+                .Single(item => Equals(item.Header, Strings.OpenFileLocation));
+            Assert.That(location.IsEnabled, Is.True);
         });
 
         view.ActionsHidden = true;
@@ -257,7 +259,8 @@ public sealed class UsageViewTests
             Assert.That(view.Rows.SelectedItem, Is.Null);
             Assert.That(view.CopyDetails.IsEnabled, Is.False);
             Assert.That(view.Properties.IsEnabled, Is.False);
-            Assert.That(view.OpenFileLocation.IsEnabled, Is.False);
+            Assert.That(view.MoreActions.IsEnabled, Is.False);
+            Assert.That(view.CreateMoreMenu(), Is.Null);
             Assert.That(view.ActionBar.Visibility, Is.EqualTo(Visibility.Collapsed));
         });
         view.ActionsHidden = false;

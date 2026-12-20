@@ -24,6 +24,8 @@ Services, Connections, Usage, and Startup Apps now have **More** menus built fro
 
 The Services bar shows **Properties**, **Copy details**, **More**, and the collapse chevron. **Start**, **Stop**, and **Restart** sit together in **More**. The Connections bar offers **Show in Processes** through **More**.
 
+The Usage bar offers **Open File Location** through **More** for the selected app.
+
 ## Departures
 
 - The design paired the chevron with a pill grip on the bar's top edge that could also be dragged. The grip was built and then removed: two controls for one action made the bar busier without adding anything the chevron and **Show actions** did not already do.

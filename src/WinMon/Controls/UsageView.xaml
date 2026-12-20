@@ -523,9 +523,6 @@
                             <Button x:Name="CopyDetails" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}"
                                     Click="OnCopyDetails" Content="{Binding [CopyDetails], Source={x:Static r:Strings.Text}}"
                                     Style="{DynamicResource ActionBarButton}" />
-                            <Button x:Name="OpenFileLocation" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Folder}"
-                                    Click="OnOpenFileLocation" Content="{Binding [OpenFileLocation], Source={x:Static r:Strings.Text}}"
-                                    Style="{DynamicResource ActionBarButton}" />
                             <Button x:Name="MoreActions" Click="OnMoreActions" IsEnabled="False"
                                     Style="{DynamicResource ActionBarMoreButton}" />
                             <Border Style="{DynamicResource ActionBarDivider}" />
