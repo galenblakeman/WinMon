@@ -139,6 +139,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var claude = preferences.Provider == AiProvider.Claude;
         var draftGuidance = DescribeDraftMetric(draftMetric);
         var answering = available == AiDataSources.None;
+        var answeringOnce = answering && rounds is null;
         var includeGuidance = !answering || rounds is not null || draftGuidance is not null || chartGuidance is not null;
         var wireMessages = new List<object>();
         string system;
@@ -166,7 +167,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             ["model"] = preferences.Model, ["messages"] = wireMessages, ["stream"] = stream
         };
         if (claude) body["max_tokens"] = ClaudeMaxTokens;
-        if (claude && includeGuidance) body["system"] = system;
+        // Every round of a question repeats the tools and system text, so Claude caches them up to this mark.
+        // The question and readings come after it. A request without tools has no later round to save on.
+        if (claude && includeGuidance)
+            body["system"] = answeringOnce ? system
+                : new[] { new { type = "text", text = system, cache_control = new { type = "ephemeral" } } };
         if (preferences.Provider == AiProvider.OpenAi) body["store"] = false;
         if (!claude && stream && includeUsage) body["stream_options"] = new { include_usage = true };
         AddToolDefinitions(body, available, draftMetric, draftGuidance, system, claude, preferences.IsCloud);

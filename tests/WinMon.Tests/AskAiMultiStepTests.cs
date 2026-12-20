@@ -87,6 +87,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(thinking.GetProperty("thinking").GetString(), Is.EqualTo($"Step {index}"));
             Assert.That(thinking.GetProperty("signature").GetString(), Is.EqualTo($"sig{index}"));
         }
+        Assert.That(sent[0].GetProperty("system")[0].GetProperty("cache_control").GetProperty("type").GetString(), Is.EqualTo("ephemeral"));
+        Assert.That(provider.Payloads.Select(payload => payload.Split("cache_control").Length - 1), Is.All.EqualTo(1),
+            "Only the fixed tools and system text are cached, never the question or the readings.");
         Assert.That(provider.Payloads[1], Does.Contain("[[chart:cpu-history]]"));
         Assert.That(sent.Select(body => body.TryGetProperty("tool_choice", out var choice) ? choice.GetProperty("type").GetString() : null),
             Is.EqualTo(new[] { null, null, null, "none" }));

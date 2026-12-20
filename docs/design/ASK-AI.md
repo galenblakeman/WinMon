@@ -202,6 +202,22 @@ The same provider can receive its approved readings again without another review
 
 A failed question and its readings stay in memory until the next question, another chat or exit. Charts that the model never chose are not kept with a saved reply, so a later retry can only show the ones that were.
 
+### Claude prompt caching
+
+Every round of a question repeats WinMon's tool definitions and system text. They come to about 8,900 characters, or roughly 2,200 to 3,000 tokens. That is above the 512-token minimum for Claude Haiku 5.5, which WinMon recommends. Anthropic charges 1.25 times the input price to write a five-minute cache entry and 0.1 times to read it on Haiku 5.5, or 0.05 times on Opus 5.5.
+
+These estimates compare captured requests with and without caching, starting from an empty cache. They use 3 to 4 characters per token and have not been checked against a live response.
+
+| Question | Requests | Input cost saved, Haiku 5.5 | Saved per 1,000 questions, Haiku 5.5 | Opus 5.5 |
+| --- | ---: | ---: | ---: | ---: |
+| No reads, no follow-up within five minutes | 1 | about 25% more | costs about $0.06–0.07 | costs about $2–3 |
+| One round of reads | 2 | 29% | $0.15–0.19 | $6–8 |
+| Three rounds of reads | 4 | 49% | $0.55–0.73 | $23–31 |
+
+A follow-up within five minutes also reads the first request from the cache, which raises the input saving to about 81% and 72%. Output is not discounted. A review that stays open for more than five minutes loses the cache, and the next request writes it again. On Haiku 5.5 the amounts are small, but the same mark saves more on larger models, and it is one property on the request.
+
+The mark sits at the end of the system text. Caching the whole conversation would save no more, because the last request changes `tool_choice` and that discards cached messages. It would also put questions and readings in the cache. Requests without tools are not marked, because they are sent once. Models with a higher minimum, such as Claude Haiku 4.5 at 4,096 tokens, ignore the mark at no charge.
+
 ### Next-step buttons
 
 A reply based on WinMon data offers up to two buttons, in this order: open the time in History, show the process, draft a capture rule. A past peak with a known process uses the first two. A live CPU ranking has no past time, so it offers the process and an app CPU rule. A temperature, disk latency, commit or paging peak has no leading process, so it offers the time and a rule.

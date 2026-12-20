@@ -108,6 +108,7 @@ public sealed class AiClientTests
             if (update.Usage is { } reported) usage.Add(reported);
 
         Assert.That(usage, Is.EqualTo(new[] { new AiTokenUsage(50, 8, 1, 1) }));
+        Assert.That(handler.Body, Does.Not.Contain("cache_control"), "A single request has nothing to reuse.");
         using var request = JsonDocument.Parse(handler.Body!);
         var hasStreamOptions = request.RootElement.TryGetProperty("stream_options", out var streamOptions);
         Assert.That(hasStreamOptions, Is.EqualTo(provider != AiProvider.Claude));
