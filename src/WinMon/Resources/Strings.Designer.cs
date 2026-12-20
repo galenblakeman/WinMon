@@ -89,6 +89,7 @@ public static partial class Strings
     public static string AiHistoryBackgroundReadFailed => Get(nameof(AiHistoryBackgroundReadFailed));
     public static string AiHistoryCoverage => Get(nameof(AiHistoryCoverage));
     public static string AiHistoryCpuApps => Get(nameof(AiHistoryCpuApps));
+    public static string AiHistoryDurationCoverage => Get(nameof(AiHistoryDurationCoverage));
     public static string AiHistoryEmpty => Get(nameof(AiHistoryEmpty));
     public static string AiHistoryMetric => Get(nameof(AiHistoryMetric));
     public static string AiHistoryNoReadings => Get(nameof(AiHistoryNoReadings));
@@ -238,7 +239,6 @@ public static partial class Strings
     public static string AiSuggestionTopCpuPrompt => Get(nameof(AiSuggestionTopCpuPrompt));
     public static string AiSystemHealth => Get(nameof(AiSystemHealth));
     public static string AiSystemHealthUnavailable => Get(nameof(AiSystemHealthUnavailable));
-    public static string AiTemperatureHistoryCoverage => Get(nameof(AiTemperatureHistoryCoverage));
     public static string AiTemperatureHistoryGaps => Get(nameof(AiTemperatureHistoryGaps));
     public static string AiTestConnection => Get(nameof(AiTestConnection));
     public static string AiTokenUsageUnavailable => Get(nameof(AiTokenUsageUnavailable));

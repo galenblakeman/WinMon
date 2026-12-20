@@ -97,9 +97,11 @@ Ask “What process is using port 47993?” to look up the current local port ow
 
 Ask “What can you tell me about the Dropbox app running on this computer?” to see CPU, memory, and I/O readings for matching live processes.
 
-Ask “Who listens on TCP port 47993?” to limit a lookup to TCP listeners. For past disk latency or CPU temperature, include a local date and time so Ask AI can check recorded readings.
+Ask “Who listens on TCP port 47993?” to limit a lookup to TCP listeners.
 
-Ask “How did GPU temperature change over the last 24 hours?” for an average, timestamped peaks, and gaps in the recorded readings.
+Ask “CPU temp over last week” or “GPU temp over last week” for the previous calendar week. Follow up with “last 7 days” for a rolling week or “what about yesterday?” for the previous local day. Ask AI shows the dates, recorded coverage, average and timestamped peaks.
+
+Ask “disk latency over last week” for the primary disk or “secondary disk latency over last 24 hours” for the secondary disk. Ask AI shows the resolved window, recorded coverage and timestamped peaks. A time-only follow-up keeps the same disk.
 
 Ask “Do I need more disk space?” for current free and total space on local fixed drives. Ask “Show live memory pressure” for available RAM, commit and paging, or “How much VRAM am I using?” for dedicated and shared GPU memory.
 

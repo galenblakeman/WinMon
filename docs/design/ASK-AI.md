@@ -57,7 +57,9 @@ Rolling History requests accept `window_minutes` from 1 to 1,440 and end at the 
 
 Coordinated peak questions can use one rolling window for several metrics, such as CPU and disk latency over the last 12 hours. Each metric reads its own retained peaks using the same turn timestamp. Explicitly different windows resolve separately.
 
-GPU temperature trend questions use the rolling History skill. It combines retained detailed readings and minute trends without counting the same minute twice. It weights the average by recorded time, shows how the observed temperature changed across the window, and reports up to three peaks per sensor. The snapshot gives total missing time, including partially recorded minutes, and lists the largest intervals with no retained readings at minute resolution.
+CPU and GPU temperature trend questions use the History skill. `AiQuestionRange` resolves rolling and local calendar windows before a read. A range-only follow-up reuses the temperature metric from the preceding conversation. The shared reader combines retained detailed readings and minute trends without counting the same minute twice. It weights the average by recorded time, shows how observed temperature changed across the window, and reports up to three peaks per sensor. The snapshot gives the requested bounds and total missing time, including partially recorded minutes, and lists the largest intervals with no retained readings at minute resolution. Empty windows appear in the conversation with zero recorded coverage so another range can be requested.
+
+Primary and secondary disk latency use the same range parser and follow-up rules. The disk peak reader preserves process I/O evidence at retained peaks. It reports recorded and missing time using the largest observed duration from any retained source per minute to avoid counting overlapping readings twice.
 
 **App Crashes** reads the last 24 hours through WinMon’s existing crash-event reader. It groups recorded crashes by app and shows counts, the latest crash time, and log coverage in the snapshot approval flow.
 

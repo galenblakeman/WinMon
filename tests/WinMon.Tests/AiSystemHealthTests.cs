@@ -9,7 +9,7 @@ namespace WinMon.Tests;
 
 public sealed class AiSystemHealthTests
 {
-    [TestCase("Show CPU temperature yesterday", null)]
+    [TestCase("Show CPU temperature yesterday at 14:30", "yesterday 14:30")]
     [TestCase("Show disk latency yesterday at 13:42", "yesterday 13:42")]
     public void HistoricalHealthQuestionsUseHistoryOrAskForATime(string question, string? expectedTime)
     {

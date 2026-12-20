@@ -6,36 +6,47 @@ using WinMon.Controls;
 
 namespace WinMon.Ai;
 
-internal static class AiGpuTemperatureHistory
+internal static class AiTemperatureHistory
 {
     private sealed record Minute(DateTimeOffset Start, ResourceTrendValue Reading, bool Background);
 
     internal static async Task<(string? Context, string Status)> CaptureAsync(DateTimeOffset start, DateTimeOffset end,
-        TimeZoneInfo zone, IReadOnlyList<MonitorSample> samples, ResourceTrendArchive trends, CancellationToken token,
+        TimeZoneInfo zone, IReadOnlyList<MonitorSample> samples, ResourceTrendArchive trends, ResourceTrendMetric metric,
+        CancellationToken token,
         Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd)
     {
+        var cpu = metric == ResourceTrendMetric.CpuTemperature;
+        var device = cpu ? Strings.CPU : Strings.GPU;
+        var title = cpu ? $"{Strings.History} · {Strings.DetailCpuTemperature}"
+            : $"{Strings.History} · {Strings.GPU} · {Strings.DetailTemperature}";
         var minutes = new Dictionary<DateTimeOffset, Minute>();
         var status = Strings.AiHistoryNoReadings;
         Add(trends, background: false, clipped: false);
-        Add(FromSamples(samples, start, end, includeEnd), background: false, clipped: true);
+        Add(FromSamples(samples, start, end, includeEnd, cpu), background: false, clipped: true);
         try
         {
             if (MissingTime() > 0.01 && readBackgroundTrends is not null)
                 Add(await readBackgroundTrends(token).ConfigureAwait(false), background: true, clipped: false);
             if (MissingTime() > 0.01 && readBackgroundSamples is not null)
-                Add(FromSamples(await readBackgroundSamples(token).ConfigureAwait(false), start, end, includeEnd),
+                Add(FromSamples(await readBackgroundSamples(token).ConfigureAwait(false), start, end, includeEnd, cpu),
                     background: true, clipped: true);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Trace.TraceWarning("Ask AI could not read background GPU temperature history: {0}", error.Message);
+            Trace.TraceWarning("Ask AI could not read background temperature history: {0}", error.Message);
             status = Strings.AiHistoryBackgroundReadFailed;
         }
         token.ThrowIfCancellationRequested();
-        if (minutes.Count == 0) return (null, status);
+        if (minutes.Count == 0)
+        {
+            var window = end - start;
+            return (null, $"{title}\n\n{Window(start, end, zone)}\n\n" +
+                $"{AiHistorySkill.FormatDurationCoverage(window, window.TotalSeconds)}\n\n{status}");
+        }
 
-        return (Format(minutes.Values.OrderBy(minute => minute.Start).ToArray(), start, end, zone, MissingTime()), "");
+        return (Format(minutes.Values.OrderBy(minute => minute.Start).ToArray(), start, end, zone,
+            title, device, MissingTime()), "");
 
         double MissingTime() =>
             Math.Max(0, (end - start).TotalSeconds - minutes.Values.Sum(minute => minute.Reading.ObservedSeconds));
@@ -45,7 +56,7 @@ internal static class AiGpuTemperatureHistory
             foreach (var bucket in archive.GetBuckets(end, end - start))
             {
                 if (!clipped && (bucket.StartUtc < start || bucket.StartUtc.AddMinutes(1) > end)) continue;
-                if (!bucket.Values.TryGetValue(ResourceTrendMetric.GpuTemperature, out var reading) ||
+                if (!bucket.Values.TryGetValue(metric, out var reading) ||
                     reading.Average is null) continue;
                 if (reading.PeakUtcTicks is { } ticks &&
                     (ticks < start.UtcTicks || ticks > end.UtcTicks || !includeEnd && ticks == end.UtcTicks)) continue;
@@ -61,36 +72,36 @@ internal static class AiGpuTemperatureHistory
     }
 
     private static ResourceTrendArchive FromSamples(IReadOnlyList<MonitorSample> samples, DateTimeOffset start,
-        DateTimeOffset end, bool includeEnd)
+        DateTimeOffset end, bool includeEnd, bool cpu)
     {
         var archive = new ResourceTrendArchive();
         foreach (var sample in samples)
         {
             if (sample.IsGap || sample.Timestamp <= start || sample.Timestamp > end ||
-                !includeEnd && sample.Timestamp == end ||
-                sample.Resources is not { GpuId.Length: > 0, GpuThermals: var thermals }) continue;
+                !includeEnd && sample.Timestamp == end) continue;
+            var resources = sample.Resources;
+            if (cpu ? resources.CpuTemperature is null : string.IsNullOrEmpty(resources.GpuId)) continue;
             archive.Add(sample with
             {
                 TotalCpuPercent = null,
                 IntervalSeconds = Math.Min(sample.IntervalSeconds, (sample.Timestamp - start).TotalSeconds),
-                Resources = new ResourceSample
-                {
-                    GpuId = sample.Resources.GpuId, GpuName = sample.Resources.GpuName, GpuThermals = thermals
-                }
+                Resources = cpu
+                    ? new ResourceSample { CpuTemperature = resources.CpuTemperature }
+                    : new ResourceSample { GpuId = resources.GpuId, GpuName = resources.GpuName, GpuThermals = resources.GpuThermals }
             });
         }
         return archive;
     }
 
-    private static string Format(Minute[] minutes, DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone, double missing)
+    private static string Format(Minute[] minutes, DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone,
+        string title, string device, double missing)
     {
-        var title = $"{Strings.History} · {Strings.GPU} · {Strings.DetailTemperature}";
         if (minutes.Any(minute => minute.Background)) title += $" · {Strings.BackgroundCollectionTitle}";
         var lines = new List<string>
         {
             title,
-            Strings.Format(Strings.AiHistoryWindow, Stamp(start), Stamp(end)),
-            Strings.Format(Strings.AiTemperatureHistoryCoverage, Duration((end - start).TotalSeconds - missing), Duration(missing))
+            Window(start, end, zone),
+            AiHistorySkill.FormatDurationCoverage(end - start, missing)
         };
         var gaps = new List<(DateTimeOffset Start, DateTimeOffset End)>();
         var coveredUntil = start;
@@ -115,7 +126,7 @@ internal static class AiGpuTemperatureHistory
             var readings = sensor.ToArray();
             var name = AiSkillData.PublicName(readings[^1].Reading.DeviceLabel);
             lines.Add("");
-            lines.Add($"{(string.IsNullOrWhiteSpace(name) ? Strings.GPU : name)} · {Summary(readings)}");
+            lines.Add($"{(string.IsNullOrWhiteSpace(name) ? device : name)} · {Summary(readings)}");
             foreach (var block in readings.GroupBy(minute =>
                          Math.Min(blockCount - 1, (int)((minute.Start - firstMinute).TotalMinutes / blockMinutes))))
             {
@@ -151,5 +162,6 @@ internal static class AiGpuTemperatureHistory
 
     private static string Temperature(double value) => $"{value.ToString("0.0", CultureInfo.CurrentCulture)} °C";
 
-    private static string Duration(double seconds) => UsageText.Duration(TimeSpan.FromSeconds(seconds));
+    private static string Window(DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone) =>
+        Strings.Format(Strings.AiHistoryWindow, AiHistorySkill.Stamp(start, zone), AiHistorySkill.Stamp(end, zone));
 }

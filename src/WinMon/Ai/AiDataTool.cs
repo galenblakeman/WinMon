@@ -22,7 +22,12 @@ internal enum AiSkillMetric
 internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours, CalendarDate }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
     AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
-    int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null);
+    int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null)
+{
+    internal bool SupportsDayAndWeekHistory => Sources == AiDataSources.History &&
+        Metric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
+            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency;
+}
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null,
@@ -44,6 +49,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Pass application for traffic of one named app. " +
         "Use history for recorded activity and peaks. Make separate calls for different requested metrics. " +
         "For an explicit local clock interval use history_interval=true; WinMon checks the interval in the question. " +
+        "For CPU temperature, GPU temperature, or disk latency today, yesterday, last week, or the last seven days, " +
+        "use history_interval=true and the requested metric: cpu_temperature, gpu_temperature, disk_latency, or secondary_disk_latency. " +
         "For a requested rolling range, use window_minutes from 1 to 1440 " +
         "and metric cpu, memory, gpu, or io for primary disk activity. " +
         "For a specific time use local_time as HH:mm for today, yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. " +
@@ -71,7 +78,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
         "History reads retained observations. Send local_time for a point in time, window_minutes for rolling peaks, " +
-        "or history_interval=true for peaks within an explicit local interval. " +
+        "or history_interval=true for peaks within an explicit local interval or for temperature or disk latency over a calendar day, " +
+        "the previous calendar week, or a rolling seven days. " +
         "For peaks, optionally send metric cpu, memory, gpu, io (disk activity), disk_latency, secondary_disk_latency, " +
         "paging, commit, cpu_temperature, or gpu_temperature. Omit usage_period. " +
         "App Crashes reads the Windows Application log for the requested period. For app_crashes send scope " +

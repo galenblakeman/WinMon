@@ -7,7 +7,10 @@ internal static partial class AiDataIntent
 {
     private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private const string QuestionConjunction = @"(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+";
-    private const string RecordedTopic = @"disk\s+(?:latency|response time)|(?:cpu|processor)\s+temperature";
+    private const string Processor = @"(?:cpu|processor)";
+    private const string DiskLatencyTopic = @"(?:disk|drive)\s+(?:latency|response time)";
+    private const string RecordedTopic = @"(?:(?:primary|secondary|second)\s+)?" + DiskLatencyTopic + "|" +
+        Processor + @"\s+temp(?:erature)?";
     private const string OtherSharedTopic = @"hardware\s+(?:info(?:rmation)?|specs)|system health|network reliability";
 
     internal static string[] Split(string question) => FollowUpQuestion().Split(question)
@@ -79,6 +82,33 @@ internal static partial class AiDataIntent
             ? "How has my computer been performing over the last 24 hours?"
             : null;
 
+    internal static string? HistoryRangeFollowUp(string prompt, AiMessage[] prior)
+    {
+        if (AiQuestionRange.HistoryRangeReply(prompt) is not { } range) return null;
+        for (var index = prior.Length - 2; index >= 0; index -= 2)
+        {
+            if (prior[index] is not { Role: "user", Content: var question } || prior[index + 1].Role != "assistant")
+                return null;
+            if (AiQuestionRange.HistoryRangeReply(question) is not null) continue;
+            var metric = IdentifyRequests(question) switch
+            {
+                [{ SupportsDayAndWeekHistory: true, Metric: var requestedMetric }] => requestedMetric,
+                [{ Sources: AiDataSources.SystemHealth }] or [{ Sources: AiDataSources.History, HistoryTime: not null }]
+                    => DayAndWeekTopic(question),
+                _ => null
+            };
+            return metric switch
+            {
+                AiSkillMetric.CpuTemperature => $"CPU temperature {range}",
+                AiSkillMetric.GpuTemperature => $"GPU temperature {range}",
+                AiSkillMetric.DiskLatency => $"disk latency {range}",
+                AiSkillMetric.SecondaryDiskLatency => $"secondary disk latency {range}",
+                _ => null
+            };
+        }
+        return null;
+    }
+
     internal static string? ConfirmedUsageQuestion(string prompt, AiMessage[] prior)
     {
         if (!UsageConfirmation().IsMatch(prompt) || prior is not
@@ -144,16 +174,28 @@ internal static partial class AiDataIntent
         if (AiQuestionRange.MentionsClockWindow(question) &&
             (HistoryQuestion().IsMatch(question) || PerformanceOverview().IsMatch(question) || HistoryMetricName().IsMatch(question)))
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryInterval: true);
+        var dayAndWeekMetric = DayAndWeekTopic(question);
         if ((RollingHistoryPrompt().IsMatch(question) || IsPeakQuestion(question) ||
              ExplicitHistoryQuestion().IsMatch(question) || HealthQuestion().IsMatch(question) ||
-             GpuTemperatureTrendQuestion().IsMatch(question)) &&
+             dayAndWeekMetric is not null) &&
             AiQuestionRange.RollingHistoryMinutes(question) is { } minutes)
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryMinutes: minutes);
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
+        if (dayAndWeekMetric is { } metric && AiQuestionRange.MentionsTime(question))
+            return new(AiDataSources.History, metric);
         if (ExplicitHistoryQuestion().IsMatch(question) && AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.History);
         return default;
+    }
+
+    private static AiSkillMetric? DayAndWeekTopic(string question)
+    {
+        var match = DayAndWeekTrendQuestion().Match(question);
+        if (!match.Success) return null;
+        if (match.Groups["latency"].Success)
+            return match.Groups["secondary"].Success ? AiSkillMetric.SecondaryDiskLatency : AiSkillMetric.DiskLatency;
+        return match.Groups["gpu"].Success ? AiSkillMetric.GpuTemperature : AiSkillMetric.CpuTemperature;
     }
 
     private static AiSkillRequest IdentifyUsage(string question)
@@ -340,12 +382,16 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:why\s+(?:is|was|does)|is)\s+(?:my|this|the)\s+(?:computer|pc|machine|system)\b[^?!.]*\b(?:slow\w*|lag\w*|freez\w*|frozen|unresponsive)\b|diagnose\s+(?:(?:my|this|the)\s+)?(?:slowdown|freeze)\b)", IgnoreCase)]
     private static partial Regex SlowdownQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:is|are)\s+(?:(?:my|the|this)\s+)?(?:(?:disk|drive|ssd|hdd|storage)\s+(?:slow|lagging)|(?:cpu|processor)\s+(?:hot|overheating))\b|how hot is\s+(?:(?:my|the|this)\s+)?(?:cpu|processor)\b|(?:(?:what is|what['’]s)\s+(?:my\s+|the current\s+)|(?:show(?: me)?|check|report|get)\s+(?:(?:my|the|current)\s+)*)(?:disk (?:latency|response time)|(?:cpu|processor) temperature|system health)\b)", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:is|are)\s+(?:(?:my|the|this)\s+)?(?:(?:disk|drive|ssd|hdd|storage)\s+(?:slow|lagging)|" +
+        Processor + @"\s+(?:hot|overheating))|how hot is\s+(?:(?:my|the|this)\s+)?" + Processor +
+        @"|(?:(?:what is|what['’]s)\s+(?:my\s+|the current\s+)|(?:show(?: me)?|check|report|get)\s+(?:(?:my|the|current)\s+)*)(?:" +
+        RecordedTopic + @"|system health))\b", IgnoreCase)]
     private static partial Regex HealthQuestion();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:how|summari[sz]e|describe|what|show)\b[^?!.]*\b)?gpu\s+temp(?:erature)?\b",
-        IgnoreCase)]
-    private static partial Regex GpuTemperatureTrendQuestion();
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:how|summari[sz]e|describe|what|show|check|report|get|give me)\b[^?!.]*?\b)?" +
+        @"(?:(?:(?<gpu>gpu)|cpu|processor)\s+temp(?:erature)?(?!\s+limits?\b)|(?<latency>(?:(?:(?<secondary>secondary|second)|primary)\s+)?" +
+        DiskLatencyTopic + @"))\b", IgnoreCase)]
+    private static partial Regex DayAndWeekTrendQuestion();
 
     [GeneratedRegex(@"\b(?:what happened|(?:recorded|recording|capture|history|readings)\b|what was (?:using|happening|running)|what were (?:the|my)|how busy (?:was|were)|which (?:apps|processes) (?:were|used))\b", IgnoreCase)]
     private static partial Regex HistoryQuestion();
@@ -357,8 +403,8 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"\b(?:peaks?|spikes?)\b", IgnoreCase)]
     private static partial Regex PeakWord();
 
-    [GeneratedRegex(@"\b(?:(?<secondLatency>(?:second|secondary)\s+(?:disk|drive)\s+(?:latency|response time))|" +
-        @"(?<latency>(?:disk|drive)\s+(?:latency|response time))|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?)|" +
+    [GeneratedRegex(@"\b(?:(?<secondLatency>(?:second|secondary)\s+" + DiskLatencyTopic + @")|" +
+        @"(?<latency>" + DiskLatencyTopic + @")|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?)|" +
         @"(?<gpuTemperature>gpu\s+temp(?:erature)?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory))?)|" +
         @"(?<paging>paging(?:\s+reads?)?)|(?<memory>memory|ram)|(?<gpu>gpu)|(?<disk>disk)|(?<cpu>cpu))\b", IgnoreCase)]
     private static partial Regex HistoryMetricName();

@@ -10,8 +10,8 @@ internal static class AiHistorySkill
 {
     internal const string AnswerGuidance =
         "Give a short summary of the recorded readings. Copy the recorded coverage bounds and peak times exactly. " +
-        "For GPU temperature history, report the time-weighted average, describe the change across the observed periods, " +
-        "and report the recorded duration, missing duration, and listed gaps. " +
+        "For temperature and disk latency history, state the requested window and the recorded and missing durations. " +
+        "For temperature history, report the time-weighted average, the change across observed periods, and the listed gaps. " +
         "For each listed peak, report its time and value, and include leading processes when the snapshot lists them. " +
         "Report unavailable process readings and keep process I/O separate from activity on the selected disk. " +
         "Distinguish process activity from a cause. Do not add unrecorded events or infer missing readings.";
@@ -117,9 +117,13 @@ internal static class AiHistorySkill
         Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd = true)
     {
-        if (peakMetric == AiSkillMetric.GpuTemperature)
-            return await AiGpuTemperatureHistory.CaptureAsync(start, end, zone, samples, trends, token,
+        if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature)
+        {
+            var temperature = peakMetric == AiSkillMetric.CpuTemperature
+                ? ResourceTrendMetric.CpuTemperature : ResourceTrendMetric.GpuTemperature;
+            return await AiTemperatureHistory.CaptureAsync(start, end, zone, samples, trends, temperature, token,
                 readBackgroundSamples, readBackgroundTrends, includeEnd).ConfigureAwait(false);
+        }
 
         var metric = peakMetric switch
         {
@@ -134,21 +138,20 @@ internal static class AiHistorySkill
                 ResourceTrendMetric.PagingReadsPerSecond, Strings.CaptureReadsPerSecond),
             AiSkillMetric.Commit => new Metric(Strings.DetailCommittedLimit, CaptureMetric.CommitUtilizationPercent,
                 ResourceTrendMetric.CommitUtilizationPercent),
-            AiSkillMetric.CpuTemperature => new Metric(Strings.DetailCpuTemperature, CaptureMetric.CpuTemperature,
-                ResourceTrendMetric.CpuTemperature, "°C"),
             _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
         };
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
+        var coverage = CaptureRules.IsDiskLatency(metric.Recent) ? new Dictionary<DateTimeOffset, double>() : null;
         AddSamples(samples, background: false);
         AddTrends(trends, background: false);
         var status = Strings.AiHistoryNoReadings;
-        if (peaks.Count < (end - start).TotalMinutes)
+        if (coverage is null ? peaks.Count < (end - start).TotalMinutes : MissingSeconds() > 0.01)
         {
             try
             {
                 if (readBackgroundTrends is not null)
                     AddTrends(await readBackgroundTrends(token).ConfigureAwait(false), background: true);
-                if (peaks.Count == 0 && readBackgroundSamples is not null)
+                if (readBackgroundSamples is not null && (coverage is null ? peaks.Count == 0 : MissingSeconds() > 0.01))
                     AddSamples(await readBackgroundSamples(token).ConfigureAwait(false), background: true);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
@@ -159,12 +162,17 @@ internal static class AiHistorySkill
             }
         }
         token.ThrowIfCancellationRequested();
-        if (peaks.Count == 0) return (null, status);
+        var coverageLine = coverage is null ? null : FormatDurationCoverage(end - start, MissingSeconds());
+        if (peaks.Count == 0)
+            return (null, coverageLine is null ? status :
+                $"{Strings.History} · {metric.Label}\n\n{Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone))}" +
+                $"\n\n{coverageLine}\n\n{status}");
 
-        return (FormatRollingPeaks(peaks, start, end, zone, metric), "");
+        return (FormatRollingPeaks(peaks, start, end, zone, metric, coverageLine), "");
 
         void AddSamples(IReadOnlyList<MonitorSample> source, bool background)
         {
+            var sampleCoverage = coverage is null ? null : new ResourceTrendArchive();
             foreach (var sample in source)
             {
                 if (sample.IsGap || !InRange(sample.Timestamp) ||
@@ -179,7 +187,27 @@ internal static class AiHistorySkill
                 };
                 Keep(RollingUsageArchive.CompletedMinuteEnd(sample.Timestamp),
                     new(value, sample.Timestamp, device, background ? null : sample, background));
+                if (sampleCoverage is not null && sample.Timestamp > start)
+                {
+                    var resources = sample.Resources;
+                    sampleCoverage.Add(sample with
+                    {
+                        TotalCpuPercent = null,
+                        IntervalSeconds = Math.Min(sample.IntervalSeconds, (sample.Timestamp - start).TotalSeconds),
+                        Resources = metric.Recent == CaptureMetric.PrimaryDiskLatency
+                            ? new ResourceSample { DiskName = resources.DiskName, DiskResponseSeconds = resources.DiskResponseSeconds }
+                            : new ResourceSample
+                            {
+                                SecondaryDiskName = resources.SecondaryDiskName,
+                                SecondaryDiskResponseSeconds = resources.SecondaryDiskResponseSeconds
+                            }
+                    });
+                }
             }
+            if (sampleCoverage is null) return;
+            foreach (var bucket in sampleCoverage.GetBuckets(end, end - start))
+                if (bucket.Values.TryGetValue(metric.Archived, out var reading))
+                    KeepCoverage(bucket.StartUtc, reading.ObservedSeconds);
         }
 
         void AddTrends(ResourceTrendArchive archive, bool background)
@@ -191,10 +219,21 @@ internal static class AiHistorySkill
                 DateTimeOffset? at = reading.PeakUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null;
                 if (at is { } recordedAt ? !InRange(recordedAt) :
                     bucket.StartUtc < start || bucket.StartUtc.AddMinutes(1) > end) continue;
+                if (bucket.StartUtc >= start && bucket.StartUtc.AddMinutes(1) <= end)
+                    KeepCoverage(bucket.StartUtc, reading.ObservedSeconds);
                 var minute = at is { } knownTime ? RollingUsageArchive.CompletedMinuteEnd(knownTime) : bucket.StartUtc;
                 Keep(minute, new(reading.Maximum, at, reading.DeviceLabel, null, background));
             }
         }
+
+        // Minute archives report duration without its exact placement. Overlapping sources may describe the same samples.
+        void KeepCoverage(DateTimeOffset minute, double seconds)
+        {
+            if (coverage is not null)
+                coverage[minute] = Math.Max(seconds, coverage.GetValueOrDefault(minute));
+        }
+
+        double MissingSeconds() => Math.Max(0, (end - start).TotalSeconds - coverage!.Values.Sum());
 
         void Keep(DateTimeOffset minute, RollingPeak candidate)
         {
@@ -211,7 +250,7 @@ internal static class AiHistorySkill
     }
 
     private static string FormatRollingPeaks(Dictionary<DateTimeOffset, RollingPeak> peaks, DateTimeOffset start,
-        DateTimeOffset end, TimeZoneInfo zone, Metric metric)
+        DateTimeOffset end, TimeZoneInfo zone, Metric metric, string? coverage)
     {
         var first = peaks.Keys.Min();
         var last = peaks.Keys.Max().AddMinutes(1);
@@ -223,6 +262,7 @@ internal static class AiHistorySkill
             Strings.Format(Strings.AiHistoryTrendCoverage, Stamp(first > start ? first : start, zone),
                 Stamp(last < end ? last : end, zone), peaks.Count)
         };
+        if (coverage is not null) lines.Add(coverage);
         if (metric.Recent == CaptureMetric.PrimaryDisk || CaptureRules.IsDiskLatency(metric.Recent))
             lines.Add(Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations);
         foreach (var (minute, peak) in peaks.OrderByDescending(entry => entry.Value.Value)
@@ -239,6 +279,10 @@ internal static class AiHistorySkill
         }
         return string.Join("\n", lines);
     }
+
+    internal static string FormatDurationCoverage(TimeSpan window, double missingSeconds) =>
+        Strings.Format(Strings.AiHistoryDurationCoverage, UsageText.Duration(window - TimeSpan.FromSeconds(missingSeconds)),
+            UsageText.Duration(TimeSpan.FromSeconds(missingSeconds)));
 
     internal static async Task<(string? Context, string Status)> CaptureLastDayAsync(DateTimeOffset now,
         TimeZoneInfo zone, IReadOnlyList<MonitorSample> samples, ResourceTrendArchive trends, CancellationToken token,

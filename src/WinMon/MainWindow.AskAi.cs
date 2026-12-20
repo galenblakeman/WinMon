@@ -439,6 +439,7 @@ public partial class MainWindow
         AiSpikeSelection? spike)
     {
         var followUp = offered == AiDataSources.None ? null :
+            AiDataIntent.HistoryRangeFollowUp(prompt, _aiConversation) ??
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var question = followUp ?? prompt;
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] :
@@ -600,6 +601,13 @@ public partial class MainWindow
                 if (results is null) return false;
                 if (results.All(result => !result.HasData))
                 {
+                    if (direct is [{ SupportsDayAndWeekHistory: true }])
+                    {
+                        await SaveAskAiTurnAsync(turn, new("assistant", results[0].Text)
+                            { UsesWinMonContext = true, Usage = default(AiTokenUsage) }, _aiLastProvider,
+                            conversationVersion);
+                        return false;
+                    }
                     _aiStatus = string.Join("\n", results.Select(result => result.Text));
                     return false;
                 }
@@ -615,7 +623,9 @@ public partial class MainWindow
                     if (intent.IsFollowUp) guidance = $"{intent.Question}\n{guidance}";
                 }
                 else if (intent.IsFollowUp)
-                    guidance = "Answer the user's previous question now using this WinMon snapshot. " + guidance;
+                    guidance = direct is [{ SupportsDayAndWeekHistory: true }]
+                        ? $"Answer this question using the newly collected WinMon snapshot: {intent.Question}\n{guidance}"
+                        : "Answer the user's previous question now using this WinMon snapshot. " + guidance;
                 outbound[^1] = user with
                 {
                     Content = $"{outbound[^1].Content}\n\n{guidance}\n\n{context}"

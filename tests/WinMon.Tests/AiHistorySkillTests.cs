@@ -86,7 +86,7 @@ public sealed class AiHistorySkillTests
             .And.Contain(Strings.Format(Strings.AiHistoryMetric, "53.0 °C", "85.0 °C"))
             .And.Contain(Strings.Format(Strings.AiHistoryMetric, "70.0 °C", "70.0 °C"))
             .And.Contain("85.0 °C · 2026-12-16 15:17:20 -06:00")
-            .And.Contain(Strings.Format(Strings.AiTemperatureHistoryCoverage, "0:00:07", "23:59:53"))
+            .And.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:07", "23:59:53"))
             .And.Contain("2026-12-16 15:18:00 -06:00 – 2026-12-17 14:15:00 -06:00")
             .And.Not.Contain("98.0 °C").And.Not.Contain("99.0 °C"));
     }
@@ -386,7 +386,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
         var prompt = sent.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
         Assert.That(prompt, Does.Contain(Strings.Format(Strings.AiHistoryMetric, "57.0 °C", "70.0 °C"))
-            .And.Contain(Strings.Format(Strings.AiTemperatureHistoryCoverage, "0:00:02", "23:59:58")));
+            .And.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:02", "23:59:58")));
         Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData, Does.Contain("Fixture GPU"));
     }
 
