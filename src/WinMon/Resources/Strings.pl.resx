@@ -3127,4 +3127,6 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
   <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>Przygotuj regułę CPU aplikacji</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
+  <data name="AiCloudProviderDescription" xml:space="preserve"><value>Połącz się z hostowaną usługą AI. Korzystanie z API może wiązać się z opłatami.</value></data>
+  <data name="AiLocalProviderDescription" xml:space="preserve"><value>Połącz się z serwerem modeli na tym komputerze.</value></data>
 </root>

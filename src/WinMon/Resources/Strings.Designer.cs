@@ -51,6 +51,7 @@ public static partial class Strings
     public static string AiClearHistory => Get(nameof(AiClearHistory));
     public static string AiClearHistoryConfirm => Get(nameof(AiClearHistoryConfirm));
     public static string AiCloudNote => Get(nameof(AiCloudNote));
+    public static string AiCloudProviderDescription => Get(nameof(AiCloudProviderDescription));
     public static string AiCloudProviders => Get(nameof(AiCloudProviders));
     public static string AiConnectionOk => Get(nameof(AiConnectionOk));
     public static string AiConnectionProblem => Get(nameof(AiConnectionProblem));
@@ -140,6 +141,7 @@ public static partial class Strings
     public static string AiLmStudioSetupNote => Get(nameof(AiLmStudioSetupNote));
     public static string AiLocalPort => Get(nameof(AiLocalPort));
     public static string AiLocalPortOwnerLimit => Get(nameof(AiLocalPortOwnerLimit));
+    public static string AiLocalProviderDescription => Get(nameof(AiLocalProviderDescription));
     public static string AiLocalProviders => Get(nameof(AiLocalProviders));
     public static string AiLocalSetupLink => Get(nameof(AiLocalSetupLink));
     public static string AiModel => Get(nameof(AiModel));

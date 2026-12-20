@@ -3127,4 +3127,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
   <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>アプリの CPU 使用率ルールを作成</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
+  <data name="AiCloudProviderDescription" xml:space="preserve"><value>ホスト型の AI サービスに接続します。API の利用には料金がかかる場合があります。</value></data>
+  <data name="AiLocalProviderDescription" xml:space="preserve"><value>この PC 上のモデルサーバーに接続します。</value></data>
 </root>

@@ -101,8 +101,16 @@ public sealed class SettingsLayoutTests
         Assert.That(items.Select(item => item.Tag),
             Is.EqualTo(new object?[] { null, AiProvider.OpenAi, AiProvider.Claude, null, AiProvider.Ollama,
                 AiProvider.LmStudio, AiProvider.Jan, AiProvider.UnslothDesktop, AiProvider.LlamaCpp }));
-        Assert.That(items.Where(item => !item.IsEnabled).Select(item => ((TextBlock)item.Content).Text),
-            Is.EqualTo(new[] { Strings.AiCloudProviders, Strings.AiLocalProviders }));
+        var headings = items.Where(item => !item.IsEnabled).ToArray();
+        Assert.That(headings.Select(item => ((StackPanel)item.Content).Children.Cast<TextBlock>().Select(text => text.Text)),
+            Is.EqualTo(new[]
+            {
+                new[] { Strings.AiCloudProviders, Strings.AiCloudProviderDescription },
+                new[] { Strings.AiLocalProviders, Strings.AiLocalProviderDescription }
+            }));
+        Assert.That(headings.Select(AutomationProperties.GetHelpText),
+            Is.EqualTo(new[] { Strings.AiCloudProviderDescription, Strings.AiLocalProviderDescription }));
+        Assert.That(items.Where(item => item.IsEnabled).Select(item => item.Margin.Left), Is.All.GreaterThan(0));
         Assert.That(section.Provider.SelectedValue, Is.EqualTo(AiProvider.Ollama));
     }
 

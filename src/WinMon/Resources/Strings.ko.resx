@@ -3127,4 +3127,6 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
   <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>앱 CPU 규칙 초안 작성</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
+  <data name="AiCloudProviderDescription" xml:space="preserve"><value>호스팅된 AI 서비스에 연결합니다. API 사용 시 요금이 부과될 수 있습니다.</value></data>
+  <data name="AiLocalProviderDescription" xml:space="preserve"><value>이 PC의 모델 서버에 연결합니다.</value></data>
 </root>

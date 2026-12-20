@@ -3139,4 +3139,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
   <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>Redactar una regla de CPU para una aplicación</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
+  <data name="AiCloudProviderDescription" xml:space="preserve"><value>Conéctate a un servicio de IA alojado. El uso de la API puede generar cargos.</value></data>
+  <data name="AiLocalProviderDescription" xml:space="preserve"><value>Conéctate a un servidor de modelos en este PC.</value></data>
 </root>

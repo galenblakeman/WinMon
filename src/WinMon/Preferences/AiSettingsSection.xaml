@@ -7,8 +7,6 @@
         <Style x:Key="ProviderHeading" TargetType="ComboBoxItem">
             <Setter Property="IsEnabled" Value="False" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
@@ -19,6 +17,17 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="ProviderHeadingTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+        </Style>
+        <Style x:Key="ProviderHeadingDescription" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <Thickness x:Key="ProviderRowMargin">16,0,4,0</Thickness>
     </UserControl.Resources>
     <StackPanel>
         <Grid>
@@ -34,19 +43,29 @@
         <Label Content="{x:Static resources:Strings.AiProvider}" Target="{Binding ElementName=Provider}"
                Margin="0,8,0,0" Padding="0,0,0,4" />
         <ComboBox x:Name="Provider" SelectedValuePath="Tag" SelectionChanged="OnProviderChanged" Margin="0,0,0,12">
-            <ComboBoxItem Style="{StaticResource ProviderHeading}">
-                <TextBlock Text="{x:Static resources:Strings.AiCloudProviders}" />
+            <ComboBoxItem Style="{StaticResource ProviderHeading}"
+                          AutomationProperties.Name="{x:Static resources:Strings.AiCloudProviders}"
+                          AutomationProperties.HelpText="{x:Static resources:Strings.AiCloudProviderDescription}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static resources:Strings.AiCloudProviders}" Style="{StaticResource ProviderHeadingTitle}" />
+                    <TextBlock Text="{x:Static resources:Strings.AiCloudProviderDescription}" Style="{StaticResource ProviderHeadingDescription}" />
+                </StackPanel>
             </ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.OpenAi}">OpenAI</ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.Claude}">Claude</ComboBoxItem>
-            <ComboBoxItem Style="{StaticResource ProviderHeading}">
-                <TextBlock Text="{x:Static resources:Strings.AiLocalProviders}" />
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.OpenAi}" Margin="{StaticResource ProviderRowMargin}">OpenAI</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.Claude}" Margin="{StaticResource ProviderRowMargin}">Claude</ComboBoxItem>
+            <ComboBoxItem Style="{StaticResource ProviderHeading}"
+                          AutomationProperties.Name="{x:Static resources:Strings.AiLocalProviders}"
+                          AutomationProperties.HelpText="{x:Static resources:Strings.AiLocalProviderDescription}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static resources:Strings.AiLocalProviders}" Style="{StaticResource ProviderHeadingTitle}" />
+                    <TextBlock Text="{x:Static resources:Strings.AiLocalProviderDescription}" Style="{StaticResource ProviderHeadingDescription}" />
+                </StackPanel>
             </ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.Ollama}">Ollama</ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.LmStudio}">LM Studio</ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.Jan}">Jan</ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.UnslothDesktop}">Unsloth Desktop</ComboBoxItem>
-            <ComboBoxItem Tag="{x:Static ai:AiProvider.LlamaCpp}">llama.cpp</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.Ollama}" Margin="{StaticResource ProviderRowMargin}">Ollama</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.LmStudio}" Margin="{StaticResource ProviderRowMargin}">LM Studio</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.Jan}" Margin="{StaticResource ProviderRowMargin}">Jan</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.UnslothDesktop}" Margin="{StaticResource ProviderRowMargin}">Unsloth Desktop</ComboBoxItem>
+            <ComboBoxItem Tag="{x:Static ai:AiProvider.LlamaCpp}" Margin="{StaticResource ProviderRowMargin}">llama.cpp</ComboBoxItem>
         </ComboBox>
         <StackPanel x:Name="LocalFields">
             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,12">

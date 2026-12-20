@@ -3127,4 +3127,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSuggestionPagingRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for paging reads above {0} reads per second for {1} seconds.</value></data>
   <data name="AiSuggestionAppCpuRule" xml:space="preserve"><value>Подготовить правило нагрузки ЦП для приложения</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
+  <data name="AiCloudProviderDescription" xml:space="preserve"><value>Подключитесь к размещённому сервису ИИ. За использование API может взиматься плата.</value></data>
+  <data name="AiLocalProviderDescription" xml:space="preserve"><value>Подключитесь к серверу моделей на этом компьютере.</value></data>
 </root>

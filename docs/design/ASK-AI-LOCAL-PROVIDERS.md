@@ -9,3 +9,5 @@ The three providers reuse OpenAI-compatible model discovery, streaming, and clie
 WinMon remembers the address, model, and data permission for each provider. Existing settings retain the last local connection through their original fields. Local key values use the same Windows Credential Manager storage and save rollback as cloud keys. A local key is associated with its normalized address so it cannot be reused automatically at a changed endpoint.
 
 The implementation follows the grouped picker and setup design. The llama.cpp preset uses port 9931 as an editable example. The Unsloth address starts blank because the runner reports its active port.
+
+The picker uses larger headings with indented provider rows. Each heading describes where WinMon connects, and the Cloud description mentions possible API charges before provider selection.
