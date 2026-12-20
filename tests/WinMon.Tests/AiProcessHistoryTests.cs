@@ -45,8 +45,60 @@ public sealed class AiProcessHistoryTests
             .And.Not.Contain("UnverifiedProcess").And.Not.Contain("OutsideWindow"));
     }
 
+    [Test]
+    public async Task RefusedCallGoesBackToTheModelWithItsOwnArguments()
+    {
+        const string arguments = """{"scope":"process_history","application":"vmmem","metric":"cpu"}""";
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            tool_calls = new[] { new { index = 0, id = "call_1", function = new { name = "read_winmon_data", arguments } } }
+        }));
+        var tool = new AiDataTool(AiDataSources.ProcessHistory);
+        tool.ObserveCompletion(json.RootElement);
+        var call = tool.Complete().Single();
+        Assert.That(call.Rejection, Does.Contain("process_history"));
+        Assert.That(call.RawArguments, Is.EqualTo(arguments));
+
+        var bodies = new List<string>();
+        using var handler = new UpdateTests.DelegateHandler(request =>
+        {
+            bodies.Add(request.Content!.ReadAsStringAsync().Result);
+            return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("data: [DONE]\n") };
+        });
+        using var http = new HttpClient(handler);
+        var settings = new AiPreferences { Provider = AiProvider.Ollama, LocalModel = "fixture" };
+        try
+        {
+            await foreach (var _ in new AiClient(http, http).ChatAsync(settings, null, [new("user", "Why is vmmem busy?")],
+                               AiDataSources.ProcessHistory, [new AiDataRound([new(call, call.Rejection!)], null)],
+                               CancellationToken.None)) { }
+        }
+        catch (AiException) { }
+
+        using var sent = JsonDocument.Parse(bodies[0]);
+        var messages = sent.RootElement.GetProperty("messages");
+        var replayed = messages.EnumerateArray().First(message => message.TryGetProperty("tool_calls", out _));
+        Assert.That(replayed.GetProperty("tool_calls")[0].GetProperty("function").GetProperty("arguments").GetString(),
+            Is.EqualTo(arguments));
+        Assert.That(messages.EnumerateArray().Single(message => message.GetProperty("role").GetString() == "tool")
+            .GetProperty("content").GetString(), Is.EqualTo(call.Rejection));
+    }
+
+    [Test]
+    public void CallAfterTheLastRoundStillFails()
+    {
+        using var json = JsonDocument.Parse("""
+            {"tool_calls":[{"index":0,"id":"call_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"history\"}"}}]}
+            """);
+        var tool = new AiDataTool(AiDataSources.None);
+        tool.ObserveCompletion(json.RootElement);
+        Assert.Throws<AiException>(() => tool.Complete());
+    }
+
     [TestCase("""{"scope":"process_history","pid":42}""", true)]
     [TestCase("""{"scope":"process_history","application":"csc.exe"}""", true)]
+    [TestCase("""{"scope":"process_history","application":"vmmem"}""", true)]
+    [TestCase("""{"scope":"process_history","application":"C:\\Windows\\csc.exe"}""", false)]
     [TestCase("""{"scope":"process_history","pid":42,"application":"csc.exe"}""", false)]
     public void ToolRequiresExactlyOneTarget(string input, bool accepted)
     {
@@ -60,7 +112,7 @@ public sealed class AiProcessHistoryTests
         if (accepted)
             Assert.That(tool.Complete().Single().Request.Sources, Is.EqualTo(AiDataSources.ProcessHistory));
         else
-            Assert.Throws<AiException>(() => tool.Complete());
+            Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
     }
 
     private static MonitorSample Sample(DateTimeOffset at, ProcessUsage process) =>

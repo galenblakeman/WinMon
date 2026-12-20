@@ -130,7 +130,7 @@ public sealed class AiAppCrashesTests
         Assert.That(tool.Complete().Single().Request, Is.EqualTo(new AiSkillRequest(AiDataSources.AppCrashes)));
         var bad = new AiDataTool(AiDataSources.AppCrashes);
         bad.ObserveClaude(invalid.RootElement, "content_block_start");
-        Assert.Throws<AiException>(() => bad.Complete());
+        Assert.That(bad.Complete().Single().Rejection, Is.Not.Null);
     }
 
     private static Task<string?> Read(CrashEventResult result, Action<AiReplyChart> addChart) =>

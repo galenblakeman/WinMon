@@ -63,6 +63,6 @@ public sealed class AiCaptureRulesTests
         if (valid)
             Assert.That(tool.Complete().Single().Request, Is.EqualTo(new AiSkillRequest(AiDataSources.CaptureRules)));
         else
-            Assert.That(() => tool.Complete(), Throws.TypeOf<AiException>());
+            Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
     }
 }

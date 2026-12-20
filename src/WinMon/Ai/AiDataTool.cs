@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -33,7 +34,13 @@ internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMet
 }
 /// <summary>Claude's complete tool turn. Its thinking is only valid when replayed exactly, after the same system text and tools.</summary>
 internal sealed record AiClaudeTurn(JsonObject[] Content, AiDataSources Offered);
-internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null, AiClaudeTurn? ClaudeTurn = null);
+internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null, AiClaudeTurn? ClaudeTurn = null)
+{
+    /// <summary>Why WinMon refused the call's arguments. The model receives it as the call's result and can call again.</summary>
+    internal string? Rejection { get; init; }
+    /// <summary>The model's own arguments for a refused call, replayed unchanged in later rounds.</summary>
+    internal string? RawArguments { get; init; }
+}
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
 /// <summary>The reads from one model turn, with the charts offered alongside their results.</summary>
 internal sealed record AiDataRound(AiDataExchange[] Exchanges, string? ChartGuidance = null);
@@ -100,7 +107,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "State the requested range and recorded coverage. " +
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
-        "Process History reads retained observations for one process. Send pid or application with an executable name. WinMon resolves the time range from the question. " +
+        "Process History reads retained observations for one process. Send pid or application with the process or executable name. WinMon resolves the time range from the question. " +
         "Saved Incidents finds matching captures or compares two saved recordings by ID or search filters. Send only scope. " +
         "History reads retained observations. Send local_time for a point in time, window_minutes for rolling peaks, " +
         "or history_interval=true for peaks within an explicit local interval or over a calendar day, " +
@@ -249,7 +256,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             tool_calls = exchanges.Select(exchange => new
             {
                 id = exchange.Call.Id, type = "function",
-                function = new { name = Name, arguments = Arguments(exchange.Call.Request) }
+                function = new { name = Name, arguments = exchange.Call.RawArguments ?? Arguments(exchange.Call.Request) }
             }).ToArray()
         });
         wireMessages.AddRange(exchanges.Select(exchange =>
@@ -306,7 +313,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 ["pid"] = new { type = "integer", minimum = 1, description = "Process History, Process Details, Process Signature or App Ports only. Use pid or application." },
                 ["port"] = new { type = "integer", minimum = 1, maximum = 65535, description = "Port Owner only. The local port number." },
                 ["application"] = new { type = "string", maxLength = 120,
-                    description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the executable name. For service_usage use the service name or display name. For app_ports use the app name or executable." }
+                    description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the process or executable name. For service_usage use the service name or display name. For app_ports use the app name or executable." }
             };
             if (explicitRanges)
             {
@@ -467,6 +474,30 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (root.ValueKind != JsonValueKind.Object) throw new AiException(AiFailure.Response);
         if (draftMetric is { } captureMetric)
             return new AiDataCall(pending.Id, default, AiCaptureDraft.Read(root, captureMetric));
+        // A call after the last round has no later round to correct it in.
+        if (available == AiDataSources.None) throw new AiException(AiFailure.Response);
+        try
+        {
+            return new AiDataCall(pending.Id, ReadRequest(root));
+        }
+        catch (AiException error) when (error.Failure == AiFailure.Response)
+        {
+            var scope = AiClient.ReadString(root, "scope") is { } named && SourcesByScope.ContainsKey(named) ? named : null;
+            Trace.TraceWarning("Ask AI refused a {0} call with arguments for scope {1}.", Name, scope ?? "(unknown)");
+            return new AiDataCall(pending.Id, default)
+            {
+                Rejection = Rejected(scope), RawArguments = pending.Arguments.ToString()
+            };
+        }
+    }
+
+    private static string Rejected(string? scope) => scope is null
+        ? "Not read. Send scope with one of the values listed in the read_winmon_data schema."
+        : $"Not read. WinMon could not use these arguments for {scope}. Check what the read_winmon_data description says to send " +
+          $"for {scope} and call it again, or answer from the readings already collected.";
+
+    private AiSkillRequest ReadRequest(JsonElement root)
+    {
         var scope = AiClient.ReadString(root, "scope");
         if (scope is null || !SourcesByScope.TryGetValue(scope, out var sources) || !available.HasFlag(sources))
             throw new AiException(AiFailure.Response);
@@ -484,7 +515,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             AiDataSources.PortOwner => ReadPortOwnerRequest(root, propertyCount),
             _ => ReadObservationRequest(root, sources, propertyCount)
         };
-        return new AiDataCall(pending.Id, request with { Start = start, End = end });
+        return request with { Start = start, End = end };
     }
 
     private static (string? Start, string? End) ReadExplicitRange(JsonElement root, AiDataSources sources)
@@ -516,9 +547,10 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             if (root.TryGetProperty("pid", out var value) && value.ValueKind == JsonValueKind.Number &&
                 value.TryGetInt32(out var pid) && pid > 0)
                 return new(AiDataSources.ProcessHistory, ProcessId: pid);
-            var executable = AiClient.ReadString(root, "application");
-            if (AiProcessHistory.IsExecutable(executable))
-                return new(AiDataSources.ProcessHistory, Application: executable);
+            // Some processes, such as vmmem, have no executable file, so any process name is accepted.
+            if (root.TryGetProperty("application", out _) && ReadApplication(root, AiDataSources.ProcessHistory) is { } name &&
+                name.IndexOfAny(['/', '\\', ':']) < 0)
+                return new(AiDataSources.ProcessHistory, Application: name);
         }
         throw new AiException(AiFailure.Response);
     }
@@ -598,7 +630,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var application = AiClient.ReadString(root, "application")?.Trim();
         if (root.TryGetProperty("application", out _) &&
             (sources is not (AiDataSources.AppUsage or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage
-                 or AiDataSources.AppPorts or AiDataSources.ProcessDetails or AiDataSources.ProcessSignature) ||
+                 or AiDataSources.AppPorts or AiDataSources.ProcessDetails or AiDataSources.ProcessSignature
+                 or AiDataSources.ProcessHistory) ||
              application is not { Length: > 0 and <= 120 } || application.Any(char.IsControl)))
             throw new AiException(AiFailure.Response);
         return application;

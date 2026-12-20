@@ -10,7 +10,7 @@ public sealed class AiProcessReadsTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 20, 21, 0, 0, TimeSpan.Zero);
 
-    private static AiSkillRequest Parse(AiDataSources source, string json)
+    private static AiDataCall Call(AiDataSources source, string json)
     {
         using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
         {
@@ -19,8 +19,10 @@ public sealed class AiProcessReadsTests
         }));
         var tool = new AiDataTool(source);
         tool.ObserveClaude(block.RootElement, "content_block_start");
-        return tool.Complete().Single().Request;
+        return tool.Complete().Single();
     }
+
+    private static AiSkillRequest Parse(AiDataSources source, string json) => Call(source, json).Request;
 
     [Test]
     public void ModelToolReadsProcessDetailsByNameOrPid()
@@ -29,8 +31,7 @@ public sealed class AiProcessReadsTests
             Is.EqualTo(new AiSkillRequest(AiDataSources.ProcessDetails, Application: "Codex")));
         Assert.That(Parse(AiDataSources.ProcessDetails, """{"scope":"process_details","pid":34028}"""),
             Is.EqualTo(new AiSkillRequest(AiDataSources.ProcessDetails, ProcessId: 34028)));
-        Assert.That(() => Parse(AiDataSources.ProcessDetails, """{"scope":"process_details"}"""),
-            Throws.TypeOf<AiException>());
+        Assert.That(Call(AiDataSources.ProcessDetails, """{"scope":"process_details"}""").Rejection, Is.Not.Null);
     }
 
     [TestCase("""{"scope":"port_owner","port":8009}""", 8009)]
@@ -43,7 +44,7 @@ public sealed class AiProcessReadsTests
         if (port is { } expected)
             Assert.That(Parse(AiDataSources.PortOwner, json), Is.EqualTo(new AiSkillRequest(AiDataSources.PortOwner, Port: expected)));
         else
-            Assert.That(() => Parse(AiDataSources.PortOwner, json), Throws.TypeOf<AiException>());
+            Assert.That(Call(AiDataSources.PortOwner, json).Rejection, Is.Not.Null);
     }
 
     [Test]

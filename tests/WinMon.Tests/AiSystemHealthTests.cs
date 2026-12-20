@@ -119,7 +119,7 @@ public sealed class AiSystemHealthTests
         Assert.That(tool.Complete().Single().Request, Is.EqualTo(new AiSkillRequest(AiDataSources.SystemHealth)));
         var bad = new AiDataTool(AiDataSources.SystemHealth);
         bad.ObserveClaude(invalid.RootElement, "content_block_start");
-        Assert.Throws<AiException>(() => bad.Complete());
+        Assert.That(bad.Complete().Single().Rejection, Is.Not.Null);
     }
 
     private static MonitorSample Sample() => new(Now, 75, [], 0)

@@ -652,10 +652,14 @@ public partial class MainWindow
                     var calls = await ReadReplyAsync(direct.Length == 0 ? offered : AiDataSources.None, null);
                     while (calls.Length > 0)
                     {
-                        var requests = calls.Take(AiDataTool.MaxQuestionCalls - callCount).Select(call => call.Request).ToArray();
+                        var taken = calls.Take(AiDataTool.MaxQuestionCalls - callCount).ToArray();
+                        var requests = taken.Where(call => call.Rejection is null).Select(call => call.Request).ToArray();
                         var chartCount = readings.ChartOffers.Count;
-                        var results = await readings.ReadResultsAsync(requests, modelPeriod: preferences.IsCloud || rounds.Count > 0);
-                        if (results is null) return false;
+                        var read = await readings.ReadResultsAsync(requests, modelPeriod: preferences.IsCloud || rounds.Count > 0);
+                        if (read is null) return false;
+                        // A refused call gets its reason as the result, in its place among the calls.
+                        var next = 0;
+                        var results = taken.Select(call => call.Rejection is { } rejection ? (Text: rejection, HasData: false) : read[next++]).ToArray();
                         if (results.Any(result => result.HasData))
                         {
                             var collected = string.Join("\n\n", results.Select(result => result.Text));
@@ -664,7 +668,7 @@ public partial class MainWindow
                             context = context is null ? collected : $"{context}\n\n{collected}";
                             readingsAt ??= collectedAt;
                         }
-                        callCount += requests.Length;
+                        callCount += taken.Length;
                         // Every call needs a result, including calls past the limit.
                         rounds.Add(new(calls.Select((call, index) => new AiDataExchange(call,
                             index < results.Length ? results[index].Text : AiDataTool.LimitReached)).ToArray(), ChartGuidance(chartCount)));

@@ -65,6 +65,6 @@ public sealed class AiProcessSignaturesTests
         if (valid)
             Assert.That(tool.Complete().Single().Request.Sources, Is.EqualTo(AiDataSources.ProcessSignature));
         else
-            Assert.That(() => tool.Complete(), Throws.TypeOf<AiException>());
+            Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
     }
 }

@@ -176,6 +176,10 @@ A local model's first round still resolves its time range from the question. A l
 
 After the last round, OpenAI and local providers receive no tools. Claude receives the same tools with `tool_choice` set to `none`, because removing them would invalidate its thinking. Every Claude request repeats the original system text and tools and replays each earlier assistant turn. The guidance after a round's results is built only from that round, so it never changes once sent.
 
+A read the tool refuses, such as an unknown scope or an argument that scope does not take, no longer ends the question. Before, one refused call threw away the whole reply, which showed as "did not return a usable answer" after a useful first round. Now the model receives a short refusal naming the scope as that call's result, and the call counts toward the eight-read limit. OpenAI and local providers get the model's own arguments replayed unchanged. Claude's replay already used the raw turn. A refused call is traced as a warning with its scope but not its arguments. A call after the last round still fails, because no later round could correct it.
+
+`process_history` now accepts any process name, not only one ending in `.exe`. Some processes, such as `vmmem` for the WSL or Hyper-V virtual machine, have no executable file, so the model had no valid name to send. Names are matched the same way as before, ignoring `.exe`. A name containing a path separator or colon is still refused.
+
 If a later request fails or returns nothing usable, the reply keeps the readings collected so far. The status line gives the reason for a connection, limit or key problem. A saved reply combines the snapshots, labels, charts and token usage from every round.
 
 ### Cloud models choose the readings

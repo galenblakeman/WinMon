@@ -35,7 +35,7 @@ public sealed class AiCurrentReadingsTests
         }
         else
         {
-            Assert.Throws<AiException>(() => tool.Complete());
+            Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
         }
     }
 
@@ -311,7 +311,7 @@ public sealed class AiCurrentReadingsTests
             """);
         var tool = new AiDataTool(AiDataSources.LivePerformance);
         tool.ObserveCompletion(json.RootElement);
-        Assert.Throws<AiException>(() => tool.Complete());
+        Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
     }
 
     [Test]
@@ -344,7 +344,7 @@ public sealed class AiCurrentReadingsTests
         if (offered)
             Assert.That(tool.Complete().Single(), Is.EqualTo(new AiDataCall("hardware_1", new(AiDataSources.HardwareInfo))));
         else
-            Assert.Throws<AiException>(() => tool.Complete());
+            Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
     }
 
     private sealed class ReadingHandler(bool claude, bool thinking = false) : HttpMessageHandler

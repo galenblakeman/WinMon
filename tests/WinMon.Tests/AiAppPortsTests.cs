@@ -88,6 +88,6 @@ public sealed class AiAppPortsTests
                 ? new AiSkillRequest(AiDataSources.AppPorts, ProcessId: 34028)
                 : new AiSkillRequest(AiDataSources.AppPorts, Application: "Codex")));
         else
-            Assert.That(() => tool.Complete(), Throws.TypeOf<AiException>());
+            Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
     }
 }

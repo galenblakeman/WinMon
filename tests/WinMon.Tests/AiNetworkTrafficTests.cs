@@ -169,7 +169,7 @@ public sealed class AiNetworkTrafficTests
         }));
         var tool = new AiDataTool(AiDataSources.NetworkTraffic);
         tool.ObserveClaude(block.RootElement, "content_block_start");
-        if (expected < 0) Assert.Throws<AiException>(() => tool.Complete());
+        if (expected < 0) Assert.That(tool.Complete().Single().Rejection, Is.Not.Null);
         else Assert.That(tool.Complete().Single().Request,
             Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, (AiSkillMetric)expected)));
     }
