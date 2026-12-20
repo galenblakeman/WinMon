@@ -84,10 +84,16 @@ try {
     Invoke-CheckedProcess $executable @('--smoke-output', "`"$testDirectory/smoke`"")
     if (!(Test-Path (Join-Path $testDirectory 'smoke/smoke.json'))) { throw 'Application smoke evidence is missing.' }
     # Same-version repair preserves portable preferences without changing the release version.
+    $portableFlag = Join-Path $installDirectory 'portable.flag'
     Set-Content (Join-Path $installDirectory 'settings.json') '{"Theme":"Light"}'
-    New-Item -ItemType File -Path (Join-Path $installDirectory 'portable.flag') | Out-Null
+    New-Item -ItemType File -Path $portableFlag | Out-Null
     Invoke-CheckedProcess $InstallerPath ($arguments + "/LOG=`"$testDirectory/repair.log`"")
-    if ((Get-Content (Join-Path $installDirectory 'settings.json') -Raw).Trim() -ne '{"Theme":"Light"}') { throw 'Repair changed portable preferences.' }
+    if (!(Test-Path -LiteralPath $portableFlag) -or
+        (Get-Content (Join-Path $installDirectory 'settings.json') -Raw).Trim() -ne '{"Theme":"Light"}') {
+        throw 'Repair changed portable preferences.'
+    }
+    # Restore installed mode for the signed service check. Portable mode disables collection setup.
+    if ($TestBackgroundCollection) { Remove-Item -LiteralPath $portableFlag }
     if (!(Test-Path $runKey)) { New-Item -Path $runKey | Out-Null }
     New-ItemProperty -Path $runKey -Name WinMon -Value "`"$executable`"" -PropertyType String -Force | Out-Null
     $link = $shell.CreateShortcut($launchShortcut)
@@ -97,12 +103,12 @@ try {
     $installed = $false
     if ((Test-Path $executable) -or (Test-Path $uninstallKey) -or (Test-Path $installerShortcut) -or (Test-Path $launchShortcut) -or
         (Get-ItemProperty -Path $runKey -Name WinMon -ErrorAction SilentlyContinue)) { throw 'Uninstall left application files or owned registration behind.' }
-    if (!(Test-Path (Join-Path $installDirectory 'settings.json')) -or !(Test-Path (Join-Path $installDirectory 'portable.flag'))) { throw 'Uninstall removed portable preferences.' }
+    if (!(Test-Path (Join-Path $installDirectory 'settings.json')) -or
+        (!$TestBackgroundCollection -and !(Test-Path -LiteralPath $portableFlag))) { throw 'Uninstall removed portable preferences.' }
     if ($TestBackgroundCollection) {
-        if ((Get-Service -Name $collectionName -ErrorAction SilentlyContinue) -or (Get-CollectionCounterMember) -or
-            (Test-Path -LiteralPath (Join-Path $collectionData 'resource-trends.json.gz'))) {
-            throw 'Uninstall left behind the background collector, its counter access, or its archive.'
-        }
+        if (Get-Service -Name $collectionName -ErrorAction SilentlyContinue) { throw 'Uninstall left the background collector registered.' }
+        if (Get-CollectionCounterMember) { throw 'Uninstall left the background collector in Performance Monitor Users.' }
+        if (Test-Path -LiteralPath (Join-Path $collectionData 'resource-trends.json.gz')) { throw 'Uninstall left the background collection archive.' }
         Write-Host 'Signed background collection removal passed.'
     }
     Write-Host "Installer validation passed. Evidence: $testDirectory"
