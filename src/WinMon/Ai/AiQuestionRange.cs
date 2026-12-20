@@ -231,7 +231,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             ? new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now) : null;
     }
 
-    private static AiQuestionRange? ResolveHistory(string question)
+    internal static AiQuestionRange? ResolveHistory(string question)
     {
         var clocks = Clock.Matches(question);
         if (clocks.Count != 1) return null;

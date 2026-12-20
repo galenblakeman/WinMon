@@ -55,7 +55,8 @@ internal static class AiSkillData
     }
 
     internal static string? AppUsage(UsageLedger ledger, DateTimeOffset? latest, UsageArchive? archive,
-        DateTimeOffset now, AiSkillMetric metric, AiUsagePeriod period, string? application = null, DateOnly? usageDate = null)
+        DateTimeOffset now, AiSkillMetric metric, AiUsagePeriod period, string? application = null, DateOnly? usageDate = null,
+        Action<AiReplyChart>? addChart = null)
     {
         if (metric == AiSkillMetric.Memory) return null;
         IReadOnlyList<AppUsage> apps;
@@ -84,11 +85,11 @@ internal static class AiSkillData
                 Strings.Format(Strings.UsageArchiveObserved, observedSeconds) + $" ({archive.TimeZoneId})";
         }
 
-        return FormatAppUsage(apps, coverage, metric, application);
+        return FormatAppUsage(apps, coverage, metric, application, addChart);
     }
 
     internal static string? RecentAppUsage(UsageHistory history, DateTimeOffset now, AiSkillMetric metric,
-        string? application = null, RollingUsageArchive? archive = null)
+        string? application = null, RollingUsageArchive? archive = null, Action<AiReplyChart>? addChart = null)
     {
         if (metric == AiSkillMetric.Memory) return null;
         archive?.Capture(history, now);
@@ -101,11 +102,11 @@ internal static class AiSkillData
         var recorded = Strings.Format(Strings.HistoryCoverageLine, Strings.AiAppUsage,
             UsageText.Duration(window.Latest - window.Since), $"{Timestamp(window.Since)} – {Timestamp(window.Latest)}");
         var coverage = window.Complete ? $"{recorded}\n{requested}" : $"{recorded}\n{requested}\n{Strings.UsagePeriodPartial}";
-        return FormatAppUsage(window.Apps, coverage, metric, application);
+        return FormatAppUsage(window.Apps, coverage, metric, application, addChart);
     }
 
     private static string? FormatAppUsage(IReadOnlyList<AppUsage> apps, string coverage, AiSkillMetric metric,
-        string? application)
+        string? application, Action<AiReplyChart>? addChart)
     {
         var sort = metric switch
         {
@@ -125,6 +126,23 @@ internal static class AiSkillData
         var ranked = UsageQuery.Select(observedApps, (int)sort, "", false, Top, UsageText.DisplayName);
         if (ranked.Count == 0)
             return application is null ? null : $"{Strings.AiAppUsage}\n{coverage}\n{Strings.AiUsageUnavailable}";
+        if (addChart is not null)
+        {
+            var chartMetric = metric switch
+            {
+                AiSkillMetric.Io => AiChartMetric.AppIo,
+                AiSkillMetric.Gpu => AiChartMetric.AppGpuTime,
+                _ => AiChartMetric.AppCpuTime
+            };
+            var points = ranked.Select(app => new AiChartPoint(metric switch
+            {
+                AiSkillMetric.Io => app.IoBytes,
+                AiSkillMetric.Gpu => app.GpuSeconds ?? double.NaN,
+                _ => (double)app.CpuTicks / TimeSpan.TicksPerSecond
+            }, Label: PublicName(UsageText.DisplayName(app))))
+                .Where(point => double.IsFinite(point.Value) && point.Value >= 0).ToArray();
+            if (points.Length > 0) addChart(new(chartMetric, coverage, points));
+        }
         var label = metric switch
         {
             AiSkillMetric.Io => Strings.IO,

@@ -515,6 +515,9 @@ public partial class MainWindow
             string? context = null;
             var autoApproved = false;
             var snapshotLabels = new List<AiSnapshotLabel>();
+            var chartOffers = new Dictionary<string, AiReplyChart>(StringComparer.Ordinal);
+            var explicitChart = AiChartReply.ExplicitRequest().IsMatch(prompt);
+            var requestedChartData = false;
             if (direct.Length > 0 && !await PrepareDirectDataAsync()) return;
 
             var key = (readKey ?? AiCredentials.Read)(preferences);
@@ -655,8 +658,9 @@ public partial class MainWindow
                         await ReadReplyAsync(AiDataSources.None, calls.Select((call, index) =>
                             new AiDataExchange(call, results[index].Text)).ToArray());
                     }
-                    var completedReply = response.ToString();
-                    if (string.IsNullOrWhiteSpace(completedReply) || AiText.IsPendingToolReply(completedReply))
+                    var completedReply = AiChartReply.Parse(response.ToString(), chartOffers, explicitChart);
+                    if (string.IsNullOrWhiteSpace(completedReply.Text) && completedReply.Charts.Length == 0 ||
+                        AiText.IsPendingToolReply(completedReply.Text))
                         throw new AiException(AiFailure.Response);
                 }
                 catch (Exception error) when (error is AiException { Failure: AiFailure.Response } or JsonException)
@@ -687,9 +691,13 @@ public partial class MainWindow
                         if (turn[index].SnapshotApproval != preferences.Provider)
                             turn[index] = turn[index] with { SnapshotApproval = preferences.Provider };
                 }
-                await SaveAskAiTurnAsync(turn, new("assistant", response.ToString())
+                var (text, charts) = AiChartReply.Parse(response.ToString(), chartOffers, explicitChart);
+                if (explicitChart && requestedChartData && chartOffers.Count == 0)
+                    text = $"{text.TrimEnd()}\n\n{Strings.AiChartUnavailable}";
+                await SaveAskAiTurnAsync(turn, new("assistant", text)
                 {
                     WinMonData = context,
+                    Charts = charts.Length == 0 ? null : charts,
                     SnapshotLabels = snapshotLabels.Count > 0 ? snapshotLabels.ToArray() : null,
                     ReusedSnapshotIndices = reusedSnapshotIndices.Length > 0 ? reusedSnapshotIndices : null,
                     SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,
@@ -711,10 +719,20 @@ public partial class MainWindow
                 for (var index = 0; index < selections.Length; index++)
                 {
                     var selection = selections[index];
+                    requestedChartData |= selection.Sources.HasFlag(AiDataSources.AppUsage) ||
+                        selection.Sources == AiDataSources.History && selection.Metric == AiSkillMetric.Cpu;
                     var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
                     results[index] = (data ?? UnavailableReadings(selection.Sources), data is not null);
                 }
                 return results;
+            }
+
+            void OfferChart(AiReplyChart chart)
+            {
+                if (!chart.IsValid()) return;
+                var id = chart.Id;
+                for (var suffix = 2; chartOffers.ContainsKey(id); suffix++) id = $"{chart.Id}-{suffix}";
+                chartOffers.Add(id, chart);
             }
 
             AiQuestionRange[]? ResolveRanges(AiSkillRequest[] selections, DateTimeOffset now, TimeZoneInfo zone)
@@ -845,11 +863,12 @@ public partial class MainWindow
                     loadBackgroundTrends = token => Task.Run(() => LoadBackgroundArchiveAsync(token), token);
                 var result = selection.Period == AiUsagePeriod.Last24Hours
                     ? await AiHistorySkill.CaptureLastDayAsync(now, zone, Session.History.Samples, _resourceTrends,
-                        operation.Token, loadBackgroundTrends)
+                        operation.Token, loadBackgroundTrends, OfferChart)
                     : await AiHistorySkill.CaptureAsync(range.HistoryTime, now, zone,
                         Session.History.Samples, _resourceTrends, operation.Token, readBackgroundSamples, loadBackgroundTrends,
                         lookbackMinutes: range.HistoryMinutes, peakMetric: selection.Metric,
-                        intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd);
+                        intervalStart: range.HistoryStart, intervalEnd: range.HistoryEnd,
+                        addChart: selection.Metric == AiSkillMetric.Cpu ? OfferChart : null);
                 historyStatus = result.Status;
                 return RecordSnapshot(result.Context, history: true);
             }
@@ -883,9 +902,10 @@ public partial class MainWindow
                     : null;
                 var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
                     ? selection.Period == AiUsagePeriod.Last24Hours
-                         ? AiSkillData.RecentAppUsage(Session.UsageHistory, now, selection.Metric, selection.Application, _rollingUsage)
+                         ? AiSkillData.RecentAppUsage(Session.UsageHistory, now, selection.Metric, selection.Application, _rollingUsage,
+                             OfferChart)
                         : AiSkillData.AppUsage(Session.Usage, Session.LatestFull?.Timestamp, _usageArchive,
-                             now, selection.Metric, selection.Period, selection.Application, range.UsageDate)
+                             now, selection.Metric, selection.Period, selection.Application, range.UsageDate, OfferChart)
                     : null;
                 RecordSnapshot(live);
                 RecordSnapshot(usage);
@@ -916,10 +936,12 @@ public partial class MainWindow
                 responseModel = preferences.Model;
                 var requested = new List<AiDataCall>();
                 var requestUsage = default(AiTokenUsage);
+                var chartGuidance = chartOffers.Count == 0 ? null : string.Join("\n",
+                    chartOffers.Select(offer => AiChartReply.Offer(offer.Key, offer.Value)));
                 try
                 {
                     await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, exchanges,
-                                       operation.Token))
+                                       operation.Token, chartGuidance: chartGuidance))
                     {
                         operation.Token.ThrowIfCancellationRequested();
                         if (update.Usage is { } usage) requestUsage += usage;
@@ -928,7 +950,7 @@ public partial class MainWindow
                         if (update.Text is not { } text) continue;
                         response.Append(text);
                         if (refresh.Elapsed < AiRefreshInterval) continue;
-                        UpdateAskAi(turn, response.ToString());
+                        UpdateAskAi(turn, AiChartReply.Parse(response.ToString(), chartOffers, streaming: true).Text);
                         refresh.Restart();
                     }
                 }

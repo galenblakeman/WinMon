@@ -1,8 +1,8 @@
 # Charts in Ask AI replies
 
-**Status** · Proposal
+**Status** · CPU history and app usage implemented
 
-Ask AI can include a chart when a user asks to plot data or when a chart helps explain a trend, compare values, or rank apps. The same reply format works with Ollama, LM Studio, OpenAI, and Claude.
+Ask AI can include a chart when a user asks to plot data or when a chart helps explain a trend, compare values, or rank apps. The same reply format works with Ollama, LM Studio, Jan, Unsloth Desktop, llama.cpp, OpenAI, and Claude.
 
 ## What the user sees
 
@@ -15,12 +15,12 @@ Ask AI can include a chart when a user asks to plot data or when a chart helps e
 > Desktop history · 2:00–3:00 PM · 54 of 60 minutes recorded  
 > **View data**
 
-The chart sits below the reply text and above **WinMon data used**. It fits the dock at its minimum width. **View data** opens a keyboard-accessible table containing the plotted timestamps or categories, values, and units. Use a line chart for CPU history, temperature, and disk latency. Use horizontal bars for app usage, crash counts, and free space by drive. Missing time appears as a break in a line. A recorded zero remains on the baseline.
+The chart sits below the reply text and above **WinMon data used**. It fits the dock at its minimum width. **View data** opens a keyboard-accessible table containing the plotted timestamps or categories, values, and units. The CPU history chart uses a line. The app usage chart uses horizontal bars. A missing minute breaks the line, and a recorded zero remains on the baseline.
 
 ## How a reply gets a chart
 
 1. The existing Ask AI skill builds a bounded chart dataset from the same typed observations it uses for its text snapshot. Start with CPU history and app usage. Give each available chart a short turn-scoped identifier and a description. Keep values, units, aggregation, source, requested range, and observed coverage in the app's typed dataset.
-2. When sending a snapshot to a model, include the offered chart identifiers and descriptions in the existing data-sharing flow. The chart catalog travels with the snapshot under the selected provider's data mode. Any addition to the values sent to the provider appears in the existing review preview. Plot points can stay local when the existing snapshot already gives the model enough information to explain the result.
+2. When sending a snapshot to a model, add the offered chart identifiers and descriptions to the request guidance after the existing data-sharing check. The review preview shows the exact snapshot sent to the provider. The guide contains display instructions and chart titles. Plot points stay local.
 3. The model can place an optional standalone marker such as `[[chart:cpu-history]]` in the reply to select an offered chart. Resolve the marker against the current turn's chart catalog after the response completes. Suppress marker lines in streaming text, including partial markers split across chunks. Accept at most two distinct offered charts. Ignore invalid or duplicate markers and preserve the prose. If the user explicitly asked for a chart and the selected skill produced one unambiguous result, attach it even if the model omitted the marker. Use the same fallback for a direct WinMon answer. Explain when the requested data has no chartable readings.
 4. Attach validated charts to `AiMessage` as local presentation metadata and persist their bounded data through `AiSavedMessage`. Older chats load with an empty chart list. Reopening a chat restores the original chart and coverage from the saved reply. Provider serialization continues to use the existing text and snapshot path. The chart control receives only typed chart data, with axes and labels driven by WinMon.
 
@@ -33,6 +33,10 @@ The chart sits below the reply text and above **WinMon data used**. It fits the 
 
 ## Acceptance
 
-- Use scripted replies for all four provider paths. Cover chart selection, missing markers on explicit requests, malformed and duplicate markers, streaming chunk boundaries, cancellation, and replies with no chartable data.
+- Use scripted replies across the seven providers. Cover chart selection, missing markers on explicit requests, malformed and duplicate markers, streaming chunk boundaries, cancellation, and replies with no chartable data.
 - Verify that review and denial follow the existing snapshot policy, that line charts preserve gaps and zeroes, and that rankings and coverage match the underlying observations. Reopen a saved chart and load a chat created before charts were added.
 - Extend the existing Ask AI smoke to show a line chart and a ranking in dark and light themes at minimum and wider dock widths. Inspect the PNGs and exercise keyboard access to **View data**. Run the repository verification before shipping.
+
+## What landed
+
+CPU history uses up to 120 points. App usage uses the existing skill's top five rows. Chart points stay local and are saved with the reply. Temperature, disk latency, crash, free-space, and user-supplied data charts are future extensions.

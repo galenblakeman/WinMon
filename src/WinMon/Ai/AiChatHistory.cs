@@ -6,18 +6,20 @@ namespace WinMon.Ai;
 internal sealed record AiSavedMessage(string Role, string Content, string? WinMonData, AiReplyOrigin? Origin,
     AiProvider? SnapshotApproval = null, bool UsesWinMonContext = false,
     AiSnapshotLabel[]? SnapshotLabels = null, int[]? ReusedSnapshotIndices = null, AiPortOwnerReference? PortOwner = null,
-    AiProvider? SnapshotAutoApproval = null, AiTokenUsage? Usage = null)
+    AiProvider? SnapshotAutoApproval = null, AiTokenUsage? Usage = null, AiReplyChart[]? Charts = null)
 {
     internal AiMessage Restore() => new(Role, Content)
     {
         WinMonData = WinMonData, Origin = Origin, SnapshotApproval = SnapshotApproval, UsesWinMonContext = UsesWinMonContext,
         SnapshotLabels = SnapshotLabels, ReusedSnapshotIndices = ReusedSnapshotIndices, PortOwner = PortOwner,
-        SnapshotAutoApproval = SnapshotAutoApproval, Usage = Usage
+        SnapshotAutoApproval = SnapshotAutoApproval, Usage = Usage,
+        Charts = Role == "assistant" ? Charts?.Where(chart => chart is not null && chart.IsValid())
+            .Take(AiReplyChart.MaxCharts).ToArray() : null
     };
     internal static AiSavedMessage From(AiMessage message) =>
         new(message.Role, message.Content, message.WinMonData, message.Origin, message.SnapshotApproval,
             message.UsesWinMonContext, message.SnapshotLabels, message.ReusedSnapshotIndices, message.PortOwner,
-            message.SnapshotAutoApproval, message.Usage);
+            message.SnapshotAutoApproval, message.Usage, message.Charts);
 }
 
 internal sealed record AiSavedChat(Guid Id, DateTimeOffset Updated, AiProvider? Provider, AiSavedMessage[] Messages);

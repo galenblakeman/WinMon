@@ -3112,4 +3112,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiUnslothSetupNote" xml:space="preserve"><value>Load a model in Unsloth Desktop, then copy the local API address and create a key in Settings → API.</value></data>
   <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>Start llama-server with a local model and use the address shown by the server.</value></data>
   <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Enter the local HTTP API address shown by Unsloth.</value></data>
+  <data name="AiChartViewData" xml:space="preserve"><value>View data</value></data>
+  <data name="AiChartBucketPeak" xml:space="preserve"><value>Peak per {0} min</value></data>
+  <data name="AiChartUnavailable" xml:space="preserve"><value>There are no readings to chart for this request.</value></data>
 </root>

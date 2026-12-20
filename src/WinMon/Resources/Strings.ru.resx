@@ -3075,4 +3075,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiUnslothSetupNote" xml:space="preserve"><value>Загрузите модель в Unsloth Desktop, скопируйте адрес локального API и создайте ключ в разделе «Настройки → API».</value></data>
   <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>Запустите llama-server с локальной моделью и используйте адрес, который покажет сервер.</value></data>
   <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Введите адрес HTTP локального API, показанный в Unsloth.</value></data>
+  <data name="AiChartViewData" xml:space="preserve"><value>Показать данные</value></data>
+  <data name="AiChartBucketPeak" xml:space="preserve"><value>Пик за каждые {0} мин</value></data>
+  <data name="AiChartUnavailable" xml:space="preserve"><value>Для этого запроса нет показаний для построения графика.</value></data>
 </root>

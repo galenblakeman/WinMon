@@ -43,15 +43,15 @@ internal static class AiHistorySkill
         Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples = null,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null,
         int? lookbackMinutes = null, AiSkillMetric peakMetric = AiSkillMetric.Cpu,
-        DateTimeOffset? intervalStart = null, DateTimeOffset? intervalEnd = null)
+        DateTimeOffset? intervalStart = null, DateTimeOffset? intervalEnd = null, Action<AiReplyChart>? addChart = null)
     {
         token.ThrowIfCancellationRequested();
         if (intervalStart is { } first && intervalEnd is { } last && first < last)
             return await CaptureRollingPeaksAsync(first, last, zone, samples, trends, peakMetric,
-                token, readBackgroundSamples, readBackgroundTrends, includeEnd: false).ConfigureAwait(false);
+                token, readBackgroundSamples, readBackgroundTrends, includeEnd: false, addChart: addChart).ConfigureAwait(false);
         if (lookbackMinutes is { } minutes)
             return await CaptureRollingPeaksAsync(now.AddMinutes(-minutes), now, zone, samples, trends, peakMetric,
-                token, readBackgroundSamples, readBackgroundTrends).ConfigureAwait(false);
+                token, readBackgroundSamples, readBackgroundTrends, addChart: addChart).ConfigureAwait(false);
         if (!TryResolveCenter(input, now, zone, out var center)) return (null, Strings.AiHistoryTimeInvalid);
         if (center > now) return (null, Strings.AiHistoryNoReadings);
         var start = center - Radius;
@@ -61,9 +61,9 @@ internal static class AiHistorySkill
         var metrics = Metrics();
 
         var heading = Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(requestedEnd, zone));
-        var recent = DescribeRecent(samples, start, center, end, metrics, zone);
+        var recent = DescribeRecent(samples, start, center, end, metrics, zone, chart: addChart is not null);
         if (recent is { CoversTime: true }) return FormatContext(recent);
-        var desktopTrends = DescribeTrends(trends, start, center, end, metrics, zone);
+        var desktopTrends = DescribeTrends(trends, start, center, end, metrics, zone, chart: addChart is not null);
         if (desktopTrends is { CoversTime: true }) return FormatContext(desktopTrends);
 
         var recorded = recent ?? desktopTrends;
@@ -81,7 +81,8 @@ internal static class AiHistorySkill
                 {
                     var backgroundSamples = await readBackgroundSamples(token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
-                    var backgroundRecent = DescribeRecent(backgroundSamples, start, center, end, metrics, zone, background: true);
+                    var backgroundRecent = DescribeRecent(backgroundSamples, start, center, end, metrics, zone,
+                        background: true, chart: addChart is not null);
                     if (backgroundRecent is { CoversTime: true }) return backgroundRecent;
                     recorded ??= backgroundRecent;
                 }
@@ -90,7 +91,8 @@ internal static class AiHistorySkill
                 {
                     var archive = await readBackgroundTrends(token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
-                    var backgroundTrends = DescribeTrends(archive, start, center, end, metrics, zone, background: true);
+                    var backgroundTrends = DescribeTrends(archive, start, center, end, metrics, zone,
+                        background: true, chart: addChart is not null);
                     if (backgroundTrends is { CoversTime: true }) return backgroundTrends;
                     recorded ??= backgroundTrends;
                 }
@@ -106,6 +108,7 @@ internal static class AiHistorySkill
 
         (string, string) FormatContext(HistoryEvidence evidence)
         {
+            if (evidence.Chart is { } chart) addChart?.Invoke(chart);
             var title = evidence.Background ? $"{Strings.History} · {Strings.BackgroundCollectionTitle}" : Strings.History;
             return ($"{title}\n{heading}\n{evidence.Text}", "");
         }
@@ -115,7 +118,8 @@ internal static class AiHistorySkill
         DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone, IReadOnlyList<MonitorSample> samples,
         ResourceTrendArchive trends, AiSkillMetric peakMetric, CancellationToken token,
         Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples,
-        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd = true)
+        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd = true,
+        Action<AiReplyChart>? addChart = null)
     {
         if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature)
         {
@@ -141,17 +145,21 @@ internal static class AiHistorySkill
             _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
         };
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
-        var coverage = CaptureRules.IsDiskLatency(metric.Recent) ? new Dictionary<DateTimeOffset, double>() : null;
+        var chartCpu = addChart is not null && metric.Recent == CaptureMetric.Cpu;
+        var isDiskLatency = CaptureRules.IsDiskLatency(metric.Recent);
+        var coverage = isDiskLatency || chartCpu ? new Dictionary<DateTimeOffset, double>() : null;
+        var hasDesktopCpu = false;
+        var hasBackgroundCpu = false;
         AddSamples(samples, background: false);
         AddTrends(trends, background: false);
         var status = Strings.AiHistoryNoReadings;
-        if (coverage is null ? peaks.Count < (end - start).TotalMinutes : MissingSeconds() > 0.01)
+        if (isDiskLatency ? MissingSeconds() > 0.01 : peaks.Count < (end - start).TotalMinutes)
         {
             try
             {
                 if (readBackgroundTrends is not null)
                     AddTrends(await readBackgroundTrends(token).ConfigureAwait(false), background: true);
-                if (readBackgroundSamples is not null && (coverage is null ? peaks.Count == 0 : MissingSeconds() > 0.01))
+                if (readBackgroundSamples is not null && (isDiskLatency ? MissingSeconds() > 0.01 : peaks.Count == 0))
                     AddSamples(await readBackgroundSamples(token).ConfigureAwait(false), background: true);
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
@@ -162,12 +170,15 @@ internal static class AiHistorySkill
             }
         }
         token.ThrowIfCancellationRequested();
-        var coverageLine = coverage is null ? null : FormatDurationCoverage(end - start, MissingSeconds());
+        var coverageLine = isDiskLatency ? FormatDurationCoverage(end - start, MissingSeconds()) : null;
         if (peaks.Count == 0)
             return (null, coverageLine is null ? status :
                 $"{Strings.History} · {metric.Label}\n\n{Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone))}" +
                 $"\n\n{coverageLine}\n\n{status}");
 
+        if (chartCpu && BuildCpuChart(start, end, zone, coverage!.Values.Sum(), hasDesktopCpu, hasBackgroundCpu,
+                peaks.Select(pair => (pair.Key, pair.Value.Value))) is { } cpuChart)
+            addChart!(cpuChart);
         return (FormatRollingPeaks(peaks, start, end, zone, metric, coverageLine), "");
 
         void AddSamples(IReadOnlyList<MonitorSample> source, bool background)
@@ -189,6 +200,11 @@ internal static class AiHistorySkill
                     new(value, sample.Timestamp, device, background ? null : sample, background));
                 if (sampleCoverage is not null && sample.Timestamp > start)
                 {
+                    if (chartCpu)
+                    {
+                        sampleCoverage.Add(CpuOnly(sample, start));
+                        continue;
+                    }
                     var resources = sample.Resources;
                     sampleCoverage.Add(sample with
                     {
@@ -237,6 +253,11 @@ internal static class AiHistorySkill
 
         void Keep(DateTimeOffset minute, RollingPeak candidate)
         {
+            if (chartCpu)
+            {
+                hasDesktopCpu |= !candidate.Background;
+                hasBackgroundCpu |= candidate.Background;
+            }
             if (!peaks.TryGetValue(minute, out var previous) || candidate.Value > previous.Value ||
                 candidate.Value == previous.Value && candidate.At is not null &&
                 (previous.At is null || candidate.At > previous.At))
@@ -286,13 +307,14 @@ internal static class AiHistorySkill
 
     internal static async Task<(string? Context, string Status)> CaptureLastDayAsync(DateTimeOffset now,
         TimeZoneInfo zone, IReadOnlyList<MonitorSample> samples, ResourceTrendArchive trends, CancellationToken token,
-        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null)
+        Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends = null, Action<AiReplyChart>? addChart = null)
     {
         token.ThrowIfCancellationRequested();
         var end = RollingUsageArchive.CompletedMinuteEnd(now);
         var start = end.AddHours(-24);
         var metrics = Metrics();
         var buckets = trends.GetBuckets(end, end - start);
+        var hasDesktopTrends = buckets.Count > 0;
         var usedBackground = false;
         var status = Strings.AiHistoryNoReadings;
         if (readBackgroundTrends is not null)
@@ -312,9 +334,11 @@ internal static class AiHistorySkill
         }
 
         token.ThrowIfCancellationRequested();
-        var evidence = DescribeTrends(buckets, null, end, metrics, zone, usedBackground) ??
-                       DescribeRecent(samples, start, end, end, metrics, zone);
+        var evidence = DescribeTrends(buckets, start, null, end, metrics, zone, usedBackground,
+                           chart: addChart is not null, mixed: usedBackground && hasDesktopTrends) ??
+                       DescribeRecent(samples, start, end, end, metrics, zone, chart: addChart is not null);
         if (evidence is null) return (null, status);
+        if (evidence.Chart is { } chart) addChart?.Invoke(chart);
         var title = evidence.Background ? $"{Strings.History} · {Strings.BackgroundCollectionTitle}" : Strings.History;
         var heading = Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone));
         return ($"{title}\n{heading}\n{evidence.Text}", "");
@@ -369,7 +393,8 @@ internal static class AiHistorySkill
     }
 
     private static HistoryEvidence? DescribeRecent(IReadOnlyList<MonitorSample> samples, DateTimeOffset start,
-        DateTimeOffset center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false)
+        DateTimeOffset center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false,
+        bool chart = false)
     {
         var window = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
@@ -396,7 +421,8 @@ internal static class AiHistorySkill
         lines.Insert(0, coverage);
         var coversTime = observed.Any(sample => Math.Abs((sample.Timestamp - center).TotalSeconds) <= 3 &&
             metrics.Any(metric => CaptureRules.Value(metric.Recent, sample) is { } value && double.IsFinite(value)));
-        return new(string.Join("\n", lines), coversTime, background);
+        var cpuChart = chart ? ChartRecentCpu(observed, start, end, zone, background) : null;
+        return new(string.Join("\n", lines), coversTime, background, cpuChart);
     }
 
     private static void AddPeakProcesses(List<string> lines, MonitorSample? peak, CaptureMetric metric,
@@ -426,11 +452,13 @@ internal static class AiHistorySkill
     }
 
     private static HistoryEvidence? DescribeTrends(ResourceTrendArchive archive, DateTimeOffset start,
-        DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false) =>
-        DescribeTrends(archive.GetBuckets(end, end - start), center, end, metrics, zone, background);
+        DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background = false,
+        bool chart = false) =>
+        DescribeTrends(archive.GetBuckets(end, end - start), start, center, end, metrics, zone, background, chart);
 
     private static HistoryEvidence? DescribeTrends(IReadOnlyList<ResourceTrendBucket> buckets,
-        DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone, bool background)
+        DateTimeOffset start, DateTimeOffset? center, DateTimeOffset end, Metric[] metrics, TimeZoneInfo zone,
+        bool background, bool chart = false, bool mixed = false)
     {
         var lines = new List<string>();
         var coversTime = false;
@@ -455,7 +483,61 @@ internal static class AiHistorySkill
         var lastEnd = buckets[^1].StartUtc.AddMinutes(1);
         lines.Insert(0, Strings.Format(Strings.AiHistoryTrendCoverage, Stamp(buckets[0].StartUtc, zone),
             Stamp(lastEnd < end ? lastEnd : end, zone), buckets.Count));
-        return new(string.Join("\n", lines), coversTime, background);
+        var cpuChart = chart ? ChartTrendCpu(buckets, start, end, zone, !background || mixed, background) : null;
+        return new(string.Join("\n", lines), coversTime, background, cpuChart);
+    }
+
+    private static MonitorSample CpuOnly(MonitorSample sample, DateTimeOffset start) => sample with
+    {
+        IntervalSeconds = Math.Min(sample.IntervalSeconds, (sample.Timestamp - start).TotalSeconds),
+        Resources = new ResourceSample()
+    };
+
+    private static AiReplyChart? ChartRecentCpu(MonitorSample[] samples, DateTimeOffset start,
+        DateTimeOffset end, TimeZoneInfo zone, bool background)
+    {
+        if (end <= start) return null;
+        var archive = new ResourceTrendArchive();
+        var peaks = samples.Where(sample => sample.TotalCpuPercent is >= 0 and <= 100)
+            .GroupBy(sample => RollingUsageArchive.CompletedMinuteEnd(sample.Timestamp)).ToArray();
+        foreach (var sample in samples)
+            if (sample.Timestamp > start && sample.TotalCpuPercent is >= 0 and <= 100)
+                archive.Add(CpuOnly(sample, start));
+        var seconds = archive.GetBuckets(end, end - start)
+            .Sum(bucket => bucket.Values.GetValueOrDefault(ResourceTrendMetric.Cpu)?.ObservedSeconds ?? 0);
+        return BuildCpuChart(start, end, zone, seconds, !background, background,
+            peaks.Select(minute => (minute.Key, minute.Max(sample => sample.TotalCpuPercent!.Value))));
+    }
+
+    private static AiReplyChart? ChartTrendCpu(IReadOnlyList<ResourceTrendBucket> buckets, DateTimeOffset start,
+        DateTimeOffset end, TimeZoneInfo zone, bool desktop, bool background)
+    {
+        var readings = buckets.Select(bucket => (bucket.StartUtc, Cpu: bucket.Values.GetValueOrDefault(ResourceTrendMetric.Cpu)))
+            .Where(reading => reading.Cpu is { Average: not null })
+            .Select(reading => (reading.StartUtc, Cpu: reading.Cpu!)).ToArray();
+        var seconds = readings.Sum(reading => Math.Max(0, reading.Cpu.ObservedSeconds -
+            Math.Max(0, (start - reading.StartUtc).TotalSeconds) -
+            Math.Max(0, (reading.StartUtc.AddMinutes(1) - end).TotalSeconds)));
+        return BuildCpuChart(start, end, zone, seconds, desktop, background,
+            readings.Where(reading => reading.Cpu.PeakUtcTicks is { } ticks
+                ? ticks >= start.UtcTicks && ticks <= end.UtcTicks
+                : reading.StartUtc >= start && reading.StartUtc.AddMinutes(1) <= end)
+            .Select(reading => (reading.StartUtc, reading.Cpu.Maximum)));
+    }
+
+    private static AiReplyChart? BuildCpuChart(DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone,
+        double seconds, bool desktop, bool background, IEnumerable<(DateTimeOffset Minute, double Peak)> readings)
+    {
+        var source = desktop && background ? $"{Strings.BackgroundCollectionDesktop} · {Strings.BackgroundCollectionTitle}" :
+            background ? Strings.BackgroundCollectionTitle : Strings.BackgroundCollectionDesktop;
+        var localStart = TimeZoneInfo.ConvertTime(start, zone);
+        var localEnd = TimeZoneInfo.ConvertTime(end, zone);
+        var sameDay = localStart.Date == localEnd.Date && localStart.Offset == localEnd.Offset;
+        var first = sameDay ? localStart.ToString("g") : Stamp(start, zone);
+        var last = sameDay ? localEnd.ToString("t") : Stamp(end, zone);
+        var coverage = $"{source}\n{Strings.Format(Strings.AiHistoryWindow, first, last)}\n" +
+            FormatDurationCoverage(end - start, Math.Max(0, (end - start).TotalSeconds - seconds));
+        return AiReplyChart.Cpu(start, end, coverage, readings);
     }
 
     internal static string Stamp(DateTimeOffset value, TimeZoneInfo zone) =>
@@ -467,5 +549,5 @@ internal static class AiHistorySkill
 
     private sealed record Metric(string Label, CaptureMetric Recent, ResourceTrendMetric Archived, string Unit = "");
     private sealed record RollingPeak(double Value, DateTimeOffset? At, string Device, MonitorSample? Sample, bool Background);
-    private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background);
+    private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background, AiReplyChart? Chart);
 }

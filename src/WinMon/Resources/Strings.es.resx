@@ -3087,4 +3087,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiUnslothSetupNote" xml:space="preserve"><value>Carga un modelo en Unsloth Desktop, copia la dirección de API local y crea una clave en Configuración → API.</value></data>
   <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>Inicia llama-server con un modelo local y usa la dirección que muestra el servidor.</value></data>
   <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Introduce la dirección HTTP de la API local que muestra Unsloth.</value></data>
+  <data name="AiChartViewData" xml:space="preserve"><value>Ver datos</value></data>
+  <data name="AiChartBucketPeak" xml:space="preserve"><value>Pico cada {0} min</value></data>
+  <data name="AiChartUnavailable" xml:space="preserve"><value>No hay lecturas para graficar en esta solicitud.</value></data>
 </root>

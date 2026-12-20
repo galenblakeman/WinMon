@@ -26,6 +26,9 @@ internal sealed record AiMessage(
     internal string? WinMonData { get; init; }
 
     [JsonIgnore]
+    internal AiReplyChart[]? Charts { get; init; }
+
+    [JsonIgnore]
     internal AiPortOwnerReference? PortOwner { get; init; }
 
     [JsonIgnore]
@@ -89,17 +92,17 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
 
     internal IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
         IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
-        CancellationToken token, CaptureMetric? draftMetric = null) =>
+        CancellationToken token, CaptureMetric? draftMetric = null, string? chartGuidance = null) =>
         preferences.Provider == AiProvider.Ollama && available == AiDataSources.None && exchanges is null && draftMetric is null
-            ? ReadOllamaTextAsync(preferences, messages, token)
-            : ReadChatStreamAsync(preferences, key, messages, available, exchanges, token, draftMetric);
+            ? ReadOllamaTextAsync(preferences, messages, token, chartGuidance)
+            : ReadChatStreamAsync(preferences, key, messages, available, exchanges, token, draftMetric, chartGuidance);
 
     private async IAsyncEnumerable<AiChatUpdate> ReadOllamaTextAsync(AiPreferences preferences,
-        IReadOnlyList<AiMessage> messages, [EnumeratorCancellation] CancellationToken token)
+        IReadOnlyList<AiMessage> messages, [EnumeratorCancellation] CancellationToken token, string? chartGuidance)
     {
         var hasText = false;
         var hasUsage = false;
-        await using (var stream = ReadChatStreamAsync(preferences, null, messages, AiDataSources.None, null, token, null)
+        await using (var stream = ReadChatStreamAsync(preferences, null, messages, AiDataSources.None, null, token, null, chartGuidance)
                          .GetAsyncEnumerator(token))
         {
             while (true)
@@ -123,7 +126,8 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         if (hasText) yield break;
         token.ThrowIfCancellationRequested();
         using var request = Request(preferences, null, HttpMethod.Post, "chat/completions");
-        request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, AiDataSources.None, null, stream: false));
+        request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, AiDataSources.None, null,
+            stream: false, chartGuidance: chartGuidance));
         using var response = await local.SendAsync(request, token).ConfigureAwait(false);
         CheckStatus(response.StatusCode);
         using var completion = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token).ConfigureAwait(false));
@@ -144,7 +148,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
 
     private async IAsyncEnumerable<AiChatUpdate> ReadChatStreamAsync(AiPreferences preferences, string? key,
         IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
-        [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric)
+        [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric, string? chartGuidance)
     {
         if (preferences.Model.Length == 0) throw new AiException(AiFailure.Model);
         var isClaude = preferences.Provider == AiProvider.Claude;
@@ -177,7 +181,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         {
             using var request = Request(preferences, key, HttpMethod.Post, isClaude ? "messages" : "chat/completions");
             request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges,
-                draftMetric, includeUsage: includeUsage));
+                draftMetric, includeUsage: includeUsage, chartGuidance: chartGuidance));
             return await Client(preferences).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                 .ConfigureAwait(false);
         }

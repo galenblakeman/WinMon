@@ -48,6 +48,7 @@ internal sealed partial class WindowDiagnostics
             await CaptureAskAiHistoryAsync(panel, output, cancellationToken);
             await CaptureAskAiHistoryLayoutAsync(output, cancellationToken);
             await CaptureAskAiRuleDraftAsync(panel, output, cancellationToken);
+            await CaptureAskAiChartsAsync(panel, output, cancellationToken);
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (panel.Transcript.HasItems)
                 throw new InvalidOperationException("New chat did not clear the Ask AI transcript.");
@@ -62,6 +63,73 @@ internal sealed partial class WindowDiagnostics
             window.Preferences = original;
             window.Width = width;
             window.ApplyTheme();
+        }
+    }
+
+    private async Task CaptureAskAiChartsAsync(AskAiPanel panel, string output, CancellationToken token)
+    {
+        var original = window.Preferences;
+        var width = window.Width;
+        var originalArchive = window.DailyUsageArchive;
+        var now = DateTimeOffset.UtcNow;
+        var day = new DateTimeOffset(now.LocalDateTime.Date.AddDays(-2).AddHours(12));
+        var trends = new ResourceTrendArchive();
+        var start = day.AddMinutes(7);
+        for (var minute = 0; minute < 48; minute++)
+        {
+            if (minute is >= 21 and <= 25) continue;
+            var value = minute == 32 ? 91 : 22 + 14 * Math.Sin(minute * 0.6);
+            trends.Add(new MonitorSample(start.AddMinutes(minute).AddSeconds(15), value, [], 0) { IntervalSeconds = 5 });
+        }
+        var usage = new UsageArchive(TimeZoneInfo.Local);
+        usage.Add(new MonitorSample(day, 82,
+            [new(1, 1, "Build Worker", 50), new(2, 1, "Code Editor", 25), new(3, 1, "Browser", 7)], 0)
+            { IntervalSeconds = 60, IntervalCpuTicks = 60 * TimeSpan.TicksPerSecond });
+
+        try
+        {
+            window.DailyUsageArchive = usage;
+            await CaptureAsync("cpu", $"Plot CPU usage from 12:00 to 13:00 on {day:yyyy-MM-dd}", "The highest recorded CPU reading was 91%.",
+                AiChartMetric.CpuHistory);
+            await CaptureAsync("usage", $"Plot the top apps by CPU time on {day:yyyy-MM-dd}",
+                "Build Worker used the most CPU time.", AiChartMetric.AppCpuTime);
+        }
+        finally
+        {
+            window.DailyUsageArchive = originalArchive;
+            window.Preferences = original;
+            window.Width = width;
+            window.ApplyTheme();
+        }
+
+        async Task CaptureAsync(string filename, string prompt, string reply, AiChartMetric metric)
+        {
+            panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Preferences = (original with
+            {
+                Ai = new AiPreferences { Enabled = true, LocalModel = "demo" }
+            }).WithAiDataMode(AiDataMode.Review);
+            using var http = new HttpClient(new AskAiDataHandler(reply, callTool: false));
+            await window.AskAiAsync(prompt, new AiClient(http, http), readBackgroundTrends: _ => Task.FromResult(trends))
+                .WaitAsync(token);
+            var line = ((AiChatLine[])panel.Transcript.ItemsSource).LastOrDefault();
+            if (line?.Charts is not [{ Chart.Metric: var actual }] || actual != metric)
+                throw new InvalidOperationException($"Ask AI did not attach the {metric} chart.");
+
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                var dockWidth = theme == "Dark" ? MonitorPreferences.AskAiMinimumWidth : 440;
+                window.Preferences = window.Preferences with { Theme = theme, AskAiPanelWidth = dockWidth };
+                window.Width = window.MinWidth + dockWidth - MonitorPreferences.AskAiMinimumWidth;
+                window.ApplyTheme();
+                panel.Scroll.ScrollToTop();
+                window.UpdateLayout();
+                var data = FindHistoryElement<Expander>(panel.Transcript, "ChartData");
+                if (data is null || !data.IsVisible || !data.MoveFocus(new(FocusNavigationDirection.First)) || !data.IsKeyboardFocusWithin)
+                    throw new InvalidOperationException("The Ask AI chart data disclosure must be reachable by keyboard.");
+                await CaptureGalleryVisualAsync(window, Path.Combine(output, $"ask-ai-chart-{filename}-{theme.ToLowerInvariant()}.png"),
+                    1, token);
+            }
         }
     }
 

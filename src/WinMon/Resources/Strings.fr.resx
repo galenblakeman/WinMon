@@ -3087,4 +3087,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiUnslothSetupNote" xml:space="preserve"><value>Chargez un modèle dans Unsloth Desktop, copiez l’adresse de l’API locale et créez une clé dans Paramètres → API.</value></data>
   <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>Démarrez llama-server avec un modèle local et utilisez l’adresse affichée par le serveur.</value></data>
   <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Saisissez l’adresse HTTP de l’API locale affichée par Unsloth.</value></data>
+  <data name="AiChartViewData" xml:space="preserve"><value>Voir les données</value></data>
+  <data name="AiChartBucketPeak" xml:space="preserve"><value>Pic par intervalle de {0} min</value></data>
+  <data name="AiChartUnavailable" xml:space="preserve"><value>Aucune mesure ne peut être tracée pour cette demande.</value></data>
 </root>

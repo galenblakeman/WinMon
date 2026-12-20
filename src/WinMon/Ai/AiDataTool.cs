@@ -111,13 +111,14 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     internal static object RequestBody(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
         AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric = null,
-        bool stream = true, bool includeUsage = true)
+        bool stream = true, bool includeUsage = true, string? chartGuidance = null)
     {
         var claude = preferences.Provider == AiProvider.Claude;
         var draftGuidance = DescribeDraftMetric(draftMetric);
-        var includeGuidance = available != AiDataSources.None || exchanges is not null || draftGuidance is not null;
+        var includeGuidance = available != AiDataSources.None || exchanges is not null || draftGuidance is not null || chartGuidance is not null;
         var wireMessages = new List<object>();
         var system = SystemGuidance(available, exchanges, draftGuidance);
+        if (chartGuidance is not null) system += "\n\n" + chartGuidance;
         if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
         wireMessages.AddRange(messages);
         if (exchanges is not null) AddExchanges(wireMessages, exchanges, claude);

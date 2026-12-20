@@ -178,17 +178,20 @@ internal static partial class AiDataIntent
         var namedFailure = NamedFailureQuestion().Match(question);
         if (namedFailure.Success)
             return new(AiDataSources.AppCrashes, Application: namedFailure.Groups["app"].Value.Trim());
+        var cpuHistory = ChartCpuUsage().IsMatch(question) && !ChartAppUsage().IsMatch(question);
         if (AiQuestionRange.MentionsClockWindow(question) &&
             (HistoryQuestion().IsMatch(question) || PerformanceOverview().IsMatch(question) || HistoryMetricName().IsMatch(question)))
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryInterval: true);
         var dayAndWeekMetric = DayAndWeekTopic(question);
         if ((RollingHistoryPrompt().IsMatch(question) || IsPeakQuestion(question) ||
              ExplicitHistoryQuestion().IsMatch(question) || HealthQuestion().IsMatch(question) ||
-             dayAndWeekMetric is not null) &&
+             dayAndWeekMetric is not null || cpuHistory) &&
             AiQuestionRange.RollingHistoryMinutes(question) is { } minutes)
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryMinutes: minutes);
         if (TryHistoryQuestion(question) is { } time)
             return new(AiDataSources.History, HistoryTime: time);
+        if (cpuHistory && AiQuestionRange.ResolveHistory(question) is { HistoryTime: { } cpuTime })
+            return new(AiDataSources.History, HistoryTime: cpuTime);
         if (dayAndWeekMetric is { } metric && AiQuestionRange.MentionsTime(question))
             return new(AiDataSources.History, metric);
         if (ExplicitHistoryQuestion().IsMatch(question) && AiQuestionRange.MentionsTime(question))
@@ -226,6 +229,12 @@ internal static partial class AiDataIntent
         if (app.Success)
             return new(AiDataSources.AppUsage, UsageMetric(app.Groups["metric"].Value), Period(question),
                 Application: app.Groups["app"].Value.Trim(), UsageDate: usageDate);
+        if (AiChartReply.ExplicitRequest().IsMatch(question) && ChartAppUsage().IsMatch(question))
+        {
+            var chartMetric = UsageMetric(question);
+            if (chartMetric != AiSkillMetric.Memory)
+                return new(AiDataSources.AppUsage, chartMetric, Period(question), UsageDate: usageDate);
+        }
         var processUsage = ProcessUsageQuestion().IsMatch(question);
         if (!processUsage && !DirectQuestion().IsMatch(question)) return default;
         if (NetworkRanking().IsMatch(question))
@@ -242,6 +251,12 @@ internal static partial class AiDataIntent
         var request = IdentifyRankedUsage(question, metric, period);
         return request.Sources.HasFlag(AiDataSources.AppUsage) ? request with { UsageDate = usageDate } : request;
     }
+
+    [GeneratedRegex(@"\b(?:cpu|processor)\s+(?:usage|utili[sz]ation|load|history)\b", IgnoreCase)]
+    private static partial Regex ChartCpuUsage();
+
+    [GeneratedRegex(@"\b(?:(?:apps?|applications?)\s+usage|(?:top|ranked)\s+(?:\d+\s+)?(?:apps|applications))\b", IgnoreCase)]
+    private static partial Regex ChartAppUsage();
 
     private static AiSkillRequest IdentifyRankedUsage(string question, AiSkillMetric metric, AiUsagePeriod period)
     {

@@ -3075,4 +3075,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiUnslothSetupNote" xml:space="preserve"><value>Unsloth Desktop でモデルを読み込み、ローカル API アドレスをコピーし、設定 → API でキーを作成します。</value></data>
   <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>ローカルモデルを指定して llama-server を起動し、サーバーに表示されたアドレスを使用します。</value></data>
   <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Unsloth に表示されたローカル HTTP API アドレスを入力してください。</value></data>
+  <data name="AiChartViewData" xml:space="preserve"><value>データを表示</value></data>
+  <data name="AiChartBucketPeak" xml:space="preserve"><value>{0} 分ごとのピーク</value></data>
+  <data name="AiChartUnavailable" xml:space="preserve"><value>このリクエストでグラフに表示できる測定値がありません。</value></data>
 </root>

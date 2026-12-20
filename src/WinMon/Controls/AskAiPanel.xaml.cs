@@ -17,6 +17,7 @@ internal sealed record AiChatLine(string Speaker, string Text, string? WinMonDat
     bool IsReply = false)
 {
     public bool HasEvidence => WinMonData is not null || EarlierSnapshots is { Length: > 0 };
+    public AiChartView[]? Charts { get; init; }
     public string? UsageHeader { get; init; }
     public string? UsageBreakdown { get; init; }
     public string? UsageRequests { get; init; }
@@ -75,7 +76,7 @@ public partial class AskAiPanel : UserControl
                 chatUsage += message.Usage ?? AiTokenUsage.Unavailable;
                 var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
                     Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(state.Messages, index), autoApproval,
-                    IsReply: true);
+                    IsReply: true) { Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray() };
                 return message.Usage switch
                 {
                     null => line,

@@ -37,6 +37,9 @@ public static partial class Strings
     public static string AiCaptureRuleEnabled => Get(nameof(AiCaptureRuleEnabled));
     public static string AiCaptureThreshold => Get(nameof(AiCaptureThreshold));
     public static string AiCaptureUnsupportedMetric => Get(nameof(AiCaptureUnsupportedMetric));
+    public static string AiChartBucketPeak => Get(nameof(AiChartBucketPeak));
+    public static string AiChartUnavailable => Get(nameof(AiChartUnavailable));
+    public static string AiChartViewData => Get(nameof(AiChartViewData));
     public static string AiChatHistory => Get(nameof(AiChatHistory));
     public static string AiChatRetention => Get(nameof(AiChatRetention));
     public static string AiClarifyCrashRange => Get(nameof(AiClarifyCrashRange));

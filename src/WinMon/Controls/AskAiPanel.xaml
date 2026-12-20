@@ -68,6 +68,89 @@
                                                        TextWrapping="Wrap" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
                                         </DockPanel>
                                         <TextBlock x:Name="MessageBody" local:AiReplyText.Line="{Binding}" TextWrapping="Wrap" />
+                                        <ItemsControl x:Name="ReplyCharts" ItemsSource="{Binding Charts}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{DynamicResource PanelSurface}" BorderBrush="{DynamicResource Line}"
+                                                            BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,8,0,0">
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                            <Grid x:Name="Timeline" Margin="0,8,0,0" AutomationProperties.Name="{Binding Summary}">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="104" />
+                                                                    <RowDefinition Height="Auto" />
+                                                                </Grid.RowDefinitions>
+                                                                <Grid Margin="0,0,4,0" TextBlock.Foreground="{DynamicResource Muted}">
+                                                                    <TextBlock Text="{Binding TopTick}" VerticalAlignment="Top" />
+                                                                    <TextBlock Text="{Binding MiddleTick}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                                                    <TextBlock Text="{Binding BottomTick}" VerticalAlignment="Bottom" HorizontalAlignment="Right" />
+                                                                </Grid>
+                                                                <local:AiChartPlot Grid.Column="1" View="{Binding}" Stroke="{DynamicResource Accent}"
+                                                                                   GridBrush="{DynamicResource Line}" ClipToBounds="True" />
+                                                                <DockPanel Grid.Column="1" Grid.Row="1" TextBlock.Foreground="{DynamicResource Muted}">
+                                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding End}" />
+                                                                    <TextBlock Text="{Binding Start}" />
+                                                                </DockPanel>
+                                                            </Grid>
+                                                            <TextBlock x:Name="Aggregation" Text="{Binding Aggregation}" Margin="0,4,0,0"
+                                                                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                                                            <ItemsControl x:Name="Ranking" ItemsSource="{Binding Rows}" Margin="0,4,0,0">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid Margin="0,4,0,0">
+                                                                            <Grid.RowDefinitions>
+                                                                                <RowDefinition Height="Auto" />
+                                                                                <RowDefinition Height="Auto" />
+                                                                            </Grid.RowDefinitions>
+                                                                            <DockPanel>
+                                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding DisplayValue}" Margin="6,0,0,0" />
+                                                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}" />
+                                                                            </DockPanel>
+                                                                            <ProgressBar Grid.Row="1" Height="5" Margin="0,2,0,2" IsHitTestVisible="False"
+                                                                                         Background="{DynamicResource Line}" Foreground="{DynamicResource Accent}"
+                                                                                         Focusable="False"
+                                                                                         AutomationProperties.Name="{Binding Description}"
+                                                                                         Maximum="{Binding DataContext.Maximum, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                                         Value="{Binding Value, Mode=OneWay}" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock Text="{Binding Coverage}" Margin="0,6,0,0"
+                                                                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                                                            <Expander x:Name="ChartData" Header="{Binding [AiChartViewData], Source={x:Static resources:Strings.Text}}"
+                                                                      Margin="0,4,0,0">
+                                                                <ListBox ItemsSource="{Binding Rows}" MaxHeight="180"
+                                                                         HorizontalContentAlignment="Stretch"
+                                                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                                                    <ListBox.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <DockPanel AutomationProperties.Name="{Binding Description}">
+                                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding DisplayValue}" Margin="8,0,0,0" />
+                                                                                <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                                                            </DockPanel>
+                                                                        </DataTemplate>
+                                                                    </ListBox.ItemTemplate>
+                                                                </ListBox>
+                                                            </Expander>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsTimeline}" Value="True">
+                                                            <Setter TargetName="Ranking" Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsTimeline}" Value="False">
+                                                            <Setter TargetName="Timeline" Property="Visibility" Value="Collapsed" />
+                                                            <Setter TargetName="Aggregation" Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                         <Expander x:Name="MessageEvidence"
                                                   Header="{Binding [AiDataUsed], Source={x:Static resources:Strings.Text}}"
                                                   Foreground="{DynamicResource Text}" Focusable="True" IsTabStop="False"

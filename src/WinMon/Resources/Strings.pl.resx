@@ -3075,4 +3075,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiUnslothSetupNote" xml:space="preserve"><value>Wczytaj model w Unsloth Desktop, skopiuj adres lokalnego API i utwórz klucz w menu Ustawienia → API.</value></data>
   <data name="AiLlamaCppSetupNote" xml:space="preserve"><value>Uruchom llama-server z lokalnym modelem i użyj adresu wyświetlonego przez serwer.</value></data>
   <data name="AiUnslothAddressInvalid" xml:space="preserve"><value>Wpisz adres HTTP lokalnego API wyświetlony przez Unsloth.</value></data>
+  <data name="AiChartViewData" xml:space="preserve"><value>Wyświetl dane</value></data>
+  <data name="AiChartBucketPeak" xml:space="preserve"><value>Wartość szczytowa co {0} min</value></data>
+  <data name="AiChartUnavailable" xml:space="preserve"><value>Brak odczytów do wyświetlenia na wykresie dla tego zapytania.</value></data>
 </root>
