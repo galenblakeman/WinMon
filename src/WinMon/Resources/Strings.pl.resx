@@ -2852,6 +2852,8 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Zapisane próbki · {0} – {1} · {2} odczytów · {3} brakujących próbek</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Średnia {0} · Szczyt {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Trendy minutowe · {0} – {1} · {2} zapisanych minut</value></data>
+  <data name="AiTemperatureHistoryCoverage" xml:space="preserve"><value>Pokrycie pomiarów temperatury GPU · {0} zapisano · {1} brak danych</value></data>
+  <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Przedziały bez zapisanej temperatury GPU · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon nie ma zapisanych odczytów z tego czasu.</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Podaj prawidłowy i jednoznaczny czas lokalny.</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>Procesy o najwyższym użyciu CPU o {0}</value></data>

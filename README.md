@@ -97,6 +97,8 @@ Ask “What can you tell me about the Dropbox app running on this computer?” t
 
 Ask “Who listens on TCP port 47993?” to limit a lookup to TCP listeners. For past disk latency or CPU temperature, include a local date and time so Ask AI can check recorded readings.
 
+Ask “How did GPU temperature change over the last 24 hours?” for an average, timestamped peaks, and gaps in the recorded readings.
+
 Ask “Do I need more disk space?” for current free and total space on local fixed drives. Ask “Show live memory pressure” for available RAM, commit and paging, or “How much VRAM am I using?” for dedicated and shared GPU memory.
 
 Ask “Are any of my disks getting full?” to check current free space on local fixed drives.

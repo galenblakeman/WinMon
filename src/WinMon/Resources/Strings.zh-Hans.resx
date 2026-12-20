@@ -2852,6 +2852,8 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiHistoryCoverage" xml:space="preserve"><value>已记录的样本 · {0} – {1} · {2} 次读数 · {3} 个缺失样本</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>平均值 {0} · 峰值 {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>分钟趋势 · {0} – {1} · 已记录 {2} 分钟</value></data>
+  <data name="AiTemperatureHistoryCoverage" xml:space="preserve"><value>GPU 温度记录覆盖 · 已记录 {0} · 缺失 {1}</value></data>
+  <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>未记录 GPU 温度的时段 · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon 在该时间附近没有已记录的读数。</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>请使用有效且明确的本地时间。</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>{0} CPU 使用率最高的进程</value></data>

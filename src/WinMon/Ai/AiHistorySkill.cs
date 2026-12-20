@@ -10,7 +10,9 @@ internal static class AiHistorySkill
 {
     internal const string AnswerGuidance =
         "Give a short summary of the recorded readings. Copy the recorded coverage bounds and peak times exactly. " +
-        "For each listed peak, report its time, value, and leading observed processes with their readings. " +
+        "For GPU temperature history, report the time-weighted average, describe the change across the observed periods, " +
+        "and report the recorded duration, missing duration, and listed gaps. " +
+        "For each listed peak, report its time and value, and include leading processes when the snapshot lists them. " +
         "Report unavailable process readings and keep process I/O separate from activity on the selected disk. " +
         "Distinguish process activity from a cause. Do not add unrecorded events or infer missing readings.";
 
@@ -115,6 +117,10 @@ internal static class AiHistorySkill
         Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples,
         Func<CancellationToken, Task<ResourceTrendArchive>>? readBackgroundTrends, bool includeEnd = true)
     {
+        if (peakMetric == AiSkillMetric.GpuTemperature)
+            return await AiGpuTemperatureHistory.CaptureAsync(start, end, zone, samples, trends, token,
+                readBackgroundSamples, readBackgroundTrends, includeEnd).ConfigureAwait(false);
+
         var metric = peakMetric switch
         {
             AiSkillMetric.Memory => new Metric(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
@@ -130,9 +136,6 @@ internal static class AiHistorySkill
                 ResourceTrendMetric.CommitUtilizationPercent),
             AiSkillMetric.CpuTemperature => new Metric(Strings.DetailCpuTemperature, CaptureMetric.CpuTemperature,
                 ResourceTrendMetric.CpuTemperature, "°C"),
-            AiSkillMetric.GpuTemperature => new Metric(CaptureReportText.MetricName(CaptureMetric.GpuTemperature, new()),
-                CaptureMetric.GpuTemperature,
-                ResourceTrendMetric.GpuTemperature, "°C"),
             _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
         };
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
@@ -169,7 +172,7 @@ internal static class AiHistorySkill
                     continue;
                 var device = metric.Recent switch
                 {
-                    CaptureMetric.Gpu or CaptureMetric.GpuTemperature => sample.Resources.GpuName,
+                    CaptureMetric.Gpu => sample.Resources.GpuName,
                     CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => sample.Resources.DiskName,
                     CaptureMetric.SecondaryDiskLatency => sample.Resources.SecondaryDiskName,
                     _ => ""
@@ -410,7 +413,7 @@ internal static class AiHistorySkill
         return new(string.Join("\n", lines), coversTime, background);
     }
 
-    private static string Stamp(DateTimeOffset value, TimeZoneInfo zone) =>
+    internal static string Stamp(DateTimeOffset value, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTime(value, zone).ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
 
     private static string Format(Metric metric, double value) => metric.Unit.Length == 0

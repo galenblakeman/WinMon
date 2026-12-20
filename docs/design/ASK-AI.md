@@ -57,6 +57,8 @@ Rolling History requests accept `window_minutes` from 1 to 1,440 and end at the 
 
 Coordinated peak questions can use one rolling window for several metrics, such as CPU and disk latency over the last 12 hours. Each metric reads its own retained peaks using the same turn timestamp. Explicitly different windows resolve separately.
 
+GPU temperature trend questions use the rolling History skill. It combines retained detailed readings and minute trends without counting the same minute twice. It weights the average by recorded time, shows how the observed temperature changed across the window, and reports up to three peaks per sensor. The snapshot gives total missing time, including partially recorded minutes, and lists the largest intervals with no retained readings at minute resolution.
+
 **App Crashes** reads the last 24 hours through WinMon’s existing crash-event reader. It groups recorded crashes by app and shows counts, the latest crash time, and log coverage in the snapshot approval flow.
 
 **System Health** answers current disk latency and CPU temperature questions using the desktop session and fresh CPU sensor reading. The snapshot compares measurements with WinMon’s default capture thresholds for context and shows unavailable readings explicitly.

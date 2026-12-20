@@ -12,6 +12,7 @@ namespace WinMon.Tests;
 public sealed class AiHistorySkillTests
 {
     internal const string CombinedPeakQuestion = "What were the peak CPU usage and disk latency in last 12 hours. Use today";
+    internal const string GpuTemperatureTrendQuestion = "How did GPU temperature change over the last 24 hours?";
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.CreateCustomTimeZone("History fixture", TimeSpan.FromHours(-6),
         "History fixture", "History fixture");
     private static readonly DateTimeOffset Target = new(2026, 12, 17, 14, 15, 0, TimeSpan.FromHours(-6));
@@ -48,6 +49,8 @@ public sealed class AiHistorySkillTests
     [TestCase("Show the memory peaks over the last 24 hours", 1440, (int)AiSkillMetric.Memory)]
     [TestCase("Show peak RAM usage over the last day", 1440, (int)AiSkillMetric.Memory)]
     [TestCase("Show GPU peaks over the last day", 1440, (int)AiSkillMetric.Gpu)]
+    [TestCase(GpuTemperatureTrendQuestion, 1440, (int)AiSkillMetric.GpuTemperature)]
+    [TestCase("GPU temp over the last day", 1440, (int)AiSkillMetric.GpuTemperature)]
     public void HistoryRange_UsesRollingMinutesWithoutRequiringAClockTime(string question, int minutes, int metric)
     {
         var request = AiDataIntent.IdentifyRequests(question).Single();
@@ -55,6 +58,49 @@ public sealed class AiHistorySkillTests
         Assert.That(AiQuestionRange.Resolve(request, question, Now, Zone)?.HistoryMinutes, Is.EqualTo(minutes));
         Assert.That(AiQuestionRange.Resolve(request, "Look back over last 10 minutes yesterday.", Now, Zone), Is.Null);
     }
+
+    [Test]
+    public async Task GpuTemperatureHistoryWeightsRecordedTimeAndReportsPeaksAndGaps()
+    {
+        var end = Target.AddSeconds(20).ToUniversalTime();
+        var start = end.AddHours(-24);
+        var old = TemperatureSample(start.AddHours(1), 45, 4);
+        var peak = TemperatureSample(old.Timestamp.AddMinutes(2), 85, 1);
+        var recent = TemperatureSample(end.AddSeconds(-4), 70, 2);
+        var gap = TemperatureSample(end.AddMinutes(-3), 99, 1) with { IsGap = true };
+        var archive = new ResourceTrendArchive();
+        archive.Add(TemperatureSample(start.AddSeconds(-1), 98, 1));
+        archive.Add(peak);
+        archive.Add(recent);
+        var background = new ResourceTrendArchive();
+        background.Add(old);
+        background.Add(peak);
+
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, end, Zone, [peak, gap, recent], archive,
+            readBackgroundTrends: _ => Task.FromResult(background),
+            lookbackMinutes: 1440, peakMetric: AiSkillMetric.GpuTemperature);
+
+        Assert.That(context, Does.Contain(Strings.Format(Strings.AiHistoryWindow,
+                "2026-12-16 14:15:20 -06:00", "2026-12-17 14:15:20 -06:00"))
+            .And.Contain($"Fixture GPU · {Strings.Format(Strings.AiHistoryMetric, "57.9 °C", "85.0 °C")}")
+            .And.Contain(Strings.Format(Strings.AiHistoryMetric, "53.0 °C", "85.0 °C"))
+            .And.Contain(Strings.Format(Strings.AiHistoryMetric, "70.0 °C", "70.0 °C"))
+            .And.Contain("85.0 °C · 2026-12-16 15:17:20 -06:00")
+            .And.Contain(Strings.Format(Strings.AiTemperatureHistoryCoverage, "0:00:07", "23:59:53"))
+            .And.Contain("2026-12-16 15:18:00 -06:00 – 2026-12-17 14:15:00 -06:00")
+            .And.Not.Contain("98.0 °C").And.Not.Contain("99.0 °C"));
+    }
+
+    internal static MonitorSample TemperatureSample(DateTimeOffset at, double celsius, double seconds) =>
+        new(at, null, [], 0)
+        {
+            IntervalSeconds = seconds,
+            Resources = new ResourceSample
+            {
+                GpuId = "fixture-gpu", GpuName = "Fixture GPU",
+                GpuThermals = [new("fixture-gpu", "Fixture GPU", celsius, null, null, null, null)]
+            }
+        };
 
     [TestCase(CombinedPeakQuestion, 720, 720)]
     [TestCase("Show CPU peaks and disk response time in the last hour", 60, 60)]
@@ -316,6 +362,34 @@ public sealed class AiHistorySkillTests
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
+    [Test]
+    public void AskAiGpuTemperatureTrendUsesRetainedHistory()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        var now = DateTimeOffset.UtcNow;
+        window.ResourceTrendsForFixture.Add(AiHistorySkillTests.TemperatureSample(now.AddHours(-15), 44, 1));
+        var recent = AiHistorySkillTests.TemperatureSample(now.AddMinutes(-2), 70, 1);
+        window.Session.Record(recent, recent);
+        using var handler = new UsageReplyHandler(answer: "The recorded GPU temperature rose from 44 to 70 °C.");
+        using var http = new HttpClient(handler);
+        FinishWindowCheck(window.AskAiAsync(AiHistorySkillTests.GpuTemperatureTrendQuestion,
+            new AiClient(http, http), _ => null));
+
+        using var sent = JsonDocument.Parse(handler.Payloads.Single());
+        Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
+        var prompt = sent.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
+        Assert.That(prompt, Does.Contain(Strings.Format(Strings.AiHistoryMetric, "57.0 °C", "70.0 °C"))
+            .And.Contain(Strings.Format(Strings.AiTemperatureHistoryCoverage, "0:00:02", "23:59:58")));
+        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData, Does.Contain("Fixture GPU"));
+    }
+
     [Test]
     public void AskAiCombinedHistoryPeaksUseTheSameRollingWindowInTheReply()
     {

@@ -2852,6 +2852,8 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiHistoryCoverage" xml:space="preserve"><value>記録済みサンプル · {0} ～ {1} · 観測値 {2} 件 · 欠損サンプル {3} 件</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>平均 {0} · ピーク {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>分単位の傾向 · {0} ～ {1} · 記録済み {2} 分</value></data>
+  <data name="AiTemperatureHistoryCoverage" xml:space="preserve"><value>GPU 温度の記録範囲 · 記録済み {0} · 未記録 {1}</value></data>
+  <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>GPU 温度が記録されていない区間 · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>その時刻の前後に WinMon の測定記録はありません。</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>有効で曖昧さのない現地時刻を指定してください。</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>{0} の CPU 使用率上位プロセス</value></data>

@@ -145,7 +145,8 @@ internal static partial class AiDataIntent
             (HistoryQuestion().IsMatch(question) || PerformanceOverview().IsMatch(question) || HistoryMetricName().IsMatch(question)))
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryInterval: true);
         if ((RollingHistoryPrompt().IsMatch(question) || IsPeakQuestion(question) ||
-             ExplicitHistoryQuestion().IsMatch(question) || HealthQuestion().IsMatch(question)) &&
+             ExplicitHistoryQuestion().IsMatch(question) || HealthQuestion().IsMatch(question) ||
+             GpuTemperatureTrendQuestion().IsMatch(question)) &&
             AiQuestionRange.RollingHistoryMinutes(question) is { } minutes)
             return new(AiDataSources.History, Metric: PeakMetrics(question).First(), HistoryMinutes: minutes);
         if (TryHistoryQuestion(question) is { } time)
@@ -341,6 +342,10 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:is|are)\s+(?:(?:my|the|this)\s+)?(?:(?:disk|drive|ssd|hdd|storage)\s+(?:slow|lagging)|(?:cpu|processor)\s+(?:hot|overheating))\b|how hot is\s+(?:(?:my|the|this)\s+)?(?:cpu|processor)\b|(?:(?:what is|what['’]s)\s+(?:my\s+|the current\s+)|(?:show(?: me)?|check|report|get)\s+(?:(?:my|the|current)\s+)*)(?:disk (?:latency|response time)|(?:cpu|processor) temperature|system health)\b)", IgnoreCase)]
     private static partial Regex HealthQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:how|summari[sz]e|describe|what|show)\b[^?!.]*\b)?gpu\s+temp(?:erature)?\b",
+        IgnoreCase)]
+    private static partial Regex GpuTemperatureTrendQuestion();
 
     [GeneratedRegex(@"\b(?:what happened|(?:recorded|recording|capture|history|readings)\b|what was (?:using|happening|running)|what were (?:the|my)|how busy (?:was|were)|which (?:apps|processes) (?:were|used))\b", IgnoreCase)]
     private static partial Regex HistoryQuestion();

@@ -2889,6 +2889,8 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Recorded samples · {0} – {1} · {2} readings · {3} gap samples</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Average {0} · Peak {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Minute trends · {0} – {1} · {2} recorded minutes</value></data>
+  <data name="AiTemperatureHistoryCoverage" xml:space="preserve"><value>GPU temperature coverage · {0} recorded · {1} missing</value></data>
+  <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Intervals without recorded GPU temperature · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon has no recorded readings around that time.</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Use a valid, unambiguous local time.</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>Top CPU processes at {0}</value></data>

@@ -2864,6 +2864,8 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Échantillons enregistrés · {0} – {1} · {2} mesures · {3} échantillons manquants</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Moyenne {0} · Pic {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Tendances par minute · {0} – {1} · {2} minutes enregistrées</value></data>
+  <data name="AiTemperatureHistoryCoverage" xml:space="preserve"><value>Couverture de la température du GPU · {0} enregistrés · {1} sans données</value></data>
+  <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Intervalles sans température GPU enregistrée · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon ne dispose d’aucune mesure enregistrée autour de cette heure.</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Indiquez une heure locale valide et sans ambiguïté.</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>Processus utilisant le plus le processeur à {0}</value></data>

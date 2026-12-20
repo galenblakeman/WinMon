@@ -238,6 +238,8 @@ public static partial class Strings
     public static string AiSuggestionTopCpuPrompt => Get(nameof(AiSuggestionTopCpuPrompt));
     public static string AiSystemHealth => Get(nameof(AiSystemHealth));
     public static string AiSystemHealthUnavailable => Get(nameof(AiSystemHealthUnavailable));
+    public static string AiTemperatureHistoryCoverage => Get(nameof(AiTemperatureHistoryCoverage));
+    public static string AiTemperatureHistoryGaps => Get(nameof(AiTemperatureHistoryGaps));
     public static string AiTestConnection => Get(nameof(AiTestConnection));
     public static string AiUsageUnavailable => Get(nameof(AiUsageUnavailable));
     public static string AiWaiting => Get(nameof(AiWaiting));
