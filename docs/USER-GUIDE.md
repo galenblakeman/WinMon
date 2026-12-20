@@ -11,7 +11,7 @@ Choose the product you use. Each has a separate installer and update path.
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
-## In version 6.4.0
+## In version 6.4.1
 
 - [Set up Ask AI](APP.md#ask-ai) and [chart retained readings](example/README.md#chart-recorded-readings-with-ask-ai).
 - [Record and analyze an incident in Ask AI](example/README.md#record-and-compare-incidents-with-ask-ai).
