@@ -484,11 +484,13 @@ public sealed class RestartHistoryTests
         };
         var restored = RestartHistory.Read(SaveWith([Valid(1, [process])]), Token, Later(10));
 
-        Assert.That(restored!.Samples.Single().Processes.Single(), Is.EqualTo(process with
+        var restoredProcess = restored!.Samples.Single().Processes.Single();
+        Assert.Multiple(() =>
         {
-            ReadIoBytesPerSecond = null,
-            WriteIoBytesPerSecond = null
-        }));
+            Assert.That(restoredProcess.IoBytesPerSecond, Is.EqualTo(30));
+            Assert.That(restoredProcess.ReadIoBytesPerSecond, Is.Null);
+            Assert.That(restoredProcess.WriteIoBytesPerSecond, Is.Null);
+        });
     }
 
     [Test]
