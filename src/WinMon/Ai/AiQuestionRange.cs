@@ -122,7 +122,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         var usageClauses = AiDataIntent.Split(prompt).Select(part => (Text: part, Request: AiDataIntent.Identify(part)))
             .Where(part => part.Request.Sources.HasFlag(AiDataSources.AppUsage)).ToArray();
         var matching = usageClauses.Where(part => part.Request.Period == request.Period &&
-            part.Request.Metric == request.Metric && part.Request.UsageDate == request.UsageDate).ToArray();
+            part.Request.Metric == request.Metric && part.Request.UsageDate == request.UsageDate &&
+            string.Equals(part.Request.Application, request.Application, StringComparison.OrdinalIgnoreCase)).ToArray();
         if (matching.Length == 1) usageClauses = matching;
         if (usageClauses.Length > 1) return null;
         var usageQuestion = usageClauses.Length == 1 ? usageClauses[0].Text : prompt;

@@ -13,6 +13,33 @@ namespace WinMon.Tests;
 
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
+    [Test]
+    public void AskAiComparesTwoNamedAppsUsingTheSamePeriodAndMetric()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences with
+        {
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        var archive = new UsageArchive(TimeZoneInfo.Local);
+        archive.Add(new MonitorSample(new DateTimeOffset(DateTime.Today.AddHours(12)), 80,
+            [new(1, 1, "chrome", 60), new(2, 1, "edge", 20)], 0)
+            { IntervalSeconds = 1, IntervalCpuTicks = 10 * TimeSpan.TicksPerSecond });
+        window.DailyUsageArchive = archive;
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+
+        FinishWindowCheck(window.AskAiAsync("How much CPU did Chrome use today, and how much CPU did Edge use today?",
+            new AiClient(http, http), _ => null));
+
+        Assert.That(handler.Payloads, Has.Count.EqualTo(1), panel.Status.Text);
+        var snapshot = ((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData;
+        Assert.That(snapshot, Does.Contain($"chrome · {Strings.UsageCpuTime}: {UsageText.CpuTime(6 * TimeSpan.TicksPerSecond)}")
+            .And.Contain($"edge · {Strings.UsageCpuTime}: {UsageText.CpuTime(2 * TimeSpan.TicksPerSecond)}"));
+    }
+
     [TestCase("M/d/yyyy", true)]
     [TestCase("yyyy-MM-dd", true)]
     [TestCase("M/d/yyyy", false)]
