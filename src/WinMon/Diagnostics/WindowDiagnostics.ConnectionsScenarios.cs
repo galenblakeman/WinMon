@@ -161,7 +161,7 @@ internal sealed partial class WindowDiagnostics
             "Capture endpoint details or recorded traffic are missing.");
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-capture.png"),
             cancellationToken);
-        view.ShowProcess.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        ShowProcessItem(view)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         RequireConnectionsScenario(
             ReferenceEquals(fixture.SelectedSample, sample) && fixture.ProcessesTab.IsChecked == true,
             "Historical process navigation must preserve the selected sample.");
@@ -243,19 +243,19 @@ internal sealed partial class WindowDiagnostics
         fixture.SetConnectionsForFixture(
             frame with { Connections = [], Ipv4 = new(false, 5), Ipv6 = new(false, 5) });
         RequireConnectionsScenario(
-            view.DisplayedRows.Count == 0 && !view.ShowProcess.IsEnabled && !view.CopyDetails.IsEnabled,
+            view.DisplayedRows.Count == 0 && ShowProcessItem(view)?.IsEnabled != true && !view.CopyDetails.IsEnabled,
             "Unavailable readings retained rows or actions.");
         fixture.SetConnectionsForFixture(frame with
         {
             Connections = endpoints.Select(c => c with { ProcessCreationTicks = created + 1 }).ToArray()
         });
         view.SelectConnectionForFixture(process.ProcessId, created + 1);
-        RequireConnectionsScenario(view.SelectedProcessForFixture is null && !view.ShowProcess.IsEnabled,
+        RequireConnectionsScenario(view.SelectedProcessForFixture is null && ShowProcessItem(view)?.IsEnabled != true,
             "A reused PID inherited process navigation.");
         fixture.SetConnectionsForFixture(frame);
         view.Rows.SelectedItem =
             view.DisplayedRows.First(row => row.Connections.Any(c => c.ProcessId == process.ProcessId));
-        view.ShowProcess.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        ShowProcessItem(view)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         RequireConnectionsScenario(
             fixture.ProcessesTab.IsChecked == true && fixture.Processes.GroupedChip.IsChecked == true,
             "Executable navigation did not open Grouped Processes.");
@@ -269,11 +269,14 @@ internal sealed partial class WindowDiagnostics
         fixture.SetActivityPanelCollapsed(false);
         fixture.SetConnectionsForFixture(frame);
         view.SelectConnectionForFixture(process.ProcessId, created);
-        view.ShowProcess.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        ShowProcessItem(view)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         RequireConnectionsScenario(fixture.ProcessesTab.IsChecked == true && fixture.SelectedSample is null,
             "Show in Processes did not navigate to the live process.");
         fixture.ConnectionsTab.IsChecked = true;
     }
+
+    private static MenuItem? ShowProcessItem(ConnectionsView view) =>
+        view.CreateMoreMenu()?.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ConnectionsShowProcess));
 
     private async Task CaptureConnectionsTrafficAsync(
         MainWindow fixture, ConnectionsView view, ProcessNetworkFrame traffic, ProcessUsage process,

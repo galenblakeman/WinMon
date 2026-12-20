@@ -5,6 +5,7 @@ using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Monitoring;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
@@ -21,6 +22,10 @@ public sealed class ProcessNavigationCharacterizationTests
         { ImagePath = @"C:\Apps\example.exe" };
 
     private const string SharedConnectionQuery = "example";
+
+    private static MenuItem ShowProcessItem(ConnectionsView view) =>
+        view.CreateMoreMenu()!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ConnectionsShowProcess));
+
     private readonly List<object> _addedResources = [];
     private MainWindow? _window;
 
@@ -314,12 +319,12 @@ public sealed class ProcessNavigationCharacterizationTests
             Frame(members.Select(member => Connection(member.ProcessId, member.CreationTicks)).ToArray()),
             members, window.SelectedSample is not null);
         window.ConnectionView.Rows.SelectedItem = window.ConnectionView.DisplayedRows.Single();
-        Assert.That(window.ConnectionView.ShowProcess.IsEnabled, Is.True);
+        Assert.That(ShowProcessItem(window.ConnectionView).IsEnabled, Is.True);
     }
 
     private static void ClickConnectionOwner(MainWindow window)
     {
-        window.ConnectionView.ShowProcess.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ShowProcessItem(window.ConnectionView).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
     }
 
     [TestCase(false, false)]
@@ -415,6 +420,8 @@ public sealed class ProcessNavigationCharacterizationTests
         var original = Sample(0, Process);
         window.Session.Record(original, original);
         PrepareConnectionOwnerButton(window, Process);
+        var openMenuItem = ShowProcessItem(window.ConnectionView);
+        Assert.That(openMenuItem.IsEnabled, Is.True);
         window.Processes.Selection.Select(Process, false);
         if (replacement == "selected-empty")
         {
@@ -433,10 +440,8 @@ public sealed class ProcessNavigationCharacterizationTests
             window.Session.Record(next, replacement == "no-full" ? null : next);
         }
 
-        Assert.That(window.ConnectionView.ShowProcess.IsEnabled, Is.True,
-            "No row refresh has occurred since eligibility was observed.");
-
-        ClickConnectionOwner(window);
+        Assert.That(ShowProcessItem(window.ConnectionView).IsEnabled, Is.False);
+        openMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
         Assert.Multiple(() =>
         {

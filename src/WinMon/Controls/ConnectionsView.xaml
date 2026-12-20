@@ -543,12 +543,6 @@
                             Click="OnCopyDetails"
                             Content="{Binding [CopyDetails], Source={x:Static r:Strings.Text}}"
                             Style="{DynamicResource ActionBarButton}" />
-                        <Button
-                            x:Name="ShowProcess"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Process}"
-                            Click="OnShowProcess"
-                            Content="{Binding [ConnectionsShowProcess], Source={x:Static r:Strings.Text}}"
-                            Style="{DynamicResource ActionBarButton}" />
                         <Button x:Name="MoreActions" Click="OnMoreActions" IsEnabled="False"
                                 Style="{DynamicResource ActionBarMoreButton}" />
                         <Border Style="{DynamicResource ActionBarDivider}" />

@@ -85,7 +85,7 @@ public sealed class ServiceRefreshCharacterizationTests
                 Is.EqualTo(Strings.Format(Strings.PinnedServiceCount, 2)));
             Assert.That(((TextBlock)_view.FindName("PinSummary")).Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(Shown, Is.Empty);
-            Assert.That(((Button)_view.FindName("Stop")).IsEnabled, Is.False);
+            Assert.That(_view.CreateMoreMenu(), Is.Null);
         });
     }
 
@@ -199,7 +199,9 @@ public sealed class ServiceRefreshCharacterizationTests
         Rows.SelectedItem = null;
         Rows.SelectedItem = Shown.Single();
         Assert.That(((TextBlock)_view.FindName("Summary")).Text, Is.EqualTo("Alpha"));
-        Assert.That(((Button)_view.FindName("Stop")).IsEnabled, Is.True);
+        var stop = _view.CreateMoreMenu()!.Items.OfType<MenuItem>()
+            .Single(item => Equals(item.Header, Strings.StopService));
+        Assert.That(stop.IsEnabled, Is.True);
         _view.Update(frame, [frame], false);
         Assert.That(Shown, Has.Length.EqualTo(1));
         Assert.That(((TextBlock)_view.FindName("Notice")).Visibility, Is.EqualTo(Visibility.Collapsed));

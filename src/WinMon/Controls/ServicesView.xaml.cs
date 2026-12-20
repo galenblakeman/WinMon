@@ -548,14 +548,8 @@ public partial class ServicesView
         var row = _actionRow;
         Properties.IsEnabled = row is not null && _frame?.Available == true;
         CopyDetails.IsEnabled = row is not null;
-        Start.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "start");
-        Stop.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "stop");
-        Restart.IsEnabled = Stop.IsEnabled;
         MoreActions.IsEnabled = Properties.IsEnabled;
         UpdateSelectionSummary(row);
-        Stop.BorderBrush = SystemParameters.HighContrast
-            ? SystemColors.WindowTextBrush
-            : (Brush)FindResource("ServiceStopOutline");
     }
 
     private void UpdateSelectionSummary(ServiceDisplayRow? row)
@@ -636,26 +630,6 @@ public partial class ServicesView
             row.Group.Host is { } host ? new[] { host } : [];
         foreach (var member in processes)
             text.AppendLine($"  {member.Name} · {Strings.Format(Strings.PID, member.ProcessId)}");
-    }
-
-    private void OnStart(object sender, RoutedEventArgs e)
-    {
-        Request("start");
-    }
-
-    private void OnStop(object sender, RoutedEventArgs e)
-    {
-        Request("stop");
-    }
-
-    private void OnRestart(object sender, RoutedEventArgs e)
-    {
-        Request("restart");
-    }
-
-    private void Request(string action)
-    {
-        if (_actionRow is { Service: { } service } row) RequestService(service, row.Group.Host, action);
     }
 
     private bool CanServiceAction(ServiceObservation? service, ProcessUsage? host, string action)
@@ -758,7 +732,6 @@ public partial class ServicesView
             CopyRequested?.Invoke(RowHistoryText.Service(name, service?.Name, groupKey, identity, history)));
         if (service is { Name.Length: > 0 } && CaptureRuleRequested is { } addCaptureRule)
             Add(Strings.CaptureAddRuleMenu, ButtonIcon.CaptureFrame, true, () => addCaptureRule(service.Name));
-        if (moreOnly) return menu;
         menu.Items.Add(new Separator());
         Add(Strings.StartService, ButtonIcon.Start, CanServiceAction(service, host, "start"),
             () => RequestService(service!, host, "start"));

@@ -22,6 +22,8 @@ The toggle sat at the right end of the Processes, Services and Usage tab strip, 
 
 Services, Connections, Usage, and Startup Apps now have **More** menus built from the same actions as their row menus. They offer the actions absent from each bar and capture the selected row when opened. Startup Apps shows **More** when Ask AI is enabled.
 
+The Services bar shows **Properties**, **Copy details**, **More**, and the collapse chevron. **Start**, **Stop**, and **Restart** sit together in **More**. The Connections bar offers **Show in Processes** through **More**.
+
 ## Departures
 
 - The design paired the chevron with a pill grip on the bar's top edge that could also be dragged. The grip was built and then removed: two controls for one action made the bar busier without adding anything the chevron and **Show actions** did not already do.

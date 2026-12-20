@@ -827,7 +827,6 @@ public partial class ConnectionsView
         ActionsDrawer.Summarize(SelectionName.Text, SelectionDetail.Text, row is not null);
         CopyDetails.IsEnabled = row is { Connections.Count: > 0 } && _frame?.Available == true;
         Properties.IsEnabled = CopyDetails.IsEnabled;
-        ShowProcess.IsEnabled = row?.Members.Any(member => CanShowInProcesses?.Invoke(member) ?? true) == true;
         MoreActions.IsEnabled = row is not null;
     }
 
@@ -908,7 +907,18 @@ public partial class ConnectionsView
         var menu = ActionBarMenu.Create();
         AddAskAiMenuItems?.Invoke(menu, row);
 
-        if (!moreOnly)
+        if (moreOnly)
+        {
+            var members = row.Members;
+            var show = ProcessRow.ActionItem(Strings.ConnectionsShowProcess, ButtonIcon.Process);
+            show.IsEnabled = CanShowProcesses(members);
+            show.Click += (_, _) =>
+            {
+                if (show.IsEnabled && CanShowProcesses(members)) GroupRequested?.Invoke(members);
+            };
+            menu.Items.Add(show);
+        }
+        else
         {
             var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
             var details = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
@@ -940,13 +950,8 @@ public partial class ConnectionsView
         return menu;
     }
 
-    private void OnShowProcess(object sender, RoutedEventArgs e)
-    {
-        if (!ShowProcess.IsEnabled) return;
-        if (Rows.SelectedItem is not ConnectionDisplayRow row) return;
-        if (row.Members.Count > 0)
-            GroupRequested?.Invoke(row.Members);
-    }
+    private bool CanShowProcesses(IReadOnlyList<ProcessUsage> members) =>
+        members.Any(member => CanShowInProcesses?.Invoke(member) ?? true);
 
     private string Details(ConnectionDisplayRow row)
     {

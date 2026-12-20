@@ -223,8 +223,9 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Copy capture must append the selected Services view.");
         await File.WriteAllTextAsync(Path.Combine(output, "services-copied-capture.txt"), copiedCapture,
             cancellationToken);
-        if (fixture.ServiceView.Stop.IsEnabled || fixture.ServiceView.Restart.IsEnabled ||
-            fixture.ServiceView.Start.IsEnabled)
+        var serviceCommands = new[] { Strings.StartService, Strings.StopService, Strings.RestartService };
+        if (fixture.ServiceView.CreateMoreMenu()?.Items.OfType<MenuItem>()
+                .Any(item => item.IsEnabled && item.Header is string label && serviceCommands.Contains(label)) == true)
             throw new InvalidOperationException("Historical service actions must be disabled.");
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-snapshot.png"), cancellationToken);
         var lastRecorded = fixture.Session.History.Samples[^1];
