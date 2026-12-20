@@ -200,8 +200,8 @@ public partial class MainWindow
         {
             var previous = _preferences;
             _preferences = value;
-            if (value.Ai != previous.Ai) ResetAskAiPreferences();
-            else if (value.DataMode != previous.DataMode) UpdateAskAiDataMode(previous.DataMode);
+            if (value.Ai != previous.Ai) ApplyAskAiPreferenceChanges(previous.Ai);
+            if (value.DataMode != previous.DataMode) UpdateAskAiDataMode(previous.DataMode);
             if (!Equals(ActivityTopSelector.SelectedValue, value.TopProcessCount))
                 ApplyActivityTopCount(value.TopProcessCount);
         }

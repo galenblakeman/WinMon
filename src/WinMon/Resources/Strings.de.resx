@@ -2792,6 +2792,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>Lesevorgänge/s</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>Die Prozessmesswerte zeigen die Situation zum ausgewählten Zeitpunkt.</value></data>
   <data name="AskAi" xml:space="preserve"><value>KI fragen</value></data>
+  <data name="AiShowTokenUsage" xml:space="preserve"><value>Tokenverbrauch anzeigen</value></data>
   <data name="AiEnable" xml:space="preserve"><value>KI-Assistenten aktivieren</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Anbieter</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Lokale API-Adresse</value></data>

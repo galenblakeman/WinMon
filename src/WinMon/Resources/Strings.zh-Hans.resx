@@ -2780,6 +2780,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>读取/秒</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>进程读数用于了解所选时刻的情况。</value></data>
   <data name="AskAi" xml:space="preserve"><value>询问 AI</value></data>
+  <data name="AiShowTokenUsage" xml:space="preserve"><value>显示令牌用量</value></data>
   <data name="AiEnable" xml:space="preserve"><value>启用 AI 助手</value></data>
   <data name="AiProvider" xml:space="preserve"><value>提供商</value></data>
   <data name="AiAddress" xml:space="preserve"><value>本地 API 地址</value></data>

@@ -330,8 +330,14 @@ public partial class MainWindow
         _askAiPanel?.UpdateDataMode(_preferences.Ai, mode);
     }
 
-    private void ResetAskAiPreferences()
+    private void ApplyAskAiPreferenceChanges(AiPreferences previous)
     {
+        if (_preferences.Ai == (previous with { ShowTokenUsage = _preferences.Ai.ShowTokenUsage }))
+        {
+            _askAiPanel?.SetTokenUsageVisible(_preferences.Ai.ShowTokenUsage);
+            return;
+        }
+
         _aiRequest?.Cancel();
         _aiReview = null;
         _aiStatus = "";

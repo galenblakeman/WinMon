@@ -65,7 +65,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var names = new[]
         {
             "ask-ai-data-review.png", "ask-ai-network-review.png", "ask-ai-combined-review.png",
-            "ask-ai-explain-spike-review.png", "ask-ai-history-cloud-review.png", "ask-ai-capture-rule-draft.png"
+            "ask-ai-explain-spike-review.png", "ask-ai-history-cloud-review.png", "ask-ai-capture-rule-draft.png",
+            "ask-ai-usage-hidden.png"
         };
         var diagnostic = new WindowDiagnostics(window)
         {

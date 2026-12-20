@@ -549,6 +549,22 @@ internal sealed partial class WindowDiagnostics
                 breakdown.IsExpanded = true;
                 await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-usage-expanded.png"), 1, cancellationToken);
                 breakdown.IsExpanded = false;
+                var preferences = window.Preferences;
+                try
+                {
+                    window.Preferences = preferences with { Ai = preferences.Ai with { ShowTokenUsage = false } };
+                    window.UpdateLayout();
+                    if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter hiddenReply ||
+                        hiddenReply.ContentTemplate.FindName("MessageUsage", hiddenReply) is not Expander
+                            { Visibility: Visibility.Collapsed } ||
+                        panel.ChatTokenTotal.Visibility != Visibility.Collapsed)
+                        throw new InvalidOperationException("Ask AI still shows token usage with the display turned off.");
+                    await CaptureGalleryVisualAsync(window, Path.Combine(output, "ask-ai-usage-hidden.png"), 1, cancellationToken);
+                }
+                finally
+                {
+                    window.Preferences = preferences;
+                }
             }
         }
     }

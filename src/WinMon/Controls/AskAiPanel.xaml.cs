@@ -34,6 +34,7 @@ internal sealed record AiPanelState(AiPreferences Preferences, IReadOnlyList<AiM
 public partial class AskAiPanel : UserControl
 {
     private IReadOnlyList<AiMessage>? _messages;
+    private bool _showTokenUsage;
     private readonly DispatcherTimer _copyFeedbackTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private Button? _copiedButton;
     private AiCaptureDraft? _shownDraft;
@@ -62,40 +63,8 @@ public partial class AskAiPanel : UserControl
     internal void Update(AiPanelState state)
     {
         var preferences = state.Preferences;
-        if (!ReferenceEquals(_messages, state.Messages))
-        {
-            _messages = state.Messages;
-            var chatUsage = default(AiTokenUsage);
-            Transcript.ItemsSource = state.Messages.Select((message, index) =>
-            {
-                if (message.Role == "user")
-                    return new AiChatLine(Strings.AiYou, message.Content, message.WinMonData, Strings.AiCopyQuestion);
-
-                var label = message.Origin is { } origin ? $"{origin.Provider} · {origin.Model}" : null;
-                var autoApproval = message.SnapshotAutoApproval is { } provider
-                    ? Strings.Format(Strings.AiAutoSendEvidence, AiPreferences.CloudName(provider))
-                    : null;
-                chatUsage += message.Usage ?? AiTokenUsage.Unavailable;
-                var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
-                    Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(state.Messages, index), autoApproval,
-                    IsReply: true) { Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray() };
-                return message.Usage switch
-                {
-                    null => line,
-                    { Requests: 0 } => line with { UsageStatus = Strings.AiUsageNoModel },
-                    { ReportedRequests: 0 } => line with { UsageStatus = Strings.AiTokenUsageUnavailable },
-                    { } usage => line with
-                    {
-                        UsageHeader = Strings.Format(usage.IsPartial ? Strings.AiUsageReportedTokens : Strings.AiUsageTokens, usage.Total),
-                        UsageBreakdown = Strings.Format(Strings.AiUsageBreakdown, usage.Input, usage.Output),
-                        UsageRequests = usage.Requests == 1 ? Strings.AiUsageOneRequest :
-                            Strings.Format(Strings.AiUsageRequests, usage.Requests)
-                    }
-                };
-            }).ToArray();
-            ChatTokenTotal.Text = chatUsage.ReportedRequests == 0 ? "" :
-                Strings.Format(chatUsage.IsPartial ? Strings.AiUsageReportedChatTotal : Strings.AiUsageChatTotal, chatUsage.Total);
-        }
+        if (!ReferenceEquals(_messages, state.Messages) || _showTokenUsage != preferences.ShowTokenUsage)
+            UpdateTranscript(state.Messages, preferences.ShowTokenUsage);
 
         if (!string.Equals(_shownPendingReply, state.PendingReply, StringComparison.Ordinal))
         {
@@ -109,6 +78,50 @@ public partial class AskAiPanel : UserControl
         UpdateDataReview(state);
         UpdateCaptureDraft(state.Draft);
         if (state.Busy || state.Messages.Count > 0) Scroll.ScrollToEnd();
+    }
+
+    internal void SetTokenUsageVisible(bool show)
+    {
+        if (_messages is not null && _showTokenUsage != show) UpdateTranscript(_messages, show);
+        UpdateTokenTotalVisibility();
+    }
+
+    private void UpdateTranscript(IReadOnlyList<AiMessage> messages, bool showTokenUsage)
+    {
+        _messages = messages;
+        _showTokenUsage = showTokenUsage;
+        var chatUsage = default(AiTokenUsage);
+        Transcript.ItemsSource = messages.Select((message, index) =>
+        {
+            if (message.Role == "user")
+                return new AiChatLine(Strings.AiYou, message.Content, message.WinMonData, Strings.AiCopyQuestion);
+
+            var label = message.Origin is { } origin ? $"{origin.Provider} · {origin.Model}" : null;
+            var autoApproval = message.SnapshotAutoApproval is { } provider
+                ? Strings.Format(Strings.AiAutoSendEvidence, AiPreferences.CloudName(provider))
+                : null;
+            var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
+                Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(messages, index), autoApproval,
+                IsReply: true) { Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray() };
+            if (!showTokenUsage) return line;
+
+            chatUsage += message.Usage ?? AiTokenUsage.Unavailable;
+            return message.Usage switch
+            {
+                null => line,
+                { Requests: 0 } => line with { UsageStatus = Strings.AiUsageNoModel },
+                { ReportedRequests: 0 } => line with { UsageStatus = Strings.AiTokenUsageUnavailable },
+                { } usage => line with
+                {
+                    UsageHeader = Strings.Format(usage.IsPartial ? Strings.AiUsageReportedTokens : Strings.AiUsageTokens, usage.Total),
+                    UsageBreakdown = Strings.Format(Strings.AiUsageBreakdown, usage.Input, usage.Output),
+                    UsageRequests = usage.Requests == 1 ? Strings.AiUsageOneRequest :
+                        Strings.Format(Strings.AiUsageRequests, usage.Requests)
+                }
+            };
+        }).ToArray();
+        ChatTokenTotal.Text = chatUsage.ReportedRequests == 0 ? "" :
+            Strings.Format(chatUsage.IsPartial ? Strings.AiUsageReportedChatTotal : Strings.AiUsageChatTotal, chatUsage.Total);
     }
 
     private void UpdateStatus(AiPanelState state)
@@ -132,11 +145,14 @@ public partial class AskAiPanel : UserControl
         Prompt.IsEnabled = Ask.IsEnabled;
         Suggestions.IsEnabled = Prompt.IsEnabled;
         Composer.Visibility = state.Draft is null ? Visibility.Visible : Visibility.Collapsed;
-        ChatTokenTotal.Visibility = state.Draft is null && ChatTokenTotal.Text.Length > 0
-            ? Visibility.Visible : Visibility.Collapsed;
+        UpdateTokenTotalVisibility();
         NewChat.IsEnabled = preferences.Enabled && state.Draft?.Saving != true;
         ChatHistory.IsEnabled = preferences.Enabled && !state.Busy && state.Draft?.Saving != true;
     }
+
+    private void UpdateTokenTotalVisibility() =>
+        ChatTokenTotal.Visibility = Composer.Visibility == Visibility.Visible && ChatTokenTotal.Text.Length > 0
+            ? Visibility.Visible : Visibility.Collapsed;
 
     private void OnSnapshotLink(object sender, RoutedEventArgs args)
     {

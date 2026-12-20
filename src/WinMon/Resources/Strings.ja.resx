@@ -2780,6 +2780,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>読み取り/秒</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>プロセスの測定値は、選択した時点の状況を示します。</value></data>
   <data name="AskAi" xml:space="preserve"><value>AI に質問</value></data>
+  <data name="AiShowTokenUsage" xml:space="preserve"><value>トークン使用量を表示</value></data>
   <data name="AiEnable" xml:space="preserve"><value>AI アシスタントを有効にする</value></data>
   <data name="AiProvider" xml:space="preserve"><value>プロバイダー</value></data>
   <data name="AiAddress" xml:space="preserve"><value>ローカル API アドレス</value></data>

@@ -31,6 +31,7 @@ public partial class AiSettingsSection : UserControl
         _hasSavedKey = hasSavedKey ?? AiCredentials.HasSavedKey;
         InitializeComponent();
         EnabledCheck.IsChecked = preferences.Enabled;
+        ShowTokenUsageCheck.IsChecked = preferences.ShowTokenUsage;
         EnabledCheck.Checked += (_, _) => EnabledChanged?.Invoke(true);
         EnabledCheck.Unchecked += (_, _) => EnabledChanged?.Invoke(false);
         Provider.SelectedValue = preferences.Provider;
@@ -78,7 +79,7 @@ public partial class AiSettingsSection : UserControl
 
     internal AiPreferences Read()
     {
-        var draft = _draft with { Enabled = IsOn };
+        var draft = _draft with { Enabled = IsOn, ShowTokenUsage = ShowTokenUsageCheck.IsChecked == true };
         var model = AiPreferences.CleanModel(Model.Text);
         return draft.Provider switch
         {

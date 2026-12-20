@@ -2780,6 +2780,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>읽기/초</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>프로세스 측정값은 선택한 시점의 상황을 보여 줍니다.</value></data>
   <data name="AskAi" xml:space="preserve"><value>AI에게 질문</value></data>
+  <data name="AiShowTokenUsage" xml:space="preserve"><value>토큰 사용량 표시</value></data>
   <data name="AiEnable" xml:space="preserve"><value>AI 도우미 사용</value></data>
   <data name="AiProvider" xml:space="preserve"><value>제공업체</value></data>
   <data name="AiAddress" xml:space="preserve"><value>로컬 API 주소</value></data>

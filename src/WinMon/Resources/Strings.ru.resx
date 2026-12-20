@@ -2780,6 +2780,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>чтений/с</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>Показатели процессов описывают ситуацию в выбранный момент.</value></data>
   <data name="AskAi" xml:space="preserve"><value>Спросить ИИ</value></data>
+  <data name="AiShowTokenUsage" xml:space="preserve"><value>Показывать расход токенов</value></data>
   <data name="AiEnable" xml:space="preserve"><value>Включить ИИ-помощника</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Поставщик</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Адрес локального API</value></data>

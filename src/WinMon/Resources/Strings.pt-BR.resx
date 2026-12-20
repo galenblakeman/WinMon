@@ -2780,6 +2780,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="CaptureReadsPerSecond" xml:space="preserve"><value>leituras/s</value></data>
   <data name="CaptureProcessContext" xml:space="preserve"><value>As medições dos processos dão contexto ao momento selecionado.</value></data>
   <data name="AskAi" xml:space="preserve"><value>Perguntar à IA</value></data>
+  <data name="AiShowTokenUsage" xml:space="preserve"><value>Mostrar uso de tokens</value></data>
   <data name="AiEnable" xml:space="preserve"><value>Ativar o assistente de IA</value></data>
   <data name="AiProvider" xml:space="preserve"><value>Provedor</value></data>
   <data name="AiAddress" xml:space="preserve"><value>Endereço da API local</value></data>

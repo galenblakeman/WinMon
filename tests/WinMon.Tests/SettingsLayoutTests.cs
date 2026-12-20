@@ -4,11 +4,13 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
+using WinMon.Controls;
 using WinMon.Diagnostics;
 using WinMon.Monitoring;
 using WinMon.Preferences;
@@ -44,6 +46,50 @@ public sealed class SettingsLayoutTests
         section.Provider.SelectedValue = AiProvider.Claude;
         Assert.That(section.LocalFields.Visibility, Is.EqualTo(Visibility.Collapsed));
         Assert.That(section.LocalSetupLink.NavigateUri, Is.Null);
+    }
+
+    [Test]
+    public void AiTokenUsageSettingHidesAndRestoresExistingReplyCounts()
+    {
+        var section = new AiSettingsSection(new AiPreferences { Enabled = true, LocalModel = "demo" });
+        Assert.That(section.ShowTokenUsageCheck.IsChecked, Is.True);
+
+        var panel = new AskAiPanel();
+        AiMessage[] messages =
+        [
+            new("user", "Question"),
+            new("assistant", "Answer") { Usage = new AiTokenUsage(24, 6, 1, 1) },
+            new("assistant", "Local answer") { Usage = default(AiTokenUsage) }
+        ];
+        var state = new AiPanelState(section.Read(), messages, "Streaming…", "", true, AiDataMode.Off, null);
+        panel.Update(state);
+        Assert.That(panel.ChatTokenTotal.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[1].UsageHeader, Is.Not.Empty);
+
+        section.ShowTokenUsageCheck.IsChecked = false;
+        section.Provider.SelectedValue = AiProvider.Claude;
+        Assert.That(section.Read().ShowTokenUsage, Is.False);
+        panel.SetTokenUsageVisible(section.Read().ShowTokenUsage);
+        var hidden = (AiChatLine[])panel.Transcript.ItemsSource;
+        Assert.Multiple(() =>
+        {
+            Assert.That(panel.ChatTokenTotal.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(hidden[1].UsageHeader, Is.Null);
+            Assert.That(hidden[2].UsageStatus, Is.Null);
+            Assert.That(new TextRange(panel.PendingReply.ContentStart, panel.PendingReply.ContentEnd).Text,
+                Is.EqualTo("Streaming…"));
+        });
+
+        section.ShowTokenUsageCheck.IsChecked = true;
+        panel.Update(state with { Preferences = section.Read() });
+        var restored = (AiChatLine[])panel.Transcript.ItemsSource;
+        Assert.Multiple(() =>
+        {
+            Assert.That(panel.ChatTokenTotal.Text, Is.EqualTo(Strings.Format(Strings.AiUsageChatTotal, 30)));
+            Assert.That(panel.ChatTokenTotal.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(restored[1].UsageHeader, Is.EqualTo(Strings.Format(Strings.AiUsageTokens, 30)));
+            Assert.That(restored[2].UsageStatus, Is.EqualTo(Strings.AiUsageNoModel));
+        });
     }
 
     [Test]

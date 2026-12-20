@@ -202,6 +202,7 @@ public static partial class Strings
     public static string AiSendChat => Get(nameof(AiSendChat));
     public static string AiSendData => Get(nameof(AiSendData));
     public static string AiSetupOpenFailed => Get(nameof(AiSetupOpenFailed));
+    public static string AiShowTokenUsage => Get(nameof(AiShowTokenUsage));
     public static string AiSlowdown => Get(nameof(AiSlowdown));
     public static string AiSlowdownContributor => Get(nameof(AiSlowdownContributor));
     public static string AiSlowdownElevated => Get(nameof(AiSlowdownElevated));
