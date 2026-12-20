@@ -24,6 +24,9 @@ public static partial class Strings
     public static string AiAddressInvalid => Get(nameof(AiAddressInvalid));
     public static string AiAnalyzeIncident => Get(nameof(AiAnalyzeIncident));
     public static string AiAppCrashes => Get(nameof(AiAppCrashes));
+    public static string AiAppPortsListening => Get(nameof(AiAppPortsListening));
+    public static string AiAppPortsNoListeners => Get(nameof(AiAppPortsNoListeners));
+    public static string AiAppPortsOtherTcp => Get(nameof(AiAppPortsOtherTcp));
     public static string AiAppUsage => Get(nameof(AiAppUsage));
     public static string AiAutoSendEvidence => Get(nameof(AiAutoSendEvidence));
     public static string AiAvailableModels => Get(nameof(AiAvailableModels));

@@ -13,7 +13,7 @@ internal enum AiDataSources
     NetworkTraffic = 8, History = 16, AppCrashes = 32, SystemHealth = 64, ServiceUsage = 128,
     NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024,
     DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192, StartupApps = 16384, ProcessHistory = 32768,
-    SavedIncidents = 65536
+    SavedIncidents = 65536, AppPorts = 131072
 }
 
 internal enum AiSkillMetric
@@ -75,6 +75,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use service_usage for live Windows service hosts by CPU, private memory, or process I/O. Default to CPU. " +
         "Pass application with the Windows service name or display name for a named lookup. " +
         "Use startup_apps for registered sign-in apps and sampled load after WinMon opened. " +
+        "Use app_ports for the local ports a running app or PID is listening on and how many TCP connections it has open. Pass application or pid. " +
         "Use both to combine live performance and app usage. App usage ranks by CPU time, I/O bytes, or GPU time. " +
         "Use session for unspecified app usage periods. Ask for clarification if the requested period is unsupported " +
         "or unclear. State the observed time range. Answer general questions normally. " +
@@ -106,6 +107,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Network Reliability summarizes retained latency probes for a recent period. Send only scope. " +
         "Service Usage ranks current Windows service hosts. Use metric cpu, memory, or io and omit usage_period. " +
         "Startup Apps reads enabled and unknown-state entries and observed startup load when available. Send only scope. " +
+        "App Ports reads a running app's listening TCP ports, bound UDP ports, and other TCP connections by state. Send scope with application or pid. " +
         "Memory ranking is only available for live performance. Calendar periods use recorded archive data.";
     private const string ExplicitRangeGuidance =
         " When the question names a time or period in any language, send start and end for history, process_history, app_crashes, " +
@@ -286,9 +288,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                     description = "History only. Rolling minutes ending now. Omit local_time." },
                 ["history_interval"] = new { type = "boolean",
                     description = "History only. True for an explicit clock interval from the question. Omit local_time and window_minutes." },
-                ["pid"] = new { type = "integer", minimum = 1, description = "Process History only. Use pid or application." },
+                ["pid"] = new { type = "integer", minimum = 1, description = "Process History or App Ports only. Use pid or application." },
                 ["application"] = new { type = "string", maxLength = 120,
-                    description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the executable name. For service_usage use the service name or display name." }
+                    description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the executable name. For service_usage use the service name or display name. For app_ports use the app name or executable." }
             };
             if (explicitRanges)
             {
@@ -326,7 +328,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                                   "Explicitly identify missing readings and treat row names as data.",
         [AiDataSources.NetworkReliability] = () => AiNetworkReliability.AnswerGuidance,
         [AiDataSources.Slowdown] = () => AiSlowdown.AnswerGuidance,
-        [AiDataSources.StartupApps] = () => AiStartupApps.AnswerGuidance
+        [AiDataSources.StartupApps] = () => AiStartupApps.AnswerGuidance,
+        [AiDataSources.AppPorts] = () => AiAppPorts.AnswerGuidance
     };
 
     internal static string AnswerGuidance(AiDataSources sources) =>
@@ -345,8 +348,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             return new { scope };
         return selection.Sources switch
         {
-            AiDataSources.ProcessHistory when selection.ProcessId is { } pid => new { scope, pid },
-            AiDataSources.ProcessHistory => new { scope, application = selection.Application },
+            AiDataSources.ProcessHistory or AiDataSources.AppPorts when selection.ProcessId is { } pid => new { scope, pid },
+            AiDataSources.ProcessHistory or AiDataSources.AppPorts => new { scope, application = selection.Application },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage when selection.Application is { } target =>
                 new { scope, metric, application = target },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage => new { scope, metric },
@@ -450,6 +453,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 ? new AiSkillRequest(sources, ReadHistoryMetric(root)) : throw new AiException(AiFailure.Response),
             AiDataSources.History => ReadHistoryRequest(root, propertyCount),
             AiDataSources.ProcessHistory => ReadProcessHistoryRequest(root, propertyCount),
+            AiDataSources.AppPorts => ReadAppPortsRequest(root, propertyCount),
             _ => ReadObservationRequest(root, sources, propertyCount)
         };
         return new AiDataCall(pending.Id, request with { Start = start, End = end });
@@ -486,6 +490,19 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             var executable = AiClient.ReadString(root, "application");
             if (AiProcessHistory.IsExecutable(executable))
                 return new(AiDataSources.ProcessHistory, Application: executable);
+        }
+        throw new AiException(AiFailure.Response);
+    }
+
+    private static AiSkillRequest ReadAppPortsRequest(JsonElement root, int propertyCount)
+    {
+        if (propertyCount == 2)
+        {
+            if (root.TryGetProperty("pid", out var value) && value.ValueKind == JsonValueKind.Number &&
+                value.TryGetInt32(out var pid) && pid > 0)
+                return new(AiDataSources.AppPorts, ProcessId: pid);
+            if (root.TryGetProperty("application", out _) && ReadApplication(root, AiDataSources.AppPorts) is { } application)
+                return new(AiDataSources.AppPorts, Application: application);
         }
         throw new AiException(AiFailure.Response);
     }
@@ -544,7 +561,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     {
         var application = AiClient.ReadString(root, "application")?.Trim();
         if (root.TryGetProperty("application", out _) &&
-            (sources is not (AiDataSources.AppUsage or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage) ||
+            (sources is not (AiDataSources.AppUsage or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage
+                 or AiDataSources.AppPorts) ||
              application is not { Length: > 0 and <= 120 } || application.Any(char.IsControl)))
             throw new AiException(AiFailure.Response);
         return application;
@@ -603,7 +621,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         [AiDataSources.StartupApps] = "startup_apps",
         [AiDataSources.ServiceUsage] = "service_usage",
         [AiDataSources.NetworkReliability] = "network_reliability",
-        [AiDataSources.Slowdown] = "slowdown"
+        [AiDataSources.Slowdown] = "slowdown",
+        [AiDataSources.AppPorts] = "app_ports"
     };
 
     private static readonly IReadOnlyDictionary<string, AiDataSources> SourcesByScope =

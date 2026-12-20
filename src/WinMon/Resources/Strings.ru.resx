@@ -2831,6 +2831,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiLocalPort" xml:space="preserve"><value>Локальный порт {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Для этого порта не обнаружена локальная конечная точка, связанная с процессом.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Показано {0} из {1} обнаруженных владельцев.</value></data>
+  <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Нет прослушиваемых портов TCP или привязанных портов UDP.</value></data>
+  <data name="AiAppPortsListening" xml:space="preserve"><value>Прослушиваемые порты TCP и привязанные порты UDP:</value></data>
+  <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Другие подключения TCP · {0}</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы проверять локальные порты.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы просмотреть текущие сведения о процессе.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Сначала найдите локальный порт с одним подтверждённым владельцем, затем спросите об этом PID.</value></data>

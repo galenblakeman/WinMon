@@ -2843,6 +2843,9 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>Puerto local {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>No se observó ningún punto de conexión local asociado a un proceso en este puerto.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Se muestran {0} de {1} propietarios observados.</value></data>
+  <data name="AiAppPortsNoListeners" xml:space="preserve"><value>No hay puertos TCP en escucha ni puertos UDP enlazados.</value></data>
+  <data name="AiAppPortsListening" xml:space="preserve"><value>Puertos TCP en escucha y puertos UDP enlazados:</value></data>
+  <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Otras conexiones TCP · {0}</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Activa las métricas en Datos de WinMon para consultar los puertos locales.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Activa las métricas en Datos de WinMon para ver los detalles actuales del proceso.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Consulta primero un puerto local con un único propietario verificado y luego pregunta por ese PID.</value></data>

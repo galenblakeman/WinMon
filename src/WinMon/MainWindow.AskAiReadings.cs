@@ -47,6 +47,7 @@ public partial class MainWindow
                 [AiDataSources.AppCrashes] = () => Strings.AiCrashUnavailable,
                 [AiDataSources.SystemHealth] = () => Strings.AiSystemHealthUnavailable,
                 [AiDataSources.DiskCapacity] = () => Strings.AiDiskCapacityUnavailable,
+                [AiDataSources.AppPorts] = () => Strings.ConnectionsUnavailable,
                 [AiDataSources.ServiceUsage] = () => Strings.ServicesUnavailable,
                 [AiDataSources.NetworkReliability] = () => Strings.AiNetworkReliabilityUnavailable,
                 [AiDataSources.Slowdown] = () => Strings.AiHistoryNoReadings
@@ -228,6 +229,14 @@ public partial class MainWindow
                     ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
                 return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, window._viewPaused));
             }
+            if (selection.Sources == AiDataSources.AppPorts)
+            {
+                var sample = window._samplingError == SamplingError.ReadingsUnavailable
+                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var token = operation.Token;
+                var frame = await Task.Run(ReadConnections, token).WaitAsync(token);
+                return RecordSnapshot(AiAppPorts.Read(selection.Application, selection.ProcessId, sample, frame, DateTimeOffset.UtcNow));
+            }
             if (selection.Sources == AiDataSources.ServiceUsage)
                 return RecordSnapshot(AiServiceUsage.Capture(window._samplingError is null ? window.Session.Services.Find(null) : null,
                     now, window._viewPaused, selection.Metric, selection.Application, selection.ServiceHostPid));
@@ -370,6 +379,19 @@ public partial class MainWindow
         {
             if (data is not null) SnapshotLabels.Add(AiSnapshotLabel.FromContext(data, history));
             return data;
+        }
+
+        private static NetworkConnectionsFrame? ReadConnections()
+        {
+            try
+            {
+                return WindowsConnections.Capture();
+            }
+            catch (Exception error) when (error is System.ComponentModel.Win32Exception or PlatformNotSupportedException)
+            {
+                Trace.TraceWarning("Ask AI could not read the connection table: {0}", error.Message);
+                return null;
+            }
         }
 
         private async Task<string?> ReadDiskCapacityAsync()

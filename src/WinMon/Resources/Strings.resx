@@ -2868,6 +2868,9 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>Local port {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>No process-owned local endpoint was observed for this port.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Showing {0} of {1} observed owners.</value></data>
+  <data name="AiAppPortsNoListeners" xml:space="preserve"><value>No listening TCP ports or bound UDP ports.</value></data>
+  <data name="AiAppPortsListening" xml:space="preserve"><value>Listening TCP ports and bound UDP ports:</value></data>
+  <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Other TCP connections · {0}</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Enable readings in WinMon data to look up local ports.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Enable readings in WinMon data to see live process details.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Look up a local port with one verified owner first, then ask about that PID.</value></data>

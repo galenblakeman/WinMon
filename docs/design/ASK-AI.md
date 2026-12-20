@@ -190,6 +190,14 @@ Local providers keep the full keyword routing, since small models may not call t
 
 WinMon validates each period. It must have started in the past and fall within the seven days of retained history. Slowdown accepts up to a day, and network totals must end now and cover 1 to 30 minutes. An unusable period falls back to an English one in the question. Otherwise the model receives the clarification text and can correct the call. The snapshot states the period that was read, so Review mode shows it before anything is sent. App usage keeps `usage_period` and `usage_date`, which already work in any language.
 
+### Open ports for a named app
+
+“What ports is Codex listening on?” went to the model, which had no skill that returns endpoints. Port lookup works only from a port number, and Live performance ranks processes without their sockets, so the model answered from a general snapshot.
+
+`app_ports` takes an app name or executable, or a PID for follow-ups such as “How many connections does that process have open?”. WinMon matches running processes the same way Processes search does, reads the endpoint table once, and keeps rows whose PID and start time match. It lists listening TCP ports and bound UDP ports with their PIDs, up to 20, then counts the app's other TCP connections by state. Like port lookup, the snapshot carries no addresses or paths. The model chooses this read, so there is no direct route and no localized suggestion yet.
+
+What landed matches this design. The read takes a fresh endpoint table rather than the latest Connections capture, so the answer does not depend on whether that capture is recent.
+
 ### Retry
 
 **Retry** appears under the latest reply when the provider cut it off or WinMon saved readings without analysis. It also appears beside the status message after a failed request, including a failed capture rule draft. A stopped reply has no Retry, because the prompt still holds the question.

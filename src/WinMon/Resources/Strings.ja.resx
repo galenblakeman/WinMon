@@ -2831,6 +2831,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiLocalPort" xml:space="preserve"><value>ローカル ポート {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>このポートでは、プロセスに属するローカル エンドポイントは確認されませんでした。</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>確認された {1} 件のうち {0} 件を表示しています。</value></data>
+  <data name="AiAppPortsNoListeners" xml:space="preserve"><value>待ち受け中の TCP ポートやバインドされた UDP ポートはありません。</value></data>
+  <data name="AiAppPortsListening" xml:space="preserve"><value>待ち受け中の TCP ポートとバインドされた UDP ポート:</value></data>
+  <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>その他の TCP 接続 · {0}</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>ローカル ポートを調べるには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>現在のプロセスの詳細を表示するには、「WinMon データ」で測定値の利用を有効にしてください。</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>まず所有プロセスを 1 つに特定できるローカル ポートを検索し、その PID について質問してください。</value></data>

@@ -2843,6 +2843,9 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>Lokaler Port {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Für diesen Port wurde kein lokaler Endpunkt mit zugeordnetem Prozess erfasst.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>{0} von {1} erfassten Zuordnungen werden angezeigt.</value></data>
+  <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Keine lauschenden TCP-Ports oder gebundenen UDP-Ports.</value></data>
+  <data name="AiAppPortsListening" xml:space="preserve"><value>Lauschende TCP-Ports und gebundene UDP-Ports:</value></data>
+  <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Andere TCP-Verbindungen · {0}</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um lokale Ports abzufragen.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Aktivieren Sie Messwerte unter „WinMon-Daten“, um aktuelle Prozessdetails anzuzeigen.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Ermitteln Sie zuerst einen lokalen Port mit einem eindeutig bestätigten Prozess und fragen Sie dann nach dessen PID.</value></data>

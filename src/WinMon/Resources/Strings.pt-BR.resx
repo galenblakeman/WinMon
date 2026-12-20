@@ -2831,6 +2831,9 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiLocalPort" xml:space="preserve"><value>Porta local {0}</value></data>
   <data name="AiNoLocalPortOwner" xml:space="preserve"><value>Nenhum ponto de extremidade local associado a um processo foi observado nessa porta.</value></data>
   <data name="AiLocalPortOwnerLimit" xml:space="preserve"><value>Exibindo {0} de {1} proprietários observados.</value></data>
+  <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Nenhuma porta TCP em escuta nem porta UDP vinculada.</value></data>
+  <data name="AiAppPortsListening" xml:space="preserve"><value>Portas TCP em escuta e portas UDP vinculadas:</value></data>
+  <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Outras conexões TCP · {0}</value></data>
   <data name="AiPortLookupNeedsData" xml:space="preserve"><value>Ative as medições em Dados do WinMon para consultar portas locais.</value></data>
   <data name="AiPortProcessNeedsData" xml:space="preserve"><value>Ative as medições em Dados do WinMon para ver os detalhes atuais do processo.</value></data>
   <data name="AiPortProcessNeedsOwner" xml:space="preserve"><value>Consulte primeiro uma porta local com um único proprietário verificado e depois pergunte pelo PID.</value></data>
