@@ -11,7 +11,8 @@ internal enum AiDataSources
     None = 0, LivePerformance = 1, AppUsage = 2, Both = LivePerformance | AppUsage, HardwareInfo = 4,
     NetworkTraffic = 8, History = 16, AppCrashes = 32, SystemHealth = 64, ServiceUsage = 128,
     NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024,
-    DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192, StartupApps = 16384, ProcessHistory = 32768
+    DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192, StartupApps = 16384, ProcessHistory = 32768,
+    SavedIncidents = 65536
 }
 
 internal enum AiSkillMetric
@@ -50,6 +51,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Pass application for traffic of one named app. " +
         "Use history for recorded activity and peaks. Make separate calls for different requested metrics. " +
         "Use process_history for retained observations of a specific PID or executable over a requested time range. " +
+        "Use saved_incidents to list saved captures or compare the last two matching captures. Send only scope. " +
         "For an explicit local clock interval use history_interval=true; WinMon checks the interval in the question. " +
         "For CPU temperature, GPU temperature, or disk latency today, yesterday, last week, or the last seven days, " +
         "use history_interval=true and the requested metric: cpu_temperature, gpu_temperature, disk_latency, or secondary_disk_latency. " +
@@ -80,6 +82,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
         "Process History reads retained observations for one process. Send pid or application with an executable name. WinMon resolves the time range from the question. " +
+        "Saved Incidents finds matching captures or compares the latest two using filters from the question. Send only scope. " +
         "History reads retained observations. Send local_time for a point in time, window_minutes for rolling peaks, " +
         "or history_interval=true for peaks within an explicit local interval or for temperature or disk latency over a calendar day, " +
         "the previous calendar week, or a rolling seven days. " +
@@ -253,6 +256,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         [AiDataSources.NetworkTraffic] = () => AiNetworkTraffic.AnswerGuidance,
         [AiDataSources.History] = () => AiHistorySkill.AnswerGuidance,
         [AiDataSources.ProcessHistory] = () => AiProcessHistory.AnswerGuidance,
+        [AiDataSources.SavedIncidents] = () => AiSavedIncidents.AnswerGuidance,
         [AiDataSources.AppCrashes] = () => AiAppCrashes.AnswerGuidance,
         [AiDataSources.SystemHealth] = () => AiSystemHealth.AnswerGuidance,
         [AiDataSources.DiskCapacity] = () => "Use the live free and total space for each volume. Explain any near-full readings using the displayed threshold. " +
@@ -435,7 +439,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private static bool IsSummaryScope(AiDataSources sources) => sources is
         AiDataSources.AppCrashes or AiDataSources.SystemHealth or AiDataSources.NetworkReliability or
         AiDataSources.Slowdown or AiDataSources.CurrentReadings or AiDataSources.DiskCapacity or
-        AiDataSources.MemoryPressure or AiDataSources.GpuMemory or AiDataSources.StartupApps;
+        AiDataSources.MemoryPressure or AiDataSources.GpuMemory or AiDataSources.StartupApps or AiDataSources.SavedIncidents;
 
     private static string? ReadApplication(JsonElement root, AiDataSources sources)
     {
@@ -491,6 +495,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         [AiDataSources.NetworkTraffic] = "network_traffic",
         [AiDataSources.History] = "history",
         [AiDataSources.ProcessHistory] = "process_history",
+        [AiDataSources.SavedIncidents] = "saved_incidents",
         [AiDataSources.AppCrashes] = "app_crashes",
         [AiDataSources.SystemHealth] = "system_health",
         [AiDataSources.DiskCapacity] = "disk_capacity",

@@ -3078,4 +3078,21 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiChartViewData" xml:space="preserve"><value>Показать данные</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>Пик за каждые {0} мин</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>Для этого запроса нет показаний для построения графика.</value></data>
+  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>Посмотреть историю процесса</value></data>
+  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>Построить график загрузки ЦП</value></data>
+  <data name="AiSuggestionAppChart" xml:space="preserve"><value>Построить диаграмму самых активных приложений</value></data>
+  <data name="AiSuggestionSavedIncidents" xml:space="preserve"><value>Найти сохранённые инциденты</value></data>
+  <data name="AiSuggestionCompareIncidents" xml:space="preserve"><value>Сравнить сохранённые инциденты</value></data>
+  <data name="AiIncidentNeedsData" xml:space="preserve"><value>Включите показания в меню «Данные WinMon», чтобы искать сохранённые инциденты.</value></data>
+  <data name="AiIncidentQuery" xml:space="preserve"><value>Попробуйте «Find saved CPU incidents yesterday» или «Compare the last two disk latency incidents».</value></data>
+  <data name="AiIncidentNone" xml:space="preserve"><value>Сохранённых инцидентов по запросу не найдено.</value></data>
+  <data name="AiIncidentNeedTwo" xml:space="preserve"><value>Найден только один сохранённый инцидент. Расширьте фильтр, чтобы сравнить два.</value></data>
+  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>В двух последних найденных инцидентах записаны разные показатели. Укажите показатель для сравнения.</value></data>
+  <data name="AiIncidentCoverage" xml:space="preserve"><value>Действительные показания · {0} из {1} отсчётов · пропусков: {2}</value></data>
+  <data name="AiIncidentUnreadable" xml:space="preserve"><value>Не удалось прочитать файлы инцидентов · {0}</value></data>
+  <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>
+  <data name="AiSuggestionCpuChartPrompt" xml:space="preserve"><value>Plot CPU usage over the last hour</value></data>
+  <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
+  <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
+  <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
 </root>

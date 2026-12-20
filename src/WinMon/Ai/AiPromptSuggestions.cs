@@ -34,6 +34,7 @@ internal static class AiPromptSuggestions
     internal static AiPromptSuggestion[] Catalog(AiSuggestionContext context = default)
     {
         var application = string.IsNullOrWhiteSpace(context.Application) ? Strings.AiSuggestionAppField : context.Application;
+        var executable = AiProcessHistory.IsExecutable(application) ? application : Strings.AiSuggestionAppField;
         AiPromptSuggestion[] live =
         [
             new(Strings.AiSuggestionTopCpu, Strings.AiSuggestionTopCpuPrompt),
@@ -66,7 +67,12 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionHistoryDay, Strings.AiSuggestionHistoryDayPrompt),
             new(Strings.AiSuggestionCrashes, Strings.AiSuggestionCrashesPrompt, AiPromptField.Yesterday),
             new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, DefaultValue: application),
-            new(Strings.AiSuggestionTemperatureHistory, Strings.AiSuggestionTemperatureHistoryPrompt, AiPromptField.RecentTime)
+            new(Strings.AiSuggestionTemperatureHistory, Strings.AiSuggestionTemperatureHistoryPrompt, AiPromptField.RecentTime),
+            new(Strings.AiSuggestionProcessHistory, Strings.AiSuggestionProcessHistoryPrompt, DefaultValue: executable),
+            new(Strings.AiSuggestionCpuChart, Strings.AiSuggestionCpuChartPrompt),
+            new(Strings.AiSuggestionAppChart, Strings.AiSuggestionAppChartPrompt),
+            new(Strings.AiSuggestionSavedIncidents, Strings.AiSuggestionSavedIncidentsPrompt),
+            new(Strings.AiSuggestionCompareIncidents, Strings.AiSuggestionCompareIncidentsPrompt)
         ];
         var rules = CaptureRuleSetting.Defaults;
         AiPromptSuggestion[] capture =

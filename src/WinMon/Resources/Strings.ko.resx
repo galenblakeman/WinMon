@@ -3078,4 +3078,21 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiChartViewData" xml:space="preserve"><value>데이터 보기</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>{0}분 구간별 최고값</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>이 요청에 대해 그래프로 표시할 측정값이 없습니다.</value></data>
+  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>프로세스 기록 조회</value></data>
+  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>CPU 기록 차트 보기</value></data>
+  <data name="AiSuggestionAppChart" xml:space="preserve"><value>상위 앱 차트 보기</value></data>
+  <data name="AiSuggestionSavedIncidents" xml:space="preserve"><value>저장된 인시던트 찾기</value></data>
+  <data name="AiSuggestionCompareIncidents" xml:space="preserve"><value>저장된 인시던트 비교</value></data>
+  <data name="AiIncidentNeedsData" xml:space="preserve"><value>저장된 인시던트를 찾으려면 WinMon 데이터에서 측정값을 켜세요.</value></data>
+  <data name="AiIncidentQuery" xml:space="preserve"><value>“Find saved CPU incidents yesterday” 또는 “Compare the last two disk latency incidents”를 입력해 보세요.</value></data>
+  <data name="AiIncidentNone" xml:space="preserve"><value>검색과 일치하는 저장된 인시던트가 없습니다.</value></data>
+  <data name="AiIncidentNeedTwo" xml:space="preserve"><value>일치하는 저장된 인시던트가 하나뿐입니다. 두 건을 비교하려면 필터 범위를 넓히세요.</value></data>
+  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>가장 최근에 일치한 두 인시던트의 기록 지표가 다릅니다. 비교할 지표를 지정하세요.</value></data>
+  <data name="AiIncidentCoverage" xml:space="preserve"><value>유효한 측정값 · 샘플 {1}개 중 {0}개 · 누락 샘플 {2}개</value></data>
+  <data name="AiIncidentUnreadable" xml:space="preserve"><value>읽을 수 없는 인시던트 파일 · {0}개</value></data>
+  <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>
+  <data name="AiSuggestionCpuChartPrompt" xml:space="preserve"><value>Plot CPU usage over the last hour</value></data>
+  <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
+  <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
+  <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
 </root>

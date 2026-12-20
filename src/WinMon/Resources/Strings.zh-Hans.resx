@@ -3078,4 +3078,21 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiChartViewData" xml:space="preserve"><value>查看数据</value></data>
   <data name="AiChartBucketPeak" xml:space="preserve"><value>每 {0} 分钟的峰值</value></data>
   <data name="AiChartUnavailable" xml:space="preserve"><value>此请求没有可绘制的读数。</value></data>
+  <data name="AiSuggestionProcessHistory" xml:space="preserve"><value>查看进程历史</value></data>
+  <data name="AiSuggestionCpuChart" xml:space="preserve"><value>绘制 CPU 历史图表</value></data>
+  <data name="AiSuggestionAppChart" xml:space="preserve"><value>绘制应用使用排行</value></data>
+  <data name="AiSuggestionSavedIncidents" xml:space="preserve"><value>查找已保存事件</value></data>
+  <data name="AiSuggestionCompareIncidents" xml:space="preserve"><value>比较已保存事件</value></data>
+  <data name="AiIncidentNeedsData" xml:space="preserve"><value>请在 WinMon 数据中启用读数，以查找已保存事件。</value></data>
+  <data name="AiIncidentQuery" xml:space="preserve"><value>试试输入“Find saved CPU incidents yesterday”或“Compare the last two disk latency incidents”。</value></data>
+  <data name="AiIncidentNone" xml:space="preserve"><value>没有符合搜索条件的已保存事件。</value></data>
+  <data name="AiIncidentNeedTwo" xml:space="preserve"><value>只有一个已保存事件符合条件。请放宽筛选条件以比较两个事件。</value></data>
+  <data name="AiIncidentDifferentMetrics" xml:space="preserve"><value>最新的两个匹配事件记录了不同指标。请选择要比较的具体指标。</value></data>
+  <data name="AiIncidentCoverage" xml:space="preserve"><value>有效读数 · {1} 个样本中有 {0} 个有效 · 缺失样本 {2} 个</value></data>
+  <data name="AiIncidentUnreadable" xml:space="preserve"><value>无法读取的事件文件 · {0} 个</value></data>
+  <data name="AiSuggestionProcessHistoryPrompt" xml:space="preserve"><value>Show process history for {0} over the last 30 minutes</value></data>
+  <data name="AiSuggestionCpuChartPrompt" xml:space="preserve"><value>Plot CPU usage over the last hour</value></data>
+  <data name="AiSuggestionAppChartPrompt" xml:space="preserve"><value>Chart the top apps by CPU time over the last day</value></data>
+  <data name="AiSuggestionSavedIncidentsPrompt" xml:space="preserve"><value>Find saved incidents</value></data>
+  <data name="AiSuggestionCompareIncidentsPrompt" xml:space="preserve"><value>Compare the last two saved incidents</value></data>
 </root>

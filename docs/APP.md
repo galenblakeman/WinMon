@@ -150,6 +150,8 @@ Ask **“Show CPU and GPU peaks over the last hour”** to see both recorded met
 
 When you open a saved incident in Detailed history, **Explain spike** includes the before, during, and after comparison, nearby saved event metadata with log coverage, and any recorded volume I/O trace that overlaps that part of the incident. The preview includes the trace window and attribution coverage when available.
 
+From Ask AI, try **“What triggered the latest capture?”**, **“Find saved CPU incidents yesterday”**, or **“Compare the last two disk latency incidents.”** Search uses the configured automatic capture folder and shows up to five matches, newest by recorded selection time. Filter by resource, **today**, **yesterday**, or an ISO date. Comparisons use the two newest matches and show the same resource’s observed average, peak, sample coverage, and before, during, and after readings. If the two recordings use different metrics, narrow the search, for example to **primary disk latency**. File paths and trigger targets stay on this device.
+
 Ask **“How much did OneDrive upload in the last 15 minutes?”** to look up a named app outside the network ranking. Ask **“How busy is the wuauserv service?”** for its current state and measured host usage. Shared host measurements cover the whole host.
 
 Ask **“What starts at sign-in?”** for enabled and unknown-state startup registrations and the CPU time and process I/O WinMon observed for matching apps. The answer shows the period sampled after WinMon opened. Launch commands and registration paths stay local.

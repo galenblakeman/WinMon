@@ -132,6 +132,7 @@ internal static partial class AiDataIntent
     // Route clear questions even when a small local model does not issue a tool call.
     internal static AiSkillRequest Identify(string question)
     {
+        if (AiSavedIncidents.Matches(question)) return new(AiDataSources.SavedIncidents);
         var processHistory = AiProcessHistory.Identify(question);
         if (processHistory.Sources != AiDataSources.None) return processHistory;
         var specialized = IdentifyCapacityOrServices(question);

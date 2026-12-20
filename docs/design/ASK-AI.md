@@ -133,3 +133,7 @@ The row menus in Processes, Services, Connections, Usage, and Startup Apps prepe
 ### Token usage
 
 The Ask AI reply card shows a collapsed token count below its evidence. Expanding it reveals input and output tokens and the number of model requests. The chat total sits above the prompt and is reconstructed from the saved replies. WinMon marks partial totals as reported usage and shows whether a new reply used no model or came back without usage data. The chat total covers replies in the transcript.
+
+### Saved incident search and comparison
+
+Ask AI searches the same retained capture folder as History. It filters by the recording's selection time and trigger metric, reports unreadable files, and sends only bounded summaries through the existing data approval flow. Comparisons use the two newest matching recordings with the same saved resource metric and share the resource summary calculation with MCP. Suggestions provides entry points for incident search and comparison, recorded process history, and charts.

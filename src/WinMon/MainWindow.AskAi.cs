@@ -44,6 +44,7 @@ public partial class MainWindow
         {
             [AiDataSources.History] = () => Strings.AiClarifyHistoryRange,
             [AiDataSources.ProcessHistory] = () => Strings.AiProcessHistoryRange,
+            [AiDataSources.SavedIncidents] = () => Strings.AiIncidentQuery,
             [AiDataSources.SystemHealth] = () => Strings.AiClarifyHistoryRange,
             [AiDataSources.DiskCapacity] = () => Strings.AiReadingsUnavailable,
             [AiDataSources.MemoryPressure] = () => Strings.AiReadingsUnavailable,
@@ -398,7 +399,7 @@ public partial class MainWindow
             AiDataSources.AppUsage => Strings.AiReviewUsage,
             AiDataSources.HardwareInfo => Strings.AiReviewHardware,
             AiDataSources.NetworkTraffic => Strings.AiReviewNetworkTraffic,
-            AiDataSources.History or AiDataSources.ProcessHistory => Strings.AiReviewHistory,
+            AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.SavedIncidents => Strings.AiReviewHistory,
             AiDataSources.AppCrashes => Strings.AiReviewAppCrashes,
             AiDataSources.SystemHealth => Strings.AiReviewSystemHealth,
             _ => Strings.AiReviewData
@@ -476,6 +477,12 @@ public partial class MainWindow
             return;
         }
         var mode = _preferences.DataMode;
+        if (mode == AiDataMode.Off && spike is null && AiDataIntent.Split(prompt).Any(AiSavedIncidents.Matches))
+        {
+            _aiStatus = Strings.AiIncidentNeedsData;
+            UpdateAskAi();
+            return;
+        }
         var offered = OfferedAiSources(mode);
         var prior = AiConversationContext.Select(_aiConversation, mode != AiDataMode.Off);
         var intent = IdentifyAiQuestion(prompt, prior, offered, spike);
@@ -502,6 +509,7 @@ public partial class MainWindow
         var refresh = Stopwatch.StartNew();
         var networkStatus = Strings.NetworkProcessMonitoringUnavailable;
         var historyStatus = Strings.AiHistoryNoReadings;
+        var incidentStatus = Strings.AiIncidentNone;
         UpdateAskAi(turn);
         try
         {
@@ -758,6 +766,7 @@ public partial class MainWindow
             {
                 AiDataSources.NetworkTraffic => networkStatus,
                 AiDataSources.History => historyStatus,
+                AiDataSources.SavedIncidents => incidentStatus,
                 _ => AiUnavailableMessages.TryGetValue(sources, out var message)
                     ? message() : Strings.AiReadingsUnavailable
             };
@@ -767,6 +776,15 @@ public partial class MainWindow
             {
                 operation.Token.ThrowIfCancellationRequested();
                 if (_preferences.DataMode == AiDataMode.Off || offered == AiDataSources.None) return null;
+                if (selection.Sources == AiDataSources.SavedIncidents && range.SavedIncidents is { } query)
+                {
+                    var folder = _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
+                    var token = operation.Token;
+                    var (text, hasData) = await Task.Run(() => AiSavedIncidents.Read(folder, query, zone, token), token);
+                    if (hasData) return RecordSnapshot(text);
+                    incidentStatus = text;
+                    return null;
+                }
                 if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.Slowdown or
                     AiDataSources.NetworkReliability or AiDataSources.History or AiDataSources.ProcessHistory)
                     return await ReadRecordedDataAsync(selection, range, now, zone);
@@ -986,7 +1004,8 @@ public partial class MainWindow
         const AiDataSources sources = AiDataSources.Both | AiDataSources.HardwareInfo | AiDataSources.NetworkTraffic |
             AiDataSources.History | AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
             AiDataSources.NetworkReliability | AiDataSources.Slowdown | AiDataSources.DiskCapacity |
-            AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps | AiDataSources.ProcessHistory;
+            AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps |
+            AiDataSources.ProcessHistory | AiDataSources.SavedIncidents;
         return mode == AiDataMode.AutoApprove ? sources | AiDataSources.CurrentReadings : sources;
     }
 

@@ -7,7 +7,8 @@ namespace WinMon.Ai;
 internal readonly record struct AiQuestionRange(string? HistoryTime = null, DateTimeOffset? CrashStart = null,
     DateTimeOffset? CrashEnd = null, int? NetworkSeconds = null, DateTimeOffset? ProbeStart = null,
     DateTimeOffset? ProbeEnd = null, DateTimeOffset? SlowdownTime = null, int? HistoryMinutes = null,
-    DateTimeOffset? HistoryStart = null, DateTimeOffset? HistoryEnd = null, DateOnly? UsageDate = null)
+    DateTimeOffset? HistoryStart = null, DateTimeOffset? HistoryEnd = null, DateOnly? UsageDate = null,
+    AiSavedIncidentQuery? SavedIncidents = null)
 {
     internal const int MaxHistoryMinutes = 24 * 60;
 
@@ -111,6 +112,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             AiDataSources.SystemHealth or AiDataSources.DiskCapacity or AiDataSources.MemoryPressure
                 or AiDataSources.GpuMemory => ResolveCurrentRequest(request, prompt),
             AiDataSources.ServiceUsage when request.Application is not null => ResolveNamedService(prompt),
+            AiDataSources.SavedIncidents => AiSavedIncidents.Resolve(prompt, now, zone),
             AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
                 or AiDataSources.NetworkReliability or AiDataSources.Slowdown => ResolveTimedRequest(request, prompt, now, zone),
             _ => new AiQuestionRange()

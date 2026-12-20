@@ -37,7 +37,12 @@ public sealed class AiPromptSuggestionsTests
             (Strings.AiSuggestionHistoryDay, AiDataSources.History | AiDataSources.AppUsage | AiDataSources.AppCrashes),
             (Strings.AiSuggestionCrashes, AiDataSources.AppCrashes),
             (Strings.AiSuggestionAppCrashes, AiDataSources.AppCrashes),
-            (Strings.AiSuggestionTemperatureHistory, AiDataSources.History)
+            (Strings.AiSuggestionTemperatureHistory, AiDataSources.History),
+            (Strings.AiSuggestionProcessHistory, AiDataSources.ProcessHistory),
+            (Strings.AiSuggestionCpuChart, AiDataSources.History),
+            (Strings.AiSuggestionAppChart, AiDataSources.AppUsage),
+            (Strings.AiSuggestionSavedIncidents, AiDataSources.SavedIncidents),
+            (Strings.AiSuggestionCompareIncidents, AiDataSources.SavedIncidents)
         };
 
         Assert.Multiple(() =>
@@ -65,6 +70,16 @@ public sealed class AiPromptSuggestionsTests
                 [Strings.AiSuggestionDiskSpace, Strings.AiSuggestionRunningApp, Strings.AiSuggestionListener,
                     Strings.AiSuggestionCpuRule, Strings.AiSuggestionDiskRule, Strings.AiSuggestionTemperatureRule])));
         });
+    }
+
+    [Test]
+    public void NewHistorySuggestionsSelectAnExecutableAndUseExplicitChartRequests()
+    {
+        var catalog = AllPrompts(default(AiSuggestionContext) with { Application = "worker.exe" });
+        var (history, _, _) = Get(catalog, Strings.AiSuggestionProcessHistory, "worker.exe");
+        Assert.That(AiDataIntent.IdentifyRequests(history).Single().Application, Is.EqualTo("worker.exe"));
+        foreach (var label in new[] { Strings.AiSuggestionCpuChart, Strings.AiSuggestionAppChart })
+            Assert.That(AiChartReply.ExplicitRequest().IsMatch(Get(catalog, label).Text), Is.True);
     }
 
     [Test]

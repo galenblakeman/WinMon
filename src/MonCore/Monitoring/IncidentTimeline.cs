@@ -19,6 +19,25 @@ public static class IncidentTimeline
         Reading After,
         IReadOnlyList<ProcessComparison> Processes);
 
+    public sealed record ResourceSummary(DateTimeOffset SelectedUtc, int TotalObservations, int GapCount,
+        int ObservedCount, double? Average, double? Peak, DateTimeOffset? PeakUtc,
+        Reading Before, Reading During, Reading After);
+
+    /// <summary>Summarize one resource in a recording with a selected observation.</summary>
+    public static ResourceSummary SummarizeResource(IncidentRecording recording, CaptureMetric metric)
+    {
+        var samples = recording.Observations.Select(row => row.Sample).ToArray();
+        var selected = samples[recording.SelectedIndex];
+        var readings = samples.Where(sample => !sample.IsGap)
+            .Select(sample => (sample.Timestamp, Value: CaptureRules.Value(metric, sample)))
+            .Where(row => row.Value is { } value && double.IsFinite(value)).ToArray();
+        var peak = readings.Length == 0 ? default : readings.MaxBy(row => row.Value);
+        var periods = ResourceMeans(ComparisonWindows(samples, selected), metric);
+        return new(selected.Timestamp.ToUniversalTime(), samples.Length, samples.Count(sample => sample.IsGap),
+            readings.Length, readings.Length == 0 ? null : readings.Average(row => row.Value!.Value),
+            peak.Value, peak.Value.HasValue ? peak.Timestamp.ToUniversalTime() : null, periods[0], periods[1], periods[2]);
+    }
+
     /// <summary>Observed sample means in adjacent ten-second windows centered on the selected moment.
     /// Missing processes/readings are never substituted with zero; gaps are excluded, not interpolated.</summary>
     public static Comparison Compare(IReadOnlyList<MonitorSample> samples, MonitorSample selected, CaptureMetric metric)
@@ -30,13 +49,15 @@ public static class IncidentTimeline
         IReadOnlyDictionary<SampleKey, ConnectionCapture>? traffic)
     {
         var windows = ComparisonWindows(samples, selected);
-        var resource = windows.Select(window => Mean(window.Select(sample => CaptureRules.Value(metric, sample))))
-            .ToArray();
+        var resource = ResourceMeans(windows, metric);
         var processes = windows.Select(window => ThermalMetrics.IsThermal(metric)
             ? new Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>()
             : ProcessMeans(window, metric, traffic)).ToArray();
         return new(resource[0], resource[1], resource[2], CompareProcesses(processes));
     }
+
+    private static Reading[] ResourceMeans(IEnumerable<List<MonitorSample>> windows, CaptureMetric metric) =>
+        windows.Select(window => Mean(window.Select(sample => CaptureRules.Value(metric, sample)))).ToArray();
 
     private static List<MonitorSample>[] ComparisonWindows(IReadOnlyList<MonitorSample> samples, MonitorSample selected)
     {

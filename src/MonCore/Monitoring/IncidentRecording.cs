@@ -80,17 +80,20 @@ public sealed record IncidentRecording(
         }
     }
 
-    public static IncidentRecording Load(string path)
+    public static IncidentRecording Load(string path) => Load(path, CancellationToken.None);
+
+    public static IncidentRecording Load(string path, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (file.Length is <= 0 or > MaximumBytes) throw new InvalidDataException("Invalid incident size.");
         using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        using var bounded = new BoundedStream(compressed);
+        using var bounded = new BoundedStream(compressed, cancellationToken);
         var recording = JsonSerializer.Deserialize<IncidentRecording>(bounded, InvestigationHistory.Json)
                         ?? throw new InvalidDataException("Missing incident recording.");
         // Version 1 has no event coverage, even if an unrelated extra JSON property uses that name.
         if (recording.Version == 1) recording = recording with { WindowsEvents = IncidentEventResult.Unknown };
-        recording.Validate();
+        recording.Validate(cancellationToken);
         // Files may be opened on another machine with a different Stopwatch frequency.
         var first = recording.Observations.FirstOrDefault()?.Sample.MonotonicTimestamp ?? 0;
         var normalized = recording with
@@ -108,11 +111,11 @@ public sealed record IncidentRecording(
                 }
             }).ToArray()
         };
-        normalized.Validate();
+        normalized.Validate(cancellationToken);
         return normalized;
     }
 
-    private void Validate()
+    private void Validate(CancellationToken cancellationToken = default)
     {
         ValidateHeader();
         ValidateTrigger();
@@ -123,6 +126,7 @@ public sealed record IncidentRecording(
         MonitorSample? previous = null;
         foreach (var frame in Observations)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var sample = ValidateObservation(frame);
             ValidateDisplayNames(frame);
             entries += ObservationEntries(frame);
@@ -345,7 +349,7 @@ public sealed record IncidentRecording(
     }
 
     // Bound decoded bytes as well as file size so a compressed input cannot exhaust memory.
-    private sealed class BoundedStream(Stream inner) : Stream
+    private sealed class BoundedStream(Stream inner, CancellationToken cancellationToken = default) : Stream
     {
         private long _count;
         public override bool CanRead => inner.CanRead;
@@ -381,6 +385,7 @@ public sealed record IncidentRecording(
 
         public override int Read(Span<byte> buffer)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var read = inner.Read(buffer[..(int)Math.Min(buffer.Length, MaximumDecodedBytes - _count + 1)]);
             Count(read);
             return read;

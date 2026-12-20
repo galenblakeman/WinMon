@@ -117,6 +117,8 @@ Enable **Ask AI** in Preferences, then open the resizable panel beside the chart
 
 With WinMon data enabled, Ask AI can plot recorded CPU utilization and CPU or GPU temperatures, and rank apps by recorded usage. Charts appear inside the reply and reopen with saved chats. Select **View data** to see the plotted values.
 
+Ask AI can find saved captures by resource and date and compare the two latest matching incidents. Suggestions includes examples for saved incidents, process history, and charts. [Search and compare recordings](docs/APP.md#use-the-ask-ai-panel)
+
 ## Use WinMon from a terminal or coding agent
 
 - **WinMon CLI** gives you an interactive terminal dashboard with the local time after its LIVE indicator, scriptable JSON reports, unattended incident capture and export from saved history archives. [CLI guide](docs/CLI.md)
