@@ -551,6 +551,7 @@ public partial class ServicesView
         Start.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "start");
         Stop.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "stop");
         Restart.IsEnabled = Stop.IsEnabled;
+        MoreActions.IsEnabled = Properties.IsEnabled;
         UpdateSelectionSummary(row);
         Stop.BorderBrush = SystemParameters.HighContrast
             ? SystemColors.WindowTextBrush
@@ -717,27 +718,34 @@ public partial class ServicesView
     {
         if (!_rows.Contains(row) || _frame?.Available != true) return null;
         Rows.SelectedItem = row;
+        return BuildServiceMenu(row, moreOnly: false);
+    }
+
+    internal ContextMenu? CreateMoreMenu() =>
+        _actionRow is { } row && _frame?.Available == true ? BuildServiceMenu(row, moreOnly: true) : null;
+
+    private void OnMoreActions(object sender, RoutedEventArgs e) =>
+        ActionBarMenu.Open(MoreActions, CreateMoreMenu());
+
+    private ContextMenu BuildServiceMenu(ServiceDisplayRow row, bool moreOnly)
+    {
         var process = row.Process;
         var service = row.Service;
         var host = row.Group.Host;
         var name = row.Name;
-        var details = FormatDetails(row);
-        var menu = new ContextMenu();
-        menu.SetResourceReference(BackgroundProperty, "Raised");
-        menu.SetResourceReference(ForegroundProperty, "Text");
+        var menu = ActionBarMenu.Create();
         AddAskAiMenuItems?.Invoke(menu, row);
         Add(Strings.ViewServiceProcess, ButtonIcon.Process, process is not null, () =>
         {
             if (process is not null) ProcessRequested?.Invoke(process);
         });
-        Add(Strings.Properties, ButtonIcon.Info, details is not null, () =>
+        if (!moreOnly)
         {
-            if (details is not null) PropertiesRequested?.Invoke(name, details);
-        });
-        Add(Strings.CopyDetails, ButtonIcon.Copy, details is not null, () =>
-        {
-            if (details is not null) CopyRequested?.Invoke(details);
-        });
+            var details = FormatDetails(row);
+            Add(Strings.Properties, ButtonIcon.Info, details is not null,
+                () => PropertiesRequested?.Invoke(name, details!));
+            Add(Strings.CopyDetails, ButtonIcon.Copy, details is not null, () => CopyRequested?.Invoke(details!));
+        }
         if (service is not null && PopOutRequested is { } popOut)
         {
             var includeWorkers = IncludeWorkers;
@@ -750,6 +758,7 @@ public partial class ServicesView
             CopyRequested?.Invoke(RowHistoryText.Service(name, service?.Name, groupKey, identity, history)));
         if (service is { Name.Length: > 0 } && CaptureRuleRequested is { } addCaptureRule)
             Add(Strings.CaptureAddRuleMenu, ButtonIcon.CaptureFrame, true, () => addCaptureRule(service.Name));
+        if (moreOnly) return menu;
         menu.Items.Add(new Separator());
         Add(Strings.StartService, ButtonIcon.Start, CanServiceAction(service, host, "start"),
             () => RequestService(service!, host, "start"));

@@ -231,9 +231,10 @@ public sealed class ConnectionsViewTests
         Assert.That(data.ScaleMaximum, Is.EqualTo(467.5).Within(0.001));
     }
 
-    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
     [SetCulture("en-US")]
-    public void CopyTrafficHistoryShowsEachDirectionWithinTheSelectedWindow()
+    public void CopyTrafficHistoryShowsEachDirectionWithinTheSelectedWindow(bool more)
     {
         var owner = Owner with { ImagePath = @"C:\sample.exe" };
         var sibling = owner with { ProcessId = 99, CreationTicks = 456 };
@@ -260,8 +261,11 @@ public sealed class ConnectionsViewTests
             selected, At(1, 700, 700)
         ], selected);
         var row = view.DisplayedRows.Single();
-        var item = view.CreateConnectionMenu(row)!.Items.OfType<MenuItem>()
-            .Single(entry => Equals(entry.Header, Strings.CopyTrafficHistory));
+        view.Rows.SelectedItem = row;
+        var menu = more ? view.CreateMoreMenu()! : view.CreateConnectionMenu(row)!;
+        var items = menu.Items.OfType<MenuItem>().ToArray();
+        if (more) Assert.That(items.Select(entry => entry.Header), Is.EqualTo(new[] { Strings.CopyTrafficHistory }));
+        var item = items.Single(entry => Equals(entry.Header, Strings.CopyTrafficHistory));
         string? text = null;
         view.CopyHistoryRequested += report => text = report;
 

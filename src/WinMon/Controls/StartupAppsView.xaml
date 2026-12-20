@@ -128,6 +128,8 @@
                             <Button x:Name="ManageButton" local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cog}"
                                     Click="OnManageInWindows" Content="{Binding [StartupManageInWindows], Source={x:Static r:Strings.Text}}"
                                     Style="{DynamicResource ActionBarButton}" />
+                            <Button x:Name="MoreActions" Click="OnMoreActions" IsEnabled="False" Visibility="Collapsed"
+                                    Style="{DynamicResource ActionBarMoreButton}" />
                             <Border Style="{DynamicResource ActionBarDivider}" />
                             <Button x:Name="HideActionsButton" Style="{DynamicResource ActionBarCollapseButton}" />
                         </WrapPanel>

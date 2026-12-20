@@ -179,6 +179,7 @@ public partial class StartupAppsView : UserControl
         SelectionIdentity.Text = row?.Identity ?? "";
         PropertiesButton.IsEnabled = row is not null;
         CopyButton.IsEnabled = row is not null;
+        MoreActions.IsEnabled = row is not null;
         ActionAccent.SetResourceReference(Border.BackgroundProperty, row is null ? "Line" : "Accent");
         ActionsDrawer.Summarize(SelectionName.Text, SelectionIdentity.Text, row is not null);
     }
@@ -232,12 +233,22 @@ public partial class StartupAppsView : UserControl
         Rows.ContextMenu = CreateEntryMenu(row);
     }
 
-    internal ContextMenu CreateEntryMenu(DisplayEntry row)
+    internal void ShowMoreActions(bool show) =>
+        MoreActions.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+
+    internal ContextMenu CreateEntryMenu(DisplayEntry row) => BuildEntryMenu(row, moreOnly: false);
+
+    internal ContextMenu? CreateMoreMenu() => Rows.SelectedItem is DisplayEntry row
+        ? ActionBarMenu.WithItems(BuildEntryMenu(row, moreOnly: true)) : null;
+
+    private void OnMoreActions(object sender, RoutedEventArgs e) =>
+        ActionBarMenu.Open(MoreActions, CreateMoreMenu());
+
+    private ContextMenu BuildEntryMenu(DisplayEntry row, bool moreOnly)
     {
-        var menu = new ContextMenu();
-        menu.SetResourceReference(BackgroundProperty, "Raised");
-        menu.SetResourceReference(ForegroundProperty, "Text");
+        var menu = ActionBarMenu.Create();
         AddAskAiMenuItems?.Invoke(menu, row.Entry);
+        if (moreOnly) return menu;
         var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
         properties.Click += (_, _) => PropertiesRequested?.Invoke(row.Name, DetailsText(row));
         menu.Items.Add(properties);

@@ -497,6 +497,8 @@
                                 Click="OnRestart"
                                 Content="{Binding [RestartService], Source={x:Static r:Strings.Text}}"
                                 Style="{DynamicResource ActionBarButton}" />
+                            <Button x:Name="MoreActions" Click="OnMoreActions" IsEnabled="False"
+                                    Style="{DynamicResource ActionBarMoreButton}" />
                             <Border Style="{DynamicResource ActionBarDivider}" />
                             <!--  Named part retained for bindings and diagnostic inspection.  -->
                             <!--  ReSharper disable once UnusedMember.Global  -->

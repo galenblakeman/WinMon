@@ -65,7 +65,11 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The app monitor did not show its summed threads and busiest adapter.");
             var usageFrame = fixture.CurrentUsageFrame();
             var usageApp = usageFrame.Apps.Single(item => item.Key == app.Window.Target.Key);
-            using (var fromUsage = InvokeMonitor(fixture.UsageView.CreateMenu(usageApp, usageFrame),
+            fixture.UsageTab.IsChecked = true;
+            fixture.RefreshPresentation();
+            fixture.UsageView.Rows.SelectedItem = fixture.UsageView.Rows.Items.OfType<UsageDisplayRow>()
+                .Single(row => row.App?.Key == usageApp.Key);
+            using (var fromUsage = InvokeMonitor(fixture.UsageView.CreateMoreMenu()!,
                        PopOutTargetKind.App))
             {
                 if (fromUsage.Window != app.Window)
@@ -80,7 +84,8 @@ internal sealed partial class WindowDiagnostics
             fixture.ServicesTab.IsChecked = true;
             var serviceRow = fixture.ServiceView.Rows.Items.OfType<ServiceDisplayRow>()
                 .Single(row => row.Service?.Name == "BuildAgent");
-            using var service = InvokeMonitor(fixture.ServiceView.CreateServiceMenu(serviceRow)!,
+            fixture.ServiceView.Rows.SelectedItem = serviceRow;
+            using var service = InvokeMonitor(fixture.ServiceView.CreateMoreMenu()!,
                 PopOutTargetKind.Service);
             service.Window.PauseButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if (service.Window.Chart.VisibleMetrics == 0 || service.Window.ReviewTime.Text.Length == 0)

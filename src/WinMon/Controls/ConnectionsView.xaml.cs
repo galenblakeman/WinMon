@@ -828,6 +828,7 @@ public partial class ConnectionsView
         CopyDetails.IsEnabled = row is { Connections.Count: > 0 } && _frame?.Available == true;
         Properties.IsEnabled = CopyDetails.IsEnabled;
         ShowProcess.IsEnabled = row?.Members.Any(member => CanShowInProcesses?.Invoke(member) ?? true) == true;
+        MoreActions.IsEnabled = row is not null;
     }
 
     private void UpdateSelectionDetail(ConnectionDisplayRow? row)
@@ -893,25 +894,36 @@ public partial class ConnectionsView
     {
         if (!_rows.Contains(row)) return null;
         Rows.SelectedItem = row;
-        var menu = new ContextMenu();
-        menu.SetResourceReference(BackgroundProperty, "Raised");
-        menu.SetResourceReference(ForegroundProperty, "Text");
+        return BuildConnectionMenu(row, moreOnly: false);
+    }
+
+    internal ContextMenu? CreateMoreMenu() =>
+        Rows.SelectedItem is ConnectionDisplayRow row ? BuildConnectionMenu(row, moreOnly: true) : null;
+
+    private void OnMoreActions(object sender, RoutedEventArgs e) =>
+        ActionBarMenu.Open(MoreActions, CreateMoreMenu());
+
+    private ContextMenu BuildConnectionMenu(ConnectionDisplayRow row, bool moreOnly)
+    {
+        var menu = ActionBarMenu.Create();
         AddAskAiMenuItems?.Invoke(menu, row);
 
-        var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
-        var details = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
-        details.IsEnabled = row.Connections.Count > 0 && _frame?.Available == true;
-        properties.IsEnabled = details.IsEnabled;
-        if (details.IsEnabled)
+        if (!moreOnly)
         {
-            var name = row.Name;
-            var text = Details(row);
-            properties.Click += (_, _) => PropertiesRequested?.Invoke(name, text);
-            details.Click += (_, _) => CopyRequested?.Invoke(text);
+            var properties = ProcessRow.ActionItem(Strings.Properties, ButtonIcon.Info);
+            var details = ProcessRow.ActionItem(Strings.CopyDetails, ButtonIcon.Copy);
+            details.IsEnabled = row.Connections.Count > 0 && _frame?.Available == true;
+            properties.IsEnabled = details.IsEnabled;
+            if (details.IsEnabled)
+            {
+                var name = row.Name;
+                var text = Details(row);
+                properties.Click += (_, _) => PropertiesRequested?.Invoke(name, text);
+                details.Click += (_, _) => CopyRequested?.Invoke(text);
+            }
+            menu.Items.Add(properties);
+            menu.Items.Add(details);
         }
-
-        menu.Items.Add(properties);
-        menu.Items.Add(details);
 
         var copy = ProcessRow.ActionItem(Strings.CopyTrafficHistory, ButtonIcon.Copy);
         copy.IsEnabled = _networkEnabled && _capture is not null && row.Process is not null && _history.Count > 0;
