@@ -43,6 +43,7 @@ public partial class ServicesView
     private ServiceDisplayRow? _actionRow;
     internal ServiceDisplayRow? SelectedService => _actionRow;
     internal Action<ContextMenu, ServiceDisplayRow>? AddAskAiMenuItems { get; set; }
+    internal Action<ServiceObservation, bool>? PopOutRequested { get; set; }
     private ServiceDisplayRow? _contextRow;
 
     internal bool ActionsHidden
@@ -737,6 +738,11 @@ public partial class ServicesView
         {
             if (details is not null) CopyRequested?.Invoke(details);
         });
+        if (service is not null && PopOutRequested is { } popOut)
+        {
+            var includeWorkers = IncludeWorkers;
+            Add(Strings.PopOutMonitor, ButtonIcon.Compact, true, () => popOut(service, includeWorkers));
+        }
         var history = _history;
         var groupKey = row.Group.Key;
         var identity = row.Key != groupKey && service is null ? process?.Identity : null;

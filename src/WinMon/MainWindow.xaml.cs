@@ -98,6 +98,7 @@ public partial class MainWindow
         Session.Recorded += OnSamplesRecorded;
         InitializeComponent();
         InitializeAskAiRowMenus();
+        InitializePopOutMonitors();
         Width = MinWidth = DashboardMinimumWidth;
         OverallGraph.IsDashboardChart = true;
         InitializeMetricDetails();
@@ -1326,6 +1327,7 @@ public partial class MainWindow
         if (_updateRestartPending && !await PrepareUpdateExitAsync()) return;
 
         IsClosing = true;
+        ClosePopOutMonitors();
         var performanceStop = _performanceRecorder.StopAsync(PerformanceStopReason.Exit);
         Session.Close();
         Processes.Close();

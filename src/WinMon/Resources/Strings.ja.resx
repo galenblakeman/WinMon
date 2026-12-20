@@ -3149,4 +3149,15 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>ホスト型の AI サービスに接続します。API の利用には料金がかかる場合があります。</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>この PC 上のモデルサーバーに接続します。</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>ポップアウト モニター</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>常に手前に表示</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>対象の使用率の履歴</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>この範囲の対象の履歴はありません。</value></data>
+  <data name="PopOutSelectSeries" xml:space="preserve"><value>履歴を表示するリソースを選択してください。</value></data>
+  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>ドライブごとの稼働状況は取得できません。I/O レートにはプロセスのすべての I/O が含まれます。</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} / {1} コミット上限</value></data>
+  <data name="PopOutIoRate" xml:space="preserve"><value>I/O: {0}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>プロセス: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>共有サービス ホストでは個別の使用率を取得できません。</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>非アクティブ</value></data>
 </root>

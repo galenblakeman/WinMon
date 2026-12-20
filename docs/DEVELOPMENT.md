@@ -422,6 +422,8 @@ Invalid JSON settings whose backup fails remain protected: subsequent saves retr
 
 ### Processes
 
+**Pop-out Monitor** projects retained samples to target-only readings for the existing `CpuGraph`. It seeds from exact sample keys and follows the live session independently of the dashboard chart. It does no sampling of its own and only subscribes to session updates while a window is open. The feature smoke checks context-menu launches, instance reuse, chart layouts and ranges, and shared-service attribution. It writes `pop-out-*.png`. See [Pop-out Monitor](design/POP-OUT-MONITOR.md).
+
 Ranked process rows keep their WPF parent as the rank changes. The pixel-scrolling panel stacks rows in visual order, which also supplies the order used by keyboard navigation and UI Automation. Pins and their divider still come before ranked rows, and the remainder row comes last. See [Ranked process row layout](design/RANKED-PROCESS-ROW-LAYOUT.md).
 
 The desktop opts into MonitorSession's bounded UsageHistory, recorded from uncompacted samples independently of ranking retention. It stores interval CPU/I/O/GPU deltas and lifetime metadata, with the configured resource-history duration and a separate 500,000-observation budget. Oversized samples become unavailable coverage; restored compacted samples never feed it. Query aggregates whole intervals, detects gaps and caches the selected endpoint/range until eviction. Its original interval observations are optionally persisted across normal restart and always included in update-restart history, without feeding compacted samples back into the ledger. The CLI also opts into period retention for historical Usage. The benchmark includes usage-ledger-and-history-add alongside the unchanged usage-ledger-add case.

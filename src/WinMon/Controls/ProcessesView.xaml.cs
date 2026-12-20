@@ -181,6 +181,7 @@ public partial class ProcessesView
 
     internal ProcessUsage? SelectedProcess => ProcessActions.SelectedProcess;
     internal Action<ContextMenu, ProcessUsage>? AddAskAiMenuItems { get; set; }
+    internal Action<ProcessUsage, bool, string>? PopOutRequested { get; set; }
 
     internal bool ActionsHidden
     {
@@ -643,6 +644,7 @@ public partial class ProcessesView
     {
         if (_narrowColumns) ProcessRow.SetColumnWidths(row, true);
         row.AddAskAiMenuItems = AddAskAiMenuItems;
+        row.PopOutRequested = PopOutRequested;
         row.EnableProcessActions(CanEndProcess, EndProcess);
         row.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);

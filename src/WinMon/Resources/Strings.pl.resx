@@ -3149,4 +3149,15 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>Połącz się z hostowaną usługą AI. Korzystanie z API może wiązać się z opłatami.</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>Połącz się z serwerem modeli na tym komputerze.</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Monitor w osobnym oknie</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Zawsze na wierzchu</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>Historia użycia zasobów celu</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>Brak historii celu w tym zakresie.</value></data>
+  <data name="PopOutSelectSeries" xml:space="preserve"><value>Wybierz zasób, aby wyświetlić jego historię.</value></data>
+  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>Brak danych o aktywności poszczególnych dysków. Szybkość we/wy obejmuje wszystkie operacje we/wy procesu.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} z limitu zadeklarowanej pamięci {1}</value></data>
+  <data name="PopOutIoRate" xml:space="preserve"><value>We/wy: {0}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Procesy: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>Indywidualne użycie jest niedostępne we współdzielonym hoście usług.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Nieaktywny</value></data>
 </root>

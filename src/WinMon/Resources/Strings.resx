@@ -3186,4 +3186,15 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>Connect to a hosted AI service. API usage may incur charges.</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>Connect to a model server on this PC.</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Pop-out Monitor</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Always on top</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>Target utilization history</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>No target history is available for this range.</value></data>
+  <data name="PopOutSelectSeries" xml:space="preserve"><value>Select a resource to show its history.</value></data>
+  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>Per-drive activity is unavailable. The I/O rate includes all process I/O.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} of {1} commit limit</value></data>
+  <data name="PopOutIoRate" xml:space="preserve"><value>I/O: {0}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Processes: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>Individual usage is unavailable in a shared service host.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Inactive</value></data>
 </root>

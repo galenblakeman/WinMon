@@ -1524,6 +1524,17 @@ public static partial class Strings
     public static string PinProcess => Get(nameof(PinProcess));
     public static string PinService => Get(nameof(PinService));
     public static string PinServiceHost => Get(nameof(PinServiceHost));
+    public static string PopOutAlwaysOnTop => Get(nameof(PopOutAlwaysOnTop));
+    public static string PopOutChart => Get(nameof(PopOutChart));
+    public static string PopOutDiskUnavailable => Get(nameof(PopOutDiskUnavailable));
+    public static string PopOutInactive => Get(nameof(PopOutInactive));
+    public static string PopOutIoRate => Get(nameof(PopOutIoRate));
+    public static string PopOutMemoryCommit => Get(nameof(PopOutMemoryCommit));
+    public static string PopOutMonitor => Get(nameof(PopOutMonitor));
+    public static string PopOutNoHistory => Get(nameof(PopOutNoHistory));
+    public static string PopOutProcessCount => Get(nameof(PopOutProcessCount));
+    public static string PopOutSelectSeries => Get(nameof(PopOutSelectSeries));
+    public static string PopOutSharedHost => Get(nameof(PopOutSharedHost));
     public static string PopulatedCoresPerSocketReportedMaximum => Get(nameof(PopulatedCoresPerSocketReportedMaximum));
     public static string PowerPC => Get(nameof(PowerPC));
     public static string PrimaryDrive => Get(nameof(PrimaryDrive));

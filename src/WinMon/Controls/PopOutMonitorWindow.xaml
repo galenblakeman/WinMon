@@ -1,0 +1,99 @@
+<Window x:Class="WinMon.Controls.PopOutMonitorWindow" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:WinMon.Controls"
+    xmlns:r="clr-namespace:WinMon.Resources"
+    Width="710" Height="448" MinWidth="550" MinHeight="370" WindowStartupLocation="CenterScreen"
+    Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}"
+    UseLayoutRounding="True">
+    <Grid Background="{DynamicResource Surface}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid Margin="14,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock x:Name="TargetName" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="TargetDetails" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,12,0" />
+                <TextBlock x:Name="TargetStatus" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" />
+            </StackPanel>
+            <CheckBox Grid.Column="1" VerticalAlignment="Top" Margin="0,3,0,0"
+                Content="{Binding [PopOutAlwaysOnTop], Source={x:Static r:Strings.Text}}"
+                IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}" />
+        </Grid>
+        <Border Grid.Row="1" BorderThickness="0,1" BorderBrush="{DynamicResource Line}" Padding="8,8">
+            <UniformGrid Rows="1">
+                <StackPanel Margin="4,0">
+                    <CheckBox x:Name="CpuSeries" Foreground="{DynamicResource CpuAccent}" IsChecked="True"
+                        Content="{Binding [CPU], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock x:Name="CpuValue" FontWeight="SemiBold" Margin="0,3,0,0" />
+                </StackPanel>
+                <StackPanel Margin="4,0">
+                    <CheckBox x:Name="MemorySeries" Foreground="{DynamicResource MemoryAccent}" IsChecked="True"
+                        Content="{Binding [Memory], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock x:Name="MemoryValue" FontWeight="SemiBold" Margin="0,3,0,0" />
+                    <TextBlock x:Name="MemoryDetail" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Margin="4,0">
+                    <TextBlock Foreground="{DynamicResource DiskAccent}"
+                        Text="{Binding [Disk], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock x:Name="DiskValue" FontWeight="SemiBold" Margin="0,3,0,0"
+                        Text="{Binding [MissingReading], Source={x:Static r:Strings.Text}}"
+                        ToolTip="{Binding [PopOutDiskUnavailable], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock x:Name="IoDetail" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Margin="4,0">
+                    <CheckBox x:Name="NetworkSeries" Foreground="{DynamicResource NetworkAccent}" IsChecked="True"
+                        Content="{Binding [Network], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock x:Name="NetworkValue" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    <TextBlock x:Name="NetworkDetail" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Margin="4,0">
+                    <CheckBox x:Name="GpuSeries" Foreground="{DynamicResource GpuAccent}" IsChecked="True"
+                        Content="{Binding [GPU], Source={x:Static r:Strings.Text}}" />
+                    <TextBlock x:Name="GpuValue" FontWeight="SemiBold" Margin="0,3,0,0" />
+                </StackPanel>
+            </UniformGrid>
+        </Border>
+        <DockPanel Grid.Row="2" Background="{DynamicResource SectionHeaderSurface}" LastChildFill="False">
+            <TextBlock Margin="10,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold"
+                Text="{Binding [ChartDisplay], Source={x:Static r:Strings.Text}}" />
+            <ComboBox x:Name="Layout" Margin="0,5" MinWidth="140" SelectionChanged="OnChartOptionsChanged"
+                AutomationProperties.Name="{Binding [ChartDisplay], Source={x:Static r:Strings.Text}}">
+                <ComboBoxItem Content="{Binding [ChartOverlay], Source={x:Static r:Strings.Text}}" />
+                <ComboBoxItem Content="{Binding [ChartSmallMultiples], Source={x:Static r:Strings.Text}}" />
+            </ComboBox>
+        </DockPanel>
+        <Grid Grid.Row="3" Margin="5,5,9,0">
+            <local:CpuGraph x:Name="Chart" ShowGrid="True" Focusable="True"
+                AutomationProperties.Name="{Binding [PopOutChart], Source={x:Static r:Strings.Text}}" />
+            <TextBlock x:Name="EmptyChart" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Background="{DynamicResource Surface}" Foreground="{DynamicResource Muted}" Padding="8"
+                TextWrapping="Wrap" Text="{Binding [PopOutNoHistory], Source={x:Static r:Strings.Text}}" />
+        </Grid>
+        <Border Grid.Row="4" Background="{DynamicResource SectionHeaderSurface}" BorderBrush="{DynamicResource Line}"
+            BorderThickness="0,1,0,0" Padding="8,5">
+            <DockPanel LastChildFill="True">
+                <Button x:Name="PauseButton" DockPanel.Dock="Left" MinWidth="88" Click="OnPause"
+                    Content="{Binding [PauseChartView], Source={x:Static r:Strings.Text}}" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <RadioButton x:Name="TwoMinutes" Style="{DynamicResource RangeChip}"
+                        Checked="OnChartOptionsChanged" Margin="4,0,0,0" />
+                    <RadioButton x:Name="TenMinutes" Style="{DynamicResource RangeChip}"
+                        Checked="OnChartOptionsChanged" Margin="4,0,0,0" />
+                    <RadioButton x:Name="ThirtyMinutes" Style="{DynamicResource RangeChip}"
+                        Checked="OnChartOptionsChanged" Margin="4,0,0,0" />
+                </StackPanel>
+                <TextBlock x:Name="ReviewTime" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                    Foreground="{DynamicResource Muted}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

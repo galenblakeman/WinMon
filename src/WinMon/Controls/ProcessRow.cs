@@ -86,6 +86,7 @@ public sealed class ProcessRow : Grid
 
     internal event Action<ProcessUsage, bool>? ProcessSelected;
     internal Action<ContextMenu, ProcessUsage>? AddAskAiMenuItems { get; set; }
+    internal Action<ProcessUsage, bool, string>? PopOutRequested { get; set; }
 
     internal void SetSelected(bool selected)
     {
@@ -206,6 +207,14 @@ public sealed class ProcessRow : Grid
         item.IsEnabled = _canEnd(target);
         item.ToolTip = Strings.AvailableForLiveProcesses;
         AddDetailsItems();
+        if (PopOutRequested is { } popOut && target.ProcessId > 0)
+        {
+            var grouped = _grouped;
+            var name = _name.Text;
+            var monitor = ActionItem(Strings.PopOutMonitor, ButtonIcon.Compact);
+            monitor.Click += (_, _) => popOut(target, grouped, name);
+            ContextMenu.Items.Add(monitor);
+        }
 
         if (_togglePin is not null && _isPinned is not null)
         {

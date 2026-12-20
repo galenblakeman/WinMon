@@ -3161,4 +3161,15 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>Conéctate a un servicio de IA alojado. El uso de la API puede generar cargos.</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>Conéctate a un servidor de modelos en este PC.</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Monitor independiente</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Siempre visible</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>Historial de uso del elemento</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>No hay historial del elemento para este intervalo.</value></data>
+  <data name="PopOutSelectSeries" xml:space="preserve"><value>Selecciona un recurso para ver su historial.</value></data>
+  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>No hay actividad por unidad. La tasa de E/S incluye todas las operaciones de E/S del proceso.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} de {1} del límite de memoria confirmada</value></data>
+  <data name="PopOutIoRate" xml:space="preserve"><value>E/S: {0}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Procesos: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>El uso individual no está disponible en un host de servicios compartido.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Inactivo</value></data>
 </root>

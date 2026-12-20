@@ -91,6 +91,7 @@ public partial class UsageView
     internal DateTime ArchiveDate => _archiveDate ?? GetArchiveToday();
     internal AppUsage? SelectedApp => (Rows.SelectedItem as UsageDisplayRow)?.App;
     internal Action<ContextMenu, AppUsage>? AddAskAiMenuItems { get; set; }
+    internal Action<AppUsage>? PopOutRequested { get; set; }
 
     private void UpdateArchiveDateHost()
     {
@@ -533,6 +534,8 @@ public partial class UsageView
         if (!canShow && !other) show.ToolTip = Strings.UsageNotInHistory;
         Add(Strings.CopyDetails, ButtonIcon.Copy, true,
             () => CopyRequested?.Invoke(UsageText.Details(app, frame)));
+        if (!other && PopOutRequested is { } popOut)
+            Add(Strings.PopOutMonitor, ButtonIcon.Compact, true, () => popOut(app));
         Add(Strings.OpenFileLocation, ButtonIcon.Folder, app.ImagePath.Length > 0 && !other,
             () => OpenLocation(app.ImagePath));
         Add(Strings.Properties, ButtonIcon.Info, true,

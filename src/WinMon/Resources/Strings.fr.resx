@@ -3161,4 +3161,15 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionAppCpuRulePrompt" xml:space="preserve"><value>Capture when CPU usage for "{0}" exceeds {1}% for {2} seconds.</value></data>
   <data name="AiCloudProviderDescription" xml:space="preserve"><value>Connectez-vous à un service d’IA hébergé. L’utilisation de l’API peut entraîner des frais.</value></data>
   <data name="AiLocalProviderDescription" xml:space="preserve"><value>Connectez-vous à un serveur de modèles sur ce PC.</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Moniteur détaché</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Toujours au premier plan</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>Historique d’utilisation de la cible</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>Aucun historique de la cible pour cette période.</value></data>
+  <data name="PopOutSelectSeries" xml:space="preserve"><value>Sélectionnez une ressource pour afficher son historique.</value></data>
+  <data name="PopOutDiskUnavailable" xml:space="preserve"><value>L’activité par lecteur est indisponible. Le débit d’E/S couvre toutes les E/S du processus.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} sur {1} de la limite d’engagement</value></data>
+  <data name="PopOutIoRate" xml:space="preserve"><value>E/S : {0}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Processus : {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>L’utilisation individuelle est indisponible dans un hôte de services partagé.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Inactif</value></data>
 </root>
