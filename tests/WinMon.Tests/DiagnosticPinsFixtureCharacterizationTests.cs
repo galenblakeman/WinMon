@@ -182,13 +182,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 "Fixtures", "DiagnosticPins", "App.xaml.xml"));
             XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
             XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
-            var caption = document.Root!.Element(presentation + "Application.Resources")!
-                .Elements(presentation + "Style")
+            var appResources = document.Root!.Element(presentation + "Application.Resources")!;
+            var caption = appResources.Elements(presentation + "Style")
                 .Single(style => (string?)style.Attribute(xaml + "Key") == "CaptionButton");
+            var activityTable = appResources.Elements(presentation + "ControlTemplate")
+                .Single(template => (string?)template.Attribute(xaml + "Key") == "ActivityTableTemplate");
             var dictionary = new XElement(presentation + "ResourceDictionary",
                 new XAttribute(XNamespace.Xmlns + "x", xaml.NamespaceName),
                 new XAttribute(XNamespace.Xmlns + "controls", "clr-namespace:WinMon.Controls;assembly=WinMon"),
-                new XElement(caption));
+                new XElement(caption), new XElement(activityTable));
             if (captionMode == "no-fill")
                 foreach (var setter in dictionary.Descendants(presentation + "Setter")
                              .Where(setter => (string?)setter.Attribute("Property") == "Fill").ToArray())
@@ -197,6 +199,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Application.Current.Resources["CaptionButton"] = captionMode == "empty"
                 ? new Style(typeof(Button))
                 : resources["CaptionButton"];
+            Application.Current.Resources["ActivityTableTemplate"] = resources["ActivityTableTemplate"];
             _existing = Application.Current.Windows.Cast<Window>().ToArray();
         }
 
