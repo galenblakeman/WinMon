@@ -60,6 +60,7 @@ public sealed class ProcessActionBar : Border
     private bool? _observedSuspension;
     private (int, long)? _iconIdentity;
     internal event Action<string, ProcessDetailsSnapshot>? ActionRequested;
+    internal Action<ContextMenu, ProcessDetailsSnapshot>? AddInspectMenuItems { get; set; }
 
     public ProcessActionBar()
     {
@@ -232,6 +233,7 @@ public sealed class ProcessActionBar : Border
         var menu = new ContextMenu();
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(Control.ForegroundProperty, "Text");
+        AddInspectMenuItems?.Invoke(menu, snapshot);
         AddInfoAndNavigation(menu);
         if (_canSetPriority is null || _readPriority is null || _setPriority is null) return menu;
         menu.Items.Add(new Separator());

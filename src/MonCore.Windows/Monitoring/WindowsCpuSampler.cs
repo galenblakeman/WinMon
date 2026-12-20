@@ -217,14 +217,17 @@ public sealed class WindowsCpuSampler : IDisposable
 
             var appNames = _appNames.Get(process.ImagePath ?? "");
             var cpu = Math.Clamp(100d * processDelta / totalDelta, 0d, 100d);
-            var io = ResourceRates.PerSecond(priorCpuTicks.ReadBytes, process.ReadBytes, elapsedSeconds) +
-                     ResourceRates.PerSecond(priorCpuTicks.WriteBytes, process.WriteBytes, elapsedSeconds);
+            var read = ResourceRates.PerSecond(priorCpuTicks.ReadBytes, process.ReadBytes, elapsedSeconds);
+            var write = ResourceRates.PerSecond(priorCpuTicks.WriteBytes, process.WriteBytes, elapsedSeconds);
+            var io = read + write;
             var idle = cpu == 0 && io == 0;
             var usage = idle && ReusableIdleUsage(previousSlot, process, appNames) is { } previous
                 ? previous
                 : new ProcessUsage(process.ProcessId, process.CreationTicks, process.Name, cpu, process.WorkingSetBytes,
                     io)
                 {
+                    ReadIoBytesPerSecond = read,
+                    WriteIoBytesPerSecond = write,
                     ParentProcessId = process.ParentProcessId,
                     PrivateBytes = process.PrivateBytes,
                     ThreadCount = process.ThreadCount,

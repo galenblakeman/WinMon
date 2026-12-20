@@ -95,9 +95,9 @@ Ask AI supports up to four skill requests in a single model response. WinMon val
 
 The divider resizes the panel by mouse or keyboard. WinMon saves the preferred width in Preferences.
 
-The compact meter row landed as a follow-up to the dock design. It enters below 920 device-independent pixels of available dashboard width and restores full gauges at 944 or when Ask AI closes. Both layouts use the existing live readouts in the same order. The compact row uses slim bars and omits secondary readings.
+Dock resizing uses the dashboard's narrow-width layout. The meters keep their selected style, secondary readings, and order as the available dashboard width changes.
 
-The dock stays beside the dashboard at all widths. With Ask AI open, the dashboard has a 780-DIP minimum, and the panel and divider need another 280 DIPs. Opening Ask AI raises the window minimum to 1,060 DIPs, and mouse and keyboard divider resizing preserve the docked dashboard minimum. Narrowing the window temporarily reduces the panel width and retains the preferred width. The header can wrap when it needs more room. The Ask and Stop buttons align with the right edge of the prompt.
+The dock stays beside the dashboard at all widths. With Ask AI open, the dashboard has a 600-DIP minimum, and the panel and divider need another 280 DIPs. Opening Ask AI raises the window minimum to 880 DIPs, and mouse and keyboard divider resizing preserve the docked dashboard minimum. Narrowing the window temporarily reduces the panel width and retains the preferred width. The header can wrap when it needs more room. The Ask and Stop buttons align with the right edge of the prompt.
 
 The panel header holds **New chat** and **Close** beside the title. The provider is selected in Preferences, and the panel shows setup problems in its status area.
 

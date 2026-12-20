@@ -87,11 +87,22 @@ public partial class ProcessesView
     private ProcessListFrame? _frame;
     private bool _closing;
     private bool _loadingSettings;
+    private bool _narrowColumns;
     private ProcessSelection? _liveSelection;
     private readonly SuspendedProcessTracker _suspended = new();
     private readonly Dictionary<(int ProcessId, long CreationTicks), bool?> _observedSuspensions = [];
     private readonly ProcessActionDependencies? _actionDependencies;
     internal bool IsHistorical => _frame?.Selected is not null;
+
+    internal void UseNarrowColumns(bool narrow)
+    {
+        if (_narrowColumns == narrow) return;
+        _narrowColumns = narrow;
+        ProcessRow.SetColumnWidths(ProcessColumns, narrow);
+        foreach (var row in _rows) ProcessRow.SetColumnWidths(row, narrow);
+        foreach (var row in _pinnedRows) ProcessRow.SetColumnWidths(row, narrow);
+        ProcessRow.SetColumnWidths(OtherRow, narrow);
+    }
 
     public ProcessesView() : this(null)
     {
@@ -102,6 +113,7 @@ public partial class ProcessesView
         _actionDependencies = actionDependencies;
         InitializeComponent();
         ProcessActions.ActionRequested += OnProcessAction;
+        ProcessActions.AddInspectMenuItems = AddProcessInspectMenuItems;
         ProcessActionDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
         ProcessActions.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);
@@ -170,6 +182,7 @@ public partial class ProcessesView
 
     internal ProcessUsage? SelectedProcess => ProcessActions.SelectedProcess;
     internal Action<ContextMenu, ProcessUsage>? AddAskAiMenuItems { get; set; }
+    internal Action<ProcessUsage, bool, string>? PopOutRequested { get; set; }
 
     internal bool ActionsHidden
     {
@@ -640,7 +653,9 @@ public partial class ProcessesView
 
     private void EnableRowActions(ProcessRow row)
     {
+        if (_narrowColumns) ProcessRow.SetColumnWidths(row, true);
         row.AddAskAiMenuItems = AddAskAiMenuItems;
+        row.PopOutRequested = PopOutRequested;
         row.EnableProcessActions(CanEndProcess, EndProcess);
         row.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);
@@ -765,6 +780,14 @@ public partial class ProcessesView
             snapshot is not null && CanNavigate?.Invoke("connections", snapshot) == true,
             snapshot is not null && CanNavigate?.Invoke("usage", snapshot) == true);
         ProcessActionDrawer.Summarize(ProcessActions.Title, ProcessActions.Detail, snapshot is not null);
+    }
+
+    private void AddProcessInspectMenuItems(ContextMenu menu, ProcessDetailsSnapshot snapshot)
+    {
+        ProcessRow.AddPopOutMenuItem(menu, snapshot.Process, snapshot.Grouped, PopOutRequested);
+        AddAskAiMenuItems?.Invoke(menu, snapshot.Process);
+        if (menu.Items.Count > 0 && menu.Items[menu.Items.Count - 1] is not Separator)
+            menu.Items.Add(new Separator());
     }
 
     private void OnProcessAction(string action, ProcessDetailsSnapshot snapshot)

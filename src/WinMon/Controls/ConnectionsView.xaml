@@ -525,9 +525,10 @@
                                 TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </DockPanel>
-                    <StackPanel
+                    <WrapPanel
                         Grid.Column="2"
                         Margin="0,6,14,6"
+                        HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Orientation="Horizontal">
                         <Button
@@ -538,21 +539,15 @@
                             Style="{DynamicResource ActionBarButton}" />
                         <Button
                             x:Name="CopyDetails"
-                            Margin="8,0,0,0"
                             local:ButtonIcon.Data="{x:Static local:ButtonIcon.Copy}"
                             Click="OnCopyDetails"
                             Content="{Binding [CopyDetails], Source={x:Static r:Strings.Text}}"
                             Style="{DynamicResource ActionBarButton}" />
-                        <Button
-                            x:Name="ShowProcess"
-                            Margin="8,0,0,0"
-                            local:ButtonIcon.Data="{x:Static local:ButtonIcon.Process}"
-                            Click="OnShowProcess"
-                            Content="{Binding [ConnectionsShowProcess], Source={x:Static r:Strings.Text}}"
-                            Style="{DynamicResource ActionBarLastButton}" />
+                        <Button x:Name="MoreActions" Click="OnMoreActions" IsEnabled="False"
+                                Style="{DynamicResource ActionBarMoreButton}" />
                         <Border Style="{DynamicResource ActionBarDivider}" />
                         <Button Style="{DynamicResource ActionBarCollapseButton}" />
-                    </StackPanel>
+                    </WrapPanel>
                 </Grid>
             </Border>
         </local:ActionDrawer>

@@ -86,6 +86,7 @@ public sealed class ProcessRow : Grid
 
     internal event Action<ProcessUsage, bool>? ProcessSelected;
     internal Action<ContextMenu, ProcessUsage>? AddAskAiMenuItems { get; set; }
+    internal Action<ProcessUsage, bool, string>? PopOutRequested { get; set; }
 
     internal void SetSelected(bool selected)
     {
@@ -206,6 +207,7 @@ public sealed class ProcessRow : Grid
         item.IsEnabled = _canEnd(target);
         item.ToolTip = Strings.AvailableForLiveProcesses;
         AddDetailsItems();
+        AddPopOutMenuItem(ContextMenu, target, _grouped, PopOutRequested);
 
         if (_togglePin is not null && _isPinned is not null)
         {
@@ -413,6 +415,15 @@ public sealed class ProcessRow : Grid
         _io.ToolTip = Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations;
     }
 
+    internal static void SetColumnWidths(Grid grid, bool narrow)
+    {
+        grid.ColumnDefinitions[1].Width = new GridLength(narrow ? 64 : 160);
+        grid.ColumnDefinitions[2].Width = new GridLength(narrow ? 45 : 55);
+        grid.ColumnDefinitions[3].Width = new GridLength(narrow ? 46 : 62);
+        grid.ColumnDefinitions[4].Width = new GridLength(narrow ? 76 : 90);
+        grid.ColumnDefinitions[5].Width = new GridLength(narrow ? 83 : 95);
+    }
+
     internal void Update(ProcessUsage usage, IReadOnlyList<MonitorSample> samples, int seconds, bool showPid,
         ProcessGraphData? data, bool grouped = false, PinnedProcessState state = PinnedProcessState.Present)
     {
@@ -428,7 +439,7 @@ public sealed class ProcessRow : Grid
         _state = StateText(state);
         UpdatePinAppearance(usage, grouped);
         var members = usage.MemberCount > 1;
-        var (name, tooltipName, identity, publisherAndPath) = UpdateName(usage, grouped, members);
+        var (name, tooltipName, identity, publisherAndPath) = UpdateName(usage, grouped);
         var kind = usage.HasAppWindow switch
         {
             true => Strings.ProcessKindApp, false => Strings.ProcessKindBackground, null => Strings.Unknown
@@ -461,12 +472,28 @@ public sealed class ProcessRow : Grid
         SetResourceKey(ref _nameForeground, _name, TextBlock.ForegroundProperty, _unavailable ? "Muted" : "Text");
     }
 
-    private (string Name, string TooltipName, string Identity, string PublisherAndPath) UpdateName(
-        ProcessUsage usage, bool grouped, bool members)
+    internal static void AddPopOutMenuItem(ContextMenu menu, ProcessUsage process, bool grouped,
+        Action<ProcessUsage, bool, string>? open)
     {
-        var name = !string.IsNullOrWhiteSpace(usage.AppName) ? usage.AppName
-            : !string.IsNullOrWhiteSpace(usage.ProductName) ? usage.ProductName : usage.Name;
-        _name.Text = members ? $"{name} ×{usage.MemberCount}" : name;
+        if (open is null || process.ProcessId <= 0) return;
+        var name = NameWithMembers(process, DisplayName(process));
+        var item = ActionItem(Strings.PopOutMonitor, ButtonIcon.Compact);
+        item.Click += (_, _) => open(process, grouped, name);
+        menu.Items.Add(item);
+    }
+
+    private static string DisplayName(ProcessUsage usage) =>
+        !string.IsNullOrWhiteSpace(usage.AppName) ? usage.AppName
+        : !string.IsNullOrWhiteSpace(usage.ProductName) ? usage.ProductName : usage.Name;
+
+    private static string NameWithMembers(ProcessUsage usage, string name) =>
+        usage.MemberCount > 1 ? $"{name} ×{usage.MemberCount}" : name;
+
+    private (string Name, string TooltipName, string Identity, string PublisherAndPath) UpdateName(
+        ProcessUsage usage, bool grouped)
+    {
+        var name = DisplayName(usage);
+        _name.Text = NameWithMembers(usage, name);
         var tooltipName = name == usage.Name ? _name.Text : $"{_name.Text} ({usage.Name})";
         var path = usage.ImagePath.Length > 0 ? usage.ImagePath : Strings.ExecutablePathUnavailable;
         var publisherAndPath = string.IsNullOrWhiteSpace(usage.Publisher) ? path : $"{usage.Publisher}\n{path}";

@@ -61,7 +61,8 @@ public partial class App
         _ = RunDiagnosticsAsync(window, Path.GetFullPath(e.Args[1]), e.Args[0] == "--feature-smoke-output",
             e.Args[0] == "--snapshot-smoke-output", e.Args[0] == "--search-smoke-output",
             e.Args[0] == "--compact-smoke-output", e.Args[0] == "--examples-output",
-            e.Args[0] == "--chart-smoke-output", e.Args[0] == "--gauges-smoke-output");
+            e.Args[0] == "--chart-smoke-output", e.Args[0] == "--gauges-smoke-output",
+            e.Args[0] == "--pop-out-smoke-output");
     }
 
     private void StartProfile(StartupEventArgs e)

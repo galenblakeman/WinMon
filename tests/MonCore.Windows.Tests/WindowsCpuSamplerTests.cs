@@ -84,7 +84,7 @@ public sealed class WindowsCpuSamplerTests
         using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
             Snapshot(1, 1000, 500, [process]), Snapshot(2, 2000, 1000, [process]),
             Snapshot(10, 3000, 1500, [process]), Snapshot(11, 4000, 2000, [process]),
-            Snapshot(12, 5000, 2500, [process with { ReadBytes = 0 }])));
+            Snapshot(12, 5000, 2500, [process with { ReadBytes = 0, WriteBytes = 20 }])));
 
         _ = sampler.Sample();
         var before = sampler.Sample().Processes.Single();
@@ -97,6 +97,26 @@ public sealed class WindowsCpuSamplerTests
             Assert.That(gap.IsGap, Is.True);
             Assert.That(recovered, Is.EqualTo(before).And.Not.SameAs(before));
             Assert.That(reset.IoBytesPerSecond, Is.Null);
+            Assert.That(reset.ReadIoBytesPerSecond, Is.Null);
+            Assert.That(reset.WriteIoBytesPerSecond, Is.EqualTo(20));
+        });
+    }
+
+    [Test]
+    public void Sample_RecordsReadAndWriteRatesAndPreservesTheirTotal()
+    {
+        var process = new ProcessCpuTimes(12, 100, "app", 50, ReadBytes: 100, WriteBytes: 200);
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1000, 500, [process]),
+            Snapshot(3, 2000, 1000, [process with { ReadBytes = 500, WriteBytes = 260 }])));
+
+        _ = sampler.Sample();
+        var result = sampler.Sample().Processes.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.ReadIoBytesPerSecond, Is.EqualTo(200));
+            Assert.That(result.WriteIoBytesPerSecond, Is.EqualTo(30));
+            Assert.That(result.IoBytesPerSecond, Is.EqualTo(230));
         });
     }
 

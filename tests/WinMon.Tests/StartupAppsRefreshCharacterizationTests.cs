@@ -13,6 +13,30 @@ namespace WinMon.Tests;
 public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     [Test]
+    public void StartupMoreOffersOnlyAskAiWhenEnabledForTheSelectedEntry()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var view = window.StartupAppsView;
+        view.Update([new StartupEntry("Example", StartupSource.UserRun, "example.exe", "Run")], true);
+        view.Rows.SelectedIndex = -1;
+        Assert.That(view.CreateMoreMenu(), Is.Null);
+        view.Rows.SelectedIndex = 0;
+        window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Enabled = false } };
+        Assert.That(view.CreateMoreMenu(), Is.Null);
+        Assert.That(view.MoreActions.Visibility, Is.EqualTo(Visibility.Collapsed));
+
+        window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Enabled = true } };
+        var item = view.CreateMoreMenu()!.Items.Cast<MenuItem>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(item.Header, Is.EqualTo(Strings.AskAi));
+            Assert.That(view.MoreActions.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(view.MoreActions.IsEnabled, Is.True);
+        });
+    }
+
+    [Test]
     public void StartupActivityPublishesOnlyTheFirstCompleteOpeningWindow()
     {
         using var ui = new UpdateUi(_directory);

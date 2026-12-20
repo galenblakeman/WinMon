@@ -1,5 +1,9 @@
 # WinMon design assets
 
+- [Pop-out Monitor](POP-OUT-MONITOR.md) covers target identity, attributed readings, and the detached history chart.
+
+- [Narrow dashboard](NARROW-DASHBOARD.md) covers the 600-DIP window minimum, Search, process counts, and meter headers.
+
 - [Guided tour](GUIDED-TOUR.md) covers the Help submenu, anchored callouts, temporary view adjustments, and capture rule practice.
 
 - [Ask AI implementation plan](ASK-AI.md) stages the docked assistant, provider setup, current readings, and reviewed automatic capture rules.

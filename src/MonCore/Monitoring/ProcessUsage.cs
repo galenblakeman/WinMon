@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MonCore.Monitoring;
 
 /// <summary>
@@ -27,6 +29,14 @@ public sealed record ProcessUsage(
     public bool CpuAvailable { get; init; } = true;
 
     public double? ObservedCpuPercent => CpuAvailable ? CpuPercent : null;
+
+    /// <summary>Process read I/O across files, network and devices, in bytes per second.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? ReadIoBytesPerSecond { get; init; }
+
+    /// <summary>Process write I/O across files, network and devices, in bytes per second.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? WriteIoBytesPerSecond { get; init; }
 
     /// <summary>Observed parent PID; ancestry must also be checked against process creation times.</summary>
     public int ParentProcessId { get; init; }

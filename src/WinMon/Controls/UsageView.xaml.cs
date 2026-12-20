@@ -91,6 +91,7 @@ public partial class UsageView
     internal DateTime ArchiveDate => _archiveDate ?? GetArchiveToday();
     internal AppUsage? SelectedApp => (Rows.SelectedItem as UsageDisplayRow)?.App;
     internal Action<ContextMenu, AppUsage>? AddAskAiMenuItems { get; set; }
+    internal Action<AppUsage>? PopOutRequested { get; set; }
 
     private void UpdateArchiveDateHost()
     {
@@ -441,6 +442,7 @@ public partial class UsageView
         Properties.IsEnabled = app is not null && _frame is not null;
         CopyDetails.IsEnabled = app is not null && _frame is not null;
         OpenFileLocation.IsEnabled = app is { ImagePath.Length: > 0 } && !other;
+        MoreActions.IsEnabled = app is not null && _frame is not null && !other;
         ArrangeActionBar();
     }
 
@@ -519,11 +521,18 @@ public partial class UsageView
         Rows.ContextMenu = CreateMenu(app, frame);
     }
 
-    internal ContextMenu CreateMenu(AppUsage app, UsageFrame frame)
+    internal ContextMenu CreateMenu(AppUsage app, UsageFrame frame) => BuildUsageMenu(app, frame, moreOnly: false);
+
+    internal ContextMenu? CreateMoreMenu() =>
+        Rows.SelectedItem is UsageDisplayRow { App: { } app } && _frame is { } frame &&
+        app.Key != UsageLedger.OtherAppsKey ? BuildUsageMenu(app, frame, moreOnly: true) : null;
+
+    private void OnMoreActions(object sender, RoutedEventArgs e) =>
+        ActionBarMenu.Open(MoreActions, CreateMoreMenu());
+
+    private ContextMenu BuildUsageMenu(AppUsage app, UsageFrame frame, bool moreOnly)
     {
-        var menu = new ContextMenu();
-        menu.SetResourceReference(BackgroundProperty, "Raised");
-        menu.SetResourceReference(ForegroundProperty, "Text");
+        var menu = ActionBarMenu.Create();
         var other = app.Key == UsageLedger.OtherAppsKey;
         if (!other) AddAskAiMenuItems?.Invoke(menu, app);
         var canShow = !other && CanShowInProcesses?.Invoke(app) == true;
@@ -531,8 +540,11 @@ public partial class UsageView
             () => ShowInProcessesRequested?.Invoke(app));
         if (!canShow && !other) ToolTipService.SetShowOnDisabled(show, true);
         if (!canShow && !other) show.ToolTip = Strings.UsageNotInHistory;
-        Add(Strings.CopyDetails, ButtonIcon.Copy, true,
-            () => CopyRequested?.Invoke(UsageText.Details(app, frame)));
+        if (!moreOnly)
+            Add(Strings.CopyDetails, ButtonIcon.Copy, true, () => CopyRequested?.Invoke(UsageText.Details(app, frame)));
+        if (!other && PopOutRequested is { } popOut)
+            Add(Strings.PopOutMonitor, ButtonIcon.Compact, true, () => popOut(app));
+        if (moreOnly) return menu;
         Add(Strings.OpenFileLocation, ButtonIcon.Folder, app.ImagePath.Length > 0 && !other,
             () => OpenLocation(app.ImagePath));
         Add(Strings.Properties, ButtonIcon.Info, true,

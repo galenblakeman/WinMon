@@ -3191,4 +3191,15 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Readings collected {0:g}</value></data>
   <data name="AiNextStepHistory" xml:space="preserve"><value>Show {0} in History</value></data>
   <data name="AiNextStepProcess" xml:space="preserve"><value>Show {0} in Processes</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Pop-out Monitor</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Always on top</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>Target utilization history</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>No target history is available for this range.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} of the {1} system commit limit</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Processes: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>Individual usage is unavailable in a shared service host.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>Process I/O</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>In RAM</value></data>
 </root>

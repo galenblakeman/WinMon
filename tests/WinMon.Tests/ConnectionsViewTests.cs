@@ -231,9 +231,10 @@ public sealed class ConnectionsViewTests
         Assert.That(data.ScaleMaximum, Is.EqualTo(467.5).Within(0.001));
     }
 
-    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
     [SetCulture("en-US")]
-    public void CopyTrafficHistoryShowsEachDirectionWithinTheSelectedWindow()
+    public void CopyTrafficHistoryShowsEachDirectionWithinTheSelectedWindow(bool more)
     {
         var owner = Owner with { ImagePath = @"C:\sample.exe" };
         var sibling = owner with { ProcessId = 99, CreationTicks = 456 };
@@ -260,8 +261,11 @@ public sealed class ConnectionsViewTests
             selected, At(1, 700, 700)
         ], selected);
         var row = view.DisplayedRows.Single();
-        var item = view.CreateConnectionMenu(row)!.Items.OfType<MenuItem>()
-            .Single(entry => Equals(entry.Header, Strings.CopyTrafficHistory));
+        view.Rows.SelectedItem = row;
+        var menu = more ? view.CreateMoreMenu()! : view.CreateConnectionMenu(row)!;
+        var items = menu.Items.OfType<MenuItem>().ToArray();
+        if (more) Assert.That(items.Select(entry => entry.Header), Is.EqualTo(new[] { Strings.ConnectionsShowProcess, Strings.CopyTrafficHistory }));
+        var item = items.Single(entry => Equals(entry.Header, Strings.CopyTrafficHistory));
         string? text = null;
         view.CopyHistoryRequested += report => text = report;
 
@@ -275,6 +279,9 @@ public sealed class ConnectionsViewTests
         Assert.That(lines.Single(line => line.StartsWith("Sent", StringComparison.Ordinal)),
             Does.Contain(TableMetricText.IoRate(700)).And.Contain("2/4 samples available"));
     }
+
+    private static MenuItem? ShowProcessItem(ConnectionsView view) =>
+        view.CreateMoreMenu()?.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ConnectionsShowProcess));
 
     private static readonly ProcessUsage Owner = new(424242, 123, "sample", 1) { AppName = "Sample app" };
 
@@ -403,7 +410,7 @@ public sealed class ConnectionsViewTests
         view.Rows.SelectedIndex = 0;
         Assert.Multiple(() =>
         {
-            Assert.That(view.ShowProcess.IsEnabled, Is.False);
+            Assert.That(ShowProcessItem(view)?.IsEnabled == true, Is.False);
             Assert.That(view.Properties.IsEnabled, Is.True);
         });
     }
@@ -417,12 +424,12 @@ public sealed class ConnectionsViewTests
         Assert.Multiple(() =>
         {
             Assert.That(view.SelectedProcessForFixture, Is.Null);
-            Assert.That(view.ShowProcess.IsEnabled, Is.False);
+            Assert.That(ShowProcessItem(view)?.IsEnabled == true, Is.False);
             Assert.That(view.CopyDetails.IsEnabled, Is.True);
         });
         view.Update(Frame(Tcp with { ProcessCreationTicks = null }), [Owner], false);
         view.Rows.SelectedIndex = 0;
-        Assert.That(view.ShowProcess.IsEnabled, Is.False);
+        Assert.That(ShowProcessItem(view)?.IsEnabled == true, Is.False);
     }
 
     [Test]
@@ -436,7 +443,7 @@ public sealed class ConnectionsViewTests
         {
             Assert.That(view.DisplayedRows, Is.Empty);
             Assert.That(view.CopyDetails.IsEnabled, Is.False);
-            Assert.That(view.ShowProcess.IsEnabled, Is.False);
+            Assert.That(ShowProcessItem(view)?.IsEnabled == true, Is.False);
             Assert.That(view.Notice.Text, Does.Contain("unavailable"));
         });
         view.Update(Frame(), [Owner], false);
@@ -481,7 +488,7 @@ public sealed class ConnectionsViewTests
         IReadOnlyList<ProcessUsage>? requested = null;
         view.GroupRequested += members => requested = members;
         view.Rows.SelectedItem = view.DisplayedRows.First();
-        view.ShowProcess.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ShowProcessItem(view)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(requested, Is.Not.Null.And.Count.EqualTo(1));
     }
 

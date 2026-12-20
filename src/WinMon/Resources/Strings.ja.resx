@@ -3154,4 +3154,15 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiReadingsCollected" xml:space="preserve"><value>測定値の収集日時: {0:g}</value></data>
   <data name="AiNextStepHistory" xml:space="preserve"><value>履歴で {0} を表示</value></data>
   <data name="AiNextStepProcess" xml:space="preserve"><value>プロセスで {0} を表示</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>ポップアウト モニター</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>常に手前に表示</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>対象の使用率の履歴</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>この範囲の対象の履歴はありません。</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} / システムのコミット上限 {1}</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>プロセス: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>共有サービス ホストでは個別の使用率を取得できません。</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>非アクティブ</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>プロセス I/O</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>RAM 常駐</value></data>
 </root>

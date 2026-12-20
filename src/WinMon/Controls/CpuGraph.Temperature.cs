@@ -268,8 +268,11 @@ public sealed partial class CpuGraph
             : null;
     }
 
+    internal Func<MonitorSample, string>? SampleDescription { get; set; }
+
     private string DescribeResourceSample(MonitorSample sample)
     {
+        if (SampleDescription is { } describe) return describe(sample);
         return ChartType == ResourceChartType.Temperature
             ? DescribeTemperatureSample(sample)
             : DescribeSample(sample) +

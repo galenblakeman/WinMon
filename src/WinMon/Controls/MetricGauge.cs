@@ -146,10 +146,11 @@ public sealed class MetricGauge : FrameworkElement
         var center = new Point(size.Width / 2, size.Height - (_kind == GaugeStyle.Needle ? Hub : 0));
         var across = Math.Max(1, size.Width / 2 - half - 1);
         var up = Math.Max(1, center.Y - half - 1);
-        // A perfect circle that tall is too narrow inside for "↓9.52 Mbps", so arcs holding the value widen a little.
+        // Fit a half circle when width is limiting. With room, bowls widen slightly to fit a rate and its unit.
+        var radius = Math.Min(across, up);
         return _kind != GaugeStyle.Needle
-            ? (center, Math.Min(across, up * BowlWidening), up)
-            : (center, Math.Min(across, up), Math.Min(across, up));
+            ? (center, Math.Min(across, radius * BowlWidening), radius)
+            : (center, radius, radius);
     }
 
     private double Length()

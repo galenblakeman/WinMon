@@ -9,7 +9,6 @@
     <UserControl.Resources>
         <!--  Looked up from code for the Stop button outline.  -->
         <!--  ReSharper disable once Xaml.RedundantResource  -->
-        <SolidColorBrush x:Key="ServiceStopOutline" Color="#D86B6B" />
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -477,26 +476,8 @@
                                 Click="OnCopyDetails"
                                 Content="{Binding [CopyDetails], Source={x:Static r:Strings.Text}}"
                                 Style="{DynamicResource ActionBarButton}" />
-                            <Border Style="{DynamicResource ActionBarDivider}" />
-                            <Button
-                                x:Name="Start"
-                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Start}"
-                                Click="OnStart"
-                                Content="{Binding [StartService], Source={x:Static r:Strings.Text}}"
-                                Style="{DynamicResource ActionBarButton}" />
-                            <Button
-                                x:Name="Stop"
-                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Stop}"
-                                Click="OnStop"
-                                Content="{Binding [StopService], Source={x:Static r:Strings.Text}}"
-                                Style="{DynamicResource ActionBarButton}" />
-                            <Button
-                                x:Name="Restart"
-                                local:ButtonIcon.Data="{x:Static local:ButtonIcon.Live}"
-                                BorderBrush="{DynamicResource Muted}"
-                                Click="OnRestart"
-                                Content="{Binding [RestartService], Source={x:Static r:Strings.Text}}"
-                                Style="{DynamicResource ActionBarButton}" />
+                            <Button x:Name="MoreActions" Click="OnMoreActions" IsEnabled="False"
+                                    Style="{DynamicResource ActionBarMoreButton}" />
                             <Border Style="{DynamicResource ActionBarDivider}" />
                             <!--  Named part retained for bindings and diagnostic inspection.  -->
                             <!--  ReSharper disable once UnusedMember.Global  -->

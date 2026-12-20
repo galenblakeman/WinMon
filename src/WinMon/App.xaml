@@ -914,6 +914,10 @@
             TargetType="Button">
             <Setter Property="Margin" Value="0" />
         </Style>
+        <Style x:Key="ActionBarMoreButton" BasedOn="{StaticResource ActionBarLastButton}" TargetType="Button">
+            <Setter Property="Content" Value="{Binding [MoreActions], Source={x:Static resources:Strings.Text}}" />
+            <Setter Property="controls:ButtonIcon.Data" Value="{x:Static controls:ButtonIcon.More}" />
+        </Style>
         <Style x:Key="ActionBarDivider" TargetType="Border">
             <Setter Property="Width" Value="1" />
             <Setter Property="Height" Value="24" />

@@ -161,7 +161,7 @@ internal sealed partial class WindowDiagnostics
             "Capture endpoint details or recorded traffic are missing.");
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-capture.png"),
             cancellationToken);
-        view.ShowProcess.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        ShowProcessItem(view)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         RequireConnectionsScenario(
             ReferenceEquals(fixture.SelectedSample, sample) && fixture.ProcessesTab.IsChecked == true,
             "Historical process navigation must preserve the selected sample.");
@@ -243,19 +243,19 @@ internal sealed partial class WindowDiagnostics
         fixture.SetConnectionsForFixture(
             frame with { Connections = [], Ipv4 = new(false, 5), Ipv6 = new(false, 5) });
         RequireConnectionsScenario(
-            view.DisplayedRows.Count == 0 && !view.ShowProcess.IsEnabled && !view.CopyDetails.IsEnabled,
+            view.DisplayedRows.Count == 0 && ShowProcessItem(view)?.IsEnabled != true && !view.CopyDetails.IsEnabled,
             "Unavailable readings retained rows or actions.");
         fixture.SetConnectionsForFixture(frame with
         {
             Connections = endpoints.Select(c => c with { ProcessCreationTicks = created + 1 }).ToArray()
         });
         view.SelectConnectionForFixture(process.ProcessId, created + 1);
-        RequireConnectionsScenario(view.SelectedProcessForFixture is null && !view.ShowProcess.IsEnabled,
+        RequireConnectionsScenario(view.SelectedProcessForFixture is null && ShowProcessItem(view)?.IsEnabled != true,
             "A reused PID inherited process navigation.");
         fixture.SetConnectionsForFixture(frame);
         view.Rows.SelectedItem =
             view.DisplayedRows.First(row => row.Connections.Any(c => c.ProcessId == process.ProcessId));
-        view.ShowProcess.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        ShowProcessItem(view)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         RequireConnectionsScenario(
             fixture.ProcessesTab.IsChecked == true && fixture.Processes.GroupedChip.IsChecked == true,
             "Executable navigation did not open Grouped Processes.");
@@ -269,11 +269,14 @@ internal sealed partial class WindowDiagnostics
         fixture.SetActivityPanelCollapsed(false);
         fixture.SetConnectionsForFixture(frame);
         view.SelectConnectionForFixture(process.ProcessId, created);
-        view.ShowProcess.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        ShowProcessItem(view)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         RequireConnectionsScenario(fixture.ProcessesTab.IsChecked == true && fixture.SelectedSample is null,
             "Show in Processes did not navigate to the live process.");
         fixture.ConnectionsTab.IsChecked = true;
     }
+
+    private static MenuItem? ShowProcessItem(ConnectionsView view) =>
+        view.CreateMoreMenu()?.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ConnectionsShowProcess));
 
     private async Task CaptureConnectionsTrafficAsync(
         MainWindow fixture, ConnectionsView view, ProcessNetworkFrame traffic, ProcessUsage process,
@@ -365,13 +368,13 @@ internal sealed partial class WindowDiagnostics
             fixture.UpdateLayout();
             var divider = fixture.AskAiDock.TranslatePoint(new Point(), fixture.FullView).X;
             RequireConnectionsScenario(fixture.AskAiDock.IsVisible &&
-                                       Math.Abs(divider - MainWindow.DockedDashboardMinimumWidth) < 1,
+                                       Math.Abs(divider - MainWindow.DashboardMinimumWidth) < 1,
                 "Ask AI must dock beside the minimum-width dashboard.");
             VerifyAutoCaptureScenarioToolbar(fixture);
             VerifyConnectionsScenarioToolbar(fixture);
             FrameworkElement[] controls =
             [
-                fixture.AskAiButton, fixture.ActivityTopSelector, fixture.ActivitySearchBorder,
+                fixture.AskAiButton, fixture.ActivityTopSelector, fixture.ActivitySearchButton,
                 fixture.ActivityPanelToggle, view.ConnectionCounts
             ];
             foreach (var control in controls)
@@ -382,9 +385,15 @@ internal sealed partial class WindowDiagnostics
                     $"The dock obscures {control.Name} at minimum width.");
             }
 
-            RequireConnectionsScenario(view.HeaderScroller.ScrollableWidth <= 1 &&
-                                       FindConnectionsScenarioScroller(view.Rows)?.ScrollableWidth <= 1,
-                "All Connections columns must be visible at minimum width.");
+            var scroller = FindConnectionsScenarioScroller(view.Rows) ??
+                           throw new InvalidOperationException("The docked Connections scroller was not realized.");
+            scroller.ScrollToRightEnd();
+            fixture.UpdateLayout();
+            RequireConnectionsScenario(scroller.HorizontalOffset > 0 &&
+                                       Math.Abs(view.HeaderScroller.HorizontalOffset -
+                                                Math.Min(scroller.HorizontalOffset, view.HeaderScroller.ScrollableWidth)) < 1,
+                "All Connections columns must be reachable with matching headers at minimum width.");
+            scroller.ScrollToLeftEnd();
             await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "connections-ask-ai-minimum.png"),
                 cancellationToken);
         }

@@ -241,8 +241,9 @@ public sealed class ServicesViewTests
             Assert.That(bar.Visibility, Is.EqualTo(hidden ? Visibility.Collapsed : Visibility.Visible));
             Assert.That(bar.DesiredSize.Height, hidden ? Is.Zero : Is.GreaterThan(0));
             Assert.That(((TextBlock)view.FindName("Summary")).Text, Is.EqualTo(Strings.SelectService));
-            foreach (var name in new[] { "Properties", "CopyDetails", "Start", "Stop", "Restart" })
+            foreach (var name in new[] { "Properties", "CopyDetails", "MoreActions" })
                 Assert.That(((Button)view.FindName(name)).IsEnabled, Is.False, name);
+            Assert.That(view.CreateMoreMenu(), Is.Null);
         });
         view.ActionsHidden = !hidden;
         Assert.That(bar.Visibility, Is.EqualTo(hidden ? Visibility.Visible : Visibility.Collapsed));
@@ -469,16 +470,16 @@ public sealed class ServicesViewTests
             actedService = service;
             actedHost = host;
         };
-        ((Button)view.FindName("Restart")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ServiceAction(view, Strings.RestartService)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(actedService?.Name, Is.EqualTo("agent"));
         Assert.That(actedHost, Is.SameAs(history[^1].Groups[0].Host));
 
         var stopped = SelectionFrame(8, 0, 1);
         view.Update(stopped, [stopped], false);
         Assert.That(((TextBlock)view.FindName("SelectionStatus")).Text, Is.EqualTo(Strings.ServiceStopped));
-        Assert.That(((Button)view.FindName("Stop")).IsEnabled, Is.False);
-        Assert.That(((Button)view.FindName("Start")).IsEnabled, Is.True);
-        ((Button)view.FindName("Start")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.That(ServiceAction(view, Strings.StopService)!.IsEnabled, Is.False);
+        Assert.That(ServiceAction(view, Strings.StartService)!.IsEnabled, Is.True);
+        ServiceAction(view, Strings.StartService)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(actedService?.State, Is.EqualTo(1));
         Assert.That(actedHost, Is.Null);
         ((Button)view.FindName("CopyDetails")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -486,7 +487,7 @@ public sealed class ServicesViewTests
 
         var restarted = SelectionFrame(9, 0, pid: 99, created: 900);
         view.Update(restarted, [restarted], false);
-        ((Button)view.FindName("Restart")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ServiceAction(view, Strings.RestartService)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(actedHost?.ProcessId, Is.EqualTo(99));
         Assert.That(actedHost?.CreationTicks, Is.EqualTo(900));
         string? propertyName = null, propertyDetails = null;
@@ -508,17 +509,19 @@ public sealed class ServicesViewTests
         var hidden = SelectionFrame(2, 0);
         view.Update(hidden, [hidden], true);
         Assert.That(rows.SelectedItem, Is.Null);
-        Assert.That(((Button)view.FindName("Stop")).IsEnabled, Is.False);
+        var historicalStop = ServiceAction(view, Strings.StopService)!;
+        Assert.That(historicalStop.IsEnabled, Is.False);
         var actions = 0;
         view.ActionRequested += (_, _, _) => actions++;
-        ((Button)view.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        historicalStop.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         view.Update(null, [], false);
-        ((Button)view.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.That(view.CreateMoreMenu(), Is.Null);
         Assert.That(actions, Is.Zero);
         view.Update(hidden, [hidden], false);
-        Assert.That(((Button)view.FindName("Stop")).IsEnabled, Is.True);
+        var liveStop = ServiceAction(view, Strings.StopService)!;
+        Assert.That(liveStop.IsEnabled, Is.True);
         view.SetBusy(true);
-        ((Button)view.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        liveStop.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(actions, Is.Zero);
         view.SetBusy(false);
         view.TopServiceCount = 20;
@@ -526,7 +529,7 @@ public sealed class ServicesViewTests
         rows.SelectedItem = rows.Items.Cast<ServiceDisplayRow>().First(r => r.Service?.Name == "other20");
         Assert.That(((TextBlock)view.FindName("Summary")).Text, Is.EqualTo("Other 20"));
         view.Update(hidden with { Groups = [] }, [], false);
-        Assert.That(((Button)view.FindName("Stop")).IsEnabled, Is.False);
+        Assert.That(view.CreateMoreMenu(), Is.Null);
         Assert.That(((TextBlock)view.FindName("Summary")).Text, Is.EqualTo(Strings.SelectService));
     }
 
@@ -546,7 +549,7 @@ public sealed class ServicesViewTests
         Assert.That(((TextBlock)view.FindName("Summary")).Text, Is.EqualTo("Peer service"));
         ServiceObservation? target = null;
         view.ActionRequested += (service, _, _) => target = service;
-        ((Button)view.FindName("Stop")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        ServiceAction(view, Strings.StopService)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.That(target?.Name, Is.EqualTo("peer"));
 
         static ServiceFrame Shared(ServiceFrame frame)
@@ -713,18 +716,20 @@ public sealed class ServicesViewTests
         view.Update(frame, [frame], false);
         var list = (ListBox)view.FindName("Rows");
         list.SelectedIndex = 0;
-        var stop = (Button)view.FindName("Stop");
-        Assert.That(stop.IsEnabled, Is.True);
+        Assert.That(ServiceAction(view, Strings.StopService)!.IsEnabled, Is.True);
         view.Update(frame, [frame], true);
-        Assert.That(stop.IsEnabled, Is.False);
+        Assert.That(ServiceAction(view, Strings.StopService)!.IsEnabled, Is.False);
         view.Update(frame, [frame], false);
         view.SetBusy(true);
-        Assert.That(stop.IsEnabled, Is.False);
+        Assert.That(ServiceAction(view, Strings.StopService)!.IsEnabled, Is.False);
         view.SetBusy(false);
-        Assert.That(stop.IsEnabled, Is.True);
+        Assert.That(ServiceAction(view, Strings.StopService)!.IsEnabled, Is.True);
         view.Update(null, [], false);
-        Assert.That(stop.IsEnabled, Is.False);
+        Assert.That(view.CreateMoreMenu(), Is.Null);
     }
+
+    private static MenuItem? ServiceAction(ServicesView view, string label) =>
+        view.CreateMoreMenu()?.Items.OfType<MenuItem>().Single(item => Equals(item.Header, label));
 
     [Test]
     public void Filters_SearchWorkerPidKeepsGroupContext_StoppedFilterExcludesRunningServices()
@@ -750,12 +755,12 @@ public sealed class ServicesViewTests
         view.ExpandAll();
         var list = (ListBox)view.FindName("Rows");
         list.SelectedIndex = 0;
-        Assert.That(((Button)view.FindName("Stop")).IsEnabled, Is.False);
+        Assert.That(ServiceAction(view, Strings.StopService)!.IsEnabled, Is.False);
         var service = list.Items.Cast<ServiceDisplayRow>().First(r => r.Service?.Name == "one");
         list.SelectedItem = service;
         Assert.Multiple(() =>
         {
-            Assert.That(((Button)view.FindName("Stop")).IsEnabled, Is.True);
+            Assert.That(ServiceAction(view, Strings.StopService)!.IsEnabled, Is.True);
             Assert.That(service.Cpu, Is.EqualTo(Strings.MissingReading));
             Assert.That(service.Graph.Visibility, Is.EqualTo(Visibility.Hidden));
         });

@@ -33,7 +33,8 @@ public sealed class AppStartupCharacterizationTests
                      (new[]
                      {
                          "--smoke-output", "--feature-smoke-output", "--snapshot-smoke-output", "--search-smoke-output",
-                         "--compact-smoke-output", "--examples-output", "--chart-smoke-output", "--gauges-smoke-output"
+                         "--compact-smoke-output", "--examples-output", "--chart-smoke-output", "--gauges-smoke-output",
+                         "--pop-out-smoke-output"
                      }, 2, "DashboardDiagnostic"),
                      (new[] { "--stress-smoke-output" }, 2, "StressDiagnostic"),
                      (new[] { "--network-speed-smoke-output", "--memory-speed-smoke-output", "--disk-speed-smoke-output" },

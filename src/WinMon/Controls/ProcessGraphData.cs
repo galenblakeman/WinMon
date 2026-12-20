@@ -166,9 +166,11 @@ internal sealed record ProcessGraphData(
     private static double Scale(double peak, ProcessSort sort)
     {
         return sort is ProcessSort.Cpu or ProcessSort.Gpu
-            ? Math.Clamp(Math.Ceiling(peak * 11) / 10, 0.1, 100)
+            ? PercentScale(peak)
             : Math.Max(1, peak * 1.1);
     }
+
+    internal static double PercentScale(double peak) => Math.Clamp(Math.Ceiling(peak * 11) / 10, 0.1, 100);
 
     private static void PopulateIndividualValues(MonitorSample[] visible, IReadOnlyList<ProcessUsage> identities,
         Dictionary<ProcessLifetimeIdentity, int> indices, double?[][] values, bool[] cached, int uncached,

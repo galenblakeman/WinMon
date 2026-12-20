@@ -77,7 +77,7 @@ public partial class MainWindow
         UsageView.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ConnectionView.Visibility = ConnectionsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         StartupAppsView.Visibility = StartupAppsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        Processes.SystemCounts.Visibility = ProcessesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        UpdateProcessCountsVisibility();
         ServiceView.ServiceCounts.Visibility =
             ServicesTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         UsageView.UsageCounts.Visibility = UsageTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;

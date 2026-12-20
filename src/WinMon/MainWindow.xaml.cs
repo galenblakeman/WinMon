@@ -98,6 +98,7 @@ public partial class MainWindow
         Session.Recorded += OnSamplesRecorded;
         InitializeComponent();
         InitializeAskAiRowMenus();
+        InitializePopOutMonitors();
         Width = MinWidth = DashboardMinimumWidth;
         OverallGraph.IsDashboardChart = true;
         InitializeMetricDetails();
@@ -1293,6 +1294,13 @@ public partial class MainWindow
             return;
         }
 
+        if (_narrowDashboard && ActivitySearchBorder.IsKeyboardFocusWithin)
+        {
+            ActivitySearchButton.Focus();
+            e.Handled = true;
+            return;
+        }
+
         if (SelectedSample is null || ActivityTopSelector.IsDropDownOpen || Processes.HasOpenDropDown ||
             (ConnectionsTab.IsChecked == true && ConnectionView.HasOpenDropDown)) return;
         ReturnToLive();
@@ -1319,6 +1327,7 @@ public partial class MainWindow
         if (_updateRestartPending && !await PrepareUpdateExitAsync()) return;
 
         IsClosing = true;
+        ClosePopOutMonitors();
         var performanceStop = _performanceRecorder.StopAsync(PerformanceStopReason.Exit);
         Session.Close();
         Processes.Close();

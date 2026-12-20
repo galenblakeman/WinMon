@@ -68,6 +68,36 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             "Native search filtering, clear, count sorting and header checks passed.", cancellationToken);
     }
 
+    internal async Task CaptureNarrowSearchDiagnosticsAsync(string outputDirectory, CancellationToken cancellationToken)
+    {
+        var originalWidth = window.Width;
+        window.ProcessesTab.Focus();
+        var cpu = (MetricReadout)window.FindName("CpuMetric");
+        var cpuPeak = cpu.Gauge.Peak;
+        window.Width = window.MinWidth;
+        window.UpdateLayout();
+        if (!window.ActivitySearchButton.IsVisible || window.ActivitySearchBorder.IsVisible ||
+            window.Processes.SystemCounts.IsVisible || cpu.PeakIconVisible || !cpu.Gauge.Peak.Equals(cpuPeak))
+            throw new InvalidOperationException("The narrow dashboard did not hide its search field, counts and peak label.");
+        await CaptureAsync(Path.Combine(outputDirectory, "process-search-narrow.png"), 1, cancellationToken);
+        window.ActivitySearchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if (!window.ActivitySearchBox.IsKeyboardFocused || !window.ActivitySearchBorder.IsVisible)
+            throw new InvalidOperationException("The narrow Search button did not open and focus the field.");
+        window.ActivitySearchBox.Text = "__winmon_search_no_match__";
+        await CaptureAsync(Path.Combine(outputDirectory, "process-search-narrow-open.png"), 1, cancellationToken);
+        window.ProcessesTab.Focus();
+        if (window.ActivitySearchBorder.IsVisible || window.ActivitySearchBox.Text.Length == 0 ||
+            window.Processes.EmptyLabel.Visibility != Visibility.Visible)
+            throw new InvalidOperationException("Closing the narrow search field did not preserve its filter.");
+        window.ActivitySearchBox.Clear();
+        window.Width = 1000;
+        window.UpdateLayout();
+        if (window.ActivitySearchButton.IsVisible || !window.ActivitySearchBorder.IsVisible ||
+            !window.Processes.SystemCounts.IsVisible || cpu.HidePeakLabel)
+            throw new InvalidOperationException("Restoring the wide dashboard did not restore its full layout and peak.");
+        window.Width = originalWidth;
+    }
+
     private async Task CaptureSearchSortChecksAsync(string outputDirectory, CancellationToken cancellationToken)
     {
         foreach (var (sort, header) in new[]
@@ -379,6 +409,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         var original = window.Preferences;
         await CaptureFeaturePalettesAsync(original, output, cancellationToken);
         await CaptureFeatureProcessMenuAsync(original, output, cancellationToken);
+        await CapturePopOutMonitorsAsync(output, cancellationToken);
         await CaptureFeatureProcessDialogsAsync(original, output, cancellationToken);
         await CaptureActionDrawerAsync(output, cancellationToken);
         await CaptureActivityPanelAsync(output, cancellationToken);

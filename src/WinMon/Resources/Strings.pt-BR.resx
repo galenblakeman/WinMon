@@ -3154,4 +3154,15 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Medições coletadas: {0:g}</value></data>
   <data name="AiNextStepHistory" xml:space="preserve"><value>Mostrar {0} em Histórico</value></data>
   <data name="AiNextStepProcess" xml:space="preserve"><value>Mostrar {0} em Processos</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Monitor em janela separada</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Sempre no topo</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>Histórico de utilização do alvo</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>Não há histórico do alvo para este intervalo.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} do limite de confirmação do sistema de {1}</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Processos: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>O uso individual está indisponível em um host de serviços compartilhado.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Inativo</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>E/S do processo</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>Na RAM</value></data>
 </root>

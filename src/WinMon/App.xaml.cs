@@ -342,13 +342,18 @@ public partial class App
 
     private async Task RunDiagnosticsAsync(MainWindow window, string output, bool featuresOnly,
         bool snapshotsOnly = false, bool searchOnly = false, bool compactOnly = false, bool examplesOnly = false,
-        bool chartsOnly = false, bool gaugesOnly = false)
+        bool chartsOnly = false, bool gaugesOnly = false, bool popOutOnly = false)
     {
         var exitCode = 0;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         try
         {
-            if (gaugesOnly)
+            if (popOutOnly)
+            {
+                Directory.CreateDirectory(output);
+                await new WindowDiagnostics(window).CapturePopOutMonitorsAsync(output, timeout.Token);
+            }
+            else if (gaugesOnly)
             {
                 Directory.CreateDirectory(output);
                 await WindowDiagnostics.CaptureGaugeDiagnosticsAsync(output, timeout.Token);
@@ -374,7 +379,9 @@ public partial class App
             {
                 Directory.CreateDirectory(output);
                 await Task.Delay(TimeSpan.FromSeconds(8), timeout.Token);
-                await new WindowDiagnostics(window).CaptureSearchDiagnosticsAsync(output, timeout.Token);
+                var diagnostics = new WindowDiagnostics(window);
+                await diagnostics.CaptureSearchDiagnosticsAsync(output, timeout.Token);
+                await diagnostics.CaptureNarrowSearchDiagnosticsAsync(output, timeout.Token);
             }
             else if (snapshotsOnly)
             {

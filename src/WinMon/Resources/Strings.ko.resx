@@ -3154,4 +3154,15 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiReadingsCollected" xml:space="preserve"><value>측정값 수집 시각: {0:g}</value></data>
   <data name="AiNextStepHistory" xml:space="preserve"><value>기록에서 {0} 보기</value></data>
   <data name="AiNextStepProcess" xml:space="preserve"><value>프로세스에서 {0} 보기</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>팝아웃 모니터</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>항상 위에 표시</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>대상 사용률 기록</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>이 범위에 대상 기록이 없습니다.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>시스템 커밋 한도 {1}의 {0}</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} / {1}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>프로세스: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>공유 서비스 호스트에서는 개별 사용률을 확인할 수 없습니다.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>비활성</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>프로세스 I/O</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>RAM 상주</value></data>
 </root>

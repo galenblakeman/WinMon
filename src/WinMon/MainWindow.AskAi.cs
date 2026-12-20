@@ -19,13 +19,9 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    internal const double DashboardMinimumWidth = 820;
-    internal const double DockedDashboardMinimumWidth = 780;
+    internal const double DashboardMinimumWidth = 600;
     private static readonly TimeSpan AiRefreshInterval = TimeSpan.FromMilliseconds(100);
     private const double AskAiResizeStep = 10;
-    private const double CompactMeterWidth = 920;
-    private const double FullMeterWidth = 944;
-    private bool _compactMeterLayout;
     private double? _askAiDragWidth;
     private (double VisibleWidth, double X) _askAiDragStart;
     private AiMessage[] _aiConversation = [];
@@ -90,7 +86,7 @@ public partial class MainWindow
             AskAiContent.Content = panel;
         }
 
-        MinWidth = DockedDashboardMinimumWidth + MonitorPreferences.AskAiMinimumWidth;
+        MinWidth = DashboardMinimumWidth + MonitorPreferences.AskAiMinimumWidth;
         if (WindowState == WindowState.Normal && Width < MinWidth) Width = MinWidth;
         AskAiDock.Visibility = Visibility.Visible;
         ArrangeAskAiDock();
@@ -208,24 +204,11 @@ public partial class MainWindow
         if (AskAiDock is { Visibility: Visibility.Visible }) ArrangeAskAiDock();
     }
 
-    private void ArrangeAskAiDock()
-    {
-        var width = ClampAskAiWidth(_askAiDragWidth ?? _preferences.AskAiPanelWidth);
-        AskAiDock.Width = width;
-        var available = FullView.ActualWidth - width;
-        SetCompactMeterLayout(available < (_compactMeterLayout ? FullMeterWidth : CompactMeterWidth));
-    }
-
-    private void SetCompactMeterLayout(bool compact)
-    {
-        if (_compactMeterLayout == compact) return;
-        _compactMeterLayout = compact;
-        foreach (var metric in Metrics)
-            metric.CompactLayout = compact;
-    }
+    private void ArrangeAskAiDock() =>
+        AskAiDock.Width = ClampAskAiWidth(_askAiDragWidth ?? _preferences.AskAiPanelWidth);
 
     private double AskAiWidthLimit =>
-        Math.Clamp(FullView.ActualWidth - DockedDashboardMinimumWidth,
+        Math.Clamp(FullView.ActualWidth - DashboardMinimumWidth,
             MonitorPreferences.AskAiMinimumWidth, MonitorPreferences.AskAiMaximumWidth);
 
     private double ClampAskAiWidth(double width) => Math.Clamp(width, MonitorPreferences.AskAiMinimumWidth, AskAiWidthLimit);
@@ -268,7 +251,6 @@ public partial class MainWindow
         _aiRequest?.Cancel();
         AskAiDock?.SetCurrentValue(VisibilityProperty, Visibility.Collapsed);
         MinWidth = DashboardMinimumWidth;
-        SetCompactMeterLayout(false);
     }
 
     private void SetAskAiDataMode(AiDataMode mode)
@@ -328,6 +310,7 @@ public partial class MainWindow
     private void UpdateAskAiAvailability()
     {
         AskAiButton.Visibility = _preferences.Ai.Enabled ? Visibility.Visible : Visibility.Collapsed;
+        StartupAppsView.ShowMoreActions(_preferences.Ai.Enabled);
         _flightRecorder?.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
         if (!_preferences.Ai.Enabled) CloseAskAi();
     }

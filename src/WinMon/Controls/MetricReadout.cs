@@ -17,7 +17,6 @@ public sealed class MetricReadout : Grid
 {
     /// <summary>Every gauge style fits this height, so changing the style never moves the chart below.</summary>
     internal const double LayoutHeight = 98;
-    private const double CompactHeight = 66;
 
     private const double ArcHeaderGap = 6;
     private const double CornerRightInset = 12;
@@ -84,11 +83,10 @@ public sealed class MetricReadout : Grid
     internal bool PeakIconVisible => _peakIcon.Visibility == Visibility.Visible;
     internal bool LimitIconInHeader => _limitIcon.Parent is not null && _limitIcon.Visibility == Visibility.Visible;
     private readonly Grid _bowl = new();
-    private GaugeStyle _style;
-    private GaugeStyle _preferredStyle = GaugeStyle.Bowl;
-    private bool _compactLayout;
+    private GaugeStyle _style = GaugeStyle.Bowl;
     private bool _valid;
     private bool _peakLabel;
+    private bool _hidePeakLabel;
     private MetricLimitMarker _limitMarker;
     internal MetricLimitMarker LimitMarker => _limitMarker;
     private string _fullCornerLabel = "";
@@ -149,22 +147,11 @@ public sealed class MetricReadout : Grid
     /// <summary>Gauge appearance and surrounding layout.</summary>
     public GaugeStyle GaugeStyle
     {
-        get => _preferredStyle;
+        get => _style;
         set
         {
-            if (value == _preferredStyle) return;
-            _preferredStyle = value;
-            Lay();
-        }
-    }
-
-    internal bool CompactLayout
-    {
-        get => _compactLayout;
-        set
-        {
-            if (value == _compactLayout) return;
-            _compactLayout = value;
+            if (value == _style) return;
+            _style = value;
             Lay();
         }
     }
@@ -214,12 +201,24 @@ public sealed class MetricReadout : Grid
             AutomationProperties.SetName(ScaleLabel, _fullCornerLabel);
     }
 
+    internal bool HidePeakLabel
+    {
+        get => _hidePeakLabel;
+        set
+        {
+            if (value == _hidePeakLabel) return;
+            _hidePeakLabel = value;
+            ShowParts();
+        }
+    }
+
     private void ShowParts()
     {
         Gauge.Visibility = _valid && _style != GaugeStyle.None ? Visibility.Visible : Visibility.Hidden;
         // Arcs keep the label's space on every readout so all arcs share one size and position.
         ScaleLabel.Visibility = !IsArc ? Visibility.Collapsed
-            : _valid && ScaleLabel.Text.Length > 0 ? Visibility.Visible : Visibility.Hidden;
+            : _valid && (!_peakLabel || !_hidePeakLabel) && ScaleLabel.Text.Length > 0
+                ? Visibility.Visible : Visibility.Hidden;
         _corner.Visibility = ScaleLabel.Visibility;
         _peakIcon.Visibility = _peakLabel && ScaleLabel.Visibility == Visibility.Visible
             ? Visibility.Visible
@@ -229,9 +228,6 @@ public sealed class MetricReadout : Grid
     /// <summary>Place the labels and gauge for the active layout and style.</summary>
     private void Lay()
     {
-        var style = _compactLayout && _preferredStyle != GaugeStyle.None ? GaugeStyle.BottomBar : _preferredStyle;
-        _style = style;
-        Height = _compactLayout ? CompactHeight : LayoutHeight;
         Children.Clear();
         _labels.Children.Clear();
         _labelHeader.Children.Clear();
@@ -241,21 +237,17 @@ public sealed class MetricReadout : Grid
         RowDefinitions.Clear();
         ColumnDefinitions.Clear();
         Toggle.Margin = _showSeriesToggle ? new Thickness(0, 0, 0, 5) : new Thickness();
-        _plainName.Margin = new Thickness(0, 0, 0, _compactLayout ? 1 : 5);
-        _plainName.FontSize = _compactLayout ? 11 : 14;
-        _plainName.TextTrimming = _compactLayout ? TextTrimming.CharacterEllipsis : TextTrimming.None;
-        ValueLabel.TextTrimming = _compactLayout ? TextTrimming.CharacterEllipsis : TextTrimming.None;
-        ValueLabel.TextWrapping = _compactLayout ? TextWrapping.WrapWithOverflow : TextWrapping.NoWrap;
+        _plainName.Margin = new Thickness(0, 0, 0, 5);
         ValueLabel.HorizontalAlignment = HorizontalAlignment.Left;
         ValueLabel.VerticalAlignment = VerticalAlignment.Top;
         ValueLabel.Margin = new Thickness();
         DetailLabel.HorizontalAlignment = HorizontalAlignment.Stretch;
         DetailLabel.Margin = new Thickness(0, 3, 4, 3);
-        Gauge.Kind = style;
+        Gauge.Kind = _style;
         Gauge.Margin = new Thickness();
         _bowl.Margin = new Thickness();
         Gauge.Width = Gauge.Height = double.NaN;
-        switch (style)
+        switch (_style)
         {
             case GaugeStyle.Needle:
                 // The value sits under the hub, and the detail line moves to the tile's tooltip, which already
@@ -322,7 +314,7 @@ public sealed class MetricReadout : Grid
             _labelHeader.Children.Add(_showSeriesToggle ? Toggle : _plainName);
             _labels.Children.Add(_labelHeader);
             _labels.Children.Add(ValueLabel);
-            if (!_compactLayout) _labels.Children.Add(DetailLabel);
+            _labels.Children.Add(DetailLabel);
             Children.Add(_labels);
             return _labels;
         }
@@ -352,9 +344,10 @@ public sealed class MetricReadout : Grid
         // Before the first layout there is no width to fit; the larger sizes stand until then.
         var width = ActualWidth > 0 ? ActualWidth : double.PositiveInfinity;
         var narrow = IsArc || width - 27 < 118;
-        ValueLabel.FontSize = _compactLayout ? (width < 70 ? 14 : 20) : narrow ? 22 : 27;
-        _unit.FontSize = _compactLayout ? 11 : narrow ? 13 : 16;
-        DetailLabel.FontSize = narrow ? 13 : 14;
+        var tight = width < 92;
+        ValueLabel.FontSize = tight ? (_style == GaugeStyle.LeftBar ? 16 : IsArc ? 18 : 20) : narrow ? 22 : 27;
+        _unit.FontSize = tight && _style == GaugeStyle.LeftBar ? 10 : tight ? 11 : narrow ? 13 : 16;
+        DetailLabel.FontSize = tight ? 11 : narrow ? 13 : 14;
         switch (_style)
         {
             case GaugeStyle.LeftBar:

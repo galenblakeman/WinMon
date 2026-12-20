@@ -3166,4 +3166,15 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiReadingsCollected" xml:space="preserve"><value>Messwerte erfasst: {0:g}</value></data>
   <data name="AiNextStepHistory" xml:space="preserve"><value>{0} im Verlauf anzeigen</value></data>
   <data name="AiNextStepProcess" xml:space="preserve"><value>{0} in Prozessen anzeigen</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Separater Monitor</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Immer im Vordergrund</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>Auslastungsverlauf des Ziels</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>Für diesen Zeitraum ist kein Verlauf für das Ziel verfügbar.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} von {1} Zusicherungslimit des Systems</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Prozesse: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>In einem gemeinsamen Diensthost ist die individuelle Auslastung nicht verfügbar.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Inaktiv</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>Prozess-E/A</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>Im RAM</value></data>
 </root>

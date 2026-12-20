@@ -3154,4 +3154,15 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiReadingsCollected" xml:space="preserve"><value>Показания собраны: {0:g}</value></data>
   <data name="AiNextStepHistory" xml:space="preserve"><value>Показать {0} в истории</value></data>
   <data name="AiNextStepProcess" xml:space="preserve"><value>Показать {0} в процессах</value></data>
+  <data name="PopOutMonitor" xml:space="preserve"><value>Монитор в отдельном окне</value></data>
+  <data name="PopOutAlwaysOnTop" xml:space="preserve"><value>Поверх всех окон</value></data>
+  <data name="PopOutChart" xml:space="preserve"><value>История использования ресурсов объекта</value></data>
+  <data name="PopOutNoHistory" xml:space="preserve"><value>За этот период нет истории для выбранного объекта.</value></data>
+  <data name="PopOutMemoryCommit" xml:space="preserve"><value>{0} от системного лимита выделения памяти {1}</value></data>
+  <data name="PopOutMemoryCommitShort" xml:space="preserve"><value>{0} из {1}</value></data>
+  <data name="PopOutProcessCount" xml:space="preserve"><value>Процессы: {0}</value></data>
+  <data name="PopOutSharedHost" xml:space="preserve"><value>В общем узле служб индивидуальные показатели недоступны.</value></data>
+  <data name="PopOutInactive" xml:space="preserve"><value>Неактивно</value></data>
+  <data name="PopOutIo" xml:space="preserve"><value>Ввод-вывод процесса</value></data>
+  <data name="PopOutResidentMemory" xml:space="preserve"><value>В ОЗУ</value></data>
 </root>

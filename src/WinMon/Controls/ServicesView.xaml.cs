@@ -43,6 +43,7 @@ public partial class ServicesView
     private ServiceDisplayRow? _actionRow;
     internal ServiceDisplayRow? SelectedService => _actionRow;
     internal Action<ContextMenu, ServiceDisplayRow>? AddAskAiMenuItems { get; set; }
+    internal Action<ServiceObservation, bool>? PopOutRequested { get; set; }
     private ServiceDisplayRow? _contextRow;
 
     internal bool ActionsHidden
@@ -547,13 +548,8 @@ public partial class ServicesView
         var row = _actionRow;
         Properties.IsEnabled = row is not null && _frame?.Available == true;
         CopyDetails.IsEnabled = row is not null;
-        Start.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "start");
-        Stop.IsEnabled = CanServiceAction(row?.Service, row?.Group.Host, "stop");
-        Restart.IsEnabled = Stop.IsEnabled;
+        MoreActions.IsEnabled = Properties.IsEnabled;
         UpdateSelectionSummary(row);
-        Stop.BorderBrush = SystemParameters.HighContrast
-            ? SystemColors.WindowTextBrush
-            : (Brush)FindResource("ServiceStopOutline");
     }
 
     private void UpdateSelectionSummary(ServiceDisplayRow? row)
@@ -636,26 +632,6 @@ public partial class ServicesView
             text.AppendLine($"  {member.Name} · {Strings.Format(Strings.PID, member.ProcessId)}");
     }
 
-    private void OnStart(object sender, RoutedEventArgs e)
-    {
-        Request("start");
-    }
-
-    private void OnStop(object sender, RoutedEventArgs e)
-    {
-        Request("stop");
-    }
-
-    private void OnRestart(object sender, RoutedEventArgs e)
-    {
-        Request("restart");
-    }
-
-    private void Request(string action)
-    {
-        if (_actionRow is { Service: { } service } row) RequestService(service, row.Group.Host, action);
-    }
-
     private bool CanServiceAction(ServiceObservation? service, ProcessUsage? host, string action)
     {
         return !_historical && !_busy && _frame?.Available == true && service is not null &&
@@ -716,27 +692,39 @@ public partial class ServicesView
     {
         if (!_rows.Contains(row) || _frame?.Available != true) return null;
         Rows.SelectedItem = row;
+        return BuildServiceMenu(row, moreOnly: false);
+    }
+
+    internal ContextMenu? CreateMoreMenu() =>
+        _actionRow is { } row && _frame?.Available == true ? BuildServiceMenu(row, moreOnly: true) : null;
+
+    private void OnMoreActions(object sender, RoutedEventArgs e) =>
+        ActionBarMenu.Open(MoreActions, CreateMoreMenu());
+
+    private ContextMenu BuildServiceMenu(ServiceDisplayRow row, bool moreOnly)
+    {
         var process = row.Process;
         var service = row.Service;
         var host = row.Group.Host;
         var name = row.Name;
-        var details = FormatDetails(row);
-        var menu = new ContextMenu();
-        menu.SetResourceReference(BackgroundProperty, "Raised");
-        menu.SetResourceReference(ForegroundProperty, "Text");
+        var menu = ActionBarMenu.Create();
         AddAskAiMenuItems?.Invoke(menu, row);
         Add(Strings.ViewServiceProcess, ButtonIcon.Process, process is not null, () =>
         {
             if (process is not null) ProcessRequested?.Invoke(process);
         });
-        Add(Strings.Properties, ButtonIcon.Info, details is not null, () =>
+        if (!moreOnly)
         {
-            if (details is not null) PropertiesRequested?.Invoke(name, details);
-        });
-        Add(Strings.CopyDetails, ButtonIcon.Copy, details is not null, () =>
+            var details = FormatDetails(row);
+            Add(Strings.Properties, ButtonIcon.Info, details is not null,
+                () => PropertiesRequested?.Invoke(name, details!));
+            Add(Strings.CopyDetails, ButtonIcon.Copy, details is not null, () => CopyRequested?.Invoke(details!));
+        }
+        if (service is not null && PopOutRequested is { } popOut)
         {
-            if (details is not null) CopyRequested?.Invoke(details);
-        });
+            var includeWorkers = IncludeWorkers;
+            Add(Strings.PopOutMonitor, ButtonIcon.Compact, true, () => popOut(service, includeWorkers));
+        }
         var history = _history;
         var groupKey = row.Group.Key;
         var identity = row.Key != groupKey && service is null ? process?.Identity : null;
