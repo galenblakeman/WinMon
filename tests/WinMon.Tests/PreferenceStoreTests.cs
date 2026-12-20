@@ -705,16 +705,16 @@ public sealed class PreferenceStoreTests
 
     [Test]
     [Category("Integration")]
-    public async Task AskAiTokenUsage_DefaultsToVisibleAndSavesTheOffChoice()
+    public async Task AskAiTokenUsage_DefaultsToHiddenAndSavesTheOnChoice()
     {
         Directory.CreateDirectory(testDirectory);
         await File.WriteAllTextAsync(settingsPath, """{"Ai":{"Enabled":true}}""");
         var store = new PreferenceStore(settingsPath);
         var previous = await store.LoadAsync();
-        Assert.That(previous.Ai.ShowTokenUsage, Is.True);
+        Assert.That(previous.Ai.ShowTokenUsage, Is.False);
 
-        await store.SaveAsync(previous with { Ai = previous.Ai with { ShowTokenUsage = false } });
-        Assert.That((await store.LoadAsync()).Ai.ShowTokenUsage, Is.False);
+        await store.SaveAsync(previous with { Ai = previous.Ai with { ShowTokenUsage = true } });
+        Assert.That((await store.LoadAsync()).Ai.ShowTokenUsage, Is.True);
     }
 
     [Test]

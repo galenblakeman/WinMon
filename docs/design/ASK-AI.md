@@ -134,7 +134,7 @@ The row menus in Processes, Services, Connections, Usage, and Startup Apps prepe
 
 The Ask AI reply card shows a collapsed token count below its evidence. Expanding it reveals input and output tokens and the number of model requests. The chat total sits above the prompt and is reconstructed from the saved replies. WinMon marks partial totals as reported usage and shows whether a new reply used no model or came back without usage data. The chat total covers replies in the transcript.
 
-**Show token usage** in **Preferences → Ask AI** controls both displays and defaults to on for existing and new profiles. The preference applies across providers. Saving a change refreshes the open transcript and keeps an active request running. WinMon still saves reported counts with new replies while the display is hidden.
+**Show token usage** appears next to **Enable Ask AI** and defaults to off when no choice has been saved. The preference controls both displays across providers. Saving a change refreshes the open transcript and keeps an active request running. WinMon still saves reported counts with new replies while the display is hidden.
 
 ### Saved incident search and comparison
 

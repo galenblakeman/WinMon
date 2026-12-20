@@ -52,7 +52,8 @@ public sealed class SettingsLayoutTests
     public void AiTokenUsageSettingHidesAndRestoresExistingReplyCounts()
     {
         var section = new AiSettingsSection(new AiPreferences { Enabled = true, LocalModel = "demo" });
-        Assert.That(section.ShowTokenUsageCheck.IsChecked, Is.True);
+        Assert.That(section.ShowTokenUsageCheck.IsChecked, Is.False);
+        section.ShowTokenUsageCheck.IsChecked = true;
 
         var panel = new AskAiPanel();
         AiMessage[] messages =

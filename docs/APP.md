@@ -102,7 +102,7 @@ WinMon remembers the local API address and model for each runner. Keys are saved
 
 ### Use the Ask AI panel
 
-The token count beneath a reply expands to show input and output tokens and the number of model requests. Input can include earlier messages and WinMon readings. If the model requests readings and then receives them in a second call, both requests count toward the reply. The chat total above the prompt includes reported usage from saved replies. **Reported chat total** means some replies lack a full count. Clear **Show token usage** in **Preferences → Ask AI** to hide both displays. Turning it back on reveals the saved counts.
+Select **Show token usage** next to **Enable Ask AI** in **Preferences → Ask AI**. It starts off for new setups. The token count beneath a reply expands to show input and output tokens and the number of model requests. Input can include earlier messages and WinMon readings. If the model requests readings and then receives them in a second call, both requests count toward the reply. The chat total above the prompt includes reported usage from saved replies. **Reported chat total** means some replies lack a full count.
 
 Each reply shows its provider and model name. Hover over the header to see the full label when it is truncated. Hover over a question or reply, or use **Tab** to focus its copy button, to copy that message’s text.
 

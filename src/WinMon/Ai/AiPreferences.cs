@@ -51,7 +51,7 @@ public sealed record AiLocalConnection(string Address, string Model, Guid? Crede
 public sealed record AiPreferences
 {
     public bool Enabled { get; init; }
-    public bool ShowTokenUsage { get; init; } = true;
+    public bool ShowTokenUsage { get; init; }
     public AiProvider Provider { get; init; }
     public AiProvider LocalRunner { get; init; }
     public string LocalAddress { get; init; } = AiEndpoint.Default(AiProvider.Ollama);

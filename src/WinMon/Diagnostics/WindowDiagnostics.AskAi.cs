@@ -480,7 +480,7 @@ internal sealed partial class WindowDiagnostics
             throw new InvalidOperationException("Ask AI was visible with the feature disabled.");
         window.Preferences = original with
         {
-            Ai = new AiPreferences { Enabled = true, LocalModel = "demo" },
+            Ai = new AiPreferences { Enabled = true, LocalModel = "demo", ShowTokenUsage = true },
             AskAiPanelWidth = MonitorPreferences.AskAiMinimumWidth
         };
         window.Width = window.MinWidth;
@@ -588,7 +588,10 @@ internal sealed partial class WindowDiagnostics
 
     private async Task CaptureAskAiSettingsAsync(string output, CancellationToken cancellationToken)
     {
-        var settings = new SettingsWindow(window.Preferences) { Owner = window };
+        var settings = new SettingsWindow(window.Preferences with
+        {
+            Ai = new AiPreferences { Enabled = true, LocalModel = "demo" }
+        }) { Owner = window };
         try
         {
             settings.Show();
@@ -596,9 +599,16 @@ internal sealed partial class WindowDiagnostics
             settings.UpdateLayout();
             var aiNavigation = (ListBoxItem)settings.Navigation.SelectedItem;
             VerifyNavigationStatus(Strings.SettingsOn);
+            var enable = settings.AiSettings.EnabledCheck;
+            var tokens = settings.AiSettings.ShowTokenUsageCheck;
+            var offset = tokens.TranslatePoint(new Point(), enable);
+            var picker = settings.AiSettings.Provider;
+            var right = tokens.TranslatePoint(new Point(tokens.ActualWidth, 0), picker).X;
+            if (tokens.IsChecked != false || offset.X < enable.ActualWidth || Math.Abs(offset.Y) > 0.5 ||
+                Math.Abs(right - picker.ActualWidth) > 0.5)
+                throw new InvalidOperationException("Show token usage must start unchecked at the right edge of the Enable Ask AI row.");
             await CaptureGalleryVisualAsync((FrameworkElement)settings.Content,
                 Path.Combine(output, "ask-ai-preferences.png"), 1, cancellationToken);
-            var picker = settings.AiSettings.Provider;
             var menuPath = Path.Combine(output, "ask-ai-provider-menu.png");
             if (ShouldCaptureGalleryImage(menuPath))
             {
@@ -940,7 +950,7 @@ internal sealed partial class WindowDiagnostics
         {
             AllowWinMonData = false,
             Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi,
-                CloudModel = "demo", CredentialId = Guid.NewGuid() }
+                CloudModel = "demo", CredentialId = Guid.NewGuid(), ShowTokenUsage = true }
         };
         window.Width = 1160;
         window.AskAiButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
