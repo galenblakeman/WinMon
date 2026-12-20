@@ -1840,7 +1840,9 @@ internal sealed partial class WindowDiagnostics
             var payload = await request.Content!.ReadAsStringAsync(cancellationToken);
             Payloads.Add(payload);
             using var body = JsonDocument.Parse(payload);
-            var chunk = callTool && body.RootElement.TryGetProperty("tools", out _)
+            var messages = body.RootElement.GetProperty("messages");
+            var hasResults = messages[messages.GetArrayLength() - 1].GetProperty("role").GetString() == "tool";
+            var chunk = callTool && !hasResults && body.RootElement.TryGetProperty("tools", out _)
                 ? toolChunk ?? """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"both\"}"}}]}}]}"""
                 : JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = reply } } } });
             var usage = reportUsage

@@ -33,6 +33,8 @@ internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMet
 internal sealed record AiClaudeTurn(JsonObject[] Content, AiDataSources Offered);
 internal sealed record AiDataCall(string Id, AiSkillRequest Request, AiCaptureDraft? CaptureDraft = null, AiClaudeTurn? ClaudeTurn = null);
 internal sealed record AiDataExchange(AiDataCall Call, string Text);
+/// <summary>The reads from one model turn, with the charts offered alongside their results.</summary>
+internal sealed record AiDataRound(AiDataExchange[] Exchanges, string? ChartGuidance = null);
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null,
     AiTokenUsage? Usage = null, bool CutOff = false);
 
@@ -42,8 +44,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private const string DraftName = "draft_capture_rule";
     private const string Guidance =
         "You are WinMon's Ask AI assistant. Use earlier WinMon snapshots for follow-up questions about those observations. " +
-        "If the question needs fresh or missing WinMon data, request all needed skills together in one reply. " +
-        "Call read_winmon_data separately for each skill, up to four calls. " +
+        "If the question needs fresh or missing WinMon data, request every skill you already know you need together in one reply. " +
+        "Call read_winmon_data separately for each skill, up to four calls in a reply. " +
+        "If the results show that another read is needed, request it next, up to three rounds and eight calls for each question. " +
+        "For example, find a peak with history, then read history at its local_time or process_history for the process behind it. " +
+        "Answer as soon as the readings are sufficient. " +
         "Use live_performance for live metrics and ranked processes. Use app_usage for recorded per-app totals. " +
         "For named app usage, pass the application name or executable as stated by the user. " +
         "For a specific date in an app usage question, send usage_date in YYYY-MM-DD form and omit usage_period. " +
@@ -113,39 +118,41 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private static readonly string[] Periods = ["session", "today", "yesterday", "this_week", "last_seven_days", "last_24_hours", "last_12_hours"];
 
     internal const int MaxCalls = 4;
+    internal const int MaxRounds = 3;
+    // A full first round plus as many follow-up reads. This bounds the readings sent to a provider for one question.
+    internal const int MaxQuestionCalls = 2 * MaxCalls;
+    internal const string LimitReached = "Not read. This question has reached WinMon's read limit. Answer from the readings already collected.";
     // Thinking counts toward this limit, so leave room for an answer after it.
     private const int ClaudeMaxTokens = 16_000;
     private readonly SortedDictionary<int, PendingCall> _pending = new();
     private readonly SortedDictionary<int, JsonObject> _claudeBlocks = new();
 
     internal static object RequestBody(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
-        AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges, CaptureMetric? draftMetric = null,
+        AiDataSources available, IReadOnlyList<AiDataRound>? rounds, CaptureMetric? draftMetric = null,
         bool stream = true, bool includeUsage = true, string? chartGuidance = null)
     {
         var claude = preferences.Provider == AiProvider.Claude;
         var draftGuidance = DescribeDraftMetric(draftMetric);
-        var includeGuidance = available != AiDataSources.None || exchanges is not null || draftGuidance is not null || chartGuidance is not null;
+        var answering = available == AiDataSources.None;
+        var includeGuidance = !answering || rounds is not null || draftGuidance is not null || chartGuidance is not null;
         var wireMessages = new List<object>();
-        var answerGuidance = exchanges is null ? null :
-            string.Join(" ", exchanges.Select(exchange => AnswerGuidance(exchange.Call.Request.Sources)).Distinct());
         string system;
-        if (claude && exchanges is not null)
+        if (claude && rounds is not null)
         {
-            var turn = exchanges[0].Call.ClaudeTurn ?? throw new ArgumentException("Claude's tool turn is missing.", nameof(exchanges));
-            // Changing the system text or tools here would invalidate the thinking in Claude's turn.
-            available = turn.Offered;
+            // Changing the system text, tools or an earlier message would invalidate the thinking in Claude's turns.
+            available = ClaudeTurn(rounds[0]).Offered;
             system = SystemGuidance(available, null, null);
             wireMessages.AddRange(messages);
-            AddClaudeExchanges(wireMessages, turn, exchanges,
-                chartGuidance is null ? answerGuidance! : $"{answerGuidance}\n\n{chartGuidance}");
+            foreach (var round in rounds) AddClaudeRound(wireMessages, round);
         }
         else
         {
-            system = SystemGuidance(available, answerGuidance, draftGuidance);
-            if (chartGuidance is not null) system += "\n\n" + chartGuidance;
+            system = SystemGuidance(available, rounds is null ? null : AnswerGuidance(rounds.SelectMany(round => round.Exchanges)), draftGuidance);
+            foreach (var charts in (rounds ?? []).Select(round => round.ChartGuidance).Append(chartGuidance).OfType<string>())
+                system += "\n\n" + charts;
             if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
             wireMessages.AddRange(messages);
-            if (exchanges is not null) AddExchanges(wireMessages, exchanges);
+            foreach (var round in rounds ?? []) AddRound(wireMessages, round.Exchanges);
         }
 
         var body = new Dictionary<string, object>
@@ -157,7 +164,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (preferences.Provider == AiProvider.OpenAi) body["store"] = false;
         if (!claude && stream && includeUsage) body["stream_options"] = new { include_usage = true };
         AddToolDefinitions(body, available, draftMetric, draftGuidance, system, claude);
-        if (claude && exchanges is not null) body["tool_choice"] = new { type = "none" };
+        if (claude && rounds is not null && answering) body["tool_choice"] = new { type = "none" };
         return body;
     }
 
@@ -184,19 +191,27 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         return system;
     }
 
-    private static void AddClaudeExchanges(List<object> wireMessages, AiClaudeTurn turn,
-        IReadOnlyList<AiDataExchange> exchanges, string guidance)
+    private static AiClaudeTurn ClaudeTurn(AiDataRound round) => round.Exchanges[0].Call.ClaudeTurn ??
+        throw new ArgumentException("Claude's tool turn is missing.", nameof(round));
+
+    private static string AnswerGuidance(IEnumerable<AiDataExchange> exchanges) =>
+        string.Join(" ", exchanges.Select(exchange => AnswerGuidance(exchange.Call.Request.Sources)).Distinct());
+
+    private static void AddClaudeRound(List<object> wireMessages, AiDataRound round)
     {
-        wireMessages.Add(new { role = "assistant", content = turn.Content });
+        // Built only from its own round, so later requests repeat this text unchanged.
+        var guidance = AnswerGuidance(round.Exchanges);
+        if (round.ChartGuidance is not null) guidance += "\n\n" + round.ChartGuidance;
+        wireMessages.Add(new { role = "assistant", content = ClaudeTurn(round).Content });
         wireMessages.Add(new
         {
-            role = "user", content = exchanges.Select(object (exchange) => new
+            role = "user", content = round.Exchanges.Select(object (exchange) => new
                 { type = "tool_result", tool_use_id = exchange.Call.Id, content = exchange.Text })
                 .Append(new { type = "text", text = guidance }).ToArray()
         });
     }
 
-    private static void AddExchanges(List<object> wireMessages, IReadOnlyList<AiDataExchange> exchanges)
+    private static void AddRound(List<object> wireMessages, AiDataExchange[] exchanges)
     {
         wireMessages.Add(new
         {

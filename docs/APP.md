@@ -162,6 +162,8 @@ Ask **“What starts at sign-in?”** for enabled and unknown-state startup regi
 
 You can combine skills in a question, such as **“Which apps have been crashing, and is the disk slow or the CPU hot?”** WinMon collects the requested readings and shows one cloud approval preview for the combined results.
 
+For open questions, the model can take up to three rounds of readings before it answers. For example, it can find a CPU spike in History and then check which process caused it. In **Review every time**, each round of new readings needs your approval, and **Stop** works throughout. If a later step fails, the reply keeps the readings already collected under **WinMon data used**.
+
 Ask **“Is my computer performing okay?”** or **“Do you see any performance issues?”** for a live performance and system health overview. In the same chat, **“recent 24”** switches to the last 24 hours of retained resource trends, app usage and application crash records. WinMon reports the recorded coverage for each source.
 
 If a model cannot produce a usable answer, open **WinMon data used** to see any readings collected for the question. If there are no readings to show, the question stays in the prompt so you can edit and retry it or switch models in Preferences.

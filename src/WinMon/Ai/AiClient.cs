@@ -89,11 +89,11 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
     }
 
     internal IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
-        IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
+        IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataRound>? rounds,
         CancellationToken token, CaptureMetric? draftMetric = null, string? chartGuidance = null) =>
-        preferences.Provider == AiProvider.Ollama && available == AiDataSources.None && exchanges is null && draftMetric is null
+        preferences.Provider == AiProvider.Ollama && available == AiDataSources.None && rounds is null && draftMetric is null
             ? ReadOllamaTextAsync(preferences, messages, token, chartGuidance)
-            : ReadChatStreamAsync(preferences, key, messages, available, exchanges, token, draftMetric, chartGuidance);
+            : ReadChatStreamAsync(preferences, key, messages, available, rounds, token, draftMetric, chartGuidance);
 
     private async IAsyncEnumerable<AiChatUpdate> ReadOllamaTextAsync(AiPreferences preferences,
         IReadOnlyList<AiMessage> messages, [EnumeratorCancellation] CancellationToken token, string? chartGuidance)
@@ -146,7 +146,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
     }
 
     private async IAsyncEnumerable<AiChatUpdate> ReadChatStreamAsync(AiPreferences preferences, string? key,
-        IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges,
+        IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataRound>? rounds,
         [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric, string? chartGuidance)
     {
         if (preferences.Model.Length == 0) throw new AiException(AiFailure.Model);
@@ -179,7 +179,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         async Task<HttpResponseMessage> SendChatAsync(bool includeUsage)
         {
             using var request = Request(preferences, key, HttpMethod.Post, isClaude ? "messages" : "chat/completions");
-            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, exchanges,
+            request.Content = JsonContent.Create(AiDataTool.RequestBody(preferences, messages, available, rounds,
                 draftMetric, includeUsage: includeUsage, chartGuidance: chartGuidance));
             return await Client(preferences).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
                 .ConfigureAwait(false);

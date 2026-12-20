@@ -102,21 +102,33 @@ public partial class MainWindow
             return lookup.Read(capture, DateTimeOffset.UtcNow);
         }
 
-        internal async Task<(string Text, bool HasData)[]?> ReadResultsAsync(AiSkillRequest[] selections)
+        internal async Task<(string Text, bool HasData)[]?> ReadResultsAsync(AiSkillRequest[] selections,
+            bool followUp = false)
         {
             var now = DateTimeOffset.UtcNow;
             var zone = TimeZoneInfo.Local;
-            var ranges = ResolveRanges(selections, now, zone);
-            if (ranges is null) return null;
+            var ranges = selections.Select(selection => ResolveRange(selection, now, zone, followUp)).ToArray();
+            // An unclear period in the first reads goes back to the user. A later one goes back to the model,
+            // so the readings already collected still get an answer.
+            if (!followUp && Array.FindIndex(ranges, range => range is null) is >= 0 and var unclear)
+            {
+                window._aiStatus = RangePrompt(selections[unclear]);
+                return null;
+            }
 
             var results = new (string Text, bool HasData)[selections.Length];
             for (var index = 0; index < selections.Length; index++)
             {
                 var selection = selections[index];
+                if (ranges[index] is not { } range)
+                {
+                    results[index] = (RangePrompt(selection), false);
+                    continue;
+                }
                 RequestedChartData |= selection.Sources == AiDataSources.AppCrashes ||
                     selection.Sources.HasFlag(AiDataSources.AppUsage) ||
                     selection.Sources == AiDataSources.History && SupportsHistoryChart(selection.Metric);
-                var data = await ReadWinMonDataAsync(selection, ranges[index], now, zone);
+                var data = await ReadWinMonDataAsync(selection, range, now, zone);
                 results[index] = (data ?? UnavailableReadings(selection, now), data is not null);
             }
             return results;
@@ -130,24 +142,13 @@ public partial class MainWindow
             ChartOffers.Add(id, chart);
         }
 
-        private AiQuestionRange[]? ResolveRanges(AiSkillRequest[] selections, DateTimeOffset now, TimeZoneInfo zone)
-        {
-            var ranges = new AiQuestionRange[selections.Length];
-            for (var index = 0; index < selections.Length; index++)
-            {
-                var selection = selections[index];
-                var resolved = spike is not null ? new AiQuestionRange()
-                    : AiQuestionRange.Resolve(selection, question, now, zone);
-                if (resolved is not { } range)
-                {
-                    window._aiStatus = RangePrompts.TryGetValue(selection.Sources, out var promptForRange)
-                        ? promptForRange() : Strings.AiClarifyNetworkRange;
-                    return null;
-                }
-                ranges[index] = range;
-            }
-            return ranges;
-        }
+        private AiQuestionRange? ResolveRange(AiSkillRequest selection, DateTimeOffset now, TimeZoneInfo zone, bool followUp) =>
+            spike is not null ? new AiQuestionRange()
+            : followUp ? AiQuestionRange.ResolveFollowUp(selection, question, now, zone)
+            : AiQuestionRange.Resolve(selection, question, now, zone);
+
+        private static string RangePrompt(AiSkillRequest selection) =>
+            RangePrompts.TryGetValue(selection.Sources, out var prompt) ? prompt() : Strings.AiClarifyNetworkRange;
 
         private string UnavailableReadings(AiSkillRequest selection, DateTimeOffset now)
         {

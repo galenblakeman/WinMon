@@ -89,7 +89,7 @@ WinMon retries a tool-free Ollama request without streaming when the stream fail
 
 App usage interprets “over last day” as a rolling 24-hour window and “last 12 hours” as a rolling 12-hour window, both ending at the latest completed minute. WinMon checkpoints minute totals built from timestamped Usage samples and restores them on restart. The snapshot states the resolved window and totals the recorded duration from the selected minutes. Range-only follow-ups keep the ranking metric. Calendar dates use the daily archive.
 
-Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID in one continuation.
+Ask AI supports up to four skill requests in a single model response. WinMon validates the batch, reads each result locally, and presents one approval preview for fresh cloud data. The provider receives each result with its original call ID, and can then answer or [request another round](#multi-step-reads).
 
 **Capture rule drafting** supports system CPU, CPU and GPU temperatures, primary disk latency, commit utilization, paging reads, and named-app CPU. The draft card shows the current rule and lets the user edit the threshold and duration. Named-app drafts match the executable from the user's question and preserve other app rules. A fresh review is required after capture settings change. If enabling Automatic captures could start other rules, WinMon opens Preferences with the edited values staged for review.
 
@@ -165,3 +165,17 @@ Claude tool continuations originally offered only the skills already called and 
 `AiQuestionRoutingTests` lists realistic questions with the reads that `AiDataIntent.IdentifyRequests` starts for each one. It covers every directly routed skill, combined questions, time ranges, general questions and near misses. An empty result sends the question to the model, which can still request a read. Each skill's own fixture keeps its wording variants and range checks.
 
 Writing the table exposed questions that started the wrong read, and these now route correctly. A frozen computer or video call checks for a slowdown instead of searching crashes for an app named “my PC”. Network drives, shares and printers, Internet Explorer and Bluetooth no longer read network probes. Instructions, definitions and buying advice collect nothing. A live or recorded app ranking that names several resources reads each one, and app questions about “data” rank network traffic.
+
+### Multi-step reads
+
+A model that requests data can use up to three rounds of reads for a question, so it can find a CPU spike in History and then check which process caused it. A question can make eight reads in total. That allows a full first round of four and as many follow-up reads, and it bounds how many snapshots one question can send or ask the user to review. Calls past the limit are answered with a note instead of a reading.
+
+Each round goes through the same read-only skills. Review mode groups a round's new snapshots into one approval, and declining ends the question without another request. The two-minute work budget covers the rounds together and starts again after an approval, as it did before. Stop cancels the current round, whether it is reading, waiting for approval or waiting for the provider.
+
+The first round still resolves its time range from the question. A later round can also use a past time from the model for History, or a process the question did not name within the question's period. If a later read has no supported period, the model receives the clarification text, so the readings already collected still get an answer.
+
+After the last round, OpenAI and local providers receive no tools. Claude receives the same tools with `tool_choice` set to `none`, because removing them would invalidate its thinking. Every Claude request repeats the original system text and tools and replays each earlier assistant turn. The guidance after a round's results is built only from that round, so it never changes once sent.
+
+If a later request fails or returns nothing usable, the reply keeps the readings collected so far. The status line gives the reason for a connection, limit or key problem. A saved reply combines the snapshots, labels, charts and token usage from every round.
+
+Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.

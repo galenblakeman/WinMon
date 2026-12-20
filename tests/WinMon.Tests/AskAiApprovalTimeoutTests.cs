@@ -194,7 +194,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(providerToken.IsCancellationRequested, Is.True);
             FinishWindowCheck(pending);
             Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiConnectionProblem));
-            Assert.That(panel.Prompt.Text, Is.EqualTo(question));
+            Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData, Does.Contain("47.3%"));
         }
         finally
         {

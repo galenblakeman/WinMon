@@ -140,6 +140,17 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         };
     }
 
+    /// <summary>Resolves a read that follows earlier results, which can supply the time or process to look at.</summary>
+    internal static AiQuestionRange? ResolveFollowUp(AiSkillRequest request, string prompt, DateTimeOffset now, TimeZoneInfo zone) =>
+        request switch
+        {
+            { Sources: AiDataSources.History, HistoryTime: { } time } when
+                AiHistorySkill.TryResolveCenter(time, now, zone, out var center) && center <= now => new(HistoryTime: time),
+            { Sources: AiDataSources.ProcessHistory } => ResolveProcessWindow(prompt, now, zone) ??
+                                                         ResolveExtendedHistoryWindow(prompt, now, zone),
+            _ => Resolve(request, prompt, now, zone)
+        };
+
     private static AiQuestionRange? ResolveUsageRequest(AiSkillRequest request, string prompt)
     {
         var usageClauses = AiDataIntent.Split(prompt).Select(part => (Text: part, Request: AiDataIntent.Identify(part)))
@@ -252,6 +263,11 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         var target = AiProcessHistory.Identify(question);
         if (target.Sources != AiDataSources.ProcessHistory || target.ProcessId != request.ProcessId ||
             !string.Equals(target.Application, request.Application, StringComparison.OrdinalIgnoreCase)) return null;
+        return ResolveProcessWindow(question, now, zone);
+    }
+
+    private static AiQuestionRange? ResolveProcessWindow(string question, DateTimeOffset now, TimeZoneInfo zone)
+    {
         if (MentionsClockWindow(question)) return ResolveClockWindow(question, now, zone);
         return RollingHistoryMinutes(question) is { } minutes and <= MinutesPerDay
             ? new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now) : null;

@@ -513,8 +513,10 @@ public partial class MainWindow
 
             var key = (readKey ?? AiCredentials.Read)(preferences);
             var showReadingsWithoutAnalysis = false;
+            var replyProblem = "";
             if (!await ReadProviderReplyAsync()) return;
             await SaveProviderReplyAsync();
+            if (replyProblem.Length > 0 && conversationVersion == _aiConversationVersion) _aiStatus = replyProblem;
 
             async Task AnswerLocallyAsync()
             {
@@ -598,23 +600,31 @@ public partial class MainWindow
 
             async Task<bool> ReadProviderReplyAsync()
             {
+                var rounds = new List<AiDataRound>();
+                var callCount = 0;
                 try
                 {
                     var calls = await ReadReplyAsync(direct.Length == 0 ? offered : AiDataSources.None, null);
-                    if (calls.Length > 0)
+                    while (calls.Length > 0)
                     {
-                        var requests = calls.Select(call => call.Request).ToArray();
-                        var results = await readings.ReadResultsAsync(requests);
+                        var requests = calls.Take(AiDataTool.MaxQuestionCalls - callCount).Select(call => call.Request).ToArray();
+                        var chartCount = readings.ChartOffers.Count;
+                        var results = await readings.ReadResultsAsync(requests, followUp: rounds.Count > 0);
                         if (results is null) return false;
                         if (results.Any(result => result.HasData))
                         {
-                            context = string.Join("\n\n", results.Select(result => result.Text));
-                            autoApproved = await ApproveAiContextAsync(preferences, context, requests, turn, request, operation);
+                            var collected = string.Join("\n\n", results.Select(result => result.Text));
+                            autoApproved |= await ApproveAiContextAsync(preferences, collected, requests, turn, request, operation);
+                            context = context is null ? collected : $"{context}\n\n{collected}";
                         }
+                        callCount += requests.Length;
+                        // Every call needs a result, including calls past the limit.
+                        rounds.Add(new(calls.Select((call, index) => new AiDataExchange(call,
+                            index < results.Length ? results[index].Text : AiDataTool.LimitReached)).ToArray(), ChartGuidance(chartCount)));
                         response.Clear();
                         UpdateAskAi(turn);
-                        await ReadReplyAsync(AiDataSources.None, calls.Select((call, index) =>
-                            new AiDataExchange(call, results[index].Text)).ToArray());
+                        calls = await ReadReplyAsync(rounds.Count < AiDataTool.MaxRounds && callCount < AiDataTool.MaxQuestionCalls
+                            ? offered : AiDataSources.None, rounds);
                     }
                     var completedReply = AiChartReply.Parse(response.ToString(), readings.ChartOffers, explicitChart);
                     if (string.IsNullOrWhiteSpace(completedReply.Text) && completedReply.Charts.Length == 0 ||
@@ -631,6 +641,13 @@ public partial class MainWindow
                     }
                     showReadingsWithoutAnalysis = true;
                 }
+                // The budget can expire here too, so only Stop, Decline and closing the chat discard the readings.
+                catch (Exception error) when (context is not null && rounds.Count > 0 && !request.IsCancellationRequested &&
+                                              AiText.IsRequestFailure(error))
+                {
+                    showReadingsWithoutAnalysis = true;
+                    replyProblem = AiText.Error(error);
+                }
                 return true;
             }
 
@@ -642,7 +659,7 @@ public partial class MainWindow
                     response.Append(Strings.Format(Strings.AiReadingsWithoutAnalysis, Strings.AiDataUsed));
                 }
 
-                operation.Token.ThrowIfCancellationRequested();
+                (showReadingsWithoutAnalysis ? request.Token : operation.Token).ThrowIfCancellationRequested();
                 if (preferences.IsCloud)
                 {
                     foreach (var index in reusedSnapshotIndices)
@@ -668,19 +685,17 @@ public partial class MainWindow
                 }, preferences.Provider, conversationVersion);
             }
 
-            async Task<AiDataCall[]> ReadReplyAsync(AiDataSources available, IReadOnlyList<AiDataExchange>? exchanges)
+            async Task<AiDataCall[]> ReadReplyAsync(AiDataSources available, IReadOnlyList<AiDataRound>? rounds)
             {
                 operation.Token.ThrowIfCancellationRequested();
                 responseModel = preferences.Model;
                 cutOff = false;
                 var requested = new List<AiDataCall>();
                 var requestUsage = default(AiTokenUsage);
-                var chartGuidance = readings.ChartOffers.Count == 0 ? null : string.Join("\n",
-                    readings.ChartOffers.Select(offer => AiChartReply.Offer(offer.Key, offer.Value)));
                 try
                 {
-                    await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, exchanges,
-                                       operation.Token, chartGuidance: chartGuidance))
+                    await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, rounds,
+                                       operation.Token, chartGuidance: rounds is null ? ChartGuidance(0) : null))
                     {
                         operation.Token.ThrowIfCancellationRequested();
                         if (update.Usage is { } usage) requestUsage += usage;
@@ -700,6 +715,9 @@ public partial class MainWindow
                 }
                 return requested.ToArray();
             }
+
+            string? ChartGuidance(int alreadyOffered) => readings.ChartOffers.Count == alreadyOffered ? null : string.Join("\n",
+                readings.ChartOffers.Skip(alreadyOffered).Select(offer => AiChartReply.Offer(offer.Key, offer.Value)));
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
