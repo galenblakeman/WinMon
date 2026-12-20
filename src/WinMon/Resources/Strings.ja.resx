@@ -2857,6 +2857,12 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>その時刻の前後に WinMon の測定記録はありません。</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>有効で曖昧さのない現地時刻を指定してください。</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>{0} の CPU 使用率上位プロセス</value></data>
+  <data name="AiProcessHistory" xml:space="preserve"><value>プロセス履歴</value></data>
+  <data name="AiProcessHistoryRange" xml:space="preserve"><value>過去30分間、または今日の14:00から14:30までなど、時間範囲を指定してください。</value></data>
+  <data name="AiProcessHistoryGaps" xml:space="preserve"><value>記録の欠落 · {0} 件 · 未記録 {1}</value></data>
+  <data name="AiProcessHistoryObservationCount" xml:space="preserve"><value>詳細サンプル {1} 件中 {0} 件で対象を観測</value></data>
+  <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>一部のサンプルではプロセス一覧が不完全です。</value></data>
+  <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>プロセスの実行期間を確認できず、グループ化できなかった観測があります。</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>ネットワークトラフィック</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>アプリごとのネットワークトラフィックを {0} に送信しますか？</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>ハードウェア情報を {0} に送信しますか？</value></data>

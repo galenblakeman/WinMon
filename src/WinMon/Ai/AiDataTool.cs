@@ -11,7 +11,7 @@ internal enum AiDataSources
     None = 0, LivePerformance = 1, AppUsage = 2, Both = LivePerformance | AppUsage, HardwareInfo = 4,
     NetworkTraffic = 8, History = 16, AppCrashes = 32, SystemHealth = 64, ServiceUsage = 128,
     NetworkReliability = 256, Slowdown = 512, CurrentReadings = 1024,
-    DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192, StartupApps = 16384
+    DiskCapacity = 2048, MemoryPressure = 4096, GpuMemory = 8192, StartupApps = 16384, ProcessHistory = 32768
 }
 
 internal enum AiSkillMetric
@@ -22,7 +22,8 @@ internal enum AiSkillMetric
 internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours, CalendarDate }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
     AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
-    int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null)
+    int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null,
+    int? ProcessId = null)
 {
     internal bool SupportsDayAndWeekHistory => Sources == AiDataSources.History &&
         Metric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
@@ -48,6 +49,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use network_traffic for uploads and downloads. Use network_rate for current rates and network_total for byte totals. " +
         "Pass application for traffic of one named app. " +
         "Use history for recorded activity and peaks. Make separate calls for different requested metrics. " +
+        "Use process_history for retained observations of a specific PID or executable over a requested time range. " +
         "For an explicit local clock interval use history_interval=true; WinMon checks the interval in the question. " +
         "For CPU temperature, GPU temperature, or disk latency today, yesterday, last week, or the last seven days, " +
         "use history_interval=true and the requested metric: cpu_temperature, gpu_temperature, disk_latency, or secondary_disk_latency. " +
@@ -77,6 +79,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "For the last day or last 24 hours, use last_24_hours. When coverage is partial, label rankings with the recorded period. " +
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
+        "Process History reads retained observations for one process. Send pid or application with an executable name. WinMon resolves the time range from the question. " +
         "History reads retained observations. Send local_time for a point in time, window_minutes for rolling peaks, " +
         "or history_interval=true for peaks within an explicit local interval or for temperature or disk latency over a calendar day, " +
         "the previous calendar week, or a rolling seven days. " +
@@ -227,8 +230,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                         description = "History only. Rolling minutes ending now. Omit local_time." },
                     history_interval = new { type = "boolean",
                         description = "History only. True for an explicit clock interval from the question. Omit local_time and window_minutes." },
+                    pid = new { type = "integer", minimum = 1, description = "Process History only. Use pid or application." },
                     application = new { type = "string", maxLength = 120,
-                        description = "App name or executable for app_usage, app_crashes, or network_traffic. For service_usage, use the service name or display name." }
+                        description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the executable name. For service_usage use the service name or display name." }
                 },
                 required = new[] { "scope" },
                 additionalProperties = false
@@ -247,6 +251,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         [AiDataSources.HardwareInfo] = () => AiHardwareSkill.AnswerGuidance,
         [AiDataSources.NetworkTraffic] = () => AiNetworkTraffic.AnswerGuidance,
         [AiDataSources.History] = () => AiHistorySkill.AnswerGuidance,
+        [AiDataSources.ProcessHistory] = () => AiProcessHistory.AnswerGuidance,
         [AiDataSources.AppCrashes] = () => AiAppCrashes.AnswerGuidance,
         [AiDataSources.SystemHealth] = () => AiSystemHealth.AnswerGuidance,
         [AiDataSources.DiskCapacity] = () => "Use the live free and total space for each volume. Explain any near-full readings using the displayed threshold. " +
@@ -280,6 +285,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             return new { scope };
         return selection.Sources switch
         {
+            AiDataSources.ProcessHistory when selection.ProcessId is { } pid => new { scope, pid },
+            AiDataSources.ProcessHistory => new { scope, application = selection.Application },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage when selection.Application is { } target =>
                 new { scope, metric, application = target },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage => new { scope, metric },
@@ -346,9 +353,12 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (scope is null || !SourcesByScope.TryGetValue(scope, out var sources) || !available.HasFlag(sources))
             throw new AiException(AiFailure.Response);
         var propertyCount = ValidateReadProperties(root);
-        var request = sources == AiDataSources.History
-            ? ReadHistoryRequest(root, propertyCount)
-            : ReadObservationRequest(root, sources, propertyCount);
+        var request = sources switch
+        {
+            AiDataSources.History => ReadHistoryRequest(root, propertyCount),
+            AiDataSources.ProcessHistory => ReadProcessHistoryRequest(root, propertyCount),
+            _ => ReadObservationRequest(root, sources, propertyCount)
+        };
         return new AiDataCall(pending.Id, request);
     }
 
@@ -357,9 +367,23 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         var properties = root.EnumerateObject().Select(property => property.Name).ToArray();
         if (properties.Length != properties.Distinct().Count() ||
             properties.Any(name => name is not ("scope" or "metric" or "usage_period" or "local_time" or "application" or
-                "window_minutes" or "history_interval" or "usage_date")))
+                "window_minutes" or "history_interval" or "usage_date" or "pid")))
             throw new AiException(AiFailure.Response);
         return properties.Length;
+    }
+
+    private static AiSkillRequest ReadProcessHistoryRequest(JsonElement root, int propertyCount)
+    {
+        if (propertyCount == 2)
+        {
+            if (root.TryGetProperty("pid", out var value) && value.ValueKind == JsonValueKind.Number &&
+                value.TryGetInt32(out var pid) && pid > 0)
+                return new(AiDataSources.ProcessHistory, ProcessId: pid);
+            var executable = AiClient.ReadString(root, "application");
+            if (AiProcessHistory.IsExecutable(executable))
+                return new(AiDataSources.ProcessHistory, Application: executable);
+        }
+        throw new AiException(AiFailure.Response);
     }
 
     private static AiSkillRequest ReadHistoryRequest(JsonElement root, int propertyCount)
@@ -395,7 +419,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     private static AiSkillRequest ReadObservationRequest(JsonElement root, AiDataSources sources, int propertyCount)
     {
-        if (root.TryGetProperty("window_minutes", out _) || root.TryGetProperty("history_interval", out _))
+        if (root.TryGetProperty("window_minutes", out _) || root.TryGetProperty("history_interval", out _) ||
+            root.TryGetProperty("pid", out _))
             throw new AiException(AiFailure.Response);
         var application = ReadApplication(root, sources);
         if (IsSummaryScope(sources))
@@ -464,6 +489,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         [AiDataSources.HardwareInfo] = "hardware_info",
         [AiDataSources.NetworkTraffic] = "network_traffic",
         [AiDataSources.History] = "history",
+        [AiDataSources.ProcessHistory] = "process_history",
         [AiDataSources.AppCrashes] = "app_crashes",
         [AiDataSources.SystemHealth] = "system_health",
         [AiDataSources.DiskCapacity] = "disk_capacity",

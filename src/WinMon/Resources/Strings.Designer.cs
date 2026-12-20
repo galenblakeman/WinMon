@@ -139,6 +139,12 @@ public static partial class Strings
     public static string AiProbeRecentCoverage => Get(nameof(AiProbeRecentCoverage));
     public static string AiProbeSummary => Get(nameof(AiProbeSummary));
     public static string AiProbeTargetLimit => Get(nameof(AiProbeTargetLimit));
+    public static string AiProcessHistory => Get(nameof(AiProcessHistory));
+    public static string AiProcessHistoryGaps => Get(nameof(AiProcessHistoryGaps));
+    public static string AiProcessHistoryObservationCount => Get(nameof(AiProcessHistoryObservationCount));
+    public static string AiProcessHistoryPartialInventory => Get(nameof(AiProcessHistoryPartialInventory));
+    public static string AiProcessHistoryRange => Get(nameof(AiProcessHistoryRange));
+    public static string AiProcessHistoryUnverified => Get(nameof(AiProcessHistoryUnverified));
     public static string AiProvider => Get(nameof(AiProvider));
     public static string AiQuestion => Get(nameof(AiQuestion));
     public static string AiQuestionReplyProblem => Get(nameof(AiQuestionReplyProblem));

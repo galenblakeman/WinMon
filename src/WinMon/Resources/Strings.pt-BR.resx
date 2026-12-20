@@ -2857,6 +2857,12 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>O WinMon não tem leituras registradas próximas a esse horário.</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Use um horário local válido e sem ambiguidade.</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>Processos com maior uso de CPU às {0}</value></data>
+  <data name="AiProcessHistory" xml:space="preserve"><value>Histórico de processos</value></data>
+  <data name="AiProcessHistoryRange" xml:space="preserve"><value>Informe um intervalo, como os últimos 30 minutos ou hoje das 14:00 às 14:30.</value></data>
+  <data name="AiProcessHistoryGaps" xml:space="preserve"><value>Lacunas no registro · {0} · {1} sem cobertura</value></data>
+  <data name="AiProcessHistoryObservationCount" xml:space="preserve"><value>Alvo observado em {0} de {1} amostras detalhadas</value></data>
+  <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>Algumas amostras têm listas de processos incompletas.</value></data>
+  <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>Algumas observações não puderam ser agrupadas porque a instância do processo não foi confirmada.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>Tráfego de rede</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Enviar o tráfego de rede por aplicativo para {0}?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>Enviar as informações de hardware para {0}?</value></data>

@@ -2857,6 +2857,12 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon 在该时间附近没有已记录的读数。</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>请使用有效且明确的本地时间。</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>{0} CPU 使用率最高的进程</value></data>
+  <data name="AiProcessHistory" xml:space="preserve"><value>进程历史记录</value></data>
+  <data name="AiProcessHistoryRange" xml:space="preserve"><value>请指定时间范围，例如最近 30 分钟，或今天 14:00 至 14:30。</value></data>
+  <data name="AiProcessHistoryGaps" xml:space="preserve"><value>记录缺口 · {0} 处 · 未覆盖时长 {1}</value></data>
+  <data name="AiProcessHistoryObservationCount" xml:space="preserve"><value>在 {1} 个详细样本中，有 {0} 个观测到目标</value></data>
+  <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>部分样本的进程列表不完整。</value></data>
+  <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>部分观测无法验证所属进程实例，因此未分组。</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>网络流量</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>将各应用的网络流量发送给 {0} 吗？</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>将硬件信息发送给 {0} 吗？</value></data>

@@ -2857,6 +2857,12 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>У WinMon нет записанных показаний за это время.</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Укажите допустимое и однозначное местное время.</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>Процессы с наибольшей нагрузкой на ЦП в {0}</value></data>
+  <data name="AiProcessHistory" xml:space="preserve"><value>История процессов</value></data>
+  <data name="AiProcessHistoryRange" xml:space="preserve"><value>Укажите период, например последние 30 минут или сегодня с 14:00 до 14:30.</value></data>
+  <data name="AiProcessHistoryGaps" xml:space="preserve"><value>Пропуски в записи · {0} · без данных: {1}</value></data>
+  <data name="AiProcessHistoryObservationCount" xml:space="preserve"><value>Цель обнаружена в {0} из {1} подробных выборок</value></data>
+  <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>Некоторые выборки содержат неполные списки процессов.</value></data>
+  <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>Некоторые наблюдения не удалось сгруппировать без подтверждения экземпляра процесса.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>Сетевой трафик</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Отправить данные о сетевом трафике приложений в {0}?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>Отправить сведения об оборудовании в {0}?</value></data>

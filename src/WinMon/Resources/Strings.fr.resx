@@ -2869,6 +2869,12 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon ne dispose d’aucune mesure enregistrée autour de cette heure.</value></data>
   <data name="AiHistoryTimeInvalid" xml:space="preserve"><value>Indiquez une heure locale valide et sans ambiguïté.</value></data>
   <data name="AiHistoryCpuApps" xml:space="preserve"><value>Processus utilisant le plus le processeur à {0}</value></data>
+  <data name="AiProcessHistory" xml:space="preserve"><value>Historique des processus</value></data>
+  <data name="AiProcessHistoryRange" xml:space="preserve"><value>Indiquez une période, par exemple les 30 dernières minutes ou aujourd’hui de 14:00 à 14:30.</value></data>
+  <data name="AiProcessHistoryGaps" xml:space="preserve"><value>Interruptions de l’enregistrement · {0} · {1} sans couverture</value></data>
+  <data name="AiProcessHistoryObservationCount" xml:space="preserve"><value>Cible observée dans {0} relevés détaillés sur {1}</value></data>
+  <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>Certaines observations contiennent des listes de processus incomplètes.</value></data>
+  <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>Certaines observations n’ont pas pu être regroupées faute d’une instance de processus vérifiée.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>Trafic réseau</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Envoyer le trafic réseau par application à {0} ?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>Envoyer les informations sur le matériel à {0} ?</value></data>

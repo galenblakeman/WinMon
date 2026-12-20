@@ -111,7 +111,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             AiDataSources.SystemHealth or AiDataSources.DiskCapacity or AiDataSources.MemoryPressure
                 or AiDataSources.GpuMemory => ResolveCurrentRequest(request, prompt),
             AiDataSources.ServiceUsage when request.Application is not null => ResolveNamedService(prompt),
-            AiDataSources.History or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
+            AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic
                 or AiDataSources.NetworkReliability or AiDataSources.Slowdown => ResolveTimedRequest(request, prompt, now, zone),
             _ => new AiQuestionRange()
         };
@@ -165,6 +165,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         return request.Sources switch
         {
             AiDataSources.History => ResolveRequestedHistory(request, question, now, zone),
+            AiDataSources.ProcessHistory => ResolveProcessHistory(request, question, now, zone),
             AiDataSources.AppCrashes => ResolveCrashes(question, now, zone),
             AiDataSources.NetworkReliability => ResolveReliability(question, now, zone),
             AiDataSources.Slowdown => ResolveSlowdown(question, now, zone),
@@ -217,6 +218,17 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         var start = LocalMidnight(first, zone);
         var finish = end is { } last ? LocalMidnight(last, zone) : now;
         return start is not null && finish > start ? new(HistoryStart: start, HistoryEnd: finish) : null;
+    }
+
+    private static AiQuestionRange? ResolveProcessHistory(AiSkillRequest request, string question,
+        DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var target = AiProcessHistory.Identify(question);
+        if (target.Sources != AiDataSources.ProcessHistory || target.ProcessId != request.ProcessId ||
+            !string.Equals(target.Application, request.Application, StringComparison.OrdinalIgnoreCase)) return null;
+        if (MentionsClockWindow(question)) return ResolveClockWindow(question, now, zone);
+        return RollingHistoryMinutes(question) is { } minutes
+            ? new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now) : null;
     }
 
     private static AiQuestionRange? ResolveHistory(string question)

@@ -53,6 +53,8 @@ The **WinMon data** menu enables Live performance, App usage, and Hardware Info 
 
 The **History skill** reads retained desktop observations within two minutes of the requested Windows local time. It shows recorded coverage, averages, peaks and available CPU process context. It can use local minute trends and checks the saved background checkpoint and machine trends when desktop history misses the requested time. Background readings show their source and contain computer-wide resource measurements. Cloud history reads use the snapshot approval flow.
 
+The **Process History skill** resolves a rolling window or a local clock interval for one PID or executable. It uses retained detailed samples, groups by process lifetime, and reports observed metric averages and peaks with coverage. Resource-only samples and uncovered intervals leave gaps. The cloud snapshot approval flow applies to the process observations.
+
 Rolling History requests accept `window_minutes` from 1 to 1,440 and end at the time the request is handled. “Last hour” means 60 minutes and “last day” means 24 elapsed hours. The snapshot combines detailed samples with minute peaks to show up to three peaks from different minutes for CPU, memory, GPU, or primary disk activity. It ranks processes from the exact retained peak sample by CPU, working set, GPU, or process-wide I/O. Archive-only peaks show unavailable process details. A clock-time request still selects its original four-minute window.
 
 Coordinated peak questions can use one rolling window for several metrics, such as CPU and disk latency over the last 12 hours. Each metric reads its own retained peaks using the same turn timestamp. Explicitly different windows resolve separately.

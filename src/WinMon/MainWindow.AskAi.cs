@@ -43,6 +43,7 @@ public partial class MainWindow
         new Dictionary<AiDataSources, Func<string>>
         {
             [AiDataSources.History] = () => Strings.AiClarifyHistoryRange,
+            [AiDataSources.ProcessHistory] = () => Strings.AiProcessHistoryRange,
             [AiDataSources.SystemHealth] = () => Strings.AiClarifyHistoryRange,
             [AiDataSources.DiskCapacity] = () => Strings.AiReadingsUnavailable,
             [AiDataSources.MemoryPressure] = () => Strings.AiReadingsUnavailable,
@@ -397,7 +398,7 @@ public partial class MainWindow
             AiDataSources.AppUsage => Strings.AiReviewUsage,
             AiDataSources.HardwareInfo => Strings.AiReviewHardware,
             AiDataSources.NetworkTraffic => Strings.AiReviewNetworkTraffic,
-            AiDataSources.History => Strings.AiReviewHistory,
+            AiDataSources.History or AiDataSources.ProcessHistory => Strings.AiReviewHistory,
             AiDataSources.AppCrashes => Strings.AiReviewAppCrashes,
             AiDataSources.SystemHealth => Strings.AiReviewSystemHealth,
             _ => Strings.AiReviewData
@@ -749,7 +750,7 @@ public partial class MainWindow
                 operation.Token.ThrowIfCancellationRequested();
                 if (_preferences.DataMode == AiDataMode.Off || offered == AiDataSources.None) return null;
                 if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.Slowdown or
-                    AiDataSources.NetworkReliability or AiDataSources.History)
+                    AiDataSources.NetworkReliability or AiDataSources.History or AiDataSources.ProcessHistory)
                     return await ReadRecordedDataAsync(selection, range, now, zone);
                 return await ReadLiveDataAsync(selection, range, now);
             }
@@ -770,6 +771,8 @@ public partial class MainWindow
                     AiDataSources.Slowdown => await ReadSlowdownAsync(range, now, zone),
                     AiDataSources.NetworkReliability => ReadNetworkReliability(range, now),
                     AiDataSources.History => await ReadHistoryAsync(selection, range, now, zone),
+                    AiDataSources.ProcessHistory when range.HistoryStart is { } first && range.HistoryEnd is { } last =>
+                        RecordSnapshot(AiProcessHistory.Capture(selection, first, last, Session.History.Samples), history: true),
                     _ => null
                 };
             }
@@ -958,7 +961,7 @@ public partial class MainWindow
         const AiDataSources sources = AiDataSources.Both | AiDataSources.HardwareInfo | AiDataSources.NetworkTraffic |
             AiDataSources.History | AiDataSources.AppCrashes | AiDataSources.SystemHealth | AiDataSources.ServiceUsage |
             AiDataSources.NetworkReliability | AiDataSources.Slowdown | AiDataSources.DiskCapacity |
-            AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps;
+            AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps | AiDataSources.ProcessHistory;
         return mode == AiDataMode.AutoApprove ? sources | AiDataSources.CurrentReadings : sources;
     }
 
