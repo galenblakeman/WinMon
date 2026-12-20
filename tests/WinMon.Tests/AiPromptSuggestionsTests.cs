@@ -13,6 +13,54 @@ public sealed class AiPromptSuggestionsTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 19, 0, 3, 0, TimeSpan.Zero);
 
+    [TestCase("de")]
+    [TestCase("es")]
+    [TestCase("fr")]
+    [TestCase("ja")]
+    [TestCase("ko")]
+    [TestCase("pl")]
+    [TestCase("pt-BR")]
+    [TestCase("ru")]
+    [TestCase("zh-Hans")]
+    [NonParallelizable]
+    public void LocalizedSuggestionsPreserveRoutingAndEditableFields(string language)
+    {
+        var previousCulture = Strings.Culture;
+        try
+        {
+            Strings.SetCulture(CultureInfo.GetCultureInfo("en"));
+            var english = Prompts();
+            Strings.SetCulture(CultureInfo.GetCultureInfo(language));
+            var localized = Prompts();
+            Assert.That(localized, Has.Length.EqualTo(english.Length));
+            Assert.Multiple(() =>
+            {
+                for (var index = 0; index < localized.Length; index++)
+                {
+                    var (text, start, length) = localized[index];
+                    var original = english[index];
+                    Assert.That(text, Is.Not.EqualTo(original.Text), original.Text);
+                    Assert.That(AiLocalizedPrompts.ForRouting(text), Is.EqualTo(original.Text), text);
+                    if (original.Length == 0) continue;
+                    Assert.That(text.Substring(start, length),
+                        Is.EqualTo(original.Text.Substring(original.Start, original.Length)), text);
+                }
+            });
+        }
+        finally
+        {
+            Strings.SetCulture(previousCulture);
+        }
+
+        static (string Text, int Start, int Length)[] Prompts() =>
+            AllPrompts(new(true, true, 8443, "editor.exe"))
+                .Append(AiInspectSelection.Usage("editor.exe", new DateOnly(2026, 12, 18), session: false))
+                .Append(AiInspectSelection.Usage(null, new DateOnly(2026, 12, 18), session: false))
+                .Append(AiInspectSelection.Usage("editor.exe", null, session: true))
+                .Append(AiInspectSelection.Usage(null, null, session: true))
+                .Select(item => item.CreatePrompt(Now.DateTime)).ToArray();
+    }
+
     [Test]
     public void EveryStandaloneSuggestionHasARecognizedIntentAndValidParameters()
     {

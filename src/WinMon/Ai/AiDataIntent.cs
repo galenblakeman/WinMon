@@ -107,8 +107,8 @@ internal static partial class AiDataIntent
     {
         if (requests is [{ Sources: AiDataSources.History, HistoryMinutes: not null } rolling] &&
             RollingHistoryPrompt().IsMatch(question) &&
-            prior is [.., { Role: "user", Content: var earlier }, { Role: "assistant" }] &&
-            IsPeakQuestion(earlier))
+            prior is [.., { Role: "user", Content: var earlierText }, { Role: "assistant" }] &&
+            AiLocalizedPrompts.ForRouting(earlierText) is { } earlier && IsPeakQuestion(earlier))
             return PeakMetrics(earlier).Take(AiDataTool.MaxCalls).Select(metric => rolling with { Metric = metric }).ToArray();
         return requests.Distinct().ToArray();
     }
@@ -133,8 +133,9 @@ internal static partial class AiDataIntent
         if (AiQuestionRange.HistoryRangeReply(prompt) is not { } range) return null;
         for (var index = prior.Length - 2; index >= 0; index -= 2)
         {
-            if (prior[index] is not { Role: "user", Content: var question } || prior[index + 1].Role != "assistant")
+            if (prior[index] is not { Role: "user", Content: var text } || prior[index + 1].Role != "assistant")
                 return null;
+            var question = AiLocalizedPrompts.ForRouting(text);
             if (AiQuestionRange.HistoryRangeReply(question) is not null) continue;
             var requests = IdentifyRequests(question);
             if (requests is [{ Sources: AiDataSources.AppUsage, Application: null, Metric: var usageMetric }] &&
@@ -176,8 +177,9 @@ internal static partial class AiDataIntent
     internal static string? ConfirmedUsageQuestion(string prompt, AiMessage[] prior)
     {
         if (!UsageConfirmation().IsMatch(prompt) || prior is not
-            [.., { Role: "user", Content: var question }, { Role: "assistant", WinMonData: null, UsesWinMonContext: false }])
+            [.., { Role: "user", Content: var text }, { Role: "assistant", WinMonData: null, UsesWinMonContext: false }])
             return null;
+        var question = AiLocalizedPrompts.ForRouting(text);
         return ProcessUsageQuestion().IsMatch(question) || IsLiveServiceAdvice(question) ||
                AiPortLookup.Parse(question) is not null || AiDiskCapacity.Matches(question)
             ? question : null;

@@ -463,19 +463,20 @@ public partial class MainWindow
             return;
         }
         _aiRetry = null;
-        if (spike is null && AskAiIncidentRecordingPrompt().Match(prompt) is { Success: true } recording)
+        var routingPrompt = AiLocalizedPrompts.ForRouting(prompt);
+        if (spike is null && AskAiIncidentRecordingPrompt().Match(routingPrompt) is { Success: true } recording)
         {
             await RecordAskAiIncidentAsync(prompt, recording, requestClock ?? TimeProvider.System);
             return;
         }
-        if (AiCaptureDraft.IsRequest(prompt))
+        if (AiCaptureDraft.IsRequest(routingPrompt))
         {
-            await DraftCaptureRuleAsync(prompt, client, readKey);
+            await DraftCaptureRuleAsync(prompt, routingPrompt, client, readKey);
             return;
         }
         var mode = _preferences.DataMode;
-        if (mode == AiDataMode.Off && spike is null && (AiDataIntent.Split(prompt).Any(AiSavedIncidents.Matches) ||
-            AiSavedIncidents.MetricFollowUp(prompt, _aiConversation.LastOrDefault()?.IncidentMetricChoice) is not null))
+        if (mode == AiDataMode.Off && spike is null && (AiDataIntent.Split(routingPrompt).Any(AiSavedIncidents.Matches) ||
+            AiSavedIncidents.MetricFollowUp(routingPrompt, _aiConversation.LastOrDefault()?.IncidentMetricChoice) is not null))
         {
             _aiStatus = Strings.AiIncidentNeedsData;
             UpdateAskAi();
@@ -486,7 +487,7 @@ public partial class MainWindow
         var replacesReply = retry?.ReplacesReply == true;
         var conversation = replacesReply ? _aiConversation[..^2] : _aiConversation;
         var prior = AiConversationContext.Select(conversation, mode != AiDataMode.Off);
-        var intent = IdentifyAiQuestion(prompt, prior, conversation, offered, spike);
+        var intent = IdentifyAiQuestion(routingPrompt, prior, conversation, offered, spike);
         var direct = intent.Direct;
         if (intent.IsFollowUp && direct is [{ Sources: AiDataSources.SavedIncidents }])
             prior = []; // The selected pair and metric fully specify the comparison.
@@ -542,7 +543,7 @@ public partial class MainWindow
             operation.Start();
             if (!directIncident) await ReviewPriorChatAsync();
             var transport = client ?? AiClient.Shared;
-            var explicitChart = AiChartReply.ExplicitRequest().IsMatch(prompt);
+            var explicitChart = AiChartReply.ExplicitRequest().IsMatch(routingPrompt);
             if (direct.Length > 0 && !await PrepareDirectDataAsync()) return;
 
             var key = (readKey ?? AiCredentials.Read)(preferences);

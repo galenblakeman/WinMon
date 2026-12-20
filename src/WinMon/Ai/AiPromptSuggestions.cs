@@ -22,10 +22,10 @@ internal sealed record AiPromptSuggestion(string Label, string? Template = null,
             AiPromptField.Yesterday => localNow.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             _ => DefaultValue
         };
-        return value is null
-            ? (template, template.Length, 0)
-            : (string.Format(CultureInfo.InvariantCulture, template, value, SecondValue),
-                template.IndexOf("{0}", StringComparison.Ordinal), value.Length);
+        if (value is null) return (template, template.Length, 0);
+        var firstField = template.IndexOf("{0}", StringComparison.Ordinal);
+        var prefix = string.Format(CultureInfo.InvariantCulture, template[..firstField], value, SecondValue);
+        return (string.Format(CultureInfo.InvariantCulture, template, value, SecondValue), prefix.Length, value.Length);
     }
 }
 

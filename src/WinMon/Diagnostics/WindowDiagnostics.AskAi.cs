@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -340,8 +341,24 @@ internal sealed partial class WindowDiagnostics
             ChooseSuggestion(Strings.AiSuggestionAppCpuRule);
             var target = AiProcessHistory.IsExecutable(expected) ? expected : Strings.AiSuggestionAppField;
             if (panel.Prompt.SelectedText != target ||
-                AiCaptureDraft.ScopeFromPrompt(panel.Prompt.Text) != (CaptureMetric.ApplicationCpu, target) || submitted)
+                AiCaptureDraft.ScopeFromPrompt(AiLocalizedPrompts.ForRouting(panel.Prompt.Text)) != (CaptureMetric.ApplicationCpu, target) || submitted)
                 throw new InvalidOperationException("The app CPU rule suggestion must highlight the executable in a valid draft.");
+
+            var previousCulture = Strings.Culture;
+            try
+            {
+                Strings.SetCulture(CultureInfo.GetCultureInfo("ja"));
+                panel.ClearPrompt();
+                OpenSuggestions();
+                ChooseSuggestion(Strings.AiSuggestionSlowdown);
+                if (panel.Prompt.Text != "PC の動作が遅いのはなぜですか？" || submitted)
+                    throw new InvalidOperationException("The suggestion must fill the prompt in the current display language.");
+                await CaptureGalleryVisualAsync(panel.Prompt, Path.Combine(output, "ask-ai-suggestion-japanese.png"), 1, token);
+            }
+            finally
+            {
+                Strings.SetCulture(previousCulture);
+            }
         }
         finally
         {

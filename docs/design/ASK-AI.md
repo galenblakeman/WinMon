@@ -231,3 +231,5 @@ WinMon checks the targets when it shows a reply, after every live sample and aga
 ### Directly routed questions
 
 Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.
+
+Suggestion and selection prompts fill the question box in WinMon’s current display language. WinMon uses the matching English template internally to route the request, carrying over any edited field values. The localized question is kept in the conversation.

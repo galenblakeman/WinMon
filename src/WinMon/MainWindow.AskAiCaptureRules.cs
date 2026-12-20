@@ -35,16 +35,16 @@ public partial class MainWindow
             _captureDraftSaving);
     }
 
-    private async Task DraftCaptureRuleAsync(string prompt, AiClient? client, Func<AiPreferences, string?>? readKey)
+    private async Task DraftCaptureRuleAsync(string prompt, string routingPrompt, AiClient? client, Func<AiPreferences, string?>? readKey)
     {
-        if (AiCaptureDraft.ScopeFromPrompt(prompt) is not { } scope)
+        if (AiCaptureDraft.ScopeFromPrompt(routingPrompt) is not { } scope)
         {
             _aiStatus = Strings.AiCaptureUnsupportedMetric;
             UpdateAskAi();
             return;
         }
 
-        if (AiCaptureDraft.FromPrompt(prompt, scope.Metric) is { } direct)
+        if (AiCaptureDraft.FromPrompt(routingPrompt, scope.Metric) is { } direct)
         {
             ShowCaptureDraft(direct);
             return;
