@@ -142,7 +142,7 @@ When you need a specific PID, switch to **Individual**. See [search with App onl
 ## Watch one app in a Pop-out Monitor
 
 1. In **Processes**, choose **Grouped** and select the executable you want to follow. Choose **More → Pop-out Monitor**, or right-click the row and choose **Pop-out Monitor**.
-2. Select **10 min** and **Always on top**, then return to the app you’re measuring. CPU and GPU use their own scales. In Process I/O, the solid line shows reads and the dashed line shows writes.
+2. Select **10m** and **Always on top**, then return to the app you’re measuring. CPU and GPU use their own scales. In Process I/O, the solid line shows reads and the dashed line shows writes.
 3. Choose **Pause view** to hold the chart and its peaks while the current readings continue to update. Reopen the same target from WinMon to bring its monitor forward. [Pop-out Monitor controls and measurements](../APP.md#watch-one-target-in-pop-out-monitor)
 
 ## Keep live readings visible in less space
