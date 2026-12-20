@@ -110,6 +110,8 @@ Ask “What can you tell me about the Dropbox app running on this computer?” t
 
 Ask “Who listens on TCP port 47993?” to limit a lookup to TCP listeners.
 
+Ask “What capture rules do I have?” to list whether automatic captures are on, the wait between captures, and each enabled rule. The reports folder and network probe addresses are not sent.
+
 OpenAI and Claude can also look up a port's owner or a single running app's live readings when you phrase the question your own way, in any language, such as “who's on 8009?” or “how much memory is Codex using right now?”.
 
 Ask “What ports is Codex listening on?” to list a running app's listening TCP ports and bound UDP ports, with a count of its other TCP connections. A follow-up such as “How many connections does PID 34028 have open?” reads one process. The model chooses this read, so it needs a provider and model that call tools.

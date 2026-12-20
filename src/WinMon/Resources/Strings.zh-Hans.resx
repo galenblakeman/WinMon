@@ -2834,6 +2834,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>没有正在侦听的 TCP 端口或已绑定的 UDP 端口。</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>正在侦听的 TCP 端口和已绑定的 UDP 端口：</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>其他 TCP 连接 · {0}</value></data>
+  <data name="AiCaptureRulesCooldown" xml:space="preserve"><value>同一规则需等待 {0} 分钟后才能再次捕获。</value></data>
+  <data name="AiCaptureRulesEnabled" xml:space="preserve"><value>已启用的规则：</value></data>
+  <data name="AiCaptureRulesNone" xml:space="preserve"><value>没有启用的规则。</value></data>
+  <data name="AiCaptureRulesOff" xml:space="preserve"><value>另有 {0} 条规则已关闭。</value></data>
   <data name="AiSystemEvents" xml:space="preserve"><value>系统事件</value></data>
   <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows 系统日志 · {0} – {1}</value></data>
   <data name="AiSystemEventsPartial" xml:space="preserve"><value>系统日志仅部分可读。计数基于 WinMon 能够读取的记录。</value></data>

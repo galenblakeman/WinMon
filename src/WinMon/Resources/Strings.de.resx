@@ -2846,6 +2846,10 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Keine lauschenden TCP-Ports oder gebundenen UDP-Ports.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Lauschende TCP-Ports und gebundene UDP-Ports:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Andere TCP-Verbindungen · {0}</value></data>
+  <data name="AiCaptureRulesCooldown" xml:space="preserve"><value>Wartet {0} Min., bevor dieselbe Regel erneut aufzeichnen kann.</value></data>
+  <data name="AiCaptureRulesEnabled" xml:space="preserve"><value>Aktivierte Regeln:</value></data>
+  <data name="AiCaptureRulesNone" xml:space="preserve"><value>Keine Regeln sind aktiviert.</value></data>
+  <data name="AiCaptureRulesOff" xml:space="preserve"><value>{0} weitere Regeln sind aus.</value></data>
   <data name="AiSystemEvents" xml:space="preserve"><value>Systemereignisse</value></data>
   <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows-Systemprotokoll · {0} – {1}</value></data>
   <data name="AiSystemEventsPartial" xml:space="preserve"><value>Unvollständige Abdeckung des Systemprotokolls. Die Anzahlen beruhen auf den Einträgen, die WinMon lesen konnte.</value></data>

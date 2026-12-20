@@ -2834,6 +2834,10 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Nenhuma porta TCP em escuta nem porta UDP vinculada.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Portas TCP em escuta e portas UDP vinculadas:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Outras conexões TCP · {0}</value></data>
+  <data name="AiCaptureRulesCooldown" xml:space="preserve"><value>Aguarda {0} min antes que a mesma regra possa capturar novamente.</value></data>
+  <data name="AiCaptureRulesEnabled" xml:space="preserve"><value>Regras ativadas:</value></data>
+  <data name="AiCaptureRulesNone" xml:space="preserve"><value>Nenhuma regra está ativada.</value></data>
+  <data name="AiCaptureRulesOff" xml:space="preserve"><value>{0} outras regras estão desativadas.</value></data>
   <data name="AiSystemEvents" xml:space="preserve"><value>Eventos do sistema</value></data>
   <data name="AiSystemEventsWindow" xml:space="preserve"><value>Log do sistema do Windows · {0} – {1}</value></data>
   <data name="AiSystemEventsPartial" xml:space="preserve"><value>Cobertura parcial do log do sistema. As contagens refletem os registros que o WinMon conseguiu ler.</value></data>

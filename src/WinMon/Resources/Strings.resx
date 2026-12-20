@@ -2871,6 +2871,10 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>No listening TCP ports or bound UDP ports.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Listening TCP ports and bound UDP ports:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Other TCP connections · {0}</value></data>
+  <data name="AiCaptureRulesCooldown" xml:space="preserve"><value>Waits {0} min before the same rule can capture again.</value></data>
+  <data name="AiCaptureRulesEnabled" xml:space="preserve"><value>Enabled rules:</value></data>
+  <data name="AiCaptureRulesNone" xml:space="preserve"><value>No rules are enabled.</value></data>
+  <data name="AiCaptureRulesOff" xml:space="preserve"><value>{0} other rules are off.</value></data>
   <data name="AiSystemEvents" xml:space="preserve"><value>System events</value></data>
   <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows System log · {0} – {1}</value></data>
   <data name="AiSystemEventsPartial" xml:space="preserve"><value>Partial System log coverage. Counts reflect the records WinMon could read.</value></data>

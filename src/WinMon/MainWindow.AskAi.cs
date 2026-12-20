@@ -813,7 +813,8 @@ public partial class MainWindow
             AiDataSources.NetworkReliability | AiDataSources.Slowdown | AiDataSources.DiskCapacity |
             AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps |
             AiDataSources.ProcessHistory | AiDataSources.SavedIncidents | AiDataSources.AppPorts |
-            AiDataSources.SystemEvents | AiDataSources.ProcessDetails | AiDataSources.PortOwner;
+            AiDataSources.SystemEvents | AiDataSources.ProcessDetails | AiDataSources.PortOwner |
+            AiDataSources.CaptureRules;
         return mode == AiDataMode.AutoApprove ? sources | AiDataSources.CurrentReadings : sources;
     }
 

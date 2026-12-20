@@ -2834,6 +2834,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Нет прослушиваемых портов TCP или привязанных портов UDP.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Прослушиваемые порты TCP и привязанные порты UDP:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Другие подключения TCP · {0}</value></data>
+  <data name="AiCaptureRulesCooldown" xml:space="preserve"><value>Ждёт {0} мин, прежде чем то же правило снова сделает снимок.</value></data>
+  <data name="AiCaptureRulesEnabled" xml:space="preserve"><value>Включённые правила:</value></data>
+  <data name="AiCaptureRulesNone" xml:space="preserve"><value>Нет включённых правил.</value></data>
+  <data name="AiCaptureRulesOff" xml:space="preserve"><value>Отключено других правил: {0}.</value></data>
   <data name="AiSystemEvents" xml:space="preserve"><value>Системные события</value></data>
   <data name="AiSystemEventsWindow" xml:space="preserve"><value>Системный журнал Windows · {0} – {1}</value></data>
   <data name="AiSystemEventsPartial" xml:space="preserve"><value>Системный журнал прочитан частично. Счётчики отражают записи, которые WinMon смог прочитать.</value></data>

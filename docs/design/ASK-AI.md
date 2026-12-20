@@ -206,6 +206,14 @@ Port owner lookups and live details for a named app were answered only when the 
 
 What landed matches this design. A tool read does not save the owner's identity for a later “that PID” follow-up; the model can pass the PID itself.
 
+### Saved capture rules for the model
+
+The model could draft a capture rule but not read the rules already saved, so “what capture rules do I have?” had no answer, and a draft could duplicate an existing rule unnoticed.
+
+`capture_rules` takes only a scope. It reads the saved `AutoCapturePreferences`, normalized as Preferences shows them, and sends the on/off switch, the cooldown, each enabled rule in the capture report wording, and a count of disabled rules. Disk names come from the latest sample. App and service targets are included, because the user typed them and other skills already send app names. Network probe targets are left out, like endpoint addresses elsewhere, and so is the reports folder. Changing a rule still goes through the reviewed draft.
+
+What landed matches this design. The capture report wording moved into `CaptureReportText.Rule(CaptureRuleSetting, ResourceSample)` so a saved rule and a fired rule read the same.
+
 ### Windows System log events
 
 The model could see application crashes but not the System log, so “why did my PC restart?” or “any disk errors this week?” had no evidence behind them. `WindowsHistoryEventReader` already read a curated set of System events for saved incidents: service crashes, resource exhaustion, disk, Ntfs, display driver resets, WHEA, firmware CPU limits, Windows Update, and storage resets (event 129 from any provider).

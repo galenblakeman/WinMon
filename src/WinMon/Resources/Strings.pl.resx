@@ -2834,6 +2834,10 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>Brak nasłuchujących portów TCP i powiązanych portów UDP.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>Nasłuchujące porty TCP i powiązane porty UDP:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>Inne połączenia TCP · {0}</value></data>
+  <data name="AiCaptureRulesCooldown" xml:space="preserve"><value>Czeka {0} min, zanim ta sama reguła znów wykona przechwycenie.</value></data>
+  <data name="AiCaptureRulesEnabled" xml:space="preserve"><value>Włączone reguły:</value></data>
+  <data name="AiCaptureRulesNone" xml:space="preserve"><value>Żadna reguła nie jest włączona.</value></data>
+  <data name="AiCaptureRulesOff" xml:space="preserve"><value>Pozostałe reguły wyłączone: {0}.</value></data>
   <data name="AiSystemEvents" xml:space="preserve"><value>Zdarzenia systemowe</value></data>
   <data name="AiSystemEventsWindow" xml:space="preserve"><value>Dziennik systemu Windows · {0} – {1}</value></data>
   <data name="AiSystemEventsPartial" xml:space="preserve"><value>Częściowe pokrycie dziennika systemu. Liczby obejmują wpisy, które WinMon mógł odczytać.</value></data>

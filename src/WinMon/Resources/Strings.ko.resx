@@ -2834,6 +2834,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiAppPortsNoListeners" xml:space="preserve"><value>수신 대기 중인 TCP 포트나 바인딩된 UDP 포트가 없습니다.</value></data>
   <data name="AiAppPortsListening" xml:space="preserve"><value>수신 대기 중인 TCP 포트 및 바인딩된 UDP 포트:</value></data>
   <data name="AiAppPortsOtherTcp" xml:space="preserve"><value>기타 TCP 연결 · {0}</value></data>
+  <data name="AiCaptureRulesCooldown" xml:space="preserve"><value>같은 규칙이 다시 캡처하기 전에 {0}분 기다립니다.</value></data>
+  <data name="AiCaptureRulesEnabled" xml:space="preserve"><value>사용 중인 규칙:</value></data>
+  <data name="AiCaptureRulesNone" xml:space="preserve"><value>사용 중인 규칙이 없습니다.</value></data>
+  <data name="AiCaptureRulesOff" xml:space="preserve"><value>다른 규칙 {0}개가 꺼져 있습니다.</value></data>
   <data name="AiSystemEvents" xml:space="preserve"><value>시스템 이벤트</value></data>
   <data name="AiSystemEventsWindow" xml:space="preserve"><value>Windows 시스템 로그 · {0} – {1}</value></data>
   <data name="AiSystemEventsPartial" xml:space="preserve"><value>시스템 로그를 일부만 읽었습니다. 개수는 WinMon이 읽을 수 있었던 기록을 기준으로 합니다.</value></data>

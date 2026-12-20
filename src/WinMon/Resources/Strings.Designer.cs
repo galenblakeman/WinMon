@@ -40,6 +40,10 @@ public static partial class Strings
     public static string AiCaptureOtherRules => Get(nameof(AiCaptureOtherRules));
     public static string AiCaptureReviewAgain => Get(nameof(AiCaptureReviewAgain));
     public static string AiCaptureRuleEnabled => Get(nameof(AiCaptureRuleEnabled));
+    public static string AiCaptureRulesCooldown => Get(nameof(AiCaptureRulesCooldown));
+    public static string AiCaptureRulesEnabled => Get(nameof(AiCaptureRulesEnabled));
+    public static string AiCaptureRulesNone => Get(nameof(AiCaptureRulesNone));
+    public static string AiCaptureRulesOff => Get(nameof(AiCaptureRulesOff));
     public static string AiCaptureThreshold => Get(nameof(AiCaptureThreshold));
     public static string AiCaptureUnsupportedMetric => Get(nameof(AiCaptureUnsupportedMetric));
     public static string AiChartBucketPeak => Get(nameof(AiChartBucketPeak));

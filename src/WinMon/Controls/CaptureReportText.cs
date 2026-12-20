@@ -120,17 +120,25 @@ internal static class CaptureReportText
     internal static string Rule(CaptureFired fired)
     {
         if (fired.Rule.IsProbe) return ProbeRule(fired.Rule, includeTarget: true);
-        var name = fired.Process is { } process
+        return Rule(fired.Rule, fired.Process is { } process
             ? DisplayName(process)
-            : MetricName(fired.Rule.Metric, fired.Fired.Resources);
-        if (fired.Rule.IsTargeted) name = fired.Rule.Target + " · " + name;
-        if (ThermalMetrics.IsThermal(fired.Rule.Metric))
+            : MetricName(fired.Rule.Metric, fired.Fired.Resources));
+    }
+
+    /// <summary>A rule as set, before it fires. A probe rule leaves out its target address.</summary>
+    internal static string Rule(CaptureRuleSetting rule, ResourceSample resources) => rule.IsProbe
+        ? ProbeRule(rule, includeTarget: false)
+        : Rule(rule, MetricName(rule.Metric, resources));
+
+    private static string Rule(CaptureRuleSetting rule, string name)
+    {
+        if (rule.IsTargeted) name = rule.Target + " · " + name;
+        if (ThermalMetrics.IsThermal(rule.Metric))
             return Strings.Format(Strings.ThermalCaptureRuleText,
-                name + (ThermalMetrics.IsTemperature(fired.Rule.Metric)
-                    ? " ≥ " + Value(fired.Rule.Metric, fired.Rule.Threshold)
-                    : ""), fired.Rule.Seconds);
-        return Strings.Format(Strings.AutoCaptureRuleText, name, Value(fired.Rule.Metric, fired.Rule.Threshold),
-            fired.Rule.Seconds);
+                name + (ThermalMetrics.IsTemperature(rule.Metric)
+                    ? " ≥ " + Value(rule.Metric, rule.Threshold)
+                    : ""), rule.Seconds);
+        return Strings.Format(Strings.AutoCaptureRuleText, name, Value(rule.Metric, rule.Threshold), rule.Seconds);
     }
 
     internal static string ProbeRule(CaptureRuleSetting rule, bool includeTarget)

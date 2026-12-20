@@ -236,6 +236,9 @@ public partial class MainWindow
                     ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
                 return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, window._viewPaused));
             }
+            if (selection.Sources == AiDataSources.CaptureRules)
+                return RecordSnapshot(AiCaptureRules.Format(window._preferences.AutoCapture,
+                    window.Session.Latest?.Resources ?? new ResourceSample()));
             if (selection.Sources == AiDataSources.PortOwner && selection.Port is { } port)
                 return RecordSnapshot((await ReadLocalPortAsync(new AiPortLookup(port, null)))?.Text);
             if (selection.Sources == AiDataSources.ProcessDetails)
