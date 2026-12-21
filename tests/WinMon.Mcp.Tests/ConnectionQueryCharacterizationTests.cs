@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -11,8 +10,6 @@ namespace WinMon.Mcp.Tests;
 [TestFixture]
 public sealed class ConnectionQueryCharacterizationTests
 {
-    private static readonly DateTimeOffset Origin = new(2026, 11, 22, 0, 0, 0, TimeSpan.Zero);
-
     [TestCase("limit-zero")]
     [TestCase("limit-negative")]
     [TestCase("limit-high")]
@@ -49,7 +46,7 @@ public sealed class ConnectionQueryCharacterizationTests
             "domain-case" => "windowsfiletime", _ => "WindowsFileTime"
         };
         var limit = kind == "limit-zero" ? 0 : kind == "limit-negative" ? -1 : kind == "limit-high" ? 201 : 50;
-        await using var owner = GuardedOwner();
+        await using var owner = QueryHarness.GuardedOwner();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var result =
@@ -67,7 +64,7 @@ public sealed class ConnectionQueryCharacterizationTests
     [TestCase("unix")]
     public async Task ValidCancelledConnectionRequestsNeverCreateCollectors(string kind)
     {
-        await using var owner = GuardedOwner();
+        await using var owner = QueryHarness.GuardedOwner();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var exception = Assert.ThrowsAsync<TaskCanceledException>(async () =>
@@ -328,7 +325,7 @@ public sealed class ConnectionQueryCharacterizationTests
     {
         if (scenario == "invalid")
         {
-            var owner = GuardedOwner();
+            var owner = QueryHarness.GuardedOwner();
             return (() => new DiagnosticTools(owner.Runtime).GetNetworkConnections(limit: 0).GetAwaiter().GetResult(), owner);
         }
 
@@ -352,12 +349,6 @@ public sealed class ConnectionQueryCharacterizationTests
             await harness.DisposeAsync();
             throw;
         }
-    }
-
-    private static SamplingOwner GuardedOwner()
-    {
-        return new SamplingOwner(() => throw new AssertionException("Unexpected native collector."), new Clock(),
-            createTraffic: () => throw new AssertionException("Unexpected traffic."));
     }
 
     private static ProcessUsage Process(int pid, long token, string name,
@@ -394,120 +385,22 @@ public sealed class ConnectionQueryCharacterizationTests
             new NetworkConnection(1000 - i, i + 1, TransportProtocol.Udp, new(IPAddress.Loopback, 1234))).ToArray();
     }
 
-    private sealed class Clock : TimeProvider
+    private sealed class Harness : QueryHarness
     {
-        private readonly SamplingOwnerTests.ManualClock _inner = new();
-        internal bool SystemTimers { get; set; }
-        internal TaskCompletionSource CurrentCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal TaskCompletionSource IdleCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override long TimestampFrequency => _inner.TimestampFrequency;
-
-        public override long GetTimestamp()
+        internal static Task<Harness> Create(bool warm = true)
         {
-            return _inner.GetTimestamp();
-        }
-
-        public override DateTimeOffset GetUtcNow()
-        {
-            return Origin.AddTicks(GetTimestamp());
-        }
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            if (SystemTimers) return System.CreateTimer(callback, state, dueTime, period);
-            var timer = _inner.CreateTimer(callback, state, dueTime, period);
-            if (dueTime == TimeSpan.FromSeconds(5)) CurrentCreated.TrySetResult();
-            if (dueTime == TimeSpan.FromSeconds(30)) IdleCreated.TrySetResult();
-            return timer;
-        }
-
-        internal void Advance(TimeSpan elapsed)
-        {
-            _inner.Advance(elapsed);
-        }
-    }
-
-    private sealed class Source : IFrameSource
-    {
-        internal readonly BlockingCollection<CapturedFrame> Frames = new();
-
-        public CapturedFrame Capture(SamplingOptions options)
-        {
-            return Frames.Take();
-        }
-
-        public void Reset()
-        {
-        }
-
-        // The harness owns the queue until sampling has joined.
-        public void Dispose()
-        {
-        }
-    }
-
-    private sealed class Harness : IAsyncDisposable
-    {
-        private readonly Source _source = new();
-        private IAsyncDisposable? _lease;
-        internal Clock Clock { get; } = new();
-        internal SamplingOwner Owner { get; }
-        internal DiagnosticTools Tools { get; }
-
-        private Harness()
-        {
-            Owner = new SamplingOwner(() => _source, Clock, TimeSpan.FromMilliseconds(1));
-            Tools = new DiagnosticTools(Owner.Runtime);
-        }
-
-        internal static async Task<Harness> Create(bool warm = true)
-        {
-            var result = new Harness();
-            try
+            return Start(new Harness(), warm ? async harness =>
             {
-                result._lease = await result.Owner.Runtime.AcquireAsync(default);
-                if (warm)
-                {
-                    await result.Publish([], null);
-                    await result.Publish([], null);
-                }
-
-                return result;
-            }
-            catch
-            {
-                await result.DisposeAsync();
-                throw;
-            }
+                await harness.Publish([], null);
+                await harness.Publish([], null);
+            } : null);
         }
 
-        internal async Task Publish(ProcessUsage[] processes, NetworkConnectionsFrame? connections)
+        internal Task Publish(ProcessUsage[] processes, NetworkConnectionsFrame? connections)
         {
-            var sequence = Owner.Runtime.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
-            Clock.Advance(TimeSpan.FromSeconds(1));
-            var sample = new MonitorSample(Clock.GetUtcNow(), 100, processes, 0)
+            var sample = new MonitorSample(Advance(TimeSpan.FromSeconds(1)), 100, processes, 0)
                 { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
-            _source.Frames.Add(new CapturedFrame(sample) { Connections = connections });
-            await Owner.Runtime.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
-        }
-
-        internal async Task ReleasePin()
-        {
-            if (_lease is not null)
-            {
-                await _lease.DisposeAsync();
-                _lease = null;
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            var stop = Owner.StopAsync(default);
-            _source.Frames.CompleteAdding();
-            await stop.WaitAsync(TimeSpan.FromSeconds(5));
-            if (_lease is not null) await _lease.DisposeAsync();
-            await Owner.DisposeAsync();
-            _source.Frames.Dispose();
+            return PublishFrame(new CapturedFrame(sample) { Connections = connections });
         }
     }
 }

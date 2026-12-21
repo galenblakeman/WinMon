@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -12,8 +11,6 @@ namespace WinMon.Mcp.Tests;
 [TestFixture]
 public sealed class TrafficQueryCharacterizationTests
 {
-    private static readonly DateTimeOffset Origin = new(2026, 11, 22, 0, 0, 0, TimeSpan.Zero);
-
     [TestCase("sort-null")]
     [TestCase("sort-case")]
     [TestCase("sort-unknown")]
@@ -60,7 +57,7 @@ public sealed class TrafficQueryCharacterizationTests
             case "orphan-domain": domain = "WindowsFileTime"; break;
         }
 
-        await using var owner = GuardedOwner();
+        await using var owner = QueryHarness.GuardedOwner();
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         var tools = new DiagnosticTools(owner.Runtime);
@@ -77,7 +74,7 @@ public sealed class TrafficQueryCharacterizationTests
     [TestCase("sent")]
     public async Task ValidCancellationNeverCreatesCollectorOrConnection(string sort)
     {
-        await using var owner = GuardedOwner();
+        await using var owner = QueryHarness.GuardedOwner();
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         var tools = new DiagnosticTools(owner.Runtime);
@@ -309,14 +306,8 @@ public sealed class TrafficQueryCharacterizationTests
         var next = (await harness.Tools.GetProcessNetworkTraffic()).StructuredContent!.Value;
         Assert.That(next.GetProperty("data").GetProperty("serviceState").GetString(), Is.EqualTo("WarmingUp"));
         Assert.That(harness.Connects, Is.EqualTo(1));
-        await harness.ReleasePinnedLease();
+        await harness.ReleasePin();
         await harness.Clock.IdleCreated.Task.WaitAsync(TimeSpan.FromSeconds(5));
-    }
-
-    private static SamplingOwner GuardedOwner()
-    {
-        return new SamplingOwner(() => throw new AssertionException("Unexpected collector."), new Clock(),
-            createTraffic: () => throw new AssertionException("Unexpected traffic subscription."));
     }
 
     private static int Pid(JsonElement row)
@@ -338,7 +329,7 @@ public sealed class TrafficQueryCharacterizationTests
     {
         if (scenario == "invalid")
         {
-            var owner = GuardedOwner();
+            var owner = QueryHarness.GuardedOwner();
             var tools = new DiagnosticTools(owner.Runtime);
             return (() => tools.GetProcessNetworkTraffic(limit: 0).GetAwaiter().GetResult(), owner,
                 Guid.Empty.ToString());
@@ -383,65 +374,13 @@ public sealed class TrafficQueryCharacterizationTests
         return json;
     }
 
-    private sealed class Clock : TimeProvider
-    {
-        private readonly SamplingOwnerTests.ManualClock _inner = new();
-        internal bool SystemTimers { get; set; }
-        internal TaskCompletionSource CurrentCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal TaskCompletionSource IdleCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override long TimestampFrequency => _inner.TimestampFrequency;
-
-        public override long GetTimestamp()
-        {
-            return _inner.GetTimestamp();
-        }
-
-        public override DateTimeOffset GetUtcNow()
-        {
-            return Origin.AddTicks(GetTimestamp());
-        }
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            // Timed repeated queries must release disposed timers instead of retaining the manual helper's timer history.
-            if (SystemTimers) return System.CreateTimer(callback, state, dueTime, period);
-            var timer = _inner.CreateTimer(callback, state, dueTime, period);
-            if (dueTime == TimeSpan.FromSeconds(5)) CurrentCreated.TrySetResult();
-            if (dueTime == TimeSpan.FromSeconds(30)) IdleCreated.TrySetResult();
-            return timer;
-        }
-
-        internal void Advance(TimeSpan elapsed)
-        {
-            _inner.Advance(elapsed);
-        }
-    }
-
-    private sealed class Source : IFrameSource
-    {
-        internal readonly BlockingCollection<CapturedFrame> Frames = new();
-
-        public CapturedFrame Capture(SamplingOptions options)
-        {
-            return Frames.Take();
-        }
-
-        public void Reset()
-        {
-        }
-
-        // The harness owns the queue until sampling has joined.
-        public void Dispose()
-        {
-        }
-    }
-
     private sealed class Connection : INetworkTrafficConnection
     {
         internal readonly Channel<ProcessNetworkSnapshot> Snapshots = Channel.CreateUnbounded<ProcessNetworkSnapshot>();
         internal readonly SemaphoreSlim Requests = new(0);
         internal readonly TaskCompletionSource Disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal int Subscriptions;
+        internal int Connects;
 
         public Task SubscribeAsync(CancellationToken token)
         {
@@ -462,68 +401,49 @@ public sealed class TrafficQueryCharacterizationTests
         }
     }
 
-    private sealed class Harness : IAsyncDisposable
+    private sealed class Harness : QueryHarness
     {
-        private readonly Source _source = new();
         private readonly ProcessUsage[] _owners;
-        private IAsyncDisposable? _lease;
         private long _sequence;
-        internal Clock Clock { get; } = new();
-        internal Connection Connection { get; } = new();
+        internal Connection Connection { get; }
         internal NetworkTrafficClient Client { get; }
-        internal SamplingOwner Owner { get; }
-        internal DiagnosticTools Tools { get; }
-        internal int Connects;
+        internal int Connects => Volatile.Read(ref Connection.Connects);
 
-        private Harness(ProcessUsage[] owners)
+        private Harness(ProcessUsage[] owners, Connection connection, NetworkTrafficClient client) : base(() => client)
         {
             _owners = owners;
-            Client = new NetworkTrafficClient(_ =>
+            Connection = connection;
+            Client = client;
+        }
+
+        internal static Task<Harness> Create(ProcessUsage[]? owners = null, bool warm = true)
+        {
+            var connection = new Connection();
+            var client = new NetworkTrafficClient(_ =>
                 {
-                    Interlocked.Increment(ref Connects);
-                    return Task.FromResult<INetworkTrafficConnection>(Connection);
+                    Interlocked.Increment(ref connection.Connects);
+                    return Task.FromResult<INetworkTrafficConnection>(connection);
                 },
                 (_, token) => Task.Delay(Timeout.InfiniteTimeSpan, token), operationTimeout: TimeSpan.FromHours(1));
-            Owner = new SamplingOwner(() => _source, Clock, TimeSpan.FromMilliseconds(1), () => Client);
-            Tools = new DiagnosticTools(Owner.Runtime);
-        }
-
-        internal static async Task<Harness> Create(ProcessUsage[]? owners = null, bool warm = true)
-        {
-            var result = new Harness(owners ?? Rows().Select(row =>
+            var harness = new Harness(owners ?? Rows().Select(row =>
                 new ProcessUsage(row.ProcessId, row.CreationTicks, "owner-" + row.ProcessId, 1)
-                    { ImagePath = @"C:\private-secret\worker.exe" }).ToArray());
-            try
+                    { ImagePath = @"C:\private-secret\worker.exe" }).ToArray(), connection, client);
+            return Start(harness, warm ? async result =>
             {
-                result._lease = await result.Owner.Runtime.AcquireAsync(default);
-                if (warm)
-                {
-                    await result.Publish(result._owners);
-                    await result.Publish(result._owners);
-                    result.Owner.Runtime.EnableTraffic();
-                    Assert.That(await result.Connection.Requests.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
-                    await result.Publish(result._owners);
-                    await result.Publish(result._owners);
-                }
-
-                return result;
-            }
-            catch
-            {
-                await result.DisposeAsync();
-                throw;
-            }
+                await result.Publish(result._owners);
+                await result.Publish(result._owners);
+                result.Owner.Runtime.EnableTraffic();
+                Assert.That(await result.Connection.Requests.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
+                await result.Publish(result._owners);
+                await result.Publish(result._owners);
+            } : null);
         }
 
-        internal async Task Publish(ProcessUsage[] owners)
+        internal Task Publish(ProcessUsage[] owners)
         {
-            var sequence = Owner.Runtime.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
-            Clock.Advance(TimeSpan.FromTicks(1));
-            _source.Frames.Add(new CapturedFrame(new MonitorSample(Clock.GetUtcNow(), 10, owners, 0)
+            return PublishFrame(new CapturedFrame(new MonitorSample(Advance(TimeSpan.FromTicks(1)), 10, owners, 0)
                 { IntervalSeconds = 1 }));
-            await Owner.Runtime.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
-
         internal async Task Prepare(ProcessNetworkReading[] rows,
             ProcessNetworkQuality quality = ProcessNetworkQuality.None, ProcessUsage[]? owners = null)
         {
@@ -560,23 +480,9 @@ public sealed class TrafficQueryCharacterizationTests
             }
         }
 
-        internal async Task ReleasePinnedLease()
+        public override async ValueTask DisposeAsync()
         {
-            if (_lease is not null)
-            {
-                await _lease.DisposeAsync();
-                _lease = null;
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            var stop = Owner.StopAsync(default);
-            _source.Frames.CompleteAdding();
-            await stop.WaitAsync(TimeSpan.FromSeconds(5));
-            if (_lease is not null) await _lease.DisposeAsync();
-            await Owner.DisposeAsync();
-            _source.Frames.Dispose();
+            await base.DisposeAsync();
             Connection.Requests.Dispose();
         }
     }
