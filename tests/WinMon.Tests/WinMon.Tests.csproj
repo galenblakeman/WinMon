@@ -29,7 +29,6 @@
     <Compile Include="../Shared/HardwareDetailsCharacterizationTests.cs" Link="Shared/HardwareDetailsCharacterizationTests.cs" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/WinMon/App.xaml" Link="Fixtures/DiagnosticPins/App.xaml.xml"
           TargetPath="Fixtures/DiagnosticPins/App.xaml.xml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
