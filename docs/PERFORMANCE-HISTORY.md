@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Windows executable metadata sampling (December 21, 2026)
+
+Five alternating Release process pairs sampled 850 prepared process rows sharing one executable path. The file reader took a controlled 200 ms on its first lookup. The first valid sample took 210–220 ms before moving the lookup off the sampling thread and 10–11 ms after. After warmup, each process measured 2,000 samples. Median sample time across runs was 0.066–0.072 ms before and 0.068–0.075 ms after, with 9,704 bytes allocated per sample on the sampling thread in both versions. The small cached-path timing difference includes the new completion and invalidation checks. This probe isolates CPU sampling from the Windows counters and UI. Raw results and the probe are in `artifacts/moncore-windows-audit-fixes/`.
+
 ## Terminal text cleanup (December 21, 2026)
 
 A .NET 10 Release probe loaded the before and after terminal assemblies into separate contexts in one process with tiered compilation disabled. After warming both versions, it alternated the order of nine 20,000-call pairs per case. Both versions produced identical text for these inputs. The mixed input contains BMP controls and format characters alongside accented text, CJK, and emoji. Supplementary format removal is covered separately by focused tests.

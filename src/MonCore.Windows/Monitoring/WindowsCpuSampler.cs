@@ -66,7 +66,9 @@ public sealed class WindowsCpuSampler : IDisposable
         }
 
         var elapsedSeconds = (current.MonotonicTimestamp - prior.MonotonicTimestamp) / (double)Stopwatch.Frequency;
+        _appNames.BeginSample();
         var usages = CreateProcessUsages(prior.Processes, current.Processes, totalDelta, elapsedSeconds);
+        _appNames.EndSample();
         _appNames.PruneInactivePaths(current.Processes);
         Rebaseline(current);
         var kernelDelta = current.SystemTimes.KernelTicks - prior.SystemTimes.KernelTicks - idleDelta;
@@ -108,6 +110,7 @@ public sealed class WindowsCpuSampler : IDisposable
     public void Dispose()
     {
         _disposed = true;
+        _appNames.Dispose();
         _previous = null;
         _baselineSlots.Clear();
         ClearIdleUsages();

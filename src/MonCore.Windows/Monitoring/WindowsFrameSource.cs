@@ -42,13 +42,6 @@ public sealed class WindowsFrameSource : IFrameSource, IPerformanceFrameSource
         MemoryPressureCounter.WarmUpNativeCounters();
     }
 
-    /// <summary>Read one volume's response time and mapped physical disk temperature without changing the frame sampler.</summary>
-    public static Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>
-        ReadVolumeHealthAsync(string volume, CancellationToken token = default)
-    {
-        return WindowsResourceSampler.ReadVolumeHealthAsync(volume, token);
-    }
-
     public CapturedFrame Capture(SamplingOptions options)
     {
         var ignored = default(CollectorPerformanceObservation);

@@ -27,3 +27,9 @@ Initial implementation verification passed eight focused tests, including real C
 The restart follow-up's full verifier passed all 1,080 Windows collector tests and 12,957 tests overall, then failed on four WPF missing-`CaptionButton` cases and aborted. Selecting the three affected methods separately passed all five cases. Full verification therefore remains incomplete; the reports and native measurement details are recorded in the performance history.
 
 What landed: bounded isolation of service and connection enumeration in the shared Windows frame source, used by desktop, CLI and MCP paths. The resource-only collection service has its own sampler. Departure from a complete collector split: resource counters and CPU snapshot creation still run synchronously. A blocked resource counter, long runtime pause, OS descheduling or suspend can still create honest gaps. This does not identify or conclusively fix the original blocking operation, and the OS cannot guarantee the caller resumes at the wait deadline.
+
+## Executable metadata follow-up
+
+Executable file descriptions, publisher names and versions now load in batches of up to 256 paths on one process-wide worker. The sampling thread publishes process counters and names immediately and imports completed metadata on a later sample. Relaunches and path changes invalidate pending results for that path. A stalled metadata read holds its worker slot across sampler disposal. These changes landed in `ProcessAppNameProvider` and `WindowsCpuSampler`, with a regression that holds a file read open across samples and verifies that an invalidated result is discarded.
+
+The same audit follow-up resets network gauge totals on a counter drop against the previous reading and marks the crash history cap only when another record exists. It removes the retired Windows boot-duration reader and combined volume-health method. LnxMon and MacMon use their own adapters and the portable shared packages.

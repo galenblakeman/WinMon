@@ -35,6 +35,8 @@ Ask AI can chart your history, find and compare saved incidents, and take you st
 ### See everything in one place
 CPU, memory, disk, network and GPU on one shared timeline, with temperatures where your hardware supports them. Rank apps by what they’re using, see which ones are on the network, follow Windows services, and check what launches at sign-in.
 
+Live readings keep updating while WinMon loads friendly app names and version details. The network gauge starts a new byte total when Windows resets its adapter counters.
+
 | Small multiples | Focus: Network |
 | --- | --- |
 | [![Aligned resource charts](docs/example/example_small_multiples.png)](docs/example/example_small_multiples.png) | [![Network receive and send history](docs/example/example_focus_network.png)](docs/example/example_focus_network.png) |

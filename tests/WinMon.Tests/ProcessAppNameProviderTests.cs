@@ -45,11 +45,13 @@ public class ProcessAppNameProviderTests
     public void Get_CachesNamesByPathIgnoringCase()
     {
         var reads = 0;
-        var provider = new ProcessAppNameProvider(_ =>
+        using var provider = new ProcessAppNameProvider(_ =>
         {
             reads++;
             return ("Programmer's Notepad 2", "PN Editor", "Example Publisher", "1.2.3.4", "1.2 release");
-        });
+        }, schedule: RunInline);
+        _ = provider.Get(@"C:\Apps\pn.exe");
+        Collect(provider);
         Assert.That(provider.Get(@"C:\Apps\pn.exe"),
             Is.EqualTo(("Programmer's Notepad 2", "PN Editor", "Example Publisher", "1.2.3.4", "1.2 release")));
         Assert.That(provider.Get(@"c:\apps\PN.EXE"),
@@ -64,13 +66,14 @@ public class ProcessAppNameProviderTests
         foreach (var failure in failures)
         {
             var reads = 0;
-            var provider = new ProcessAppNameProvider(_ =>
+            using var provider = new ProcessAppNameProvider(_ =>
             {
                 reads++;
                 throw failure;
-            });
+            }, schedule: RunInline);
             Assert.That(provider.Get(""), Is.EqualTo(("", "", "", "", "")));
             Assert.That(provider.Get(@"C:\Apps\missing.exe"), Is.EqualTo(("", "", "", "", "")));
+            Collect(provider);
             Assert.That(provider.Get(@"C:\Apps\missing.exe"), Is.EqualTo(("", "", "", "", "")));
             Assert.That(reads, Is.EqualTo(1));
         }
@@ -80,20 +83,26 @@ public class ProcessAppNameProviderTests
     public void PruneInactivePaths_OverCapacityKeepsActivePaths()
     {
         var reads = new List<string>();
-        var provider = new ProcessAppNameProvider(path =>
+        using var provider = new ProcessAppNameProvider(path =>
         {
             reads.Add(path);
             return (path, "", "", "", "");
-        });
-        for (var i = 0; i < 1024; i++) provider.Get($@"C:\Apps\p{i}.exe");
+        }, schedule: RunInline);
+        for (var i = 0; i < 1024; i++)
+        {
+            provider.Get($@"C:\Apps\p{i}.exe");
+            Collect(provider);
+        }
         const string activePath = @"C:\Apps\p0.exe";
         const string inactivePath = @"C:\Apps\a.exe";
         provider.Get(inactivePath);
+        Collect(provider);
         provider.PruneInactivePaths([new ProcessCpuTimes(1, 1, "app", 0, ImagePath: activePath)]);
         reads.Clear();
 
         provider.Get(activePath);
         provider.Get(inactivePath);
+        Collect(provider);
 
         Assert.That(reads, Is.EqualTo(new[] { inactivePath }));
     }
@@ -103,7 +112,10 @@ public class ProcessAppNameProviderTests
     {
         var path = typeof(WindowsCpuSampler).Assembly.Location;
         var expected = FileVersionInfo.GetVersionInfo(path);
-        var names = new ProcessAppNameProvider().Get(path);
+        using var provider = new ProcessAppNameProvider(schedule: RunInline);
+        _ = provider.Get(path);
+        Collect(provider);
+        var names = provider.Get(path);
         Assert.Multiple(() =>
         {
             Assert.That(names.Description, Is.Not.Empty);
@@ -113,5 +125,17 @@ public class ProcessAppNameProviderTests
             Assert.That(names.ProductVersion, Is.EqualTo(expected.ProductVersion?.Trim() ?? ""));
             Assert.That(names.Publisher, Is.EqualTo(expected.CompanyName?.Trim() ?? ""));
         });
+    }
+
+    private static bool RunInline(Action action)
+    {
+        action();
+        return true;
+    }
+
+    private static void Collect(ProcessAppNameProvider provider)
+    {
+        provider.EndSample();
+        provider.BeginSample();
     }
 }

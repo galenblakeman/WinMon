@@ -58,15 +58,19 @@ public sealed class WindowsCpuSamplerTests
     {
         var process = new ProcessCpuTimes(12, 100, "idle", 50, ReadBytes: 0, WriteBytes: 0, ImagePath: @"C:\idle.exe");
         var version = "1";
-        var metadata = new ProcessAppNameProvider(_ => ("Idle", "Product", "Publisher", version, version));
+        var metadata = new ProcessAppNameProvider(_ => ("Idle", "Product", "Publisher", version, version),
+            schedule: RunInline);
         using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
             Snapshot(1, 1000, 500, [process]), Snapshot(2, 2000, 1000, [process]),
-            Snapshot(3, 3000, 1500, [process])), metadata);
+            Snapshot(3, 3000, 1500, [process]), Snapshot(4, 4000, 2000, [process]),
+            Snapshot(5, 5000, 2500, [process])), metadata);
 
+        _ = sampler.Sample();
         _ = sampler.Sample();
         var before = sampler.Sample().Processes.Single();
         version = "2";
         metadata.Invalidate(process.ImagePath);
+        Assert.That(sampler.Sample().Processes.Single().FileVersion, Is.Empty);
         var after = sampler.Sample().Processes.Single();
 
         Assert.Multiple(() =>
@@ -75,6 +79,56 @@ public sealed class WindowsCpuSamplerTests
             Assert.That(after.FileVersion, Is.EqualTo("2"));
             Assert.That(after.ProductVersion, Is.EqualTo("2"));
         });
+    }
+
+    [Test]
+    public async Task Sample_ContinuesWhileMetadataIsBlockedAndDiscardsAnInvalidatedRead()
+    {
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var work = new List<Task>();
+        var reads = 0;
+        var path = @"C:\Apps\app.exe";
+        var metadata = new ProcessAppNameProvider(_ =>
+        {
+            if (Interlocked.Increment(ref reads) != 1) return ("New app", "", "", "2", "");
+            entered.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException();
+            return ("Old app", "", "", "1", "");
+        }, schedule: action =>
+        {
+            work.Add(Task.Run(action));
+            return true;
+        });
+        var process = new ProcessCpuTimes(12, 100, "app", 50, ReadBytes: 0, WriteBytes: 0, ImagePath: path);
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(Enumerable.Range(1, 6)
+            .Select(index => Snapshot(index, index * 1000, index * 500, [process])).ToArray()), metadata);
+
+        try
+        {
+            _ = sampler.Sample();
+            Assert.That(sampler.Sample().Processes.Single().AppName, Is.Empty);
+            Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
+            metadata.Invalidate(path);
+            var whileBlocked = await Task.Run(sampler.Sample).WaitAsync(TimeSpan.FromSeconds(2));
+            Assert.Multiple(() =>
+            {
+                Assert.That(whileBlocked.TotalCpuPercent, Is.EqualTo(50));
+                Assert.That(whileBlocked.Processes.Single().Name, Is.EqualTo("app"));
+                Assert.That(work, Has.Count.EqualTo(1));
+            });
+
+            release.Set();
+            await work[0].WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(sampler.Sample().Processes.Single().FileVersion, Is.Empty);
+            await work[1].WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(sampler.Sample().Processes.Single().FileVersion, Is.EqualTo("2"));
+        }
+        finally
+        {
+            release.Set();
+            await Task.WhenAll(work).WaitAsync(TimeSpan.FromSeconds(10));
+        }
     }
 
     [Test]
@@ -140,15 +194,14 @@ public sealed class WindowsCpuSamplerTests
         {
             reads++;
             return (path, "", "", "", "");
-        });
+        }, schedule: RunInline);
         var processes = Enumerable.Range(1, 1025)
             .Select(i => new ProcessCpuTimes(i, i, "app", 50, ReadBytes: 0, WriteBytes: 0,
                 ImagePath: $@"C:\Apps\p{i}.exe")).ToArray();
-        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
-            Snapshot(1, 1000, 100, processes), Snapshot(2, 2000, 200, processes),
-            Snapshot(3, 3000, 300, processes)), metadata);
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(Enumerable.Range(1, 8)
+            .Select(index => Snapshot(index, index * 1000, index * 100, processes)).ToArray()), metadata);
 
-        sampler.Sample();
+        while (reads < processes.Length) sampler.Sample();
         var first = sampler.Sample();
         var next = sampler.Sample();
 
@@ -183,7 +236,10 @@ public sealed class WindowsCpuSamplerTests
         var info = FileVersionInfo.GetVersionInfo(path);
         using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
             Snapshot(1, 1_000, 100, [new ProcessCpuTimes(10, 100, "unrelated", 50, ImagePath: path)]),
-            Snapshot(2, 2_000, 200, [new ProcessCpuTimes(10, 100, "unrelated", 50, ImagePath: path)])));
+            Snapshot(2, 2_000, 200, [new ProcessCpuTimes(10, 100, "unrelated", 50, ImagePath: path)]),
+            Snapshot(3, 3_000, 300, [new ProcessCpuTimes(10, 100, "unrelated", 50, ImagePath: path)])),
+            new ProcessAppNameProvider(schedule: RunInline));
+        _ = sampler.Sample();
         _ = sampler.Sample();
         var sample = sampler.Sample();
         var rows = ProcessRanking.Rank([sample], includeInactive: true).Processes;
@@ -477,16 +533,19 @@ public sealed class WindowsCpuSamplerTests
         {
             reads++;
             return ("App", "", "", version, "");
-        });
+        }, schedule: RunInline);
         using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
             Snapshot(1, 1000, 100, [original]), Snapshot(2, 2000, 200, [original]),
-            Snapshot(3, 3000, 300, [replacement]), Snapshot(4, 4000, 400, [replacement]),
-            Snapshot(5, 5000, 500, [replacement])), metadata);
+            Snapshot(3, 3000, 300, [original]), Snapshot(4, 4000, 400, [replacement]),
+            Snapshot(5, 5000, 500, [replacement]), Snapshot(6, 6000, 600, [replacement]),
+            Snapshot(7, 7000, 700, [replacement])), metadata);
 
+        _ = sampler.Sample();
         _ = sampler.Sample();
         var before = sampler.Sample().Processes.Single();
         version = "2.0";
         Assert.That(sampler.Sample().Processes, Is.Empty);
+        Assert.That(sampler.Sample().Processes.Single().FileVersion, Is.Empty);
         var after = sampler.Sample().Processes.Single();
         Assert.Multiple(() =>
         {
@@ -507,15 +566,26 @@ public sealed class WindowsCpuSamplerTests
         {
             if (++reads == 1) throw new IOException("Temporary read failure.");
             return ("App", "", "", "2.0", "");
-        }, clock);
+        }, clock, RunInline);
 
         Assert.That(metadata.Get("app.exe").FileVersion, Is.Empty);
+        metadata.EndSample();
+        metadata.BeginSample();
         clock.Timestamp += 30 * clock.TimestampFrequency - 1;
         Assert.That(metadata.Get("app.exe").FileVersion, Is.Empty);
         Assert.That(reads, Is.EqualTo(1));
         clock.Timestamp++;
+        Assert.That(metadata.Get("app.exe").FileVersion, Is.Empty);
+        metadata.EndSample();
+        metadata.BeginSample();
         Assert.That(metadata.Get("app.exe").FileVersion, Is.EqualTo("2.0"));
         Assert.That(reads, Is.EqualTo(2));
+    }
+
+    private static bool RunInline(Action action)
+    {
+        action();
+        return true;
     }
 
     private sealed class MetadataClock : TimeProvider

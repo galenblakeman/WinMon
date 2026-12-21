@@ -243,7 +243,15 @@ public sealed class ProcessImagePathProviderTests
         Assert.That(processes[0].ImagePath, Is.Empty);
         provider.Capture(processes);
         Assert.That(processes[0].ImagePath, Is.EqualTo(Environment.ProcessPath).IgnoreCase);
-        var names = new ProcessAppNameProvider().Get(processes[0].ImagePath!);
+        using var appNames = new ProcessAppNameProvider(schedule: action =>
+        {
+            action();
+            return true;
+        });
+        _ = appNames.Get(processes[0].ImagePath!);
+        appNames.EndSample();
+        appNames.BeginSample();
+        var names = appNames.Get(processes[0].ImagePath!);
         Assert.That(names.Description,
             Is.EqualTo(FileVersionInfo.GetVersionInfo(Environment.ProcessPath!).FileDescription?.Trim()));
     }

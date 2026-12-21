@@ -197,21 +197,23 @@ public sealed class WindowsHistoryEventReaderTests
         });
     }
 
-    [Test]
-    public void ReadCrashesCore_PreservesOldestTimestampAtEventCap()
+    [TestCase(0, IncidentEventCoverageStatus.Complete)]
+    [TestCase(1, IncidentEventCoverageStatus.Unknown)]
+    public void ReadCrashesCore_DistinguishesExactCapFromOverflow(int additionalEvents,
+        IncidentEventCoverageStatus coverage)
     {
         var oldestReads = 0;
         var result = WindowsHistoryEventReader.ReadCrashesCore(Read, ReadOldest, CancellationToken.None);
 
         Assert.That(result.Events, Has.Count.EqualTo(WindowsHistoryEventReader.MaximumCrashEvents));
-        Assert.That(result.LimitReached, Is.True);
-        Assert.That(result.ApplicationCoverage.Status, Is.EqualTo(IncidentEventCoverageStatus.Unknown));
+        Assert.That(result.LimitReached, Is.EqualTo(additionalEvents > 0));
+        Assert.That(result.ApplicationCoverage.Status, Is.EqualTo(coverage));
         Assert.That(result.OldestRetainedApplicationEvent, Is.EqualTo(DateTimeOffset.UnixEpoch));
         Assert.That(oldestReads, Is.EqualTo(1));
 
         IEnumerable<IncidentEvent> Read(CancellationToken token)
         {
-            for (var i = 0; i < WindowsHistoryEventReader.MaximumCrashEvents + 1; i++)
+            for (var i = 0; i < WindowsHistoryEventReader.MaximumCrashEvents + additionalEvents; i++)
                 yield return new IncidentEvent(DateTimeOffset.UnixEpoch, "Application Error", 1000,
                     IncidentEventLevel.Error, "");
         }

@@ -47,20 +47,8 @@ internal sealed class WindowsResourceSampler : IDisposable
     private readonly WindowsDiskTemperature _secondaryTemperature = new();
     private NetworkObservation? _previousNetwork;
     private NetworkObservation? _networkStart;
+    private bool _networkRateNeedsBaseline;
     private string? _networkInterfaceId;
-
-    internal static async Task<(double? LatencyMilliseconds, DateTimeOffset? LatencyUtc, double? TemperatureCelsius)>
-        ReadVolumeHealthAsync(string volume, CancellationToken token)
-    {
-        if (volume is not { Length: 2 } || !char.IsAsciiLetter(volume[0]) || volume[1] != ':')
-            throw new ArgumentException("Expected a drive letter followed by a colon.", nameof(volume));
-        token.ThrowIfCancellationRequested();
-        var temperature = Task.Run(() => WindowsDiskTemperature.Query(volume), token);
-        var latency = ReadVolumeLatencyAsync(volume, token);
-        await Task.WhenAll(latency, temperature).ConfigureAwait(false);
-        var (milliseconds, timestamp) = await latency.ConfigureAwait(false);
-        return (milliseconds, timestamp, await temperature.ConfigureAwait(false));
-    }
 
     internal static async Task<(double? Milliseconds, DateTimeOffset? TimestampUtc)> ReadVolumeLatencyAsync(
         string volume, CancellationToken token)
@@ -194,8 +182,8 @@ internal sealed class WindowsResourceSampler : IDisposable
         _secondaryDisk.Reset();
         _primaryTemperature.Reset();
         _secondaryTemperature.Reset();
-        _previousNetwork = null;
-        // A gap invalidates rates, not totals: the adapter's counters keep counting through it.
+        // Keep the previous counters for reset detection, even when a gap invalidates the rate.
+        _networkRateNeedsBaseline = true;
     }
 
     internal static ResourceSample ApplyMemoryPressure(ResourceSample result, MemoryPressureReading pressure,
@@ -394,7 +382,8 @@ internal sealed class WindowsResourceSampler : IDisposable
             _candidatesRead = now;
         }
 
-        var selectedId = SelectNetworkId(_networkChoices ?? [], _previousNetwork?.Id, networkInterfaceId);
+        var ratePrior = _networkRateNeedsBaseline ? null : _previousNetwork;
+        var selectedId = SelectNetworkId(_networkChoices ?? [], ratePrior?.Id, networkInterfaceId);
         var network = selectedId is null
             ? null
             : _candidates!.FirstOrDefault(candidate =>
@@ -411,7 +400,8 @@ internal sealed class WindowsResourceSampler : IDisposable
             stats.BytesReceived, stats.BytesSent);
         var prior = _previousNetwork;
         _previousNetwork = observation;
-        var totals = NetworkTotals(_networkStart, observation);
+        _networkRateNeedsBaseline = false;
+        var totals = NetworkTotals(_networkStart, observation, prior);
         _networkStart = totals.Start;
         result = result with
         {
@@ -422,8 +412,8 @@ internal sealed class WindowsResourceSampler : IDisposable
         };
         return result with
         {
-            ReceiveBytesPerSecond = NetworkRate(prior, observation, true),
-            SendBytesPerSecond = NetworkRate(prior, observation, false)
+            ReceiveBytesPerSecond = NetworkRate(ratePrior, observation, true),
+            SendBytesPerSecond = NetworkRate(ratePrior, observation, false)
         };
     }
 
@@ -444,7 +434,8 @@ internal sealed class WindowsResourceSampler : IDisposable
 
     public static double? NetworkRate(NetworkObservation? prior, NetworkObservation current, bool receive)
     {
-        if (prior is null || prior.Id != current.Id || prior.Speed != current.Speed) return null;
+        if (prior is null || prior.Id != current.Id || prior.Speed != current.Speed || CountersDropped(prior, current))
+            return null;
         var before = receive ? prior.Received : prior.Sent;
         var after = receive ? current.Received : current.Sent;
         if (before < 0 || after < 0) return null;
@@ -453,12 +444,13 @@ internal sealed class WindowsResourceSampler : IDisposable
     }
 
     public static (ulong? Received, ulong? Sent, NetworkObservation Start) NetworkTotals(
-        NetworkObservation? start, NetworkObservation current)
+        NetworkObservation? start, NetworkObservation current, NetworkObservation? prior = null)
     {
         // Unlike a rate, a total survives a link-speed change, which Wi-Fi makes often.
         if (start is null || start.Id != current.Id ||
             start.Received < 0 || start.Sent < 0 ||
-            current.Received < start.Received || current.Sent < start.Sent)
+            CountersDropped(start, current) ||
+            (prior is not null && prior.Id == current.Id && CountersDropped(prior, current)))
             start = current;
         return (current.Received >= 0 && start.Received >= 0
                 ? (ulong)(current.Received - start.Received)
@@ -468,6 +460,9 @@ internal sealed class WindowsResourceSampler : IDisposable
                 : null,
             start);
     }
+
+    private static bool CountersDropped(NetworkObservation before, NetworkObservation after) =>
+        after.Received < before.Received || after.Sent < before.Sent;
 
     private static double? ReadCounter(IntPtr counter)
     {
