@@ -24,6 +24,7 @@ if (!PawnIo.IsInstalled)
     return 3;
 }
 await using var provider = new LibreHardwareMonitorProvider();
+using var process = Process.GetCurrentProcess();
 var found = false;
 try
 {
@@ -32,7 +33,6 @@ try
     Console.Error.WriteLine($"open_ms={open.Elapsed.TotalMilliseconds:F3}");
     for (var sample = 0; sample < count; sample++)
     {
-        using var process = Process.GetCurrentProcess();
         var beforeCpu = process.TotalProcessorTime;
         var clock = Stopwatch.GetTimestamp();
         var (reading, packagePower) = await provider.ReadCpuAsync(CancellationToken.None);
