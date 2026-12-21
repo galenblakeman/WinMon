@@ -24,14 +24,14 @@ public partial class MainWindow
         {
             var sample = samples[i];
             if (sample.IsGap || sample.Resources.CpuPerformanceLimitPercent is not (>= 0 and < 100) ||
-                (count > 0 && GaugeSampleAge(sample, newer) is not (> 0 and <= 5))) break;
+                (count > 0 && ProcessRanking.SecondsBetween(sample, newer) is not (> 0 and <= 5))) break;
             first = sample;
             newer = sample;
             count++;
         }
 
         if (count < 2) return false;
-        duration = TimeSpan.FromSeconds(GaugeSampleAge(first, latest));
+        duration = TimeSpan.FromSeconds(ProcessRanking.SecondsBetween(first, latest));
         return true;
     }
 
@@ -83,6 +83,6 @@ public partial class MainWindow
 
     private static bool InTemperatureWindow(MonitorSample sample, MonitorSample latest)
     {
-        return GaugeSampleAge(sample, latest) is var age && age >= 0 && age <= 600;
+        return ProcessRanking.SecondsBetween(sample, latest) is var age && age >= 0 && age <= 600;
     }
 }

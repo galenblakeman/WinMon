@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using MonCore.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -112,7 +111,7 @@ public partial class MainWindow
             measurement += "\n" + Strings.Format(Strings.GaugePeakNativeAtPeak, name, native);
         }
 
-        var age = Math.Max(0, (int)GaugeSampleAge(sample, latest));
+        var age = Math.Max(0, (int)ProcessRanking.SecondsBetween(sample, latest));
         return heading + "\n" + measurement + "\n" +
                Strings.Format(Strings.GaugePeakAtTime, sample.Timestamp.ToLocalTime(), age);
     }
@@ -168,15 +167,8 @@ public partial class MainWindow
         return value is >= 0 && double.IsFinite(value.Value) ? value : null;
     }
 
-    private static double GaugeSampleAge(MonitorSample sample, MonitorSample latest)
-    {
-        return sample.MonotonicTimestamp > 0 && latest.MonotonicTimestamp > 0
-            ? (latest.MonotonicTimestamp - sample.MonotonicTimestamp) / (double)Stopwatch.Frequency
-            : (latest.Timestamp - sample.Timestamp).TotalSeconds;
-    }
-
     private static bool InGaugeWindow(MonitorSample sample, MonitorSample latest, int seconds)
     {
-        return GaugeSampleAge(sample, latest) is var age && age >= 0 && age <= seconds;
+        return ProcessRanking.SecondsBetween(sample, latest) is var age && age >= 0 && age <= seconds;
     }
 }
