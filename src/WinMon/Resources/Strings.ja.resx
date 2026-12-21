@@ -15,15 +15,8 @@
   <data name="AboutWinMon" xml:space="preserve">
     <value>WinMon について</value>
   </data>
-  <data name="AboutWinMonAndHardwareInformation" xml:space="preserve">
-    <value>ハードウェア情報、機能ガイド、バージョンと更新</value>
-  </data>
   <data name="AccessDeniedWindowsDidNotAllowWinMonToEndThis" xml:space="preserve">
     <value>アクセスが拒否されました。Windows が終了を許可しなかったか、プロセスは既に終了しています。</value>
-  </data>
-  <data name="AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs" xml:space="preserve">
-    <value>アダプター {0} · {1}
-利用可能な GPU の中で最も負荷の高いエンジンの使用率。</value>
   </data>
   <data name="AdditionalCPUSpecificationsUnavailableFromWindows" xml:space="preserve">
     <value>
@@ -59,9 +52,6 @@ Windows から追加の CPU 仕様を取得できません。</value>
   <data name="ATAPI" xml:space="preserve">
     <value>ATAPI</value>
   </data>
-  <data name="AvailableForLiveIndividualProcessesEndingAProcessCanLose" xml:space="preserve">
-    <value>リアルタイムの個別プロセスで利用できます。終了すると未保存の作業が失われる場合があります。</value>
-  </data>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>直近 5 秒の平均です。Windows はプロセスの CPU 時間を 15.6 ms 刻みで計測するため、1 秒単位ではゼロになることがあります。</value>
   </data>
@@ -72,9 +62,6 @@ Windows から追加の CPU 仕様を取得できません。</value>
     <value>各区間で最も負荷の高いエンジンを、直近 5 秒の読み取り可能な区間で平均します。
 最後に計測したエンジン: {0} · アダプター {1}
 プロセスの GPU 使用率は合算できません。</value>
-  </data>
-  <data name="BusiestGPU" xml:space="preserve">
-    <value>最大負荷の GPU</value>
   </data>
   <data name="BusiestGPUEnginePerProcessAveragedOverReadableIntervalsIn" xml:space="preserve">
     <value>プロセスごとの最大負荷の GPU エンジンを、直近 5 秒の読み取り可能な区間で平均します。使用率は合算できません。</value>
@@ -106,9 +93,6 @@ Windows から追加の CPU 仕様を取得できません。</value>
   </data>
   <data name="ChooseUpTo2Volumes" xml:space="preserve">
     <value>ボリュームは 2 つまで選べます。</value>
-  </data>
-  <data name="ClearProcessSearch" xml:space="preserve">
-    <value>プロセス検索をクリア</value>
   </data>
   <data name="ClearSearch" xml:space="preserve">
     <value>検索をクリア</value>
@@ -239,10 +223,6 @@ Windows が認識するデバイスを表示します。RAID や仮想ディス�
   <data name="Down" xml:space="preserve">
     <value>停止</value>
   </data>
-  <data name="DrawnAsADashedLineOnTheChart" xml:space="preserve">
-    <value>
-グラフでは破線で表示します。</value>
-  </data>
   <data name="EndPID" xml:space="preserve">
     <value>{0} (PID {1}) を終了…</value>
   </data>
@@ -290,9 +270,6 @@ Windows が認識するデバイスを表示します。RAID や仮想ディス�
   </data>
   <data name="GPU" xml:space="preserve">
     <value>GPU</value>
-  </data>
-  <data name="GPUCountersUnavailableOrCollectingAFreshInterval" xml:space="preserve">
-    <value>GPU カウンターが利用できないか、新しい区間を収集中です。</value>
   </data>
   <data name="GPUPercentagesRepresentDifferentEnginesAndCannotBeSummed" xml:space="preserve">
     <value>GPU 使用率は異なるエンジンの値のため合算できません。</value>
@@ -438,9 +415,6 @@ GPU 使用率 0–{1:0.0}%</value>
   </data>
   <data name="Link" xml:space="preserve">
     <value> · リンク {0}</value>
-  </data>
-  <data name="LinkSpeedUnavailable" xml:space="preserve">
-    <value> · リンク速度不明</value>
   </data>
   <data name="LinkSpeedUnavailableLabel" xml:space="preserve">
     <value>リンク速度不明</value>
@@ -593,9 +567,6 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="No" xml:space="preserve">
     <value>いいえ</value>
   </data>
-  <data name="NoConnectedEthernetOrWiFiInterfaceAvailable" xml:space="preserve">
-    <value>接続済みのイーサネットまたは Wi-Fi インターフェイスがありません。</value>
-  </data>
   <data name="NoDriveLettersAssigned" xml:space="preserve">
     <value>ドライブ文字の割り当てなし</value>
   </data>
@@ -638,20 +609,11 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="Number" xml:space="preserve">
     <value>Number</value>
   </data>
-  <data name="NumberOfProcessesShown" xml:space="preserve">
-    <value>表示するプロセス数</value>
-  </data>
-  <data name="NumberOfTopProcesses" xml:space="preserve">
-    <value>上位プロセス数</value>
-  </data>
   <data name="NVMe" xml:space="preserve">
     <value>NVMe</value>
   </data>
   <data name="OffClickTheBoxAndPressACombinationToSet" xml:space="preserve">
     <value>オフです。ボックスをクリックし、キーの組み合わせを押して設定します。</value>
-  </data>
-  <data name="OfLink" xml:space="preserve">
-    <value> · リンクの {0}</value>
   </data>
   <data name="OfSlotsUsedFirmwareReported" xml:space="preserve">
     <value>{1} スロット中 {0} 使用（ファームウェアの報告）</value>
@@ -738,9 +700,6 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="ProcessesAtSAverage" xml:space="preserve">
     <value>{0:HH:mm:ss} のプロセス · {1} 秒平均{2}</value>
   </data>
-  <data name="ProcessesBy" xml:space="preserve">
-    <value>プロセス：</value>
-  </data>
   <data name="ProcessesNeedAdministratorAccess" xml:space="preserve">
     <value>{0} 個のプロセスに管理者権限が必要</value>
   </data>
@@ -773,10 +732,6 @@ Windows からモジュールの詳細を取得できません。</value>
   </data>
   <data name="ReadWriteIOIncludesFileNetworkAndDeviceOperations" xml:space="preserve">
     <value>読み書き I/O はファイル、ネットワーク、デバイス操作を含み、ディスクだけではありません。</value>
-  </data>
-  <data name="ReceiveSendTheValueIsTheBusierDirectionUtilizationIs" xml:space="preserve">
-    <value>{0}{1}{2}
-↓ 受信 · ↑ 送信。見出しは受信速度です。使用率はリンク速度に対する割合で、インターネット容量ではありません。</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>更新</value>
@@ -812,10 +767,6 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>現在の動作を確認するには「ライブに戻る」を選択してください。</value>
   </data>
-  <data name="RxTxMbps" xml:space="preserve">
-    <value>
-受信 {0:0.00} / 送信 {1:0.00} Mbps</value>
-  </data>
   <data name="S" xml:space="preserve">
     <value>{0:0}秒</value>
   </data>
@@ -836,9 +787,6 @@ Windows からモジュールの詳細を取得できません。</value>
   </data>
   <data name="SearchNameOrPID" xml:space="preserve">
     <value>名前または PID を検索</value>
-  </data>
-  <data name="SearchProcessesByNameOrPID" xml:space="preserve">
-    <value>名前または PID でプロセスを検索</value>
   </data>
   <data name="SecondDrive" xml:space="preserve">
     <value>セカンダリドライブ</value>
@@ -888,9 +836,6 @@ Windows からモジュールの詳細を取得できません。</value>
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
     <value>取得: {0:HH:mm:ss zzz}</value>
-  </data>
-  <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>開いたとき、または更新時に取得します。</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
     <value>ハードウェア情報を取得できません。更新を試してください。</value>
@@ -999,9 +944,6 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="Top" xml:space="preserve">
     <value>上位</value>
   </data>
-  <data name="TotalMachine" xml:space="preserve">
-    <value>マシン全体</value>
-  </data>
   <data name="Unattributed" xml:space="preserve">
     <value>{0:0.0}% 未分類</value>
   </data>
@@ -1056,9 +998,6 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="Value60Minutes" xml:space="preserve">
     <value>60 分</value>
   </data>
-  <data name="VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware" xml:space="preserve">
-    <value>ハードウェア情報、機能ガイド、バージョンと更新</value>
-  </data>
   <data name="Virtual" xml:space="preserve">
     <value> · 仮想</value>
   </data>
@@ -1071,11 +1010,6 @@ Windows からモジュールの詳細を取得できません。</value>
   <data name="VirtualizationExtensionsWindowsReported" xml:space="preserve">
     <value>仮想化拡張（Windows の報告）: {0}
 </value>
-  </data>
-  <data name="VolumeActiveTimeNotSpaceUsedReadWriteThroughputIn" xml:space="preserve">
-    <value>ボリューム {0}
-使用容量ではなくアクティブ時間です。読み書きの転送速度は MB/s。
-未接続または新しい区間の収集中は取得できません。</value>
   </data>
   <data name="VolumesManufacturerWindowsHealthStatus" xml:space="preserve">
     <value>ボリューム: {0}
@@ -1106,9 +1040,6 @@ Windows の正常性状態: {2}</value>
   <data name="WinMonIsAlreadyRunningRestoreItFromTheNotificationArea" xml:space="preserve">
     <value>WinMon は既に起動しています。通知領域からウィンドウを表示してください。</value>
   </data>
-  <data name="WinMonResourceMonitor" xml:space="preserve">
-    <value>WinMon リソースモニター</value>
-  </data>
   <data name="WinMonSettings" xml:space="preserve">
     <value>WinMon の設定</value>
   </data>
@@ -1126,9 +1057,6 @@ Windows の正常性状態: {2}</value>
   </data>
   <data name="Yes" xml:space="preserve">
     <value>はい</value>
-  </data>
-  <data name="KilobitsPerSecond" xml:space="preserve">
-    <value>Kbps</value>
   </data>
   <data name="PaletteColorblind" xml:space="preserve">
     <value>色覚対応</value>
@@ -1247,12 +1175,6 @@ Windows の正常性状態: {2}</value>
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>ライブ</value>
-  </data>
-  <data name="SnapshotMode" xml:space="preserve">
-    <value>キャプチャ</value>
-  </data>
-  <data name="CaptureLatestSnapshot" xml:space="preserve">
-    <value>最新の記録済みサンプルを選択します。記録と上部の表示はリアルタイムで更新されます。</value>
   </data>
   <data name="PaletteNeonVivid" xml:space="preserve">
     <value>Neon</value>
@@ -1411,7 +1333,6 @@ Windows の正常性状態: {2}</value>
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>アプリケーション</value></data>
-  <data name="CpuClockDescription" xml:space="preserve"><value>Windows が報告する現在の CPU クロック（論理プロセッサの平均）。</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>ドラッグしてグラフとプロセスの高さを調整</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>プロセス</value></data>
   <data name="Services" xml:space="preserve"><value>サービス</value></data>
@@ -1433,7 +1354,6 @@ Windows の正常性状態: {2}</value>
   <data name="ServicesCollecting" xml:space="preserve"><value>サービスとプロセスのメトリックを収集しています…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>サービスの測定値を利用できません。毎秒再試行します。</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>この検索と状態フィルターに一致するサービスはありません。</value></data>
-  <data name="ServiceWorkerExplanation" xml:space="preserve"><value>ワーカープロセスは観測された親子関係から推定します。共有サービスはホストの合計を使用します。履歴は設定された保持期間とメモリ上限に従います。</value></data>
   <data name="SelectService" xml:space="preserve"><value>サービスまたはプロセスを選択</value></data>
   <data name="ExpandService" xml:space="preserve"><value>{0} を展開または折りたたむ</value></data>
   <data name="SharedServiceHost" xml:space="preserve"><value>共有ホスト · {0} · PID {1}</value></data>
@@ -1448,8 +1368,6 @@ Windows の正常性状態: {2}</value>
   <data name="ServicePausing" xml:space="preserve"><value>一時停止中</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>一時停止</value></data>
   <data name="ServiceActionFailed" xml:space="preserve"><value>サービス操作に失敗しました: {0} もう一度試すか、Windows の「サービス」で管理してください。</value></data>
-  <data name="ServicesBy" xml:space="preserve"><value>サービス、並べ替え</value></data>
-  <data name="NumberOfTopServices" xml:space="preserve"><value>表示するサービスホストの数</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>ワーカー</value></data>
   <data name="ServiceAverageSummary" xml:space="preserve"><value>CPU と I/O · 5 秒間の平均</value></data>
   <data name="ServiceWorkersIncluded" xml:space="preserve"><value>ワーカーを含む</value></data>
@@ -1511,8 +1429,6 @@ Windows の正常性状態: {2}</value>
   <data name="DetailQueueLength" xml:space="preserve"><value>キューの長さ</value></data>
   <data name="DetailFreeSpace" xml:space="preserve"><value>空き容量</value></data>
   <data name="UsageTab" xml:space="preserve"><value>使用状況</value></data>
-  <data name="UsageAppsBy" xml:space="preserve"><value>アプリ、並べ替え</value></data>
-  <data name="UsageNumberOfApps" xml:space="preserve"><value>表示するアプリの数</value></data>
   <data name="UsageSort" xml:space="preserve"><value>アプリの並べ替え</value></data>
   <data name="UsageSearch" xml:space="preserve"><value>アプリを検索</value></data>
   <data name="UsageApp" xml:space="preserve"><value>アプリ</value></data>
@@ -1521,7 +1437,6 @@ Windows の正常性状態: {2}</value>
   <data name="UsageGpuTime" xml:space="preserve"><value>GPU 時間</value></data>
   <data name="UsageLastActive" xml:space="preserve"><value>最終アクティブ</value></data>
   <data name="UsageNow" xml:space="preserve"><value>現在</value></data>
-  <data name="UsageSummary" xml:space="preserve"><value>{0:t} から ({1}) · マシンのビジー時間 {2}、論理プロセッサ {3} 個</value></data>
   <data name="UsageNotAttributed" xml:space="preserve"><value>未割り当て</value></data>
   <data name="UsageNotAttributedHelp" xml:space="preserve"><value>どのアプリにも割り当てられていないマシンの CPU 時間です。サンプルの間に開始して終了したプロセス、各プロセスの最初と最後の部分的な 1 秒、CPU 時間を読み取れなかったプロセスが含まれます。</value></data>
   <data name="UsageOtherApps" xml:space="preserve"><value>その他のアプリ</value></data>
@@ -1530,9 +1445,7 @@ Windows の正常性状態: {2}</value>
   <data name="UsageResetConfirm" xml:space="preserve"><value>すべての使用状況の合計を消去し、今から数え直しますか?</value></data>
   <data name="UsageShowInProcesses" xml:space="preserve"><value>プロセスに表示</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>このアプリは記録された履歴にもうありません。</value></data>
-  <data name="UsageLiveNote" xml:space="preserve"><value>使用状況の合計はライブです。選択したキャプチャはプロセスとサービスに適用されます。</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>検索またはフィルターに一致するアプリはありません。</value></data>
-  <data name="UsageCollecting" xml:space="preserve"><value>使用状況を収集しています…</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>すべてのプロセスのプロセッサ時間です。複数のコアがビジーな場合は、実時間より速く増えます。</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>使用状況の記録開始以降のマシン全体のビジー CPU 時間に対する割合です。</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>最もビジーな GPU エンジンがビジーだった時間です。</value></data>
@@ -1611,7 +1524,6 @@ Windows の正常性状態: {2}</value>
   <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>パフォーマンス ログ フォルダーを開けませんでした。</value></data>
   <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>パフォーマンスの記録を変更できませんでした。WinMon は通常どおり監視を続けます。</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>全般</value></data>
-  <data name="SettingsMonitoring" xml:space="preserve"><value>監視</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>設定のセクション</value></data>
   <data name="StartupViewLabel" xml:space="preserve"><value>起動時の表示</value></data>
   <data name="StartupViewLastUsed" xml:space="preserve"><value>前回使用したビュー</value></data>
@@ -1669,10 +1581,7 @@ Windows の正常性状態: {2}</value>
   <data name="GaugePeakDownload" xml:space="preserve"><value>受信</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>ディスク スループット</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>使用中の RAM</value></data>
-  <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>使用中の GPU メモリ</value></data>
   <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>暗い線は、ピーク期間内の最高使用率を示します。</value></data>
-  <data name="PeakLastTwoMinutesExplanation" xml:space="preserve"><value>濃い線は直近2分間の最大値を示します。</value></data>
-  <data name="ResourceGauges" xml:space="preserve"><value>リソース ゲージ</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>針</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>ボウル</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>分割アーク</value></data>
@@ -1712,7 +1621,7 @@ Windows の正常性状態: {2}</value>
   <data name="KeepHistoryAcrossRestarts" xml:space="preserve"><value>再起動後も履歴を保持する</value></data>
   <data name="KeepHistoryAcrossRestartsNote" xml:space="preserve"><value>最近のプロセス名、パス、サービス詳細、ネットワークアドレス、通信量、期間別使用量をこのデバイスに保存します。選択した保持期間を過ぎると履歴は失効します。</value></data>
   <data name="ResourceTrends" xml:space="preserve"><value>リソースの傾向</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>リソースの傾向を 7 日間保持する</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>WinMon の実行中に、1 分ごとのリソース平均とデバイス名をローカルに保存します。オフにしても既存の傾向は保持されますが、新しい記録は停止します。</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>リソースの傾向を消去</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>このデバイスから保存済みのリソースの傾向をすべて削除しますか？元に戻すことはできません。</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>保存済みのリソースの傾向を読み取れませんでした。既存のファイルは保持され、現在のセッションの測定値は引き続き使用できます。保存を再び有効にするにはリソースの傾向を消去してください。</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>別の WinMon インスタンスがリソースの傾向を保存しています。ここでは現在のセッションの測定値だけを使用できます。</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>リソースの傾向はメモリ内で使用できますが、最新の測定値を保存できませんでした。ローカル履歴ファイルへのアクセスを確認してください。</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>記録はオフです。すでに記録された傾向は使用できます。</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>リソースの傾向を消去できませんでした。ローカル履歴ファイルへのアクセスを確認してください。</value></data>
-  <data name="FlightRecorderView" xml:space="preserve"><value>履歴ビュー</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>詳細な履歴</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>長期的な傾向</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>傾向の範囲</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>詳細な履歴を開く</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>過去 24 時間</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>過去 7 日間</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>長期的な傾向は WinMon が新しい測定値を記録すると開始されます。履歴を作成するには WinMon を実行し続けてください。</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · 1 分平均; {3} 分中 {2} 分を観測。ギャップは測定値がないことを示します。</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · {2:N0} 秒を観測</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>この 1 分には測定値がありません。</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>進行中</value></data><data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>この 1 分の詳細な測定値は利用できなくなりました。</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>リソースが変更されました。</value></data>
+  <data name="FlightRecorderView" xml:space="preserve"><value>履歴ビュー</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>詳細な履歴</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>長期的な傾向</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>傾向の範囲</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>詳細な履歴を開く</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>過去 24 時間</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>過去 7 日間</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>長期的な傾向は WinMon が新しい測定値を記録すると開始されます。履歴を作成するには WinMon を実行し続けてください。</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · 1 分平均; {3} 分中 {2} 分を観測。ギャップは測定値がないことを示します。</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · {2:N0} 秒を観測</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>この 1 分には測定値がありません。</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>進行中</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>リソースが変更されました。</value></data>
   <data name="ActivityTotal" xml:space="preserve"><value>合計</value></data>
   <data name="ActivityActive" xml:space="preserve"><value>稼働中</value></data>
   <data name="ProcessFileVersionLabel" xml:space="preserve"><value>ファイル バージョン</value></data>
@@ -1722,16 +1631,13 @@ Windows の正常性状態: {2}</value>
   <data name="ChartLogicalProcessors" xml:space="preserve"><value>論理プロセッサ</value></data>
   <data name="LogicalProcessorLabel" xml:space="preserve"><value>CPU {0}</value></data>
   <data name="LogicalProcessorsHeading" xml:space="preserve"><value>CPU · {0} 個の論理プロセッサ</value></data>
-  <data name="LogicalProcessorScale" xml:space="preserve"><value>各グラフ: 0–100%</value></data>
   <data name="LogicalProcessorHistoryHelp" xml:space="preserve"><value>論理プロセッサごとの CPU 履歴。クリックで確認、矢印キーで移動、End キーでライブ表示に戻ります。</value></data>
   <data name="ConnectionsTab" xml:space="preserve"><value>接続</value></data>
-  <data name="ConnectionsLive" xml:space="preserve"><value>ライブ接続</value></data>
   <data name="ConnectionsSearch" xml:space="preserve"><value>プロセス名または PID を検索</value></data>
   <data name="ConnectionsProtocol" xml:space="preserve"><value>プロトコル</value></data>
   <data name="ConnectionsLocalEndpoint" xml:space="preserve"><value>ローカル エンドポイント</value></data>
   <data name="ConnectionsRemoteEndpoint" xml:space="preserve"><value>リモート エンドポイント</value></data>
   <data name="ConnectionsState" xml:space="preserve"><value>状態</value></data>
-  <data name="ConnectionsNote" xml:space="preserve"><value>UDP にはローカル エンドポイントのみ表示されます。接続数はトラフィック量ではありません。</value></data>
   <data name="ConnectionsNetworkProvisional" xml:space="preserve"><value>プロセスごとのネットワーク レートは、遅延した暫定的なイベント時間ウィンドウを使用します。</value></data>
   <data name="ConnectionsNetworkOwnerTotals" xml:space="preserve"><value>プロセス/実行可能ファイルの合計（すべてのプロトコル）</value></data>
   <data name="ConnectionsUnavailable" xml:space="preserve"><value>接続の読み取りを利用できません。</value></data>
@@ -1739,11 +1645,8 @@ Windows の正常性状態: {2}</value>
   <data name="ConnectionsEmpty" xml:space="preserve"><value>一致する接続はありません。</value></data>
   <data name="ConnectionsLoading" xml:space="preserve"><value>接続を読み取っています…</value></data>
   <data name="ConnectionsShowProcess" xml:space="preserve"><value>プロセスに表示</value></data>
-  <data name="ConnectionsExpand" xml:space="preserve"><value>{0} の接続を展開</value></data>
-  <data name="ConnectionsCollapse" xml:space="preserve"><value>{0} の接続を折りたたむ</value></data>
   <data name="ConnectionsProcess" xml:space="preserve"><value>プロセス / PID</value></data>
   <data name="ConnectionsUnknownProcess" xml:space="preserve"><value>不明なプロセス</value></data>
-  <data name="ConnectionsLiveOnly" xml:space="preserve"><value>リソース グラフで履歴を表示している間も、接続はライブのままです。</value></data>
   <data name="ConnectionsTcpStateClosed" xml:space="preserve"><value>切断済み</value></data>
   <data name="ConnectionsTcpStateListen" xml:space="preserve"><value>待機中</value></data>
   <data name="ConnectionsTcpStateSynSent" xml:space="preserve"><value>SYN 送信済み</value></data>
@@ -1757,21 +1660,10 @@ Windows の正常性状態: {2}</value>
   <data name="ConnectionsTcpStateTimeWait" xml:space="preserve"><value>時間待機</value></data>
   <data name="ConnectionsTcpStateDeleteTcb" xml:space="preserve"><value>削除中</value></data>
   <data name="ConnectionsDetails" xml:space="preserve"><value>接続の詳細</value></data>
-  <data name="ConnectionsCounts" xml:space="preserve"><value>TCP {0} · UDP {1}</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>ハードウェア</value></data>
-  <data name="GuideLabel" xml:space="preserve"><value>ガイド</value></data>
-  <data name="InfoAbout" xml:space="preserve"><value>バージョン情報</value></data>
   <data name="GuideTitle" xml:space="preserve"><value>WinMon ガイド</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>更新は Microsoft Store によって管理されます。</value></data>
-  <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1} ポート</value></data>
-  <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0} 個のアドレス · {1} ポート</value></data>
-  <data name="ConnectionsAddressesSinglePort" xml:space="preserve"><value>{0} 個のアドレス · 1 ポート</value></data>
   <data name="ConnectionsProcessCount" xml:space="preserve"><value>{0} 個のプロセス</value></data>
-  <data name="ConnectionsStateCount" xml:space="preserve"><value>{0} {1}</value></data>
-  <data name="ConnectionsUnavailableCount" xml:space="preserve"><value>{0} 件は利用できません</value></data>
-  <data name="ConnectionsIndividualHelp" xml:space="preserve"><value>エンドポイントごとに 1 行</value></data>
-  <data name="ConnectionsGroupedHelp" xml:space="preserve"><value>実行可能ファイルごとにエンドポイントをグループ化</value></data>
-  <data name="ConnectionsEndpointProtocol" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CollapseChartPanel" xml:space="preserve">
     <value>グラフセクションを折りたたむ</value>
   </data>
@@ -1788,7 +1680,6 @@ Windows の正常性状態: {2}</value>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Windowsサービスの状態と、ホストおよびワーカープロセスを含むリソース使用量を確認します。操作可能な現在のサービスを開始、停止、再起動できます。</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>WinMonの起動時または集計のリセット時からのCPU時間、GPU時間、I/Oの合計をアプリ別に比較します。終了したアプリも含まれます。</value></data>
   <data name="ConnectionsTabHelp" xml:space="preserve"><value>アプリの受信・送信速度とTCP/UDP数を比較します。アプリをピン留めするとランキングの上に表示されます。アドレスと状態はプロパティで確認できます。キャプチャは選択したサンプルに対応します。</value></data>
-  <data name="ConnectionsTop" xml:space="preserve"><value>上位アプリの数</value></data>
   <data name="ConnectionsRankBy" xml:space="preserve"><value>アプリの並べ替え基準</value></data>
   <data name="ConnectionsReceiveRate" xml:space="preserve"><value>受信/秒</value></data>
   <data name="ConnectionsSendRate" xml:space="preserve"><value>送信/秒</value></data>
@@ -1930,13 +1821,9 @@ Windows の正常性状態: {2}</value>
   <data name="CliWarmingUp" xml:space="preserve"><value>準備中: 測定サンプルを待っています。</value></data>
   <data name="CliPaused" xml:space="preserve"><value>一時停止</value></data>
   <data name="CliLive" xml:space="preserve"><value>ライブ</value></data>
-  <data name="CliWatchKeys" xml:space="preserve"><value>1 CPU  2 メモリ  3 GPU  4 I/O  5 スレッド  6 ハンドル
-/ フィルター  Esc 解除  Space 一時停止  Q 終了
-上下 スクロール  PgUp/PgDn ページ  Home 先頭</value></data>
   <data name="CliFilterEditing" xml:space="preserve"><value>フィルター: {0}_ · Enter 適用 · Esc キャンセル</value></data>
   <data name="CliWatchFilter" xml:space="preserve"><value>フィルター: {0}</value></data>
   <data name="CliWatchRows" xml:space="preserve"><value>{2}行中 {0}-{1}行</value></data>
-  <data name="CliHistorySummary" xml:space="preserve"><value>{0} · {1} 秒 · 0～{2} · 古い → 新しい</value></data>
   <data name="CliRateHistory" xml:space="preserve"><value>{0}s · 0–{1}</value></data>
   <data name="CliResourceHistory" xml:space="preserve"><value>{0} 秒 · 0～100%</value></data>
   <data name="CliScaledHistory" xml:space="preserve"><value>{0} 秒 · {1}～{2}%</value></data>
@@ -2228,7 +2115,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>センサー</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>CPU 温度を監視する</value></data>
-  <data name="CpuTemperatureMonitoringNote" xml:space="preserve"><value>オプションのローカル WinMon センサー サービスを通じて CPU パッケージまたはダイ センサーを読み取ります。セットアップには管理者の承認が必要です。この機能を有効にする前に、公式 PawnIO ドライバーを別途インストールしてください。</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>CPU 温度監視はオフです。</value></data>
   <data name="CpuTemperatureMonitoringEnabling" xml:space="preserve"><value>CPU 温度監視設定を適用しています…</value></data>
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>CPU 温度監視を開始しています。</value></data>
@@ -2242,13 +2128,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>CPU センサー サービスを削除…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>このコンピューターのすべての Windows ユーザー用に CPU センサー サービスを削除しますか？ 管理者の承認が必要です。すべてのユーザーで CPU 温度の監視が停止します。</value></data>
   <data name="CpuTemperatureMonitoringRepair" xml:space="preserve"><value>CPU 温度監視を修復</value></data>
-  <data name="SettingsSensors" xml:space="preserve"><value>センサー</value></data>
-  <data name="GaugeGpuPower" xml:space="preserve"><value>電力 {0}</value></data>
-  <data name="SensorHardwareMonitoring" xml:space="preserve"><value>ハードウェアの監視</value></data>
   <data name="SensorEnableHardware" xml:space="preserve"><value>ハードウェアセンサーを有効にする</value></data>
   <data name="DetailCpuFans" xml:space="preserve"><value>CPU ファン</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>システムファン</value></data>
-  <data name="SensorHardwareNote" xml:space="preserve"><value>オプションのセンサーサービスは CPU 温度と対応するファンの回転数を読み取ります。公式の PawnIO は別途インストールしてください。セットアップには管理者権限が必要です。</value></data>
   <data name="SettingsDevices" xml:space="preserve"><value>監視対象のデバイス</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>リソースゲージとグラフに表示するデバイスを選択します。</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>グラフィックスプロセッサ</value></data>
@@ -2257,7 +2139,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="GpuDeviceUnavailableNote" xml:space="preserve"><value>このGPUは利用できません。別のGPUまたは自動を選択してください。</value></data>
   <data name="GpuCurrentDevice" xml:space="preserve"><value>現在監視中: {0}</value></data>
   <data name="GpuDiscoveryFailed" xml:space="preserve"><value>GPUの検出に失敗しました。設定を閉じて開き直してください。</value></data>
-  <data name="ServicesIntro" xml:space="preserve"><value>オプションのバックグラウンドサービス。初回設定には管理者の承認が必要です。</value></data>
   <data name="ServicesHardwareHeading" xml:space="preserve"><value>ハードウェアセンサー</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>CPU、マザーボード、GPU、ドライブで利用可能な測定値を表示します。セットアップには管理者の承認が必要です。PawnIO ドライバーがなければインストールします。</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon は PawnIO をインストールできませんでした。ハードウェアセンサーをもう一度有効にしてください。</value></data>
@@ -2286,8 +2167,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="FlightRecorderTrendPeak" xml:space="preserve"><value>ピーク {0}（{1:T}）</value></data>
   <data name="FlightRecorderTrendFindIncident" xml:space="preserve"><value>保存済みインシデントを探す</value></data>
   <data name="FlightRecorderTrendIncidentMissing" xml:space="preserve"><value>ピークのサンプルを含む保存済みインシデントはありません。</value></data>
-  <data name="CaptureScopedMetric" xml:space="preserve"><value>対象ルールの種類</value></data>
-  <data name="CaptureAddScopedRule" xml:space="preserve"><value>対象ルールを追加</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>削除</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>指標ごとに最大 {0} 件の対象を設定できます。</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>この指標には同じ対象のルールがすでにあります。</value></data>
@@ -2388,7 +2267,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="MenuKeepOnTop" xml:space="preserve"><value>常に手前に表示</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>設定…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>CSV をエクスポート…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>CPU/GPU ストレステスト…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — CPU/GPU ストレステスト</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>負荷の種類</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>構成</value></data>
@@ -2448,7 +2326,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>前のセクションへ移動</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
-  <data name="StressLaunchFailed" xml:space="preserve"><value>ストレステストを開始できませんでした。もう一度試すか、WinMon のログで詳細を確認してください。</value></data>
   <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>ネットワーク サービスの更新が必要です。実行: WinMon.Cli network install</value></data>
   <data name="UsageResetTotals" xml:space="preserve"><value>使用状況の合計をリセット</value></data>
   <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>CPU センサー サービスを削除</value></data>
@@ -2458,9 +2335,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 件のクラッシュ · 最新: {0}</value></data>
   <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 個のプロセスに管理者権限が必要</value></data>
   <data name="MemoryModule" xml:space="preserve"><value>メモリモジュール数: 1</value></data>
-  <data name="SpeedTestMenu" xml:space="preserve"><value>ネットワーク速度テスト…</value></data>
   <data name="SpeedTestTitle" xml:space="preserve"><value>ネットワーク速度テスト</value></data>
-  <data name="SpeedTestServer" xml:space="preserve"><value>サーバー</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>自動 (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>プロバイダー</value></data>
@@ -2496,7 +2371,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="SpeedTestNoServer" xml:space="preserve"><value>利用可能な M-Lab テストサーバーがありません。後でもう一度お試しください。</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>速度テストを完了できませんでした。接続を確認して、もう一度お試しください。</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>再テスト</value></data>
-  <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon はネットワーク速度テストを開けませんでした。</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon は M-Lab のポリシーページを開けませんでした。</value></data>
   <data name="MemoryTestTitle" xml:space="preserve"><value>メモリ速度テスト</value></data>
   <data name="MemoryTestDescription" xml:space="preserve"><value>この PC がメモリ内のデータを転送、アクセスする速度を測定します。</value></data>
@@ -2514,9 +2388,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>メモリを解放してからもう一度テストしてください。</value></data>
-  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon はメモリ速度テストを開けませんでした。</value></data>
   <data name="DiskTestTitle" xml:space="preserve"><value>ディスク速度テスト</value></data>
-  <data name="DiskTestMenu" xml:space="preserve"><value>ディスク速度テスト…</value></data>
   <data name="DiskTestDrive" xml:space="preserve"><value>ドライブ</value></data>
   <data name="DiskTestFileSize" xml:space="preserve"><value>テストファイルのサイズ</value></data>
   <data name="DiskTestTemporaryFile" xml:space="preserve"><value>選択したドライブに一時テストファイルを作成します。</value></data>
@@ -2537,7 +2409,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="DiskTestFailed" xml:space="preserve"><value>テストに失敗しました。ドライブに書き込みが可能で、空き容量が十分にあることを確認してください。</value></data>
   <data name="DiskTestCopied" xml:space="preserve"><value>結果をコピーしました</value></data>
   <data name="DiskTestCopyFailed" xml:space="preserve"><value>結果をコピーできませんでした。</value></data>
-  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>ディスク速度テストを開けませんでした。</value></data>
   <data name="DiskTestPasses" xml:space="preserve"><value>パス数</value></data>
   <data name="DiskTestPassNumber" xml:space="preserve"><value>パス {0}</value></data>
   <data name="DiskTestPassProgress" xml:space="preserve"><value>パス {0}/{1} · {2}</value></data>

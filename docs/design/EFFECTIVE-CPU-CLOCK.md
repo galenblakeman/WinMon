@@ -43,7 +43,7 @@ Departure from the design: the `_Total` instance costs more than expected. The P
 aggregates every logical processor for it. That added about 0.5 ms to each one-second resource sample
 (1.39 → 1.88 ms median) on the sampling worker, off the UI thread, with no extra allocation. See the
 [performance history](../PERFORMANCE-HISTORY.md#effective-cpu-clock-november-25-2026). The unused
-`CpuClockDescription` string still describes the old reading; no UI shows it.
+`CpuClockDescription` string that described the old reading was removed in December 2026.
 
 Correction after a hybrid laptop run: the first version averaged `MaxMhz`. On a Core Ultra 9 275HX (8 performance cores
 at 2,700 MHz, 16 efficient cores at 2,100 MHz) that average is 2,300 MHz, while Task Manager's base speed is 2.70 GHz,

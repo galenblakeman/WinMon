@@ -10,7 +10,6 @@ public static partial class Strings
     public static ResourceManager ResourceManager { get; } = new("WinMon.Resources.Strings", typeof(Strings).Assembly);
 
     public static string AboutWinMon => Get(nameof(AboutWinMon));
-    public static string AboutWinMonAndHardwareInformation => Get(nameof(AboutWinMonAndHardwareInformation));
     public static string AccessDeniedWindowsDidNotAllowWinMonToEndThis => Get(nameof(AccessDeniedWindowsDidNotAllowWinMonToEndThis));
     public static string Actions => Get(nameof(Actions));
     public static string ActivityActive => Get(nameof(ActivityActive));
@@ -18,7 +17,6 @@ public static partial class Strings
     public static string ActivityTopCount => Get(nameof(ActivityTopCount));
     public static string ActivityTopCountFormat => Get(nameof(ActivityTopCountFormat));
     public static string ActivityTotal => Get(nameof(ActivityTotal));
-    public static string AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs => Get(nameof(AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs));
     public static string AdditionalCPUSpecificationsUnavailableFromWindows => Get(nameof(AdditionalCPUSpecificationsUnavailableFromWindows));
     public static string AiAddress => Get(nameof(AiAddress));
     public static string AiAddressInvalid => Get(nameof(AiAddressInvalid));
@@ -466,7 +464,6 @@ public static partial class Strings
     public static string AutoCaptureWatching => Get(nameof(AutoCaptureWatching));
     public static string AutoCaptureWriteFailed => Get(nameof(AutoCaptureWriteFailed));
     public static string AutomaticallyCheckForUpdates => Get(nameof(AutomaticallyCheckForUpdates));
-    public static string AvailableForLiveIndividualProcessesEndingAProcessCanLose => Get(nameof(AvailableForLiveIndividualProcessesEndingAProcessCanLose));
     public static string AvailableForLiveProcesses => Get(nameof(AvailableForLiveProcesses));
     public static string AverageOverTheLast5SecondsWindowsCountsProcessCPU => Get(nameof(AverageOverTheLast5SecondsWindowsCountsProcessCPU));
     public static string BackgroundCollectionApplying => Get(nameof(BackgroundCollectionApplying));
@@ -489,7 +486,6 @@ public static partial class Strings
     public static string BackgroundCollectionUnavailable => Get(nameof(BackgroundCollectionUnavailable));
     public static string BoardVersion => Get(nameof(BoardVersion));
     public static string BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe => Get(nameof(BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe));
-    public static string BusiestGPU => Get(nameof(BusiestGPU));
     public static string BusiestGPUEnginePerProcessAveragedOverReadableIntervalsIn => Get(nameof(BusiestGPUEnginePerProcessAveragedOverReadableIntervalsIn));
     public static string BusiestMemberGPU => Get(nameof(BusiestMemberGPU));
     public static string BusiestMemberGpuTitle => Get(nameof(BusiestMemberGpuTitle));
@@ -501,7 +497,6 @@ public static partial class Strings
     public static string CapacityType => Get(nameof(CapacityType));
     public static string CaptureAddRule => Get(nameof(CaptureAddRule));
     public static string CaptureAddRuleMenu => Get(nameof(CaptureAddRuleMenu));
-    public static string CaptureAddScopedRule => Get(nameof(CaptureAddScopedRule));
     public static string CaptureAddToList => Get(nameof(CaptureAddToList));
     public static string CaptureAppCpu => Get(nameof(CaptureAppCpu));
     public static string CaptureAppMemory => Get(nameof(CaptureAppMemory));
@@ -521,7 +516,6 @@ public static partial class Strings
     public static string CaptureFinishRule => Get(nameof(CaptureFinishRule));
     public static string CaptureFlowIncomplete => Get(nameof(CaptureFlowIncomplete));
     public static string CaptureInvalidProbeCount => Get(nameof(CaptureInvalidProbeCount));
-    public static string CaptureLatestSnapshot => Get(nameof(CaptureLatestSnapshot));
     public static string CaptureMetricLabel => Get(nameof(CaptureMetricLabel));
     public static string CaptureNetworkTargetHelp => Get(nameof(CaptureNetworkTargetHelp));
     public static string CaptureNewRule => Get(nameof(CaptureNewRule));
@@ -540,7 +534,6 @@ public static partial class Strings
     public static string CaptureReportExtraTrigger => Get(nameof(CaptureReportExtraTrigger));
     public static string CaptureReportOptionsTab => Get(nameof(CaptureReportOptionsTab));
     public static string CaptureReportProcessCount => Get(nameof(CaptureReportProcessCount));
-    public static string CaptureScopedMetric => Get(nameof(CaptureScopedMetric));
     public static string CaptureScopedRuleLimit => Get(nameof(CaptureScopedRuleLimit));
     public static string CaptureServiceCpu => Get(nameof(CaptureServiceCpu));
     public static string CaptureServiceMemory => Get(nameof(CaptureServiceMemory));
@@ -588,7 +581,6 @@ public static partial class Strings
     public static string CheckForUpdates => Get(nameof(CheckForUpdates));
     public static string ChooseAPrimaryVolumeAndADifferentSecondVolumeOr => Get(nameof(ChooseAPrimaryVolumeAndADifferentSecondVolumeOr));
     public static string ChooseUpTo2Volumes => Get(nameof(ChooseUpTo2Volumes));
-    public static string ClearProcessSearch => Get(nameof(ClearProcessSearch));
     public static string ClearResourceTrends => Get(nameof(ClearResourceTrends));
     public static string ClearResourceTrendsConfirm => Get(nameof(ClearResourceTrendsConfirm));
     public static string ClearSearch => Get(nameof(ClearSearch));
@@ -624,7 +616,6 @@ public static partial class Strings
     public static string CliHardwareRefresh => Get(nameof(CliHardwareRefresh));
     public static string CliHardwareUnavailable => Get(nameof(CliHardwareUnavailable));
     public static string CliHistoryKeys => Get(nameof(CliHistoryKeys));
-    public static string CliHistorySummary => Get(nameof(CliHistorySummary));
     public static string CliIncidentDuration => Get(nameof(CliIncidentDuration));
     public static string CliIncidentKeep => Get(nameof(CliIncidentKeep));
     public static string CliIncidentNoTrigger => Get(nameof(CliIncidentNoTrigger));
@@ -674,7 +665,6 @@ public static partial class Strings
     public static string CliWarmingUp => Get(nameof(CliWarmingUp));
     public static string CliWatch => Get(nameof(CliWatch));
     public static string CliWatchFilter => Get(nameof(CliWatchFilter));
-    public static string CliWatchKeys => Get(nameof(CliWatchKeys));
     public static string CliWatchRows => Get(nameof(CliWatchRows));
     public static string Close => Get(nameof(Close));
     public static string CollapseActivityPanel => Get(nameof(CollapseActivityPanel));
@@ -688,32 +678,20 @@ public static partial class Strings
     public static string ConfiguredSpeedReportedSpeed => Get(nameof(ConfiguredSpeedReportedSpeed));
     public static string ConfirmRestartService => Get(nameof(ConfirmRestartService));
     public static string ConfirmStopService => Get(nameof(ConfirmStopService));
-    public static string ConnectionsAddressesPorts => Get(nameof(ConnectionsAddressesPorts));
-    public static string ConnectionsAddressesSinglePort => Get(nameof(ConnectionsAddressesSinglePort));
-    public static string ConnectionsAddressPorts => Get(nameof(ConnectionsAddressPorts));
-    public static string ConnectionsCollapse => Get(nameof(ConnectionsCollapse));
-    public static string ConnectionsCounts => Get(nameof(ConnectionsCounts));
     public static string ConnectionsDetails => Get(nameof(ConnectionsDetails));
     public static string ConnectionsEmpty => Get(nameof(ConnectionsEmpty));
     public static string ConnectionsEnableTrafficMonitoring => Get(nameof(ConnectionsEnableTrafficMonitoring));
-    public static string ConnectionsEndpointProtocol => Get(nameof(ConnectionsEndpointProtocol));
-    public static string ConnectionsExpand => Get(nameof(ConnectionsExpand));
-    public static string ConnectionsGroupedHelp => Get(nameof(ConnectionsGroupedHelp));
     public static string ConnectionsHistoryHelp => Get(nameof(ConnectionsHistoryHelp));
     public static string ConnectionsHistoryNote => Get(nameof(ConnectionsHistoryNote));
     public static string ConnectionsHistoryUnavailable => Get(nameof(ConnectionsHistoryUnavailable));
-    public static string ConnectionsIndividualHelp => Get(nameof(ConnectionsIndividualHelp));
     public static string ConnectionsLastFiveMinutes => Get(nameof(ConnectionsLastFiveMinutes));
     public static string ConnectionsLastMinute => Get(nameof(ConnectionsLastMinute));
     public static string ConnectionsLastThirtyMinutes => Get(nameof(ConnectionsLastThirtyMinutes));
-    public static string ConnectionsLive => Get(nameof(ConnectionsLive));
-    public static string ConnectionsLiveOnly => Get(nameof(ConnectionsLiveOnly));
     public static string ConnectionsLoading => Get(nameof(ConnectionsLoading));
     public static string ConnectionsLocalEndpoint => Get(nameof(ConnectionsLocalEndpoint));
     public static string ConnectionsNetworkOwnerTotals => Get(nameof(ConnectionsNetworkOwnerTotals));
     public static string ConnectionsNetworkProvisional => Get(nameof(ConnectionsNetworkProvisional));
     public static string ConnectionsNoObservedEndpoints => Get(nameof(ConnectionsNoObservedEndpoints));
-    public static string ConnectionsNote => Get(nameof(ConnectionsNote));
     public static string ConnectionsPartial => Get(nameof(ConnectionsPartial));
     public static string ConnectionsProcess => Get(nameof(ConnectionsProcess));
     public static string ConnectionsProcessCount => Get(nameof(ConnectionsProcessCount));
@@ -730,7 +708,6 @@ public static partial class Strings
     public static string ConnectionsShowProcess => Get(nameof(ConnectionsShowProcess));
     public static string ConnectionsSinceStart => Get(nameof(ConnectionsSinceStart));
     public static string ConnectionsState => Get(nameof(ConnectionsState));
-    public static string ConnectionsStateCount => Get(nameof(ConnectionsStateCount));
     public static string ConnectionsTab => Get(nameof(ConnectionsTab));
     public static string ConnectionsTabHelp => Get(nameof(ConnectionsTabHelp));
     public static string ConnectionsTcpCount => Get(nameof(ConnectionsTcpCount));
@@ -746,7 +723,6 @@ public static partial class Strings
     public static string ConnectionsTcpStateSynReceived => Get(nameof(ConnectionsTcpStateSynReceived));
     public static string ConnectionsTcpStateSynSent => Get(nameof(ConnectionsTcpStateSynSent));
     public static string ConnectionsTcpStateTimeWait => Get(nameof(ConnectionsTcpStateTimeWait));
-    public static string ConnectionsTop => Get(nameof(ConnectionsTop));
     public static string ConnectionsTrafficCoverage => Get(nameof(ConnectionsTrafficCoverage));
     public static string ConnectionsTrafficHelp => Get(nameof(ConnectionsTrafficHelp));
     public static string ConnectionsTrafficMonitoringBenefit => Get(nameof(ConnectionsTrafficMonitoringBenefit));
@@ -755,7 +731,6 @@ public static partial class Strings
     public static string ConnectionsTrafficRankingUnavailable => Get(nameof(ConnectionsTrafficRankingUnavailable));
     public static string ConnectionsUdpCount => Get(nameof(ConnectionsUdpCount));
     public static string ConnectionsUnavailable => Get(nameof(ConnectionsUnavailable));
-    public static string ConnectionsUnavailableCount => Get(nameof(ConnectionsUnavailableCount));
     public static string ConnectionsUnknownProcess => Get(nameof(ConnectionsUnknownProcess));
     public static string Copied => Get(nameof(Copied));
     public static string Copy => Get(nameof(Copy));
@@ -772,7 +747,6 @@ public static partial class Strings
     public static string CpuAffinityNone => Get(nameof(CpuAffinityNone));
     public static string CpuAffinityReadOnly => Get(nameof(CpuAffinityReadOnly));
     public static string CpuAffinityUnavailable => Get(nameof(CpuAffinityUnavailable));
-    public static string CpuClockDescription => Get(nameof(CpuClockDescription));
     public static string CPUDetails => Get(nameof(CPUDetails));
     public static string CPUHistoryOnOneScaleSharedByEveryRowHover => Get(nameof(CPUHistoryOnOneScaleSharedByEveryRowHover));
     public static string CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick => Get(nameof(CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick));
@@ -782,7 +756,6 @@ public static partial class Strings
     public static string CpuTemperatureMonitoringEnabled => Get(nameof(CpuTemperatureMonitoringEnabled));
     public static string CpuTemperatureMonitoringEnabling => Get(nameof(CpuTemperatureMonitoringEnabling));
     public static string CpuTemperatureMonitoringFailed => Get(nameof(CpuTemperatureMonitoringFailed));
-    public static string CpuTemperatureMonitoringNote => Get(nameof(CpuTemperatureMonitoringNote));
     public static string CpuTemperatureMonitoringRemove => Get(nameof(CpuTemperatureMonitoringRemove));
     public static string CpuTemperatureMonitoringRemoveConfirm => Get(nameof(CpuTemperatureMonitoringRemoveConfirm));
     public static string CpuTemperatureMonitoringRemoveTitle => Get(nameof(CpuTemperatureMonitoringRemoveTitle));
@@ -896,9 +869,7 @@ public static partial class Strings
     public static string DiskTestFindingDrives => Get(nameof(DiskTestFindingDrives));
     public static string DiskTestHighlightPass => Get(nameof(DiskTestHighlightPass));
     public static string DiskTestInsufficientSpace => Get(nameof(DiskTestInsufficientSpace));
-    public static string DiskTestLaunchFailed => Get(nameof(DiskTestLaunchFailed));
     public static string DiskTestMedian => Get(nameof(DiskTestMedian));
-    public static string DiskTestMenu => Get(nameof(DiskTestMenu));
     public static string DiskTestMinMax => Get(nameof(DiskTestMinMax));
     public static string DiskTestNoDrives => Get(nameof(DiskTestNoDrives));
     public static string DiskTestPasses => Get(nameof(DiskTestPasses));
@@ -934,7 +905,6 @@ public static partial class Strings
     public static string Dormant => Get(nameof(Dormant));
     public static string Down => Get(nameof(Down));
     public static string DownloadingUpdate => Get(nameof(DownloadingUpdate));
-    public static string DrawnAsADashedLineOnTheChart => Get(nameof(DrawnAsADashedLineOnTheChart));
     public static string EfficiencyMode => Get(nameof(EfficiencyMode));
     public static string EfficiencyModeMixed => Get(nameof(EfficiencyModeMixed));
     public static string EfficiencyModePartialFailure => Get(nameof(EfficiencyModePartialFailure));
@@ -1058,7 +1028,6 @@ public static partial class Strings
     public static string FlightRecorderTrendClockChanged => Get(nameof(FlightRecorderTrendClockChanged));
     public static string FlightRecorderTrendCommitUtilization => Get(nameof(FlightRecorderTrendCommitUtilization));
     public static string FlightRecorderTrendCoverage => Get(nameof(FlightRecorderTrendCoverage));
-    public static string FlightRecorderTrendDetailedUnavailable => Get(nameof(FlightRecorderTrendDetailedUnavailable));
     public static string FlightRecorderTrendDevice => Get(nameof(FlightRecorderTrendDevice));
     public static string FlightRecorderTrendDeviceChanged => Get(nameof(FlightRecorderTrendDeviceChanged));
     public static string FlightRecorderTrendEmpty => Get(nameof(FlightRecorderTrendEmpty));
@@ -1103,7 +1072,6 @@ public static partial class Strings
     public static string GaugeGpuClockMHz => Get(nameof(GaugeGpuClockMHz));
     public static string GaugeGpuEngine3D => Get(nameof(GaugeGpuEngine3D));
     public static string GaugeGpuMemoryPair => Get(nameof(GaugeGpuMemoryPair));
-    public static string GaugeGpuPower => Get(nameof(GaugeGpuPower));
     public static string GaugeGpuTemperaturePair => Get(nameof(GaugeGpuTemperaturePair));
     public static string GaugeLeftBar => Get(nameof(GaugeLeftBar));
     public static string GaugeNeedle => Get(nameof(GaugeNeedle));
@@ -1111,7 +1079,6 @@ public static partial class Strings
     public static string GaugePeakAtTime => Get(nameof(GaugePeakAtTime));
     public static string GaugePeakDiskThroughput => Get(nameof(GaugePeakDiskThroughput));
     public static string GaugePeakDownload => Get(nameof(GaugePeakDownload));
-    public static string GaugePeakGpuMemoryUsed => Get(nameof(GaugePeakGpuMemoryUsed));
     public static string GaugePeakNativeAtPeak => Get(nameof(GaugePeakNativeAtPeak));
     public static string GaugePeakOverWindow => Get(nameof(GaugePeakOverWindow));
     public static string GaugePeakRamUsed => Get(nameof(GaugePeakRamUsed));
@@ -1128,7 +1095,6 @@ public static partial class Strings
     public static string GigabitsPerSecond => Get(nameof(GigabitsPerSecond));
     public static string GigabytesPerSecond => Get(nameof(GigabytesPerSecond));
     public static string GPU => Get(nameof(GPU));
-    public static string GPUCountersUnavailableOrCollectingAFreshInterval => Get(nameof(GPUCountersUnavailableOrCollectingAFreshInterval));
     public static string GpuCurrentDevice => Get(nameof(GpuCurrentDevice));
     public static string GpuDeviceLabel => Get(nameof(GpuDeviceLabel));
     public static string GpuDeviceUnavailable => Get(nameof(GpuDeviceUnavailable));
@@ -1173,7 +1139,6 @@ public static partial class Strings
     public static string GuideIncidentTaskStep1 => Get(nameof(GuideIncidentTaskStep1));
     public static string GuideIncidentTaskStep2 => Get(nameof(GuideIncidentTaskStep2));
     public static string GuideIncidentTaskTitle => Get(nameof(GuideIncidentTaskTitle));
-    public static string GuideLabel => Get(nameof(GuideLabel));
     public static string GuideOpenHistory => Get(nameof(GuideOpenHistory));
     public static string GuideProcessesIntro => Get(nameof(GuideProcessesIntro));
     public static string GuideProcessesStep1 => Get(nameof(GuideProcessesStep1));
@@ -1236,7 +1201,6 @@ public static partial class Strings
     public static string Index => Get(nameof(Index));
     public static string Individual => Get(nameof(Individual));
     public static string Info => Get(nameof(Info));
-    public static string InfoAbout => Get(nameof(InfoAbout));
     public static string InfoHardware => Get(nameof(InfoHardware));
     public static string InfoStoreUpdates => Get(nameof(InfoStoreUpdates));
     public static string InitializationFailedCloseAndRestartWinMon => Get(nameof(InitializationFailedCloseAndRestartWinMon));
@@ -1287,7 +1251,6 @@ public static partial class Strings
     public static string KeptOnTopOfOtherWindowsClickToStop => Get(nameof(KeptOnTopOfOtherWindowsClickToStop));
     public static string KeyboardShortcut => Get(nameof(KeyboardShortcut));
     public static string KeyboardShortcutsTitle => Get(nameof(KeyboardShortcutsTitle));
-    public static string KilobitsPerSecond => Get(nameof(KilobitsPerSecond));
     public static string KilobytesPerSecond => Get(nameof(KilobytesPerSecond));
     public static string L2CacheReportedL3CacheReported => Get(nameof(L2CacheReportedL3CacheReported));
     public static string LaneScaleRange => Get(nameof(LaneScaleRange));
@@ -1308,14 +1271,12 @@ public static partial class Strings
     public static string LeaveSuspended => Get(nameof(LeaveSuspended));
     public static string License => Get(nameof(License));
     public static string Link => Get(nameof(Link));
-    public static string LinkSpeedUnavailable => Get(nameof(LinkSpeedUnavailable));
     public static string LinkSpeedUnavailableLabel => Get(nameof(LinkSpeedUnavailableLabel));
     public static string LiveMode => Get(nameof(LiveMode));
     public static string LocalVolumes => Get(nameof(LocalVolumes));
     public static string LogicalProcessorHistoryHelp => Get(nameof(LogicalProcessorHistoryHelp));
     public static string LogicalProcessorLabel => Get(nameof(LogicalProcessorLabel));
     public static string LogicalProcessors => Get(nameof(LogicalProcessors));
-    public static string LogicalProcessorScale => Get(nameof(LogicalProcessorScale));
     public static string LogicalProcessorsHeading => Get(nameof(LogicalProcessorsHeading));
     public static string LowerLayerDown => Get(nameof(LowerLayerDown));
     public static string LPDDR => Get(nameof(LPDDR));
@@ -1343,7 +1304,6 @@ public static partial class Strings
     public static string MemoryTestDescription => Get(nameof(MemoryTestDescription));
     public static string MemoryTestDetails => Get(nameof(MemoryTestDetails));
     public static string MemoryTestLatency => Get(nameof(MemoryTestLatency));
-    public static string MemoryTestLaunchFailed => Get(nameof(MemoryTestLaunchFailed));
     public static string MemoryTestLowMemory => Get(nameof(MemoryTestLowMemory));
     public static string MemoryTestMeasurement => Get(nameof(MemoryTestMeasurement));
     public static string MemoryTestMedian => Get(nameof(MemoryTestMedian));
@@ -1360,7 +1320,6 @@ public static partial class Strings
     public static string MenuHelp => Get(nameof(MenuHelp));
     public static string MenuKeepOnTop => Get(nameof(MenuKeepOnTop));
     public static string MenuSettings => Get(nameof(MenuSettings));
-    public static string MenuStressTest => Get(nameof(MenuStressTest));
     public static string MenuTools => Get(nameof(MenuTools));
     public static string MenuView => Get(nameof(MenuView));
     public static string MHzWindowsReported => Get(nameof(MHzWindowsReported));
@@ -1419,7 +1378,6 @@ public static partial class Strings
     public static string NetworkSelectionNote => Get(nameof(NetworkSelectionNote));
     public static string No => Get(nameof(No));
     public static string NoAppsMatchCurrentView => Get(nameof(NoAppsMatchCurrentView));
-    public static string NoConnectedEthernetOrWiFiInterfaceAvailable => Get(nameof(NoConnectedEthernetOrWiFiInterfaceAvailable));
     public static string NoDriveLettersAssigned => Get(nameof(NoDriveLettersAssigned));
     public static string NoHardwareAdaptersReportedByWindows => Get(nameof(NoHardwareAdaptersReportedByWindows));
     public static string NoLocalVolumesReported => Get(nameof(NoLocalVolumesReported));
@@ -1439,12 +1397,8 @@ public static partial class Strings
     public static string NotReady => Get(nameof(NotReady));
     public static string Now => Get(nameof(Now));
     public static string Number => Get(nameof(Number));
-    public static string NumberOfProcessesShown => Get(nameof(NumberOfProcessesShown));
-    public static string NumberOfTopProcesses => Get(nameof(NumberOfTopProcesses));
-    public static string NumberOfTopServices => Get(nameof(NumberOfTopServices));
     public static string NVMe => Get(nameof(NVMe));
     public static string OffClickTheBoxAndPressACombinationToSet => Get(nameof(OffClickTheBoxAndPressACombinationToSet));
-    public static string OfLink => Get(nameof(OfLink));
     public static string OfSlotsUsedFirmwareReported => Get(nameof(OfSlotsUsedFirmwareReported));
     public static string OfTotalCPUAveragedOver5SecondsGPUAveragedOver => Get(nameof(OfTotalCPUAveragedOver5SecondsGPUAveragedOver));
     public static string OneRowPerExecutable => Get(nameof(OneRowPerExecutable));
@@ -1537,7 +1491,6 @@ public static partial class Strings
     public static string PaletteWildberry => Get(nameof(PaletteWildberry));
     public static string PaletteWildberryDescription => Get(nameof(PaletteWildberryDescription));
     public static string PauseChartView => Get(nameof(PauseChartView));
-    public static string PeakLastTwoMinutesExplanation => Get(nameof(PeakLastTwoMinutesExplanation));
     public static string PercentInteger => Get(nameof(PercentInteger));
     public static string PercentOneDecimal => Get(nameof(PercentOneDecimal));
     public static string PerformanceLimited => Get(nameof(PerformanceLimited));
@@ -1612,7 +1565,6 @@ public static partial class Strings
     public static string ProcessElevated => Get(nameof(ProcessElevated));
     public static string Processes => Get(nameof(Processes));
     public static string ProcessesAtSAverage => Get(nameof(ProcessesAtSAverage));
-    public static string ProcessesBy => Get(nameof(ProcessesBy));
     public static string ProcessesHeading => Get(nameof(ProcessesHeading));
     public static string ProcessesLowercase => Get(nameof(ProcessesLowercase));
     public static string ProcessesNeedAdministratorAccess => Get(nameof(ProcessesNeedAdministratorAccess));
@@ -1671,7 +1623,6 @@ public static partial class Strings
     public static string ReadingsUnavailableRetryingEachSecond => Get(nameof(ReadingsUnavailableRetryingEachSecond));
     public static string ReadWriteIO => Get(nameof(ReadWriteIO));
     public static string ReadWriteIOIncludesFileNetworkAndDeviceOperations => Get(nameof(ReadWriteIOIncludesFileNetworkAndDeviceOperations));
-    public static string ReceiveSendTheValueIsTheBusierDirectionUtilizationIs => Get(nameof(ReceiveSendTheValueIsTheBusierDirectionUtilizationIs));
     public static string RecordPerformanceLog => Get(nameof(RecordPerformanceLog));
     public static string Refresh => Get(nameof(Refresh));
     public static string RemainingProcessesInTheCurrentRankingCPUAndIO => Get(nameof(RemainingProcessesInTheCurrentRankingCPUAndIO));
@@ -1682,7 +1633,6 @@ public static partial class Strings
     public static string ResidentWorkingSetIncludingSharedPagesDoesNotSumTo => Get(nameof(ResidentWorkingSetIncludingSharedPagesDoesNotSumTo));
     public static string ResizeAskAiPanel => Get(nameof(ResizeAskAiPanel));
     public static string ResizeChartAndProcesses => Get(nameof(ResizeChartAndProcesses));
-    public static string ResourceGauges => Get(nameof(ResourceGauges));
     public static string ResourceTrends => Get(nameof(ResourceTrends));
     public static string ResourceTrendsClearError => Get(nameof(ResourceTrendsClearError));
     public static string ResourceTrendsLoadError => Get(nameof(ResourceTrendsLoadError));
@@ -1706,7 +1656,6 @@ public static partial class Strings
     public static string RowHistoryPeakAt => Get(nameof(RowHistoryPeakAt));
     public static string RowHistoryTrafficActivity => Get(nameof(RowHistoryTrafficActivity));
     public static string RowHistoryTrafficTiming => Get(nameof(RowHistoryTrafficTiming));
-    public static string RxTxMbps => Get(nameof(RxTxMbps));
     public static string S => Get(nameof(S));
     public static string SAS => Get(nameof(SAS));
     public static string SATA => Get(nameof(SATA));
@@ -1724,7 +1673,6 @@ public static partial class Strings
     public static string SD => Get(nameof(SD));
     public static string SearchGlyph => Get(nameof(SearchGlyph));
     public static string SearchNameOrPID => Get(nameof(SearchNameOrPID));
-    public static string SearchProcessesByNameOrPID => Get(nameof(SearchProcessesByNameOrPID));
     public static string SearchServices => Get(nameof(SearchServices));
     public static string SecondaryDiskHistoryLine => Get(nameof(SecondaryDiskHistoryLine));
     public static string SecondDrive => Get(nameof(SecondDrive));
@@ -1733,8 +1681,6 @@ public static partial class Strings
     public static string SelectProcess => Get(nameof(SelectProcess));
     public static string SelectService => Get(nameof(SelectService));
     public static string SensorEnableHardware => Get(nameof(SensorEnableHardware));
-    public static string SensorHardwareMonitoring => Get(nameof(SensorHardwareMonitoring));
-    public static string SensorHardwareNote => Get(nameof(SensorHardwareNote));
     public static string SensorPawnIoRestartRequired => Get(nameof(SensorPawnIoRestartRequired));
     public static string SensorPawnIoSetupFailed => Get(nameof(SensorPawnIoSetupFailed));
     public static string SensorPawnIoSetupPending => Get(nameof(SensorPawnIoSetupPending));
@@ -1756,11 +1702,9 @@ public static partial class Strings
     public static string ServiceRankingHelp => Get(nameof(ServiceRankingHelp));
     public static string ServiceRunning => Get(nameof(ServiceRunning));
     public static string Services => Get(nameof(Services));
-    public static string ServicesBy => Get(nameof(ServicesBy));
     public static string ServicesCollecting => Get(nameof(ServicesCollecting));
     public static string ServicesHardwareHeading => Get(nameof(ServicesHardwareHeading));
     public static string ServicesHardwareNote => Get(nameof(ServicesHardwareNote));
-    public static string ServicesIntro => Get(nameof(ServicesIntro));
     public static string ServicesNetworkNote => Get(nameof(ServicesNetworkNote));
     public static string ServiceSort => Get(nameof(ServiceSort));
     public static string ServicesRemove => Get(nameof(ServicesRemove));
@@ -1771,7 +1715,6 @@ public static partial class Strings
     public static string ServiceStopped => Get(nameof(ServiceStopped));
     public static string ServiceStopping => Get(nameof(ServiceStopping));
     public static string ServicesUnavailable => Get(nameof(ServicesUnavailable));
-    public static string ServiceWorkerExplanation => Get(nameof(ServiceWorkerExplanation));
     public static string ServiceWorkers => Get(nameof(ServiceWorkers));
     public static string ServiceWorkersHelp => Get(nameof(ServiceWorkersHelp));
     public static string ServiceWorkersIncluded => Get(nameof(ServiceWorkersIncluded));
@@ -1788,7 +1731,6 @@ public static partial class Strings
     public static string SettingsHistory => Get(nameof(SettingsHistory));
     public static string SettingsInstalledVersion => Get(nameof(SettingsInstalledVersion));
     public static string SettingsLastChecked => Get(nameof(SettingsLastChecked));
-    public static string SettingsMonitoring => Get(nameof(SettingsMonitoring));
     public static string SettingsNotChecked => Get(nameof(SettingsNotChecked));
     public static string SettingsOff => Get(nameof(SettingsOff));
     public static string SettingsOn => Get(nameof(SettingsOn));
@@ -1797,7 +1739,6 @@ public static partial class Strings
     public static string SettingsResetShortcut => Get(nameof(SettingsResetShortcut));
     public static string SettingsRetentionNote => Get(nameof(SettingsRetentionNote));
     public static string SettingsSections => Get(nameof(SettingsSections));
-    public static string SettingsSensors => Get(nameof(SettingsSensors));
     public static string SettingsStartupAndTray => Get(nameof(SettingsStartupAndTray));
     public static string SettingsUpdatesNote => Get(nameof(SettingsUpdatesNote));
     public static string SharedServiceCount => Get(nameof(SharedServiceCount));
@@ -1837,8 +1778,6 @@ public static partial class Strings
     public static string SnapshotExportAverages => Get(nameof(SnapshotExportAverages));
     public static string SnapshotExportIntervals => Get(nameof(SnapshotExportIntervals));
     public static string SnapshotExportProcesses => Get(nameof(SnapshotExportProcesses));
-    public static string SnapshotMode => Get(nameof(SnapshotMode));
-    public static string SnapshotTakenWhenOpenedOrRefreshed => Get(nameof(SnapshotTakenWhenOpenedOrRefreshed));
     public static string SnapshotUnavailableTryRefresh => Get(nameof(SnapshotUnavailableTryRefresh));
     public static string Socket => Get(nameof(Socket));
     public static string Sockets => Get(nameof(Sockets));
@@ -1863,10 +1802,8 @@ public static partial class Strings
     public static string SpeedTestLatency => Get(nameof(SpeedTestLatency));
     public static string SpeedTestLatencyHelp => Get(nameof(SpeedTestLatencyHelp));
     public static string SpeedTestLatencyReading => Get(nameof(SpeedTestLatencyReading));
-    public static string SpeedTestLaunchFailed => Get(nameof(SpeedTestLaunchFailed));
     public static string SpeedTestMbps => Get(nameof(SpeedTestMbps));
     public static string SpeedTestMeasuringLatency => Get(nameof(SpeedTestMeasuringLatency));
-    public static string SpeedTestMenu => Get(nameof(SpeedTestMenu));
     public static string SpeedTestMLabDetails => Get(nameof(SpeedTestMLabDetails));
     public static string SpeedTestNoServer => Get(nameof(SpeedTestNoServer));
     public static string SpeedTestOpenPolicyFailed => Get(nameof(SpeedTestOpenPolicyFailed));
@@ -1876,7 +1813,6 @@ public static partial class Strings
     public static string SpeedTestReady => Get(nameof(SpeedTestReady));
     public static string SpeedTestRunAgain => Get(nameof(SpeedTestRunAgain));
     public static string SpeedTestSeconds => Get(nameof(SpeedTestSeconds));
-    public static string SpeedTestServer => Get(nameof(SpeedTestServer));
     public static string SpeedTestServerUsed => Get(nameof(SpeedTestServerUsed));
     public static string SpeedTestTerms => Get(nameof(SpeedTestTerms));
     public static string SpeedTestTitle => Get(nameof(SpeedTestTitle));
@@ -1936,7 +1872,6 @@ public static partial class Strings
     public static string StressGpuUnavailable => Get(nameof(StressGpuUnavailable));
     public static string StressGpuWorkload => Get(nameof(StressGpuWorkload));
     public static string StressInvalidLimit => Get(nameof(StressInvalidLimit));
-    public static string StressLaunchFailed => Get(nameof(StressLaunchFailed));
     public static string StressLimitLabel => Get(nameof(StressLimitLabel));
     public static string StressLimitReached => Get(nameof(StressLimitReached));
     public static string StressLimitsHelp => Get(nameof(StressLimitsHelp));
@@ -2033,7 +1968,6 @@ public static partial class Strings
     public static string ToolUpdateStore => Get(nameof(ToolUpdateStore));
     public static string ToolUpdateUsage => Get(nameof(ToolUpdateUsage));
     public static string Top => Get(nameof(Top));
-    public static string TotalMachine => Get(nameof(TotalMachine));
     public static string TourActions => Get(nameof(TourActions));
     public static string TourActionsBody => Get(nameof(TourActionsBody));
     public static string TourActivity => Get(nameof(TourActivity));
@@ -2106,13 +2040,11 @@ public static partial class Strings
     public static string UpdateSucceeded => Get(nameof(UpdateSucceeded));
     public static string UpToDate => Get(nameof(UpToDate));
     public static string UsageApp => Get(nameof(UsageApp));
-    public static string UsageAppsBy => Get(nameof(UsageAppsBy));
     public static string UsageArchiveDate => Get(nameof(UsageArchiveDate));
     public static string UsageArchiveError => Get(nameof(UsageArchiveError));
     public static string UsageArchiveObserved => Get(nameof(UsageArchiveObserved));
     public static string UsageArchivePeriodNote => Get(nameof(UsageArchivePeriodNote));
     public static string UsageArchiveScope => Get(nameof(UsageArchiveScope));
-    public static string UsageCollecting => Get(nameof(UsageCollecting));
     public static string UsageCopy => Get(nameof(UsageCopy));
     public static string UsageCpuTime => Get(nameof(UsageCpuTime));
     public static string UsageCpuTimeHelp => Get(nameof(UsageCpuTimeHelp));
@@ -2121,13 +2053,11 @@ public static partial class Strings
     public static string UsageGpuTimeHelp => Get(nameof(UsageGpuTimeHelp));
     public static string UsageIoHelp => Get(nameof(UsageIoHelp));
     public static string UsageLastActive => Get(nameof(UsageLastActive));
-    public static string UsageLiveNote => Get(nameof(UsageLiveNote));
     public static string UsageNoAppsMatch => Get(nameof(UsageNoAppsMatch));
     public static string UsageNotAttributed => Get(nameof(UsageNotAttributed));
     public static string UsageNotAttributedHelp => Get(nameof(UsageNotAttributedHelp));
     public static string UsageNotInHistory => Get(nameof(UsageNotInHistory));
     public static string UsageNow => Get(nameof(UsageNow));
-    public static string UsageNumberOfApps => Get(nameof(UsageNumberOfApps));
     public static string UsageOtherApps => Get(nameof(UsageOtherApps));
     public static string UsagePeriodNote => Get(nameof(UsagePeriodNote));
     public static string UsagePeriodPartial => Get(nameof(UsagePeriodPartial));
@@ -2146,7 +2076,6 @@ public static partial class Strings
     public static string UsageShareHelp => Get(nameof(UsageShareHelp));
     public static string UsageShowInProcesses => Get(nameof(UsageShowInProcesses));
     public static string UsageSort => Get(nameof(UsageSort));
-    public static string UsageSummary => Get(nameof(UsageSummary));
     public static string UsageTab => Get(nameof(UsageTab));
     public static string UsageTabHelp => Get(nameof(UsageTabHelp));
     public static string UsageWeekScope => Get(nameof(UsageWeekScope));
@@ -2157,7 +2086,6 @@ public static partial class Strings
     public static string Value1PopulatedSocket => Get(nameof(Value1PopulatedSocket));
     public static string Value30Minutes => Get(nameof(Value30Minutes));
     public static string Value60Minutes => Get(nameof(Value60Minutes));
-    public static string VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware => Get(nameof(VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware));
     public static string ViewLicense => Get(nameof(ViewLicense));
     public static string ViewLicenseFor => Get(nameof(ViewLicenseFor));
     public static string ViewServiceProcess => Get(nameof(ViewServiceProcess));
@@ -2167,7 +2095,6 @@ public static partial class Strings
     public static string VirtualBus => Get(nameof(VirtualBus));
     public static string VirtualizationEnabledInFirmwareWindowsReported => Get(nameof(VirtualizationEnabledInFirmwareWindowsReported));
     public static string VirtualizationExtensionsWindowsReported => Get(nameof(VirtualizationExtensionsWindowsReported));
-    public static string VolumeActiveTimeNotSpaceUsedReadWriteThroughputIn => Get(nameof(VolumeActiveTimeNotSpaceUsedReadWriteThroughputIn));
     public static string VolumesManufacturerWindowsHealthStatus => Get(nameof(VolumesManufacturerWindowsHealthStatus));
     public static string Warning => Get(nameof(Warning));
     public static string WhatsNew => Get(nameof(WhatsNew));
@@ -2176,7 +2103,6 @@ public static partial class Strings
     public static string WinMon => Get(nameof(WinMon));
     public static string WinMonCPUMonitor => Get(nameof(WinMonCPUMonitor));
     public static string WinMonIsAlreadyRunningRestoreItFromTheNotificationArea => Get(nameof(WinMonIsAlreadyRunningRestoreItFromTheNotificationArea));
-    public static string WinMonResourceMonitor => Get(nameof(WinMonResourceMonitor));
     public static string WinMonSettings => Get(nameof(WinMonSettings));
     public static string WinMonSourceCodeOnGitHub => Get(nameof(WinMonSourceCodeOnGitHub));
     public static string WorksFromAnyAppWhileWinMonIsRunning => Get(nameof(WorksFromAnyAppWhileWinMonIsRunning));

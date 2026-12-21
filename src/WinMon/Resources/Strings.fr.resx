@@ -15,15 +15,8 @@
   <data name="AboutWinMon" xml:space="preserve">
     <value>À propos de WinMon</value>
   </data>
-  <data name="AboutWinMonAndHardwareInformation" xml:space="preserve">
-    <value>Informations matérielles, guide des fonctions, version et mises à jour</value>
-  </data>
   <data name="AccessDeniedWindowsDidNotAllowWinMonToEndThis" xml:space="preserve">
     <value>Accès refusé. Windows n’a pas autorisé l’arrêt du processus, ou celui-ci est déjà terminé.</value>
-  </data>
-  <data name="AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs" xml:space="preserve">
-    <value>Adaptateur {0} · {1}
-Utilisation du moteur le plus sollicité parmi les GPU disponibles.</value>
   </data>
   <data name="AdditionalCPUSpecificationsUnavailableFromWindows" xml:space="preserve">
     <value>
@@ -59,9 +52,6 @@ Windows ne fournit pas d’autres caractéristiques du processeur.</value>
   <data name="ATAPI" xml:space="preserve">
     <value>ATAPI</value>
   </data>
-  <data name="AvailableForLiveIndividualProcessesEndingAProcessCanLose" xml:space="preserve">
-    <value>Disponible pour les processus individuels en direct. Leur arrêt peut entraîner la perte de travail non enregistré.</value>
-  </data>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Moyenne sur les 5 dernières secondes. Windows mesure le temps CPU par pas de 15,6 ms ; une seconde isolée affiche donc souvent zéro.</value>
   </data>
@@ -72,9 +62,6 @@ Windows ne fournit pas d’autres caractéristiques du processeur.</value>
     <value>Moteur le plus sollicité par intervalle, moyenné sur les intervalles lisibles des 5 dernières secondes.
 Dernier moteur mesuré : {0} · adaptateur {1}
 Les pourcentages GPU des processus ne s’additionnent pas.</value>
-  </data>
-  <data name="BusiestGPU" xml:space="preserve">
-    <value>GPU le plus sollicité</value>
   </data>
   <data name="BusiestGPUEnginePerProcessAveragedOverReadableIntervalsIn" xml:space="preserve">
     <value>Moteur GPU le plus sollicité par processus, moyenné sur les intervalles lisibles des 5 dernières secondes. Les pourcentages ne s’additionnent pas.</value>
@@ -106,9 +93,6 @@ Les pourcentages GPU des processus ne s’additionnent pas.</value>
   </data>
   <data name="ChooseUpTo2Volumes" xml:space="preserve">
     <value>Choisissez jusqu’à 2 volumes.</value>
-  </data>
-  <data name="ClearProcessSearch" xml:space="preserve">
-    <value>Effacer la recherche de processus</value>
   </data>
   <data name="ClearSearch" xml:space="preserve">
     <value>Effacer la recherche</value>
@@ -239,10 +223,6 @@ Disque {0} {1}{2}</value>
   <data name="Down" xml:space="preserve">
     <value>Hors service</value>
   </data>
-  <data name="DrawnAsADashedLineOnTheChart" xml:space="preserve">
-    <value>
-Représenté par une ligne pointillée sur le graphique.</value>
-  </data>
   <data name="EndPID" xml:space="preserve">
     <value>Arrêter {0} (PID {1})…</value>
   </data>
@@ -290,9 +270,6 @@ Capacité : {3:0.#} GiB · Disponible : {4:0.#} GiB</value>
   </data>
   <data name="GPU" xml:space="preserve">
     <value>GPU</value>
-  </data>
-  <data name="GPUCountersUnavailableOrCollectingAFreshInterval" xml:space="preserve">
-    <value>Compteurs GPU indisponibles ou collecte d’un nouvel intervalle.</value>
   </data>
   <data name="GPUPercentagesRepresentDifferentEnginesAndCannotBeSummed" xml:space="preserve">
     <value>Les pourcentages GPU concernent des moteurs différents et ne s’additionnent pas.</value>
@@ -438,9 +415,6 @@ Même échelle pour toutes les lignes</value>
   </data>
   <data name="Link" xml:space="preserve">
     <value> · liaison {0}</value>
-  </data>
-  <data name="LinkSpeedUnavailable" xml:space="preserve">
-    <value> · débit de liaison indisponible</value>
   </data>
   <data name="LinkSpeedUnavailableLabel" xml:space="preserve">
     <value>Débit de liaison indisponible</value>
@@ -593,9 +567,6 @@ Windows ne fournit pas de détails sur les modules.</value>
   <data name="No" xml:space="preserve">
     <value>Non</value>
   </data>
-  <data name="NoConnectedEthernetOrWiFiInterfaceAvailable" xml:space="preserve">
-    <value>Aucune interface Ethernet ou Wi-Fi connectée disponible.</value>
-  </data>
   <data name="NoDriveLettersAssigned" xml:space="preserve">
     <value>Aucune lettre de lecteur attribuée</value>
   </data>
@@ -638,20 +609,11 @@ Windows ne fournit pas de détails sur les modules.</value>
   <data name="Number" xml:space="preserve">
     <value>Number</value>
   </data>
-  <data name="NumberOfProcessesShown" xml:space="preserve">
-    <value>Nombre de processus affichés</value>
-  </data>
-  <data name="NumberOfTopProcesses" xml:space="preserve">
-    <value>Nombre de processus principaux</value>
-  </data>
   <data name="NVMe" xml:space="preserve">
     <value>NVMe</value>
   </data>
   <data name="OffClickTheBoxAndPressACombinationToSet" xml:space="preserve">
     <value>Désactivé. Cliquez dans le champ et appuyez sur une combinaison.</value>
-  </data>
-  <data name="OfLink" xml:space="preserve">
-    <value> · {0} de la liaison</value>
   </data>
   <data name="OfSlotsUsedFirmwareReported" xml:space="preserve">
     <value>{0} emplacements utilisés sur {1} (micrologiciel)</value>
@@ -738,9 +700,6 @@ Maximum déclaré : {3}</value>
   <data name="ProcessesAtSAverage" xml:space="preserve">
     <value>Processus à {0:HH:mm:ss} · moyenne sur {1} s{2}</value>
   </data>
-  <data name="ProcessesBy" xml:space="preserve">
-    <value>processus par</value>
-  </data>
   <data name="ProcessesNeedAdministratorAccess" xml:space="preserve">
     <value>{0} processus nécessitent les droits administrateur</value>
   </data>
@@ -773,10 +732,6 @@ Maximum déclaré : {3}</value>
   </data>
   <data name="ReadWriteIOIncludesFileNetworkAndDeviceOperations" xml:space="preserve">
     <value>Les E/S incluent fichiers, réseau et périphériques, pas uniquement le disque.</value>
-  </data>
-  <data name="ReceiveSendTheValueIsTheBusierDirectionUtilizationIs" xml:space="preserve">
-    <value>{0}{1}{2}
-↓ réception · ↑ envoi. La valeur principale indique la réception ; utilisation relative au débit de liaison, pas à la capacité Internet.</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>Actualiser</value>
@@ -812,10 +767,6 @@ Maximum déclaré : {3}</value>
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>Sélectionnez Reprendre le direct pour inspecter l’activité actuelle.</value>
   </data>
-  <data name="RxTxMbps" xml:space="preserve">
-    <value>
-Réception {0:0.00} / Envoi {1:0.00} Mbps</value>
-  </data>
   <data name="S" xml:space="preserve">
     <value>{0:0}s</value>
   </data>
@@ -836,9 +787,6 @@ Réception {0:0.00} / Envoi {1:0.00} Mbps</value>
   </data>
   <data name="SearchNameOrPID" xml:space="preserve">
     <value>Rechercher nom ou PID</value>
-  </data>
-  <data name="SearchProcessesByNameOrPID" xml:space="preserve">
-    <value>Rechercher des processus par nom ou PID</value>
   </data>
   <data name="SecondDrive" xml:space="preserve">
     <value>Second lecteur</value>
@@ -888,9 +836,6 @@ Temps d’activité et débit de lecture/écriture.</value>
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
     <value>Collecté : {0:HH:mm:ss zzz}</value>
-  </data>
-  <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>Collecté à l’ouverture ou à l’actualisation.</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
     <value>Informations matérielles indisponibles. Essayez d’actualiser.</value>
@@ -999,9 +944,6 @@ Temps d’activité et débit de lecture/écriture.</value>
   <data name="Top" xml:space="preserve">
     <value>Top</value>
   </data>
-  <data name="TotalMachine" xml:space="preserve">
-    <value>Machine entière</value>
-  </data>
   <data name="Unattributed" xml:space="preserve">
     <value>{0:0.0}% non attribué</value>
   </data>
@@ -1056,9 +998,6 @@ Le CPU non attribué est le total moins les processus mesurés : temps du noyau 
   <data name="Value60Minutes" xml:space="preserve">
     <value>60 minutes</value>
   </data>
-  <data name="VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware" xml:space="preserve">
-    <value>Informations matérielles, guide des fonctions, version et mises à jour</value>
-  </data>
   <data name="Virtual" xml:space="preserve">
     <value> · Virtuel</value>
   </data>
@@ -1071,11 +1010,6 @@ Le CPU non attribué est le total moins les processus mesurés : temps du noyau 
   <data name="VirtualizationExtensionsWindowsReported" xml:space="preserve">
     <value>Extensions de virtualisation (Windows) : {0}
 </value>
-  </data>
-  <data name="VolumeActiveTimeNotSpaceUsedReadWriteThroughputIn" xml:space="preserve">
-    <value>Volume {0}
-Temps d’activité, pas l’espace utilisé. Lecture/écriture en MB/s.
-Indisponible si déconnecté ou lors de la collecte d’un nouvel intervalle.</value>
   </data>
   <data name="VolumesManufacturerWindowsHealthStatus" xml:space="preserve">
     <value>Volumes : {0}
@@ -1106,9 +1040,6 @@ Fabricant : {1}
   <data name="WinMonIsAlreadyRunningRestoreItFromTheNotificationArea" xml:space="preserve">
     <value>WinMon est déjà lancé. Restaurez-le depuis la zone de notification.</value>
   </data>
-  <data name="WinMonResourceMonitor" xml:space="preserve">
-    <value>Moniteur de ressources WinMon</value>
-  </data>
   <data name="WinMonSettings" xml:space="preserve">
     <value>Paramètres de WinMon</value>
   </data>
@@ -1126,9 +1057,6 @@ Fabricant : {1}
   </data>
   <data name="Yes" xml:space="preserve">
     <value>Oui</value>
-  </data>
-  <data name="KilobitsPerSecond" xml:space="preserve">
-    <value>Kbps</value>
   </data>
   <data name="PaletteColorblind" xml:space="preserve">
     <value>Daltonisme</value>
@@ -1247,12 +1175,6 @@ Fabricant : {1}
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>Direct</value>
-  </data>
-  <data name="SnapshotMode" xml:space="preserve">
-    <value>Capture</value>
-  </data>
-  <data name="CaptureLatestSnapshot" xml:space="preserve">
-    <value>Sélectionner le dernier échantillon enregistré. L&apos;enregistrement et les valeurs du haut restent en direct.</value>
   </data>
   <data name="PaletteNeonVivid" xml:space="preserve">
     <value>Neon</value>
@@ -1411,7 +1333,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>Application</value></data>
-  <data name="CpuClockDescription" xml:space="preserve"><value>Fréquence actuelle du processeur indiquée par Windows, moyenne des processeurs logiques.</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>Faire glisser pour redimensionner le graphique et les processus</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>Processus</value></data>
   <data name="Services" xml:space="preserve"><value>Services</value></data>
@@ -1433,7 +1354,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ServicesCollecting" xml:space="preserve"><value>Collecte des services et des métriques de processus…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>Lectures de service indisponibles. Nouvelle tentative chaque seconde.</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>Aucun service ne correspond à cette recherche et à ce filtre d'état.</value></data>
-  <data name="ServiceWorkerExplanation" xml:space="preserve"><value>Les processus de travail sont déduits de la hiérarchie observée. Les services partagés utilisent le total de leur hôte. La rétention configurée et la mémoire limitent cet historique.</value></data>
   <data name="SelectService" xml:space="preserve"><value>Sélectionnez un service ou un processus</value></data>
   <data name="ExpandService" xml:space="preserve"><value>Développer ou réduire {0}</value></data>
   <data name="SharedServiceHost" xml:space="preserve"><value>Hôte partagé · {0} · PID {1}</value></data>
@@ -1448,8 +1368,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ServicePausing" xml:space="preserve"><value>Mise en pause</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>En pause</value></data>
   <data name="ServiceActionFailed" xml:space="preserve"><value>Échec de l'action de service : {0} Réessayez ou gérez le service dans Services Windows.</value></data>
-  <data name="ServicesBy" xml:space="preserve"><value>services par</value></data>
-  <data name="NumberOfTopServices" xml:space="preserve"><value>Nombre de processus hôtes de services affichés</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>Processus auxiliaires</value></data>
   <data name="ServiceAverageSummary" xml:space="preserve"><value>CPU et E/S · moyenne sur 5 secondes</value></data>
   <data name="ServiceWorkersIncluded" xml:space="preserve"><value>Processus auxiliaires inclus</value></data>
@@ -1511,8 +1429,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="DetailQueueLength" xml:space="preserve"><value>Longueur de file</value></data>
   <data name="DetailFreeSpace" xml:space="preserve"><value>Espace libre</value></data>
   <data name="UsageTab" xml:space="preserve"><value>Utilisation</value></data>
-  <data name="UsageAppsBy" xml:space="preserve"><value>applications par</value></data>
-  <data name="UsageNumberOfApps" xml:space="preserve"><value>Nombre d’applications affichées</value></data>
   <data name="UsageSort" xml:space="preserve"><value>Classer les applications par</value></data>
   <data name="UsageSearch" xml:space="preserve"><value>Rechercher des applications</value></data>
   <data name="UsageApp" xml:space="preserve"><value>Application</value></data>
@@ -1521,7 +1437,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="UsageGpuTime" xml:space="preserve"><value>Temps GPU</value></data>
   <data name="UsageLastActive" xml:space="preserve"><value>Dernière activité</value></data>
   <data name="UsageNow" xml:space="preserve"><value>maintenant</value></data>
-  <data name="UsageSummary" xml:space="preserve"><value>Depuis {0:t} ({1}) · machine occupée {2} sur {3} processeurs logiques</value></data>
   <data name="UsageNotAttributed" xml:space="preserve"><value>Non attribué</value></data>
   <data name="UsageNotAttributedHelp" xml:space="preserve"><value>Temps CPU de la machine attribué à aucune application : processus démarrés et terminés entre deux mesures, première et dernière fraction de seconde de chaque processus, et processus dont le temps CPU n’a pas pu être lu.</value></data>
   <data name="UsageOtherApps" xml:space="preserve"><value>Autres applications</value></data>
@@ -1530,9 +1445,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="UsageResetConfirm" xml:space="preserve"><value>Effacer tous les totaux d’utilisation et recommencer à compter maintenant ?</value></data>
   <data name="UsageShowInProcesses" xml:space="preserve"><value>Afficher dans Processus</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>Cette application n’est plus dans l’historique enregistré.</value></data>
-  <data name="UsageLiveNote" xml:space="preserve"><value>Les totaux d’utilisation sont en direct ; la capture sélectionnée s’applique aux Processus et aux Services.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>Aucune application ne correspond à la recherche ou au filtre.</value></data>
-  <data name="UsageCollecting" xml:space="preserve"><value>Collecte de l’utilisation…</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Temps processeur de tous ses processus. Avec plusieurs cœurs occupés, il augmente plus vite que l’horloge.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>Temps CPU en part de tout le temps CPU occupé de la machine depuis le début du suivi.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Temps pendant lequel son moteur GPU le plus occupé était actif.</value></data>
@@ -1611,7 +1524,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>Le dossier des journaux de performances n’a pas pu être ouvert.</value></data>
   <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>L’enregistrement des performances n’a pas pu être modifié. WinMon continue la surveillance normalement.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Général</value></data>
-  <data name="SettingsMonitoring" xml:space="preserve"><value>Surveillance</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Sections des paramètres</value></data>
   <data name="StartupViewLabel" xml:space="preserve"><value>Vue au démarrage</value></data>
   <data name="StartupViewLastUsed" xml:space="preserve"><value>Dernière vue utilisée</value></data>
@@ -1669,10 +1581,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="GaugePeakDownload" xml:space="preserve"><value>Réception</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Débit du disque</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>RAM utilisée</value></data>
-  <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>Mémoire GPU utilisée</value></data>
   <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>La ligne foncée marque la mesure d’utilisation la plus élevée de la fenêtre de pic.</value></data>
-  <data name="PeakLastTwoMinutesExplanation" xml:space="preserve"><value>Le trait foncé indique la valeur la plus élevée des deux dernières minutes.</value></data>
-  <data name="ResourceGauges" xml:space="preserve"><value>Jauges des ressources</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Aiguille</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Cuvette</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Arc segmenté</value></data>
@@ -1721,7 +1630,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ResourceTrendsSaveError" xml:space="preserve"><value>Les tendances des ressources sont disponibles en mémoire, mais les derniers relevés n&amp;apos;ont pas pu être enregistrés. Vérifiez l'accès au fichier d'historique local.</value></data>
   <data name="ResourceTrendsOff" xml:space="preserve"><value>L&apos;enregistrement est désactivé. Les tendances déjà enregistrées restent disponibles.</value></data>
   <data name="ResourceTrendsClearError" xml:space="preserve"><value>Les tendances des ressources n&apos;ont pas pu être effacées. Vérifiez l&apos;accès au fichier d&apos;historique local.</value></data>
-  <data name="FlightRecorderView" xml:space="preserve"><value>Vue de l&apos;historique</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>Historique détaillé</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>Tendances longues</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>Plage de tendance</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>Ouvrir l&apos;historique détaillé</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>Dernières 24 heures</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>7 derniers jours</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>Les tendances longues commencent lorsque WinMon enregistre de nouvelles mesures. Laissez WinMon en cours d&apos;exécution pour créer un historique.</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · moyennes d&apos;une minute ; {2} minutes observées sur {3}. Les lacunes signifient qu&apos;il n&apos;y a pas de mesure.</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · {2:N0} s observées</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>Aucune mesure pour cette minute.</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>En cours</value></data><data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>Les mesures détaillées ne sont plus disponibles pour cette minute.</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>Ressource modifiée.</value></data>
+  <data name="FlightRecorderView" xml:space="preserve"><value>Vue de l&apos;historique</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>Historique détaillé</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>Tendances longues</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>Plage de tendance</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>Ouvrir l&apos;historique détaillé</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>Dernières 24 heures</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>7 derniers jours</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>Les tendances longues commencent lorsque WinMon enregistre de nouvelles mesures. Laissez WinMon en cours d&apos;exécution pour créer un historique.</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · moyennes d&apos;une minute ; {2} minutes observées sur {3}. Les lacunes signifient qu&apos;il n&apos;y a pas de mesure.</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · {2:N0} s observées</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>Aucune mesure pour cette minute.</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>En cours</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>Ressource modifiée.</value></data>
   <data name="ActivityTotal" xml:space="preserve"><value>Total</value></data>
   <data name="ActivityActive" xml:space="preserve"><value>Actives</value></data>
   <data name="ProcessFileVersionLabel" xml:space="preserve"><value>Version du fichier</value></data>
@@ -1731,16 +1640,13 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ChartLogicalProcessors" xml:space="preserve"><value>Processeurs logiques</value></data>
   <data name="LogicalProcessorLabel" xml:space="preserve"><value>CPU {0}</value></data>
   <data name="LogicalProcessorsHeading" xml:space="preserve"><value>CPU · {0} processeurs logiques</value></data>
-  <data name="LogicalProcessorScale" xml:space="preserve"><value>Chaque graphique : 0–100%</value></data>
   <data name="LogicalProcessorHistoryHelp" xml:space="preserve"><value>Historique CPU par processeur logique. Cliquez pour examiner ; les flèches déplacent, Fin revient au direct.</value></data>
   <data name="ConnectionsTab" xml:space="preserve"><value>Connexions</value></data>
-  <data name="ConnectionsLive" xml:space="preserve"><value>Connexions actives</value></data>
   <data name="ConnectionsSearch" xml:space="preserve"><value>Rechercher un nom de processus ou un PID</value></data>
   <data name="ConnectionsProtocol" xml:space="preserve"><value>Protocole</value></data>
   <data name="ConnectionsLocalEndpoint" xml:space="preserve"><value>Point de terminaison local</value></data>
   <data name="ConnectionsRemoteEndpoint" xml:space="preserve"><value>Point de terminaison distant</value></data>
   <data name="ConnectionsState" xml:space="preserve"><value>État</value></data>
-  <data name="ConnectionsNote" xml:space="preserve"><value>UDP affiche uniquement les points de terminaison locaux. Le nombre de connexions n’indique pas le volume de trafic.</value></data>
   <data name="ConnectionsNetworkProvisional" xml:space="preserve"><value>Les débits réseau par processus utilisent une fenêtre d’événements différée et provisoire.</value></data>
   <data name="ConnectionsNetworkOwnerTotals" xml:space="preserve"><value>Totaux du processus/de l’exécutable (tous les protocoles)</value></data>
   <data name="ConnectionsUnavailable" xml:space="preserve"><value>Les données de connexion ne sont pas disponibles.</value></data>
@@ -1748,11 +1654,8 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ConnectionsEmpty" xml:space="preserve"><value>Aucune connexion correspondante.</value></data>
   <data name="ConnectionsLoading" xml:space="preserve"><value>Lecture des connexions…</value></data>
   <data name="ConnectionsShowProcess" xml:space="preserve"><value>Afficher dans Processus</value></data>
-  <data name="ConnectionsExpand" xml:space="preserve"><value>Développer les connexions de {0}</value></data>
-  <data name="ConnectionsCollapse" xml:space="preserve"><value>Réduire les connexions de {0}</value></data>
   <data name="ConnectionsProcess" xml:space="preserve"><value>Processus / PID</value></data>
   <data name="ConnectionsUnknownProcess" xml:space="preserve"><value>Processus inconnu</value></data>
-  <data name="ConnectionsLiveOnly" xml:space="preserve"><value>Les connexions restent actives tandis que le graphique de ressources affiche l’historique.</value></data>
   <data name="ConnectionsTcpStateClosed" xml:space="preserve"><value>Fermée</value></data>
   <data name="ConnectionsTcpStateListen" xml:space="preserve"><value>En écoute</value></data>
   <data name="ConnectionsTcpStateSynSent" xml:space="preserve"><value>SYN envoyé</value></data>
@@ -1766,21 +1669,10 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ConnectionsTcpStateTimeWait" xml:space="preserve"><value>Attente de temporisation</value></data>
   <data name="ConnectionsTcpStateDeleteTcb" xml:space="preserve"><value>Suppression</value></data>
   <data name="ConnectionsDetails" xml:space="preserve"><value>Détails de la connexion</value></data>
-  <data name="ConnectionsCounts" xml:space="preserve"><value>{0} TCP · {1} UDP</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>Matériel</value></data>
-  <data name="GuideLabel" xml:space="preserve"><value>Guide</value></data>
-  <data name="InfoAbout" xml:space="preserve"><value>À propos</value></data>
   <data name="GuideTitle" xml:space="preserve"><value>Guide de WinMon</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>Les mises à jour sont gérées par Microsoft Store.</value></data>
-  <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1} ports</value></data>
-  <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0} adresses · {1} ports</value></data>
-  <data name="ConnectionsAddressesSinglePort" xml:space="preserve"><value>{0} adresses · 1 port</value></data>
   <data name="ConnectionsProcessCount" xml:space="preserve"><value>{0} processus</value></data>
-  <data name="ConnectionsStateCount" xml:space="preserve"><value>{0} {1}</value></data>
-  <data name="ConnectionsUnavailableCount" xml:space="preserve"><value>{0} indisponible</value></data>
-  <data name="ConnectionsIndividualHelp" xml:space="preserve"><value>Une ligne par point de terminaison</value></data>
-  <data name="ConnectionsGroupedHelp" xml:space="preserve"><value>Regrouper les points de terminaison par exécutable</value></data>
-  <data name="ConnectionsEndpointProtocol" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CollapseChartPanel" xml:space="preserve">
     <value>Réduire la section du graphique</value>
   </data>
@@ -1797,7 +1689,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ServicesTabHelp" xml:space="preserve"><value>Consultez l’état et les ressources des services Windows, avec leurs processus hôtes et de travail. Démarrez, arrêtez ou redémarrez les services actuels lorsque cela est autorisé.</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>Comparez le temps CPU, le temps GPU et les E/S cumulés par application depuis le lancement de WinMon ou la remise à zéro, même pour les applications fermées.</value></data>
   <data name="ConnectionsTabHelp" xml:space="preserve"><value>Comparez les applications par débit reçu/envoyé et nombre TCP/UDP. Épinglez les applications au-dessus du classement. Ouvrez Propriétés pour les adresses et les états. La capture suit l’échantillon sélectionné.</value></data>
-  <data name="ConnectionsTop" xml:space="preserve"><value>Nombre des applications principales</value></data>
   <data name="ConnectionsRankBy" xml:space="preserve"><value>Classer les applications par</value></data>
   <data name="ConnectionsReceiveRate" xml:space="preserve"><value>Réception/s</value></data>
   <data name="ConnectionsSendRate" xml:space="preserve"><value>Envoi/s</value></data>
@@ -1939,13 +1830,9 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="CliWarmingUp" xml:space="preserve"><value>Initialisation : attente de la première mesure.</value></data>
   <data name="CliPaused" xml:space="preserve"><value>EN PAUSE</value></data>
   <data name="CliLive" xml:space="preserve"><value>EN DIRECT</value></data>
-  <data name="CliWatchKeys" xml:space="preserve"><value>1 CPU  2 Mémoire  3 GPU  4 E/S  5 Threads  6 Handles
-/ Filtre  Esc Effacer  Espace Pause  Q Quitter
-Haut/Bas Défiler  PgPréc/PgSuiv Page  Début Première</value></data>
   <data name="CliFilterEditing" xml:space="preserve"><value>Filtre : {0}_ · Enter Appliquer · Esc Annuler</value></data>
   <data name="CliWatchFilter" xml:space="preserve"><value>Filtre : {0}</value></data>
   <data name="CliWatchRows" xml:space="preserve"><value>Lignes {0}-{1} sur {2}</value></data>
-  <data name="CliHistorySummary" xml:space="preserve"><value>{0} · {1} s · 0–{2} · du plus ancien au plus récent</value></data>
   <data name="CliRateHistory" xml:space="preserve"><value>{0}s · 0–{1}</value></data>
   <data name="CliResourceHistory" xml:space="preserve"><value>{0} s · 0–100 %</value></data>
   <data name="CliScaledHistory" xml:space="preserve"><value>{0} s · {1}–{2} %</value></data>
@@ -2240,7 +2127,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>Capteur</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>Surveiller la température du processeur</value></data>
-  <data name="CpuTemperatureMonitoringNote" xml:space="preserve"><value>Lit le capteur de boîtier ou de puce du processeur via le service de capteurs local WinMon facultatif. La configuration nécessite une approbation administrateur. Installez séparément le pilote officiel PawnIO avant d’activer cette fonctionnalité.</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>La surveillance de la température du processeur est désactivée.</value></data>
   <data name="CpuTemperatureMonitoringEnabling" xml:space="preserve"><value>Application du paramètre de surveillance de la température du processeur…</value></data>
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>La surveillance de la température du processeur démarre.</value></data>
@@ -2254,13 +2140,9 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>Supprimer le service de capteurs du processeur…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>Supprimer le service de capteurs du processeur pour tous les utilisateurs Windows de cet ordinateur ? L’autorisation d’un administrateur est requise. La surveillance de la température du processeur s’arrêtera pour tous les utilisateurs.</value></data>
   <data name="CpuTemperatureMonitoringRepair" xml:space="preserve"><value>Réparer la surveillance de la température du processeur</value></data>
-  <data name="SettingsSensors" xml:space="preserve"><value>Capteurs</value></data>
-  <data name="GaugeGpuPower" xml:space="preserve"><value>Puiss. {0}</value></data>
-  <data name="SensorHardwareMonitoring" xml:space="preserve"><value>Surveillance du matériel</value></data>
   <data name="SensorEnableHardware" xml:space="preserve"><value>Activer les capteurs matériels</value></data>
   <data name="DetailCpuFans" xml:space="preserve"><value>Ventilateurs du processeur</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>Ventilateurs système</value></data>
-  <data name="SensorHardwareNote" xml:space="preserve"><value>Le service de capteurs facultatif lit la température du processeur et la vitesse des ventilateurs compatibles. Installez séparément le pilote PawnIO officiel. La configuration nécessite des droits d’administrateur.</value></data>
   <data name="SettingsDevices" xml:space="preserve"><value>Appareils surveillés</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>Choisissez les périphériques des jauges et graphiques de ressources.</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>Processeur graphique</value></data>
@@ -2269,7 +2151,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="GpuDeviceUnavailableNote" xml:space="preserve"><value>Ce GPU est indisponible. Choisissez un autre GPU ou Automatique.</value></data>
   <data name="GpuCurrentDevice" xml:space="preserve"><value>Surveillance actuelle : {0}</value></data>
   <data name="GpuDiscoveryFailed" xml:space="preserve"><value>Échec de la détection des GPU. Fermez puis rouvrez les paramètres.</value></data>
-  <data name="ServicesIntro" xml:space="preserve"><value>Services facultatifs en arrière-plan. La configuration initiale nécessite une autorisation administrateur.</value></data>
   <data name="ServicesHardwareHeading" xml:space="preserve"><value>Capteurs matériels</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Affiche les mesures disponibles pour le processeur, la carte mère, le GPU et les disques. La configuration requiert une autorisation administrative et installe le pilote PawnIO au besoin.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon n’a pas pu installer PawnIO. Réessayez d’activer les capteurs matériels.</value></data>
@@ -2298,8 +2179,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="FlightRecorderTrendPeak" xml:space="preserve"><value>Pic de {0} à {1:T}</value></data>
   <data name="FlightRecorderTrendFindIncident" xml:space="preserve"><value>Rechercher un incident enregistré</value></data>
   <data name="FlightRecorderTrendIncidentMissing" xml:space="preserve"><value>Aucun incident enregistré ne contient la mesure du pic.</value></data>
-  <data name="CaptureScopedMetric" xml:space="preserve"><value>Type de règle ciblée</value></data>
-  <data name="CaptureAddScopedRule" xml:space="preserve"><value>Ajouter une règle ciblée</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Supprimer</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Jusqu’à {0} cibles par mesure.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Une règle existe déjà pour cette cible et cette mesure.</value></data>
@@ -2400,7 +2279,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Toujours au premier plan</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Paramètres…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Exporter en CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Test de charge CPU/GPU…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — Test de charge CPU/GPU</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Charge</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>Configuration</value></data>
@@ -2460,7 +2338,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Passer à la section précédente</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
-  <data name="StressLaunchFailed" xml:space="preserve"><value>Impossible de démarrer le test de charge. Réessayez ou consultez les journaux de WinMon.</value></data>
   <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>Une mise à jour du service réseau est requise. Exécutez : WinMon.Cli network install</value></data>
   <data name="UsageResetTotals" xml:space="preserve"><value>Réinitialiser les totaux d’utilisation</value></data>
   <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>Supprimer le service de capteurs du processeur</value></data>
@@ -2470,9 +2347,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 plantage · Dernier : {0}</value></data>
   <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>1 processus nécessite les droits administrateur</value></data>
   <data name="MemoryModule" xml:space="preserve"><value>1 module mémoire</value></data>
-  <data name="SpeedTestMenu" xml:space="preserve"><value>Test de débit réseau…</value></data>
   <data name="SpeedTestTitle" xml:space="preserve"><value>Test de débit réseau</value></data>
-  <data name="SpeedTestServer" xml:space="preserve"><value>Serveur</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Automatique (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>Fournisseur</value></data>
@@ -2508,7 +2383,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="SpeedTestNoServer" xml:space="preserve"><value>Aucun serveur de test M-Lab n’est disponible. Réessayez plus tard.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>Le test de débit a échoué. Vérifiez votre connexion et réessayez.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Relancer le test</value></data>
-  <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir le test de débit réseau.</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir la page de politique de M-Lab.</value></data>
   <data name="MemoryTestTitle" xml:space="preserve"><value>Test de vitesse mémoire</value></data>
   <data name="MemoryTestDescription" xml:space="preserve"><value>Mesure la vitesse à laquelle ce PC transfère les données en mémoire et y accède.</value></data>
@@ -2526,9 +2400,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} ns</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>Libérez de la mémoire et relancez le test.</value></data>
-  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon n’a pas pu ouvrir le test de vitesse mémoire.</value></data>
   <data name="DiskTestTitle" xml:space="preserve"><value>Test de vitesse du disque</value></data>
-  <data name="DiskTestMenu" xml:space="preserve"><value>Test de vitesse du disque…</value></data>
   <data name="DiskTestDrive" xml:space="preserve"><value>Lecteur</value></data>
   <data name="DiskTestFileSize" xml:space="preserve"><value>Taille du fichier de test</value></data>
   <data name="DiskTestTemporaryFile" xml:space="preserve"><value>Utilise un fichier de test temporaire sur le lecteur sélectionné.</value></data>
@@ -2549,7 +2421,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="DiskTestFailed" xml:space="preserve"><value>Le test a échoué. Vérifiez les droits d’écriture et l’espace libre du lecteur.</value></data>
   <data name="DiskTestCopied" xml:space="preserve"><value>Résultats copiés</value></data>
   <data name="DiskTestCopyFailed" xml:space="preserve"><value>Impossible de copier les résultats.</value></data>
-  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Impossible d’ouvrir le test de vitesse du disque.</value></data>
   <data name="DiskTestPasses" xml:space="preserve"><value>Passes</value></data>
   <data name="DiskTestPassNumber" xml:space="preserve"><value>Passe {0}</value></data>
   <data name="DiskTestPassProgress" xml:space="preserve"><value>Passe {0} sur {1} · {2}</value></data>

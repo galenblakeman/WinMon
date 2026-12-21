@@ -15,15 +15,8 @@
   <data name="AboutWinMon" xml:space="preserve">
     <value>О WinMon</value>
   </data>
-  <data name="AboutWinMonAndHardwareInformation" xml:space="preserve">
-    <value>Сведения об оборудовании, руководство по функциям, версия и обновления</value>
-  </data>
   <data name="AccessDeniedWindowsDidNotAllowWinMonToEndThis" xml:space="preserve">
     <value>Доступ запрещён. Windows не разрешила WinMon завершить процесс, либо он уже завершён.</value>
-  </data>
-  <data name="AdapterUtilizationOfTheBusiestEngineAcrossAvailableGPUs" xml:space="preserve">
-    <value>Адаптер {0} · {1}
-Загрузка самого занятого движка среди доступных GPU.</value>
   </data>
   <data name="AdditionalCPUSpecificationsUnavailableFromWindows" xml:space="preserve">
     <value>
@@ -59,9 +52,6 @@
   <data name="ATAPI" xml:space="preserve">
     <value>ATAPI</value>
   </data>
-  <data name="AvailableForLiveIndividualProcessesEndingAProcessCanLose" xml:space="preserve">
-    <value>Доступно для отдельных процессов в реальном времени. Завершение может привести к потере несохранённых данных.</value>
-  </data>
   <data name="AverageOverTheLast5SecondsWindowsCountsProcessCPU" xml:space="preserve">
     <value>Среднее за последние 5 секунд. Windows считает время CPU процесса с шагом 15,6 мс, поэтому отдельные секунды часто дают ноль.</value>
   </data>
@@ -72,9 +62,6 @@
     <value>Самый занятый движок за интервал, среднее по доступным интервалам за последние 5 секунд.
 Последний измеренный движок: {0} · адаптер {1}
 Проценты GPU процессов не складываются.</value>
-  </data>
-  <data name="BusiestGPU" xml:space="preserve">
-    <value>Самый занятый GPU</value>
   </data>
   <data name="BusiestGPUEnginePerProcessAveragedOverReadableIntervalsIn" xml:space="preserve">
     <value>Самый занятый движок GPU процесса, среднее по доступным интервалам за последние 5 секунд. Проценты не складываются.</value>
@@ -106,9 +93,6 @@
   </data>
   <data name="ChooseUpTo2Volumes" xml:space="preserve">
     <value>Выберите до 2 томов.</value>
-  </data>
-  <data name="ClearProcessSearch" xml:space="preserve">
-    <value>Очистить поиск процессов</value>
   </data>
   <data name="ClearSearch" xml:space="preserve">
     <value>Очистить поиск</value>
@@ -239,10 +223,6 @@
   <data name="Down" xml:space="preserve">
     <value>Не работает</value>
   </data>
-  <data name="DrawnAsADashedLineOnTheChart" xml:space="preserve">
-    <value>
-Показан на графике пунктиром.</value>
-  </data>
   <data name="EndPID" xml:space="preserve">
     <value>Завершить {0} (PID {1})…</value>
   </data>
@@ -290,9 +270,6 @@
   </data>
   <data name="GPU" xml:space="preserve">
     <value>GPU</value>
-  </data>
-  <data name="GPUCountersUnavailableOrCollectingAFreshInterval" xml:space="preserve">
-    <value>Счётчики GPU недоступны либо собирается новый интервал.</value>
   </data>
   <data name="GPUPercentagesRepresentDifferentEnginesAndCannotBeSummed" xml:space="preserve">
     <value>Проценты GPU относятся к разным движкам и не складываются.</value>
@@ -438,9 +415,6 @@ GPU {11} · {12}
   </data>
   <data name="Link" xml:space="preserve">
     <value> · канал {0}</value>
-  </data>
-  <data name="LinkSpeedUnavailable" xml:space="preserve">
-    <value> · скорость канала недоступна</value>
   </data>
   <data name="LinkSpeedUnavailableLabel" xml:space="preserve">
     <value>Скорость канала недоступна</value>
@@ -593,9 +567,6 @@ GPU {11} · {12}
   <data name="No" xml:space="preserve">
     <value>Нет</value>
   </data>
-  <data name="NoConnectedEthernetOrWiFiInterfaceAvailable" xml:space="preserve">
-    <value>Нет доступного подключённого интерфейса Ethernet или Wi-Fi.</value>
-  </data>
   <data name="NoDriveLettersAssigned" xml:space="preserve">
     <value>Буквы дисков не назначены</value>
   </data>
@@ -638,20 +609,11 @@ GPU {11} · {12}
   <data name="Number" xml:space="preserve">
     <value>Number</value>
   </data>
-  <data name="NumberOfProcessesShown" xml:space="preserve">
-    <value>Число отображаемых процессов</value>
-  </data>
-  <data name="NumberOfTopProcesses" xml:space="preserve">
-    <value>Число ведущих процессов</value>
-  </data>
   <data name="NVMe" xml:space="preserve">
     <value>NVMe</value>
   </data>
   <data name="OffClickTheBoxAndPressACombinationToSet" xml:space="preserve">
     <value>Отключено. Нажмите поле и введите сочетание.</value>
-  </data>
-  <data name="OfLink" xml:space="preserve">
-    <value> · {0} канала</value>
   </data>
   <data name="OfSlotsUsedFirmwareReported" xml:space="preserve">
     <value>Использовано слотов: {0} из {1} (по данным прошивки)</value>
@@ -738,9 +700,6 @@ GPU {11} · {12}
   <data name="ProcessesAtSAverage" xml:space="preserve">
     <value>Процессы в {0:HH:mm:ss} · среднее за {1} с{2}</value>
   </data>
-  <data name="ProcessesBy" xml:space="preserve">
-    <value>процессов по</value>
-  </data>
   <data name="ProcessesNeedAdministratorAccess" xml:space="preserve">
     <value>Процессов с требованием прав администратора: {0}</value>
   </data>
@@ -773,10 +732,6 @@ GPU {11} · {12}
   </data>
   <data name="ReadWriteIOIncludesFileNetworkAndDeviceOperations" xml:space="preserve">
     <value>Ввод-вывод включает файлы, сеть и устройства, а не только диски.</value>
-  </data>
-  <data name="ReceiveSendTheValueIsTheBusierDirectionUtilizationIs" xml:space="preserve">
-    <value>{0}{1}{2}
-↓ приём · ↑ отправка. Основное значение — скорость приёма; загрузка относительно скорости соединения, а не пропускной способности Интернета.</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>Обновить</value>
@@ -812,10 +767,6 @@ GPU {11} · {12}
   <data name="ReturnToLiveToInspectCurrentActivity" xml:space="preserve">
     <value>Выберите «Вернуться к текущим», чтобы посмотреть активность.</value>
   </data>
-  <data name="RxTxMbps" xml:space="preserve">
-    <value>
-Приём {0:0.00} / Передача {1:0.00} Mbps</value>
-  </data>
   <data name="S" xml:space="preserve">
     <value>{0:0}с</value>
   </data>
@@ -836,9 +787,6 @@ GPU {11} · {12}
   </data>
   <data name="SearchNameOrPID" xml:space="preserve">
     <value>Имя или PID</value>
-  </data>
-  <data name="SearchProcessesByNameOrPID" xml:space="preserve">
-    <value>Поиск процессов по имени или PID</value>
   </data>
   <data name="SecondDrive" xml:space="preserve">
     <value>Второй диск</value>
@@ -888,9 +836,6 @@ GPU {11} · {12}
   </data>
   <data name="HardwareSnapshotTime" xml:space="preserve">
     <value>Собрано: {0:HH:mm:ss zzz}</value>
-  </data>
-  <data name="SnapshotTakenWhenOpenedOrRefreshed" xml:space="preserve">
-    <value>Собирается при открытии или обновлении.</value>
   </data>
   <data name="SnapshotUnavailableTryRefresh" xml:space="preserve">
     <value>Сведения об оборудовании недоступны. Обновите данные.</value>
@@ -999,9 +944,6 @@ GPU {11} · {12}
   <data name="Top" xml:space="preserve">
     <value>Топ</value>
   </data>
-  <data name="TotalMachine" xml:space="preserve">
-    <value>Вся система</value>
-  </data>
   <data name="Unattributed" xml:space="preserve">
     <value>{0:0.0}% не отнесено к процессам</value>
   </data>
@@ -1056,9 +998,6 @@ GPU {11} · {12}
   <data name="Value60Minutes" xml:space="preserve">
     <value>60 минут</value>
   </data>
-  <data name="VersionPlusCPUMemoryGraphicsVolumesAndNetworkHardware" xml:space="preserve">
-    <value>Сведения об оборудовании, руководство по функциям, версия и обновления</value>
-  </data>
   <data name="Virtual" xml:space="preserve">
     <value> · Виртуальный</value>
   </data>
@@ -1071,11 +1010,6 @@ GPU {11} · {12}
   <data name="VirtualizationExtensionsWindowsReported" xml:space="preserve">
     <value>Расширения виртуализации (по данным Windows): {0}
 </value>
-  </data>
-  <data name="VolumeActiveTimeNotSpaceUsedReadWriteThroughputIn" xml:space="preserve">
-    <value>Том {0}
-Время активности, не занятое место. Скорость чтения/записи в MB/s.
-Недоступно при отключении или сборе нового интервала.</value>
   </data>
   <data name="VolumesManufacturerWindowsHealthStatus" xml:space="preserve">
     <value>Тома: {0}
@@ -1106,9 +1040,6 @@ GPU {11} · {12}
   <data name="WinMonIsAlreadyRunningRestoreItFromTheNotificationArea" xml:space="preserve">
     <value>WinMon уже запущен. Восстановите окно из области уведомлений.</value>
   </data>
-  <data name="WinMonResourceMonitor" xml:space="preserve">
-    <value>Монитор ресурсов WinMon</value>
-  </data>
   <data name="WinMonSettings" xml:space="preserve">
     <value>Настройки WinMon</value>
   </data>
@@ -1126,9 +1057,6 @@ GPU {11} · {12}
   </data>
   <data name="Yes" xml:space="preserve">
     <value>Да</value>
-  </data>
-  <data name="KilobitsPerSecond" xml:space="preserve">
-    <value>Kbps</value>
   </data>
   <data name="PaletteColorblind" xml:space="preserve">
     <value>Для дальтонизма</value>
@@ -1247,12 +1175,6 @@ GPU {11} · {12}
   </data>
   <data name="LiveMode" xml:space="preserve">
     <value>Онлайн</value>
-  </data>
-  <data name="SnapshotMode" xml:space="preserve">
-    <value>Захват</value>
-  </data>
-  <data name="CaptureLatestSnapshot" xml:space="preserve">
-    <value>Выбрать последний записанный замер. Запись и верхние показания обновляются в реальном времени.</value>
   </data>
   <data name="PaletteNeonVivid" xml:space="preserve">
     <value>Neon</value>
@@ -1411,7 +1333,6 @@ GPU {11} · {12}
   <data name="ProcessDumpFailed" xml:space="preserve"><value>Could not create the dump: {0}</value></data>
   <data name="ProcessFileMissing" xml:space="preserve"><value>The recorded executable no longer exists at this location.</value></data>
   <data name="ProcessApplicationLabel" xml:space="preserve"><value>Приложение</value></data>
-  <data name="CpuClockDescription" xml:space="preserve"><value>Текущая частота ЦП по данным Windows, среднее по логическим процессорам.</value></data>
   <data name="ResizeChartAndProcesses" xml:space="preserve"><value>Перетащите для изменения высоты графика и процессов</value></data>
   <data name="ProcessesTab" xml:space="preserve"><value>Процессы</value></data>
   <data name="Services" xml:space="preserve"><value>Службы</value></data>
@@ -1433,7 +1354,6 @@ GPU {11} · {12}
   <data name="ServicesCollecting" xml:space="preserve"><value>Сбор данных о службах и метрик процессов…</value></data>
   <data name="ServicesUnavailable" xml:space="preserve"><value>Показания служб недоступны. Повторная попытка каждую секунду.</value></data>
   <data name="NoServicesMatch" xml:space="preserve"><value>Нет служб, соответствующих этому поиску и фильтру состояния.</value></data>
-  <data name="ServiceWorkerExplanation" xml:space="preserve"><value>Рабочие процессы определяются по наблюдаемой иерархии. Общие службы используют суммарные данные хоста. История зависит от срока хранения и ограничений памяти.</value></data>
   <data name="SelectService" xml:space="preserve"><value>Выберите службу или процесс</value></data>
   <data name="ExpandService" xml:space="preserve"><value>Развернуть или свернуть {0}</value></data>
   <data name="SharedServiceHost" xml:space="preserve"><value>Общий хост · {0} · PID {1}</value></data>
@@ -1448,8 +1368,6 @@ GPU {11} · {12}
   <data name="ServicePausing" xml:space="preserve"><value>Приостанавливается</value></data>
   <data name="ServicePaused" xml:space="preserve"><value>Приостановлена</value></data>
   <data name="ServiceActionFailed" xml:space="preserve"><value>Сбой действия со службой: {0} Повторите попытку или управляйте службой в оснастке «Службы» Windows.</value></data>
-  <data name="ServicesBy" xml:space="preserve"><value>служб по</value></data>
-  <data name="NumberOfTopServices" xml:space="preserve"><value>Количество ведущих процессов служб</value></data>
   <data name="ServiceWorkers" xml:space="preserve"><value>Рабочие процессы</value></data>
   <data name="ServiceAverageSummary" xml:space="preserve"><value>ЦП и ввод-вывод · среднее за 5 секунд</value></data>
   <data name="ServiceWorkersIncluded" xml:space="preserve"><value>С рабочими процессами</value></data>
@@ -1511,8 +1429,6 @@ GPU {11} · {12}
   <data name="DetailQueueLength" xml:space="preserve"><value>Длина очереди</value></data>
   <data name="DetailFreeSpace" xml:space="preserve"><value>Свободное место</value></data>
   <data name="UsageTab" xml:space="preserve"><value>Использование</value></data>
-  <data name="UsageAppsBy" xml:space="preserve"><value>приложений по</value></data>
-  <data name="UsageNumberOfApps" xml:space="preserve"><value>Число показываемых приложений</value></data>
   <data name="UsageSort" xml:space="preserve"><value>Сортировать приложения по</value></data>
   <data name="UsageSearch" xml:space="preserve"><value>Поиск приложений</value></data>
   <data name="UsageApp" xml:space="preserve"><value>Приложение</value></data>
@@ -1521,7 +1437,6 @@ GPU {11} · {12}
   <data name="UsageGpuTime" xml:space="preserve"><value>Время ГП</value></data>
   <data name="UsageLastActive" xml:space="preserve"><value>Последняя активность</value></data>
   <data name="UsageNow" xml:space="preserve"><value>сейчас</value></data>
-  <data name="UsageSummary" xml:space="preserve"><value>С {0:t} ({1}) · занятость компьютера {2} на {3} логических процессорах</value></data>
   <data name="UsageNotAttributed" xml:space="preserve"><value>Не распределено</value></data>
   <data name="UsageNotAttributedHelp" xml:space="preserve"><value>Время ЦП компьютера, не отнесённое ни к одному приложению: процессы, которые запустились и завершились между замерами, первая и последняя неполная секунда каждого процесса и процессы, время ЦП которых не удалось прочитать.</value></data>
   <data name="UsageOtherApps" xml:space="preserve"><value>Другие приложения</value></data>
@@ -1530,9 +1445,7 @@ GPU {11} · {12}
   <data name="UsageResetConfirm" xml:space="preserve"><value>Очистить все итоги использования и начать подсчёт заново?</value></data>
   <data name="UsageShowInProcesses" xml:space="preserve"><value>Показать в процессах</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>Этого приложения больше нет в записанной истории.</value></data>
-  <data name="UsageLiveNote" xml:space="preserve"><value>Итоги использования обновляются онлайн; выбранный захват относится к процессам и службам.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>Нет приложений, соответствующих поиску или фильтру.</value></data>
-  <data name="UsageCollecting" xml:space="preserve"><value>Сбор данных об использовании…</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Время процессора всех её процессов. При нескольких занятых ядрах растёт быстрее часов.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>Время ЦП как доля всего времени занятости ЦП компьютера с начала подсчёта.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Время занятости её самого загруженного движка ГП.</value></data>
@@ -1611,7 +1524,6 @@ GPU {11} · {12}
   <data name="OpenPerformanceLogsFolderFailed" xml:space="preserve"><value>Не удалось открыть папку журналов производительности.</value></data>
   <data name="PerformanceLogRequestFailed" xml:space="preserve"><value>Не удалось изменить запись производительности. WinMon продолжает обычный мониторинг.</value></data>
   <data name="SettingsGeneral" xml:space="preserve"><value>Общие</value></data>
-  <data name="SettingsMonitoring" xml:space="preserve"><value>Мониторинг</value></data>
   <data name="SettingsSections" xml:space="preserve"><value>Разделы параметров</value></data>
   <data name="StartupViewLabel" xml:space="preserve"><value>Вид при запуске</value></data>
   <data name="StartupViewLastUsed" xml:space="preserve"><value>Последний использованный вид</value></data>
@@ -1669,10 +1581,7 @@ GPU {11} · {12}
   <data name="GaugePeakDownload" xml:space="preserve"><value>Получение</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Пропускная способность диска</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>Используемая ОЗУ</value></data>
-  <data name="GaugePeakGpuMemoryUsed" xml:space="preserve"><value>Используемая память GPU</value></data>
   <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>Тёмная линия отмечает наибольшую загрузку в окне пика.</value></data>
-  <data name="PeakLastTwoMinutesExplanation" xml:space="preserve"><value>Тёмная линия показывает наибольшее значение за последние две минуты.</value></data>
-  <data name="ResourceGauges" xml:space="preserve"><value>Индикаторы ресурсов</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Стрелка</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Чаша</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Сегментная дуга</value></data>
@@ -1712,7 +1621,7 @@ GPU {11} · {12}
   <data name="KeepHistoryAcrossRestarts" xml:space="preserve"><value>Сохранять историю после перезапуска</value></data>
   <data name="KeepHistoryAcrossRestartsNote" xml:space="preserve"><value>Сохраняет на этом устройстве недавние имена и пути процессов, сведения о службах, сетевые адреса, трафик и использование за период. История удаляется по истечении выбранного срока хранения.</value></data>
   <data name="ResourceTrends" xml:space="preserve"><value>Тренды ресурсов</value></data><data name="KeepResourceTrends" xml:space="preserve"><value>Хранить тренды ресурсов 7 дней</value></data><data name="KeepResourceTrendsNote" xml:space="preserve"><value>Локально сохраняет минутные средние ресурсов и метки устройств во время работы WinMon. Отключение сохраняет существующие тренды, но останавливает новые записи.</value></data><data name="ClearResourceTrends" xml:space="preserve"><value>Очистить тренды ресурсов</value></data><data name="ClearResourceTrendsConfirm" xml:space="preserve"><value>Удалить с этого устройства все сохранённые тренды ресурсов? Это действие нельзя отменить.</value></data><data name="ResourceTrendsLoadError" xml:space="preserve"><value>Не удалось прочитать сохранённые тренды ресурсов. Существующий файл сохранён; показания текущего сеанса доступны. Очистите тренды, чтобы снова включить сохранение.</value></data><data name="ResourceTrendsLocked" xml:space="preserve"><value>Другой экземпляр WinMon сохраняет тренды ресурсов. Здесь доступны только показания текущего сеанса.</value></data><data name="ResourceTrendsSaveError" xml:space="preserve"><value>Тренды ресурсов доступны в памяти, но последние показания не удалось сохранить. Проверьте доступ к локальному файлу истории.</value></data><data name="ResourceTrendsOff" xml:space="preserve"><value>Запись отключена. Ранее записанные тренды остаются доступны.</value></data><data name="ResourceTrendsClearError" xml:space="preserve"><value>Не удалось очистить тренды ресурсов. Проверьте доступ к локальному файлу истории.</value></data>
-  <data name="FlightRecorderView" xml:space="preserve"><value>Просмотр истории</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>Подробная история</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>Длительные тренды</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>Диапазон тренда</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>Открыть подробную историю</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>Последние 24 часа</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>Последние 7 дней</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>Длительные тренды начинаются, когда WinMon записывает новые показания. Не закрывайте WinMon, чтобы создать историю.</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · одноминутные средние; наблюдалось {2} из {3} минут. Пропуски означают отсутствие показаний.</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · наблюдалось {2:N0} с</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>Нет показаний за эту минуту.</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>Выполняется</value></data><data name="FlightRecorderTrendDetailedUnavailable" xml:space="preserve"><value>Подробные показания больше недоступны для этой минуты.</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>Ресурс изменён.</value></data>
+  <data name="FlightRecorderView" xml:space="preserve"><value>Просмотр истории</value></data><data name="FlightRecorderDetailedHistory" xml:space="preserve"><value>Подробная история</value></data><data name="FlightRecorderLongerTrends" xml:space="preserve"><value>Длительные тренды</value></data><data name="FlightRecorderTrendRange" xml:space="preserve"><value>Диапазон тренда</value></data><data name="FlightRecorderOpenDetailed" xml:space="preserve"><value>Открыть подробную историю</value></data><data name="FlightRecorderTrend24Hours" xml:space="preserve"><value>Последние 24 часа</value></data><data name="FlightRecorderTrend7Days" xml:space="preserve"><value>Последние 7 дней</value></data><data name="FlightRecorderTrendEmpty" xml:space="preserve"><value>Длительные тренды начинаются, когда WinMon записывает новые показания. Не закрывайте WinMon, чтобы создать историю.</value></data><data name="FlightRecorderTrendCoverage" xml:space="preserve"><value>{0:G} – {1:G} · одноминутные средние; наблюдалось {2} из {3} минут. Пропуски означают отсутствие показаний.</value></data><data name="FlightRecorderTrendSelected" xml:space="preserve"><value>{0:G} · {1} · наблюдалось {2:N0} с</value></data><data name="FlightRecorderTrendNoReading" xml:space="preserve"><value>Нет показаний за эту минуту.</value></data><data name="FlightRecorderTrendInProgress" xml:space="preserve"><value>Выполняется</value></data><data name="FlightRecorderTrendDeviceChanged" xml:space="preserve"><value>Ресурс изменён.</value></data>
   <data name="ActivityTotal" xml:space="preserve"><value>Всего</value></data>
   <data name="ActivityActive" xml:space="preserve"><value>Активных</value></data>
   <data name="ProcessFileVersionLabel" xml:space="preserve"><value>Версия файла</value></data>
@@ -1722,16 +1631,13 @@ GPU {11} · {12}
   <data name="ChartLogicalProcessors" xml:space="preserve"><value>Логические процессоры</value></data>
   <data name="LogicalProcessorLabel" xml:space="preserve"><value>ЦП {0}</value></data>
   <data name="LogicalProcessorsHeading" xml:space="preserve"><value>ЦП · {0} логических процессоров</value></data>
-  <data name="LogicalProcessorScale" xml:space="preserve"><value>Каждый график: 0–100%</value></data>
   <data name="LogicalProcessorHistoryHelp" xml:space="preserve"><value>История ЦП по логическим процессорам. Нажмите для просмотра; стрелки перемещают, End возвращает к текущим данным.</value></data>
   <data name="ConnectionsTab" xml:space="preserve"><value>Подключения</value></data>
-  <data name="ConnectionsLive" xml:space="preserve"><value>Текущие подключения</value></data>
   <data name="ConnectionsSearch" xml:space="preserve"><value>Поиск по имени процесса или PID</value></data>
   <data name="ConnectionsProtocol" xml:space="preserve"><value>Протокол</value></data>
   <data name="ConnectionsLocalEndpoint" xml:space="preserve"><value>Локальная конечная точка</value></data>
   <data name="ConnectionsRemoteEndpoint" xml:space="preserve"><value>Удаленная конечная точка</value></data>
   <data name="ConnectionsState" xml:space="preserve"><value>Состояние</value></data>
-  <data name="ConnectionsNote" xml:space="preserve"><value>UDP показывает только локальные конечные точки. Количество подключений не является объемом трафика.</value></data>
   <data name="ConnectionsNetworkProvisional" xml:space="preserve"><value>Скорости сети по процессам используют отложенное предварительное окно времени событий.</value></data>
   <data name="ConnectionsNetworkOwnerTotals" xml:space="preserve"><value>Итоги процесса/исполняемого файла (все протоколы)</value></data>
   <data name="ConnectionsUnavailable" xml:space="preserve"><value>Данные о подключениях недоступны.</value></data>
@@ -1739,11 +1645,8 @@ GPU {11} · {12}
   <data name="ConnectionsEmpty" xml:space="preserve"><value>Нет подходящих подключений.</value></data>
   <data name="ConnectionsLoading" xml:space="preserve"><value>Чтение подключений…</value></data>
   <data name="ConnectionsShowProcess" xml:space="preserve"><value>Показать в процессах</value></data>
-  <data name="ConnectionsExpand" xml:space="preserve"><value>Развернуть подключения для {0}</value></data>
-  <data name="ConnectionsCollapse" xml:space="preserve"><value>Свернуть подключения для {0}</value></data>
   <data name="ConnectionsProcess" xml:space="preserve"><value>Процесс / PID</value></data>
   <data name="ConnectionsUnknownProcess" xml:space="preserve"><value>Неизвестный процесс</value></data>
-  <data name="ConnectionsLiveOnly" xml:space="preserve"><value>Подключения остаются текущими, пока диаграмма ресурсов показывает журнал.</value></data>
   <data name="ConnectionsTcpStateClosed" xml:space="preserve"><value>Закрыто</value></data>
   <data name="ConnectionsTcpStateListen" xml:space="preserve"><value>Прослушивание</value></data>
   <data name="ConnectionsTcpStateSynSent" xml:space="preserve"><value>SYN отправлен</value></data>
@@ -1757,21 +1660,10 @@ GPU {11} · {12}
   <data name="ConnectionsTcpStateTimeWait" xml:space="preserve"><value>Ожидание времени</value></data>
   <data name="ConnectionsTcpStateDeleteTcb" xml:space="preserve"><value>Удаление</value></data>
   <data name="ConnectionsDetails" xml:space="preserve"><value>Сведения о подключении</value></data>
-  <data name="ConnectionsCounts" xml:space="preserve"><value>TCP {0} · UDP {1}</value></data>
   <data name="InfoHardware" xml:space="preserve"><value>Оборудование</value></data>
-  <data name="GuideLabel" xml:space="preserve"><value>Руководство</value></data>
-  <data name="InfoAbout" xml:space="preserve"><value>О программе</value></data>
   <data name="GuideTitle" xml:space="preserve"><value>Руководство WinMon</value></data>
   <data name="InfoStoreUpdates" xml:space="preserve"><value>Обновлениями управляет Microsoft Store.</value></data>
-  <data name="ConnectionsAddressPorts" xml:space="preserve"><value>{0} · {1} портов</value></data>
-  <data name="ConnectionsAddressesPorts" xml:space="preserve"><value>{0} адресов · {1} портов</value></data>
-  <data name="ConnectionsAddressesSinglePort" xml:space="preserve"><value>{0} адресов · 1 порт</value></data>
   <data name="ConnectionsProcessCount" xml:space="preserve"><value>{0} процессов</value></data>
-  <data name="ConnectionsStateCount" xml:space="preserve"><value>{0} {1}</value></data>
-  <data name="ConnectionsUnavailableCount" xml:space="preserve"><value>{0} недоступно</value></data>
-  <data name="ConnectionsIndividualHelp" xml:space="preserve"><value>Одна строка на конечную точку</value></data>
-  <data name="ConnectionsGroupedHelp" xml:space="preserve"><value>Группировать конечные точки по исполняемому файлу</value></data>
-  <data name="ConnectionsEndpointProtocol" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CollapseChartPanel" xml:space="preserve">
     <value>Свернуть раздел графика</value>
   </data>
@@ -1788,7 +1680,6 @@ GPU {11} · {12}
   <data name="ServicesTabHelp" xml:space="preserve"><value>Проверяйте состояние и ресурсы служб Windows, включая хост-процессы и рабочие процессы. Запускайте, останавливайте или перезапускайте текущие службы, когда это разрешено.</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>Сравнивайте суммарное время CPU, GPU и ввод-вывод приложений с запуска WinMon или сброса итогов, включая уже завершённые приложения.</value></data>
   <data name="ConnectionsTabHelp" xml:space="preserve"><value>Сравнивайте приложения по скорости приёма/отправки и числу TCP/UDP. Закрепляйте приложения над списком. Адреса и состояния доступны в свойствах. Захват соответствует выбранному образцу.</value></data>
-  <data name="ConnectionsTop" xml:space="preserve"><value>Количество ведущих приложений</value></data>
   <data name="ConnectionsRankBy" xml:space="preserve"><value>Сортировать приложения по</value></data>
   <data name="ConnectionsReceiveRate" xml:space="preserve"><value>Приём/с</value></data>
   <data name="ConnectionsSendRate" xml:space="preserve"><value>Отправка/с</value></data>
@@ -1930,13 +1821,9 @@ GPU {11} · {12}
   <data name="CliWarmingUp" xml:space="preserve"><value>Подготовка: ожидание измеренного образца.</value></data>
   <data name="CliPaused" xml:space="preserve"><value>ПАУЗА</value></data>
   <data name="CliLive" xml:space="preserve"><value>ОНЛАЙН</value></data>
-  <data name="CliWatchKeys" xml:space="preserve"><value>1 ЦП  2 Память  3 ГП  4 Ввод-вывод  5 Потоки  6 Дескрипторы
-/ Фильтр  Esc Очистить  Пробел Пауза  Q Выход
-Вверх/Вниз Прокрутка  PgUp/PgDn Страница  Home Начало</value></data>
   <data name="CliFilterEditing" xml:space="preserve"><value>Фильтр: {0}_ · Enter Применить · Esc Отмена</value></data>
   <data name="CliWatchFilter" xml:space="preserve"><value>Фильтр: {0}</value></data>
   <data name="CliWatchRows" xml:space="preserve"><value>Строки {0}-{1} из {2}</value></data>
-  <data name="CliHistorySummary" xml:space="preserve"><value>{0} · {1} с · 0–{2} · от старых к новым</value></data>
   <data name="CliRateHistory" xml:space="preserve"><value>{0}s · 0–{1}</value></data>
   <data name="CliResourceHistory" xml:space="preserve"><value>{0} с · 0–100%</value></data>
   <data name="CliScaledHistory" xml:space="preserve"><value>{0} с · {1}–{2}%</value></data>
@@ -2228,7 +2115,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>Датчик</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>Отслеживать температуру ЦП</value></data>
-  <data name="CpuTemperatureMonitoringNote" xml:space="preserve"><value>Считывает датчик корпуса или кристалла ЦП через необязательную локальную службу датчиков WinMon. Для настройки требуется одобрение администратора. Перед включением этой функции отдельно установите официальный драйвер PawnIO.</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>Мониторинг температуры ЦП выключен.</value></data>
   <data name="CpuTemperatureMonitoringEnabling" xml:space="preserve"><value>Применяется настройка мониторинга температуры ЦП…</value></data>
   <data name="CpuTemperatureMonitoringStarting" xml:space="preserve"><value>Запускается мониторинг температуры ЦП.</value></data>
@@ -2242,13 +2128,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CpuTemperatureMonitoringRemove" xml:space="preserve"><value>Удалить службу датчиков ЦП…</value></data>
   <data name="CpuTemperatureMonitoringRemoveConfirm" xml:space="preserve"><value>Удалить службу датчиков ЦП для всех пользователей Windows на этом компьютере? Требуется одобрение администратора. Мониторинг температуры ЦП будет остановлен для всех пользователей.</value></data>
   <data name="CpuTemperatureMonitoringRepair" xml:space="preserve"><value>Восстановить мониторинг температуры ЦП</value></data>
-  <data name="SettingsSensors" xml:space="preserve"><value>Датчики</value></data>
-  <data name="GaugeGpuPower" xml:space="preserve"><value>{0} мощн.</value></data>
-  <data name="SensorHardwareMonitoring" xml:space="preserve"><value>Мониторинг оборудования</value></data>
   <data name="SensorEnableHardware" xml:space="preserve"><value>Включить датчики оборудования</value></data>
   <data name="DetailCpuFans" xml:space="preserve"><value>Вентиляторы процессора</value></data>
   <data name="DetailSystemFans" xml:space="preserve"><value>Системные вентиляторы</value></data>
-  <data name="SensorHardwareNote" xml:space="preserve"><value>Дополнительная служба датчиков считывает температуру процессора и скорость поддерживаемых вентиляторов. Установите официальный PawnIO отдельно. Для настройки нужны права администратора.</value></data>
   <data name="SettingsDevices" xml:space="preserve"><value>Отслеживаемые устройства</value></data>
   <data name="DevicesNote" xml:space="preserve"><value>Выберите устройства для индикаторов и графиков ресурсов.</value></data>
   <data name="GpuDeviceLabel" xml:space="preserve"><value>Графический процессор</value></data>
@@ -2257,7 +2139,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="GpuDeviceUnavailableNote" xml:space="preserve"><value>Этот GPU недоступен. Выберите другой GPU или автоматический режим.</value></data>
   <data name="GpuCurrentDevice" xml:space="preserve"><value>Сейчас отслеживается: {0}</value></data>
   <data name="GpuDiscoveryFailed" xml:space="preserve"><value>Не удалось обнаружить GPU. Закройте и снова откройте настройки.</value></data>
-  <data name="ServicesIntro" xml:space="preserve"><value>Дополнительные фоновые службы. Первоначальная настройка требует разрешения администратора.</value></data>
   <data name="ServicesHardwareHeading" xml:space="preserve"><value>Аппаратные датчики</value></data>
   <data name="ServicesHardwareNote" xml:space="preserve"><value>Показывает доступные показания датчиков ЦП, материнской платы, ГП и накопителей. Для настройки требуется разрешение администратора. Если драйвер PawnIO отсутствует, он будет установлен.</value></data>
   <data name="SensorPawnIoSetupFailed" xml:space="preserve"><value>WinMon не удалось установить PawnIO. Попробуйте снова включить аппаратные датчики.</value></data>
@@ -2286,8 +2167,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="FlightRecorderTrendPeak" xml:space="preserve"><value>Пик {0} в {1:T}</value></data>
   <data name="FlightRecorderTrendFindIncident" xml:space="preserve"><value>Найти сохранённый инцидент</value></data>
   <data name="FlightRecorderTrendIncidentMissing" xml:space="preserve"><value>Ни один сохранённый инцидент не содержит замер пика.</value></data>
-  <data name="CaptureScopedMetric" xml:space="preserve"><value>Тип правила для цели</value></data>
-  <data name="CaptureAddScopedRule" xml:space="preserve"><value>Добавить правило для цели</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Удалить</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>До {0} целей на показатель.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Для этой цели и показателя уже есть правило.</value></data>
@@ -2388,7 +2267,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="MenuKeepOnTop" xml:space="preserve"><value>Поверх всех окон</value></data>
   <data name="MenuSettings" xml:space="preserve"><value>Настройки…</value></data>
   <data name="MenuExportCsv" xml:space="preserve"><value>Экспорт CSV…</value></data>
-  <data name="MenuStressTest" xml:space="preserve"><value>Стресс-тест ЦП/ГП…</value></data>
   <data name="StressTitle" xml:space="preserve"><value>WinMon — Стресс-тест ЦП/ГП</value></data>
   <data name="StressWorkload" xml:space="preserve"><value>Нагрузка</value></data>
   <data name="StressConfiguration" xml:space="preserve"><value>Конфигурация</value></data>
@@ -2448,7 +2326,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ShortcutPreviousSettingsSection" xml:space="preserve"><value>Перейти к предыдущему разделу</value></data>
   <data name="ShortcutHorizontalArrows" xml:space="preserve"><value>← / →</value></data>
   <data name="ShortcutControlArrows" xml:space="preserve"><value>{0}&#160;+&#160;← / {0}&#160;+&#160;→</value></data>
-  <data name="StressLaunchFailed" xml:space="preserve"><value>Не удалось запустить стресс-тест. Повторите попытку или проверьте журналы WinMon.</value></data>
   <data name="CliNetworkUpdateRequired" xml:space="preserve"><value>Требуется обновление сетевой службы. Выполните: WinMon.Cli network install</value></data>
   <data name="UsageResetTotals" xml:space="preserve"><value>Сбросить итоги использования</value></data>
   <data name="CpuTemperatureMonitoringRemoveTitle" xml:space="preserve"><value>Удалить службу датчиков ЦП</value></data>
@@ -2458,9 +2335,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="FlightRecorderCrashDetail" xml:space="preserve"><value>1 сбой · Последний: {0}</value></data>
   <data name="ProcessNeedsAdministratorAccess" xml:space="preserve"><value>Процессов с требованием прав администратора: 1</value></data>
   <data name="MemoryModule" xml:space="preserve"><value>Модулей памяти: 1</value></data>
-  <data name="SpeedTestMenu" xml:space="preserve"><value>Проверка скорости сети…</value></data>
   <data name="SpeedTestTitle" xml:space="preserve"><value>Проверка скорости сети</value></data>
-  <data name="SpeedTestServer" xml:space="preserve"><value>Сервер</value></data>
   <data name="SpeedTestAutomatic" xml:space="preserve"><value>Автоматически (M-Lab)</value></data>
   <data name="SpeedTestCloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="SpeedTestProvider" xml:space="preserve"><value>Провайдер</value></data>
@@ -2496,7 +2371,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="SpeedTestNoServer" xml:space="preserve"><value>Нет доступных серверов M-Lab для проверки. Повторите попытку позже.</value></data>
   <data name="SpeedTestFailed" xml:space="preserve"><value>Не удалось завершить проверку скорости. Проверьте подключение и повторите попытку.</value></data>
   <data name="SpeedTestRunAgain" xml:space="preserve"><value>Повторить проверку</value></data>
-  <data name="SpeedTestLaunchFailed" xml:space="preserve"><value>WinMon не смог открыть окно проверки скорости сети.</value></data>
   <data name="SpeedTestOpenPolicyFailed" xml:space="preserve"><value>WinMon не смог открыть страницу политики M-Lab.</value></data>
   <data name="MemoryTestTitle" xml:space="preserve"><value>Тест скорости памяти</value></data>
   <data name="MemoryTestDescription" xml:space="preserve"><value>Измеряет скорость передачи данных и доступа к ним в памяти этого ПК.</value></data>
@@ -2514,9 +2388,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="MemoryTestRate" xml:space="preserve"><value>{0:N1} {1}</value></data>
   <data name="MemoryTestNanoseconds" xml:space="preserve"><value>{0:N1} нс</value></data>
   <data name="MemoryTestLowMemory" xml:space="preserve"><value>Освободите память и повторите тест.</value></data>
-  <data name="MemoryTestLaunchFailed" xml:space="preserve"><value>WinMon не удалось открыть тест скорости памяти.</value></data>
   <data name="DiskTestTitle" xml:space="preserve"><value>Проверка скорости диска</value></data>
-  <data name="DiskTestMenu" xml:space="preserve"><value>Проверка скорости диска…</value></data>
   <data name="DiskTestDrive" xml:space="preserve"><value>Диск</value></data>
   <data name="DiskTestFileSize" xml:space="preserve"><value>Размер тестового файла</value></data>
   <data name="DiskTestTemporaryFile" xml:space="preserve"><value>Используется временный тестовый файл на выбранном диске.</value></data>
@@ -2537,7 +2409,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="DiskTestFailed" xml:space="preserve"><value>Проверка не удалась. Проверьте права на запись и свободное место на диске.</value></data>
   <data name="DiskTestCopied" xml:space="preserve"><value>Результаты скопированы</value></data>
   <data name="DiskTestCopyFailed" xml:space="preserve"><value>Не удалось скопировать результаты.</value></data>
-  <data name="DiskTestLaunchFailed" xml:space="preserve"><value>Не удалось открыть проверку скорости диска.</value></data>
   <data name="DiskTestPasses" xml:space="preserve"><value>Проходы</value></data>
   <data name="DiskTestPassNumber" xml:space="preserve"><value>Проход {0}</value></data>
   <data name="DiskTestPassProgress" xml:space="preserve"><value>Проход {0} из {1} · {2}</value></data>
