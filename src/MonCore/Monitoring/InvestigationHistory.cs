@@ -183,9 +183,11 @@ public sealed partial class InvestigationHistory
     };
 
     // Restored history repeats a few thousand names hundreds of thousands of times; keep one instance of each.
-    private sealed class SharedStringConverter : JsonConverter<string>
+    // Json is static, so the pool lives for the process; it stops growing at a fixed size and later names go unshared.
+    internal sealed class SharedStringConverter(int maximumShared = 16_384) : JsonConverter<string>
     {
-        private static readonly ConcurrentDictionary<string, string> Shared = new(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, string> _shared = new(StringComparer.Ordinal);
+        private int _count;
 
         public override string Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
         {
@@ -194,9 +196,12 @@ public sealed partial class InvestigationHistory
             // A known value costs a lookup and no allocation.
             Span<char> buffer = stackalloc char[256];
             var value = buffer[..reader.CopyString(buffer)];
-            if (Shared.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(value, out var shared)) return shared;
+            if (_shared.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(value, out var shared)) return shared;
             var created = value.ToString();
-            return Shared.GetOrAdd(created, created);
+            if (Volatile.Read(ref _count) >= maximumShared) return created;
+            if (!_shared.TryAdd(created, created)) return _shared.GetValueOrDefault(created, created);
+            Interlocked.Increment(ref _count);
+            return created;
         }
 
         public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)

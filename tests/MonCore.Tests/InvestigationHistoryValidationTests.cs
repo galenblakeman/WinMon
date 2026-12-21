@@ -270,6 +270,20 @@ public sealed class InvestigationHistoryValidationTests
     }
 
     [Test]
+    public void Json_StopsSharingNewStringsOnceThePoolIsFull()
+    {
+        var options = new System.Text.Json.JsonSerializerOptions
+            { Converters = { new InvestigationHistory.SharedStringConverter(2) } };
+        var first = System.Text.Json.JsonSerializer.Deserialize<string[]>("""["one","two","three","three"]""", options)!;
+        var second = System.Text.Json.JsonSerializer.Deserialize<string[]>("""["one"]""", options)!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(second[0], Is.SameAs(first[0]));
+            Assert.That(first[3], Is.EqualTo("three").And.Not.SameAs(first[2]));
+        });
+    }
+
+    [Test]
     public void JsonSegments_WriteTheSameBytesAsOneArray()
     {
         // Many processes and one name longer than a segment, so the JSON spans several pooled pieces.
