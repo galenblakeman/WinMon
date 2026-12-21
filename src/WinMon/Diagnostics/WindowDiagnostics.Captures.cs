@@ -25,7 +25,7 @@ internal sealed partial class WindowDiagnostics
     }
 
     internal static async Task CaptureAutoCaptureDiagnosticsAsync(string output, CancellationToken cancellationToken,
-        Func<string, bool>? captureImage, bool nativeImages = true)
+        Func<string, bool>? captureImage, bool nativeImages = true, bool galleries = true)
     {
         var reports = Path.Combine(output, "reports");
         var fixture = new MainWindow(true) { Width = 1200, Height = 950 };
@@ -70,14 +70,19 @@ internal sealed partial class WindowDiagnostics
                     "The disk incident must still be collecting its follow-up before shutdown.");
             var gallery = new WindowDiagnostics(fixture)
                 { GalleryImageSelection = captureImage, CaptureNativeGalleryImages = nativeImages };
-            await gallery.CaptureAutoCaptureToolbarAsync(fixture, output, cancellationToken);
-            await gallery.CaptureAutoCaptureMarkersAsync(fixture, markers, output, cancellationToken);
-            await gallery.CaptureFlightRecorderAsync(fixture, output, cancellationToken);
-            var overflow = await gallery.CaptureAutoCaptureSettingsAsync(fixture, reports, output, cancellationToken);
+            Dictionary<string, double>? overflow = null;
+            if (galleries)
+            {
+                await gallery.CaptureAutoCaptureToolbarAsync(fixture, output, cancellationToken);
+                await gallery.CaptureAutoCaptureMarkersAsync(fixture, markers, output, cancellationToken);
+                await gallery.CaptureFlightRecorderAsync(fixture, output, cancellationToken);
+                overflow = await gallery.CaptureAutoCaptureSettingsAsync(fixture, reports, output, cancellationToken);
+            }
 
             await VerifyCaptureShutdownAsync(fixture, markers[0], pendingIncident, cancellationToken);
-            await gallery.CaptureSavedIncidentGalleryAsync(reports, output, pendingIncident, markers, tracedVolumes,
-                cancellationToken);
+            if (galleries)
+                await gallery.CaptureSavedIncidentGalleryAsync(reports, output, pendingIncident, markers, tracedVolumes,
+                    cancellationToken);
 
             await File.WriteAllTextAsync(Path.Combine(output, "captures.json"), JsonSerializer.Serialize(new
             {

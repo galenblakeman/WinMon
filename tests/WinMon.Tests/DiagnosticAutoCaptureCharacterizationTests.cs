@@ -271,7 +271,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         try
         {
-            Assert.Throws<IOException>(() => scope.Run(_ => false));
+            // The other AutoCapture tests cover the galleries; this one only needs the report after shutdown.
+            Assert.Throws<IOException>(() => scope.Run((output, token) =>
+                WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(output, token, null, false, false)));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
@@ -284,7 +286,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.Window.OwnedWindows, Is.Empty);
                 Assert.That(scope.Window.FlightRecorderEventReader, Is.Null);
                 Assert.That(scope.Window.SamplingTask, Is.Null);
-                Assert.That(scope.Window.Session.History.Samples, Has.Count.EqualTo(121));
+                Assert.That(scope.Window.Session.History.Samples, Has.Count.EqualTo(120));
                 Assert.That(scope.DispatcherError, Is.Null);
                 Assert.That(scope.TimedOut, Is.False);
             });
