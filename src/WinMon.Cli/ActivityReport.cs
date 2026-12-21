@@ -52,7 +52,7 @@ internal sealed class ActivityReport(
             return new(samples, () => ServicesTab.Empty(samples.Latest.Services is not null), () => new([], false));
 
         var ranking = ServiceRanking.Build(samples.Services, true);
-        var ordered = ServicesTab.SelectGroups(latest, ranking, sort, filter, 0);
+        var ordered = ServiceQuery.Select(latest.Groups, ranking, sort, filter);
         // One extra match tells JSON callers whether Top hid any rows.
         var groups = (top > 0 ? ordered.Take(top + 1) : ordered).ToArray();
         var selected = Limit(groups, top);

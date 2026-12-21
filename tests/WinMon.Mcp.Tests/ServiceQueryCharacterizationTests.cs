@@ -85,7 +85,7 @@ public sealed class ServiceQueryCharacterizationTests
     [TestCase("path", 0)]
     [TestCase("key", 0)]
     [TestCase("process", 0)]
-    [TestCase("whitespace", 0)]
+    [TestCase("whitespace", 1)]
     public async Task PublicServiceFiltersNeverSearchPathsKeysOrProcessNames(string kind, int expected)
     {
         await using var harness = await Harness.Create();
@@ -93,7 +93,7 @@ public sealed class ServiceQueryCharacterizationTests
         var filter = kind switch
         {
             "name" => "SVC-A", "display" => "zUlU", "secondary" => "SECOND TITLE", "path" => "private-path",
-            "key" => "private-key", "process" => "private-process", _ => " Alpha "
+            "key" => "private-key", "process" => "private-process", _ => " Zulu "
         };
         var json = (await harness.Tools.ListServices(filter: filter)).StructuredContent!.Value;
         Assert.That(json.GetProperty("data").GetArrayLength(), Is.EqualTo(expected));

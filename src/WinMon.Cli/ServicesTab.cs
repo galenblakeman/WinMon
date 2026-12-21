@@ -31,28 +31,13 @@ public static class ServicesTab
             return Empty(true);
 
         var ranking = ServiceRanking.Build(history, workers);
-        var ordered = SelectGroups(latest, ranking, sort == 3 && top != 0 ? 0 : sort, filter, status);
+        var ordered = ServiceQuery.Select(latest.Groups, ranking, sort == 3 && top != 0 ? 0 : sort, filter, status);
         return BuildRows(top > 0 ? ordered.Take(top) : ordered, ranking, workers);
     }
 
     internal static TerminalTable Empty(bool hasLatest)
     {
         return new TerminalTable(Columns, [], hasLatest ? Strings.ServicesUnavailable : Strings.ServicesCollecting);
-    }
-
-    internal static IEnumerable<ServiceGroup> SelectGroups(ServiceFrame frame, ServiceRanking ranking, int sort,
-        string filter, int status)
-    {
-        var query = filter.Trim();
-        var filtered = frame.Groups.Where(group => Matches(group, query) && MatchesStatus(group, status));
-        return (sort switch
-        {
-            1 => filtered.OrderByDescending(group => Metrics(ranking, group).PrivateBytes),
-            2 => filtered.OrderByDescending(group => Metrics(ranking, group).Io),
-            3 => filtered.OrderBy(group => group.Services[0].DisplayName,
-                StringComparer.CurrentCultureIgnoreCase),
-            _ => filtered.OrderByDescending(group => Metrics(ranking, group).Cpu)
-        }).ThenBy(group => group.Services[0].DisplayName, StringComparer.CurrentCultureIgnoreCase);
     }
 
     internal static TerminalTable BuildRows(IEnumerable<ServiceGroup> groups, ServiceRanking ranking, bool workers)
@@ -66,28 +51,6 @@ public static class ServicesTab
     private static ServiceMetrics Metrics(ServiceRanking ranking, ServiceGroup group)
     {
         return ranking.Groups.GetValueOrDefault(group.Key) ?? ServiceMetrics.None;
-    }
-
-    private static bool MatchesStatus(ServiceGroup group, int status)
-    {
-        return status switch
-        {
-            1 => group.Services.Any(service => service.State == 4),
-            2 => group.Services.Any(service => service.State == 1),
-            _ => true
-        };
-    }
-
-    // Keep matching behavior in lockstep with ServicesView.Matches: SCM/display names plus observed process names/PIDs.
-    private static bool Matches(ServiceGroup group, string query)
-    {
-        return query.Length == 0 ||
-               group.Services.Any(service =>
-                   service.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                   service.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase)) ||
-               group.Processes.Any(process =>
-                   process.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || process.ProcessId
-                       .ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.Ordinal));
     }
 
     private static TerminalRow Row(ServiceGroup group, ServiceMetrics metrics, ServiceRanking ranking, bool workers)

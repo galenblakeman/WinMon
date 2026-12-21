@@ -3,7 +3,6 @@
 
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -338,26 +337,13 @@ public partial class ServicesView
             var moments = _history.Select(f => f.Sample).ToArray();
             // Expansion state is session-local and bounded to retained service lifetimes.
             _expanded.RemoveWhere(k => !Retained(k));
-            var query = SearchText.Trim();
-            var filtered = groups.Where(g => Matches(g, query) && StatusFilter.SelectedIndex switch
-            {
-                1 => g.Services.Any(s => s.State == 4),
-                2 => g.Services.Any(s => s.State == 1),
-                _ => true
-            });
-            var ordered = Sort.SelectedIndex switch
-            {
-                1 => filtered.OrderByDescending(g => RankedMetrics(g).PrivateBytes),
-                2 => filtered.OrderByDescending(g => RankedMetrics(g).Io),
-                3 when TopServiceCount == 0 => filtered.OrderBy(g => g.Services[0].DisplayName,
-                    StringComparer.CurrentCultureIgnoreCase),
-                _ => filtered.OrderByDescending(g => RankedMetrics(g).Cpu)
-            };
+            var sorted = ServiceQuery.Select(groups, ranking,
+                Sort.SelectedIndex == 3 && TopServiceCount != 0 ? 0 : Sort.SelectedIndex, SearchText,
+                StatusFilter.SelectedIndex);
             var scale = GraphScale(workers);
-            var sorted = ordered.ThenBy(g => g.Services[0].DisplayName, StringComparer.CurrentCultureIgnoreCase);
             var pinned = _pins.Count == 0
                 ? []
-                : filtered.Where(g => PinOrder(g) != int.MaxValue)
+                : sorted.Where(g => PinOrder(g) != int.MaxValue)
                     .OrderBy(PinOrder).ToArray();
             var ranked = UnpinnedRanks(sorted);
             foreach (var group in pinned.Concat(ranked))
@@ -479,17 +465,6 @@ public partial class ServicesView
         }
 
         return null;
-    }
-
-    private static bool Matches(ServiceGroup group, string query)
-    {
-        return query.Length == 0 ||
-               group.Services.Any(s =>
-                   s.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                   s.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase)) ||
-               group.Processes.Any(p =>
-                   p.Name.Contains(query, StringComparison.OrdinalIgnoreCase) || p.ProcessId
-                       .ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.Ordinal));
     }
 
     private void RefreshActionSelection(IReadOnlyList<ServiceGroup> groups)

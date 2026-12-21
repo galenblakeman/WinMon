@@ -26,16 +26,9 @@ internal sealed partial class DiagnosticTools
         if (current.Frame.Services?.Available != true)
             return Responses.Result(Responses.Envelope(owner, current, null, "unavailable"));
         var ranking = ServiceRanking.Build(history, includeWorkers);
-        var groups = current.Frame.Services.Groups.Where(g => filter.Length == 0 || g.Services.Any(s =>
-            s.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-            s.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase)));
-        var ordered = sort switch
-        {
-            "memory" => groups.OrderByDescending(g => ranking.Groups.GetValueOrDefault(g.Key)?.PrivateBytes),
-            "io" => groups.OrderByDescending(g => ranking.Groups.GetValueOrDefault(g.Key)?.Io),
-            "name" => groups.OrderBy(g => g.Services.FirstOrDefault()?.DisplayName, StringComparer.OrdinalIgnoreCase),
-            _ => groups.OrderByDescending(g => ranking.Groups.GetValueOrDefault(g.Key)?.Cpu)
-        };
+        // Service names only: process names and PIDs are not part of this tool's documented filter.
+        var ordered = ServiceQuery.Select(current.Frame.Services.Groups, ranking,
+            sort switch { "memory" => 1, "io" => 2, "name" => 3, _ => 0 }, filter, matchProcesses: false);
         var entries = ordered.Take(limit + 1).Select(g => new ServiceEntry(
             g.Services.Take(200).Select(s =>
                 new ServiceName(Responses.Text(s.Name), Responses.Text(s.DisplayName), s.State, s.ProcessId)).ToArray(),
