@@ -76,16 +76,10 @@ public sealed class InteractiveTests
     }
 
     [Test]
-    public void ScrollClampsAfterListShrinks()
+    public void ScrollUpStopsAtTheTop()
     {
         var state = new InteractiveState(ProcessSort.Cpu, "");
         Key(state, ConsoleKey.UpArrow);
-        Assert.That(state.Offset, Is.Zero);
-        Key(state, ConsoleKey.PageDown);
-        Key(state, ConsoleKey.DownArrow);
-        state.ClampOffset(8, 5);
-        Assert.That(state.Offset, Is.EqualTo(3));
-        state.ClampOffset(0, 5);
         Assert.That(state.Offset, Is.Zero);
     }
 

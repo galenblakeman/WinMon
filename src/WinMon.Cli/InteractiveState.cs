@@ -364,11 +364,6 @@ public sealed class InteractiveState
             Active.SelectedKey, Active.Offset, pageSize);
     }
 
-    public void ClampOffset(int count, int pageSize)
-    {
-        Active.Offset = Math.Clamp(Offset, 0, Math.Max(0, count - pageSize));
-    }
-
     public void Handle(ConsoleKeyInfo key, int pageSize)
     {
         var active = Active;

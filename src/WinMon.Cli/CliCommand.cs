@@ -160,10 +160,9 @@ public static class CliCommand
                 state.RestorePreferences(saved);
                 state.Active.Filter = state.Active.Draft = result.GetValue(watchFilter) ?? "";
                 if (runWatch is not null) return runWatch(state, result.GetValue(noSave));
-                var exit = InteractiveMonitor.Run(console, platform.CreateSource,
-                    state.Active.Top, state.Sort, state.Filter, token,
-                    initialState: state, settingsStore: settingsStore, noSave: result.GetValue(noSave),
-                    keepHistory: result.GetValue(keepHistory), recordTrends: result.GetValue(recordTrends));
+                var exit = InteractiveMonitor.Run(console, platform.CreateSource, state, token,
+                    settingsStore, result.GetValue(noSave), result.GetValue(keepHistory),
+                    result.GetValue(recordTrends));
                 if (state.SettingsSaveFailed) error.WriteLine(Strings.CliSettingsSaveFailed);
                 return exit;
             }

@@ -12,22 +12,11 @@ namespace WinMon.Cli;
 
 public static class InteractiveMonitor
 {
-    public static int Run(IAnsiConsole console, Func<IFrameSource> createSource, int top,
-        ProcessSort sort, string filter, CancellationToken token, bool grouped = false, bool appsOnly = false,
-        TerminalTab tab = TerminalTab.Processes, bool network = false, int? initialSort = null,
-        InteractiveState? initialState = null, CliSettingsStore? settingsStore = null, bool noSave = false,
+    public static int Run(IAnsiConsole console, Func<IFrameSource> createSource, InteractiveState state,
+        CancellationToken token, CliSettingsStore? settingsStore = null, bool noSave = false,
         bool keepHistory = false, bool recordTrends = false)
     {
         var deliveries = new ConcurrentQueue<Action>();
-        var state = initialState ?? new InteractiveState(sort, filter);
-        if (initialState is null)
-        {
-            state.Configure(top, grouped, appsOnly, tab);
-            if (initialSort is { } selectedSort) state.Active.Sort = selectedSort;
-            state.Active.Filter = state.Active.Draft = filter;
-            state.NetworkEnabled = network;
-        }
-
         var preferences = settingsStore is not null && !noSave
             ? new CliSettingsSession(settingsStore, state, () => state.SettingsSaveFailed = true)
             : null;
@@ -235,13 +224,8 @@ public static class InteractiveMonitor
             settings.SavedPins.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
     }
 
-    public static IRenderable BuildView(InteractiveState state, int top, int pageSize, int width, int height)
-    {
-        return BuildView(state, top, pageSize, width, height, true);
-    }
-
     public static IRenderable BuildView(InteractiveState state, int top, int pageSize, int width, int height,
-        bool unicode)
+        bool unicode = true)
     {
         var separator = unicode ? " · " : " | ";
         var header = BuildHeader(state, width, separator);

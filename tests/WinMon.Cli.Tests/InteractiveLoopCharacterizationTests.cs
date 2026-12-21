@@ -137,8 +137,7 @@ public sealed class InteractiveLoopCharacterizationTests
         internal int Run(Func<ConsoleKeyInfo?>[] steps, CliSettingsStore? store = null, bool noSave = false)
         {
             _steps = steps;
-            return InteractiveMonitor.Run(Console, () => Source, 10, ProcessSort.Cpu, "", Stop.Token,
-                initialState: State, settingsStore: store, noSave: noSave);
+            return InteractiveMonitor.Run(Console, () => Source, State, Stop.Token, store, noSave);
         }
 
         internal void AssertRestored()

@@ -20,7 +20,7 @@ public sealed class InteractiveCancellationTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var exit = InteractiveMonitor.Run(console, () => throw new AssertionException("Must not collect"),
-            10, ProcessSort.Cpu, "", cancellation.Token);
+            new InteractiveState(ProcessSort.Cpu, ""), cancellation.Token);
         Assert.Multiple(() =>
         {
             Assert.That(exit, Is.EqualTo(130));
