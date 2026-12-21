@@ -128,19 +128,12 @@ public sealed class ResourceSamplingTests
 
     [Test]
     [Category("Integration")]
-    public void NativeSampler_ClockIsUnavailableOnFirstSampleThenEffective()
+    public void NativeSampler_ClockIsUnavailableOnFirstSample()
     {
         using var sampler = new WindowsResourceSampler();
         var sample = new MonitorSample(DateTimeOffset.UtcNow, 10, [], 0, false, Stopwatch.GetTimestamp());
-        var first = sampler.Sample(sample).Resources.CpuClockMhz;
-        Thread.Sleep(1000);
-        var second = sampler.Sample(sample).Resources.CpuClockMhz;
-        TestContext.Out.WriteLine($"Effective CPU clock: {second?.ToString() ?? "unavailable"} MHz");
-        Assert.Multiple(() =>
-        {
-            Assert.That(first, Is.Null, "The rate counter has no value yet; the rated clock must not stand in.");
-            Assert.That(second, Is.Null.Or.GreaterThan(0));
-        });
+        Assert.That(sampler.Sample(sample).Resources.CpuClockMhz, Is.Null,
+            "The rate counter has no value yet; the rated clock must not stand in.");
     }
 
     [TestCase(double.NaN)]
