@@ -49,6 +49,37 @@ public sealed class HeadlessOwnershipTests
     }
 
     [Test]
+    public async Task UnboundedReportPropagatesTrafficFaultAndDisposesBothWorkers()
+    {
+        var source = new Source();
+        var failure = new IOException("Traffic stopped unexpectedly.");
+        var trafficExit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var traffic = new Traffic(run: _ => trafficExit.Task);
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var report = HeadlessReportRunner.RunAsync(() => source, ProcessIdentityPolicy.ExactPaths, 8, null,
+            (_, _) =>
+            {
+                trafficExit.TrySetException(failure);
+                return false;
+            }, stop.Token, () => traffic, interval: TimeSpan.FromMilliseconds(5));
+
+        var observed = Assert.ThrowsAsync<IOException>(async () => await report.WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.That(observed, Is.SameAs(failure));
+        Assert.That(source.Disposed && traffic.Disposed, Is.True);
+    }
+
+    [Test]
+    public void UnboundedReportPropagatesSamplingFaultWithoutAFirstFrame()
+    {
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var report = HeadlessReportRunner.RunAsync(() => new Source(), ProcessIdentityPolicy.ExactPaths, 8, null,
+            (_, _) => false, stop.Token, interval: TimeSpan.Zero);
+
+        Assert.That(async () => await report.WaitAsync(TimeSpan.FromSeconds(3)),
+            Throws.TypeOf<ArgumentOutOfRangeException>());
+    }
+
+    [Test]
     public async Task WatchOwnsTrafficSwitchAndIdempotentStopWhileDeliveringSamples()
     {
         var source = new Source();
@@ -81,6 +112,32 @@ public sealed class HeadlessOwnershipTests
         });
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task WatchStopsTheTrafficSubscriptionWithoutStoppingSampling(bool stopsOnRunToken)
+    {
+        Traffic CreateTraffic() => stopsOnRunToken
+            ? new Traffic(token => Task.Delay(Timeout.Infinite, token))
+            : new Traffic(useRunToken: false);
+        var first = CreateTraffic();
+        var second = CreateTraffic();
+        var subscriptions = new Queue<Traffic>([first, second]);
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await using var watch = new HeadlessWatchRuntime(() => new Source(), ProcessIdentityPolicy.ExactPaths,
+            () => new SamplingOptions(), action => action(), deadline.Token,
+            () => subscriptions.Dequeue(), interval: TimeSpan.FromMilliseconds(5));
+        watch.Start(true);
+
+        await Task.Run(() => watch.SwitchTraffic(false)).WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.That(first.Disposed, Is.True);
+        Assert.That(watch.StopToken.IsCancellationRequested, Is.False);
+        watch.SwitchTraffic(true);
+        Assert.That(watch.TrafficSample?.State, Is.EqualTo("Active"));
+
+        await watch.StopAsync().WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.That(second.Disposed, Is.True);
+    }
+
     private sealed class Source : IFrameSource
     {
         public int Captures { get; private set; }
@@ -97,7 +154,7 @@ public sealed class HeadlessOwnershipTests
         public void Dispose() => Disposed = true;
     }
 
-    private sealed class Traffic : IHeadlessTraffic
+    private sealed class Traffic(Func<CancellationToken, Task>? run = null, bool useRunToken = true) : IHeadlessTraffic
     {
         private readonly CancellationTokenSource _stop = new();
         public bool Disposed { get; private set; }
@@ -105,7 +162,14 @@ public sealed class HeadlessOwnershipTests
 
         public async Task Run(CancellationToken cancellationToken)
         {
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
+            if (run is not null)
+            {
+                await run(cancellationToken);
+                return;
+            }
+
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+                useRunToken ? cancellationToken : CancellationToken.None, _stop.Token);
             try
             {
                 await Task.Delay(Timeout.Infinite, linked.Token);

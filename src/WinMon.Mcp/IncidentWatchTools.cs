@@ -95,10 +95,10 @@ internal sealed partial class DiagnosticTools
         CaptureFired? fired = null;
         try
         {
-            if (metric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork) owner.EnableTraffic();
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(maximumSeconds), owner.Clock);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(stop, deadline.Token);
             await using var lease = await owner.AcquireAsync(linked.Token).ConfigureAwait(false);
+            if (metric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork) owner.EnableTraffic();
             var current = await owner.CurrentAsync(linked.Token).ConfigureAwait(false);
             if (current is null || !owner.IsFresh(current)) throw new InvalidOperationException("No fresh sample.");
             var sequence = current.Sequence;

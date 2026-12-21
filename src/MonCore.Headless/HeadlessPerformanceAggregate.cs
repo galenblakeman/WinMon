@@ -81,10 +81,13 @@ public sealed class PerformanceAggregate(int duration, int interval)
     public PerformanceBucket[] Trend(double actualDuration)
     {
         return _buckets
-            .Select((bucket, i) => new PerformanceBucket(i * interval,
-                Math.Clamp(actualDuration - i * interval, 0, interval),
-                Summarize(bucket, Math.Clamp(actualDuration - i * interval, 0, interval))))
-            .Where(bucket => bucket.DurationSeconds > 0).ToArray();
+            .TakeWhile((_, i) => actualDuration > i * interval)
+            .Select((bucket, i) =>
+            {
+                var start = i * interval;
+                var elapsed = Math.Min(actualDuration - start, interval);
+                return new PerformanceBucket(start, elapsed, Summarize(bucket, elapsed));
+            }).ToArray();
     }
 
     private static void AddTo(Dictionary<string, Accumulator> target, string name, double? value, double seconds,

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Net;
 using MonCore.Headless;
 using MonCore.Monitoring;
@@ -33,6 +34,29 @@ public sealed class HeadlessObservationQueriesTests
             Assert.That(selected.Connections[0].Connection.LocalEndpoint.Port, Is.EqualTo(81));
             Assert.That(selected.Connections[0].Owner?.Identity, Is.EqualTo(unix.Identity));
             Assert.That(selected.Truncated, Is.False);
+        });
+    }
+
+    [Test]
+    public void ConnectionQueryFindsEachOwnerOnceAndPreservesFirstMatchAndTruncation()
+    {
+        var first = Process(9, 100, ProcessLifetimeDomain.UnixMicroseconds);
+        var otherDomain = Process(9, 100, ProcessLifetimeDomain.WindowsFileTime);
+        var owners = new CountingProcesses([otherDomain, first, first with { Name = "duplicate" }]);
+        var endpoint = Connection(9, 100, ProcessLifetimeDomain.UnixMicroseconds, 80);
+        var frame = new CapturedFrame(Sample(10, owners))
+        {
+            Connections = new NetworkConnectionsFrame(
+                [endpoint, endpoint with { ProcessCreationTicks = null }, endpoint, endpoint],
+                NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success)
+        };
+
+        var result = HeadlessQueries.GetConnections(frame, null, null, 3);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Truncated, Is.True);
+            Assert.That(result.Connections.Select(row => row.Owner), Is.EqualTo(new[] { first, null, first }));
+            Assert.That(owners.Visits, Is.EqualTo(2));
         });
     }
 
@@ -88,4 +112,21 @@ public sealed class HeadlessObservationQueriesTests
     private static NetworkConnection Connection(int pid, long token, ProcessLifetimeDomain domain, int port) =>
         new(pid, token, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, port))
             { LifetimeDomain = domain };
+
+    private sealed class CountingProcesses(ProcessUsage[] processes) : IReadOnlyList<ProcessUsage>
+    {
+        internal int Visits { get; private set; }
+        public int Count => processes.Length;
+        public ProcessUsage this[int index] => processes[index];
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public IEnumerator<ProcessUsage> GetEnumerator()
+        {
+            foreach (var process in processes)
+            {
+                Visits++;
+                yield return process;
+            }
+        }
+    }
 }

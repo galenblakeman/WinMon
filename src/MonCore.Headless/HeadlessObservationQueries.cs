@@ -70,22 +70,50 @@ public static partial class HeadlessQueries
         }
 
         var connections = frame.Connections;
-        var selected = (connections?.Connections ?? []).Where(connection => pid is null || connection.ProcessId == pid)
-            .Where(connection => requested is null ||
-                                 connection.ProcessCreationTicks == requested.CreationTicks &&
-                                 connection.LifetimeDomain == requested.LifetimeDomain)
-            .Where(connection => expected is null ||
-                                 connection.ProcessCreationTicks == expected.Value.StartToken &&
-                                 connection.LifetimeDomain == expected.Value.Domain)
-            .Take(limit + 1)
-            .Select(connection => new ConnectionQueryEntry(connection,
-                frame.Full.Processes.FirstOrDefault(process => process.ProcessId == connection.ProcessId &&
-                    process.CreationTicks == connection.ProcessCreationTicks &&
-                    process.LifetimeDomain == connection.LifetimeDomain)))
-            .ToArray();
+        var lifetime = requested?.Identity;
+        using var matches = (connections?.Connections ?? [])
+            .Where(connection => lifetime is null || connection.Identity == lifetime).GetEnumerator();
+        var selected = new List<NetworkConnection>(Math.Min(limit, connections?.Connections.Count ?? 0));
+        while (selected.Count < limit && matches.MoveNext()) selected.Add(matches.Current);
+        var truncated = selected.Count == limit && matches.MoveNext();
+        var entries = new ConnectionQueryEntry[selected.Count];
+        var owners = requested is null && selected.Count > 1
+            ? IndexConnectionOwners(selected, frame.Full.Processes)
+            : null;
+        for (var i = 0; i < entries.Length; i++)
+        {
+            var connection = selected[i];
+            var owner = requested;
+            if (owner is null && connection.Identity is { } key)
+                owner = owners is null
+                    ? frame.Full.Processes.FirstOrDefault(process => process.Identity == key)
+                    : owners[key];
+            entries[i] = new ConnectionQueryEntry(connection, owner);
+        }
+
         return new ConnectionObservationQueryResult(LifetimeQueryStatus.Ok, connections?.Ipv4, connections?.Ipv6,
             connections?.Available == true, connections?.PartiallyAvailable == true,
-            selected.Take(limit).ToArray(), selected.Length > limit);
+            entries, truncated);
+    }
+
+    private static Dictionary<ProcessLifetimeIdentity, ProcessUsage?> IndexConnectionOwners(
+        IReadOnlyList<NetworkConnection> connections, IReadOnlyList<ProcessUsage> processes)
+    {
+        var owners = new Dictionary<ProcessLifetimeIdentity, ProcessUsage?>();
+        foreach (var connection in connections)
+            if (connection.Identity is { } identity) owners.TryAdd(identity, null);
+
+        var remaining = owners.Count;
+        if (remaining == 0) return owners;
+        foreach (var process in processes)
+        {
+            var identity = process.Identity;
+            if (!owners.TryGetValue(identity, out var owner) || owner is not null) continue;
+            owners[identity] = process;
+            if (--remaining == 0) break;
+        }
+
+        return owners;
     }
 
     /// <summary>Searches only public names, so private executable paths cannot become a search oracle.</summary>

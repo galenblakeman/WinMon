@@ -1,5 +1,18 @@
 # WinMon performance history
 
+## Headless connection lookups and trend output (December 21, 2026)
+
+A .NET 10 Release probe alternated the previous and updated Headless assemblies in separate processes with tiered compilation disabled. It used 5,000 synthetic processes for connection lookups and a populated 60-bucket aggregate for trend output. Recorded result counts, owner PIDs, and final bucket durations matched across versions. The table shows medians across three runs per build, with five timed batches per run.
+
+| Workload | Before µs/call | After µs/call | Before B/call | After B/call |
+| --- | ---: | ---: | ---: | ---: |
+| 200 sockets owned by the last process | 1,720.53 | 123.40 | 28,120 | 16,624 |
+| One socket owned by the first process | 1.02 | 0.20 | 1,056 | 456 |
+| Empty 60-bucket trend | 45.35 | 0.19 | 139,944 | 352 |
+| 2.5-second result from a 60-bucket trend | 47.19 | 4.41 | 139,992 | 7,384 |
+
+These runs measure query projection and trend output in isolation. They exclude native collection and MCP response serialization. Raw results are in `artifacts/headless-fixes/perf/results.json`.
+
 ## Windows executable metadata sampling (December 21, 2026)
 
 Five alternating Release process pairs sampled 850 prepared process rows sharing one executable path. The file reader took a controlled 200 ms on its first lookup. The first valid sample took 210–220 ms before moving the lookup off the sampling thread and 10–11 ms after. After warmup, each process measured 2,000 samples. Median sample time across runs was 0.066–0.072 ms before and 0.068–0.075 ms after, with 9,704 bytes allocated per sample on the sampling thread in both versions. The small cached-path timing difference includes the new completion and invalidation checks. This probe isolates CPU sampling from the Windows counters and UI. Raw results and the probe are in `artifacts/moncore-windows-audit-fixes/`.

@@ -9,6 +9,7 @@ public sealed class HeadlessWatchRuntime : IAsyncDisposable
     private readonly CancellationTokenSource _stop;
     private readonly object _gate = new();
     private IHeadlessTraffic? _traffic;
+    private CancellationTokenSource? _trafficStop;
     private Task _trafficRun = Task.CompletedTask;
     private Task _sampling = Task.CompletedTask;
     private Task? _stopTask;
@@ -46,31 +47,33 @@ public sealed class HeadlessWatchRuntime : IAsyncDisposable
         {
             if (_started || _stopTask is not null) throw new InvalidOperationException("Watch is already started or stopped.");
             _started = true;
+            if (trafficEnabled) SwitchTraffic(true);
+            _sampling = Session.Run(_stop.Token);
         }
-
-        if (trafficEnabled) SwitchTraffic(true);
-        _sampling = Session.Run(_stop.Token);
     }
 
     public void SwitchTraffic(bool enabled)
     {
-        if (_stopTask is not null) return;
-        var previous = Interlocked.Exchange(ref _traffic, null);
-        if (previous is not null)
+        lock (_gate)
         {
-            previous.DisposeAsync().AsTask().GetAwaiter().GetResult();
-            _trafficRun.GetAwaiter().GetResult();
-        }
+            if (_stopTask is not null) return;
+            StopTrafficAsync().GetAwaiter().GetResult();
+            if (!enabled || _createTraffic is null) return;
 
-        if (enabled && _createTraffic is not null)
-        {
             var next = _createTraffic();
-            _trafficRun = next.Run(_stop.Token);
-            Volatile.Write(ref _traffic, next);
-        }
-        else
-        {
-            _trafficRun = Task.CompletedTask;
+            var stop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+            try
+            {
+                _trafficRun = next.Run(stop.Token);
+                _trafficStop = stop;
+                Volatile.Write(ref _traffic, next);
+            }
+            catch
+            {
+                stop.Dispose();
+                next.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                throw;
+            }
         }
     }
 
@@ -85,20 +88,56 @@ public sealed class HeadlessWatchRuntime : IAsyncDisposable
     private async Task StopCoreAsync()
     {
         Session.Close();
-        await _stop.CancelAsync();
         try
         {
-            await Task.WhenAll(_sampling, _trafficRun);
+            await _stop.CancelAsync().ConfigureAwait(false);
         }
         finally
         {
-            if (_traffic is not null) await _traffic.DisposeAsync();
+            await Task.WhenAll(_sampling, StopTrafficAsync()).ConfigureAwait(false);
+        }
+    }
+
+    private async Task StopTrafficAsync()
+    {
+        var traffic = Interlocked.Exchange(ref _traffic, null);
+        if (traffic is null) return;
+        using var stop = _trafficStop!;
+        _trafficStop = null;
+        var run = _trafficRun;
+        _trafficRun = Task.CompletedTask;
+        try
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            try
+            {
+                await traffic.DisposeAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                try
+                {
+                    await run.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (run.IsCanceled)
+                {
+                }
+            }
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        await StopAsync();
-        _stop.Dispose();
+        try
+        {
+            await StopAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _stop.Dispose();
+        }
     }
 }

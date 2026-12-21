@@ -39,8 +39,8 @@ internal sealed partial class DiagnosticTools
                 (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0 || File.Exists(filePath))
                 return Historical("unavailable");
 
-            if (selected is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork) owner.EnableTraffic();
             await using var request = await owner.AcquireAsync(cancellationToken);
+            if (selected is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork) owner.EnableTraffic();
             var initial = await owner.CurrentAsync(cancellationToken);
             if (initial is null || !owner.IsFresh(initial))
                 return Responses.Result(Responses.Envelope(owner, initial, null));

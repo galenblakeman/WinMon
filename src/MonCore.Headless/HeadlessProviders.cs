@@ -51,7 +51,8 @@ public sealed class SavedIncidentFileProvider : ISavedIncidentProvider<IncidentR
 {
     public async Task<IncidentRecording> ReadAsync(string path, CancellationToken cancellationToken)
     {
-        var incident = await Task.Run(() => IncidentRecording.Load(path), cancellationToken).ConfigureAwait(false);
+        var incident = await Task.Run(() => IncidentRecording.Load(path, cancellationToken), cancellationToken)
+            .ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return incident;
     }

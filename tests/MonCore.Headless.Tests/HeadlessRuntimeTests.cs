@@ -140,10 +140,74 @@ public sealed class HeadlessRuntimeTests
         });
     }
 
-    private sealed class Source : IFrameSource
+    [Test]
+    public async Task TrafficRequiresALeaseBeforeCreatingTheProvider()
+    {
+        var creations = 0;
+        var traffic = new FaultableTraffic();
+        await using var runtime = new HeadlessRuntime(() => new Source(), ProcessIdentityPolicy.ExactPaths,
+            createTraffic: () =>
+            {
+                creations++;
+                return traffic;
+            });
+
+        Assert.That(runtime.EnableTraffic, Throws.TypeOf<InvalidOperationException>());
+        Assert.That(creations, Is.Zero);
+        await using var lease = await runtime.AcquireAsync(default);
+        runtime.EnableTraffic();
+        Assert.That(creations, Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task IdleTrafficFailureDisposesTheProviderAndAllowsASecondLease()
+    {
+        var traffic = new FaultableTraffic(new IOException("Traffic failed."));
+        await using var runtime = new HeadlessRuntime(() => new Source(), ProcessIdentityPolicy.ExactPaths,
+            interval: TimeSpan.FromMilliseconds(5), idleTimeout: TimeSpan.Zero, createTraffic: () => traffic);
+        var lease = await runtime.AcquireAsync(default);
+        var first = await runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+        runtime.EnableTraffic();
+        await lease.DisposeAsync();
+        await traffic.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+        await using var restarted = await runtime.AcquireAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+        var second = await runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.That(second!.Sequence, Is.GreaterThanOrEqualTo(first!.Sequence + 2));
+    }
+
+    [Test]
+    public async Task FinalInFlightFrameDoesNotReopenWaitsAfterStop()
+    {
+        using var releaseCapture = new ManualResetEventSlim();
+        var source = new Source(releaseCapture);
+        await using var runtime = new HeadlessRuntime(() => source, ProcessIdentityPolicy.ExactPaths);
+        await using var lease = await runtime.AcquireAsync(default);
+        try
+        {
+            await source.CaptureEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            var waiter = runtime.WaitForChangeAsync(0, default);
+            var stopped = runtime.StopAsync(default);
+            Assert.That(async () => await waiter.WaitAsync(TimeSpan.FromSeconds(3)),
+                Throws.InstanceOf<OperationCanceledException>());
+            releaseCapture.Set();
+            await stopped.WaitAsync(TimeSpan.FromSeconds(3));
+
+            var last = runtime.ReadAfter(0).Single();
+            Assert.That(async () => await runtime.WaitForChangeAsync(last.Sequence, default)
+                .WaitAsync(TimeSpan.FromSeconds(3)), Throws.InstanceOf<OperationCanceledException>());
+        }
+        finally
+        {
+            releaseCapture.Set();
+        }
+    }
+
+    private sealed class Source(ManualResetEventSlim? releaseCapture = null) : IFrameSource
     {
         private int _active;
         private int _max;
+        internal TaskCompletionSource CaptureEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int MaxConcurrentCaptures => Volatile.Read(ref _max);
 
         public CapturedFrame Capture(SamplingOptions options)
@@ -152,6 +216,9 @@ public sealed class HeadlessRuntimeTests
             InterlockedExtensions.Max(ref _max, active);
             try
             {
+                CaptureEntered.TrySetResult();
+                if (releaseCapture is not null && !releaseCapture.Wait(TimeSpan.FromSeconds(5)))
+                    throw new TimeoutException("The test did not release the capture.");
                 return new CapturedFrame(new MonitorSample(DateTimeOffset.UtcNow, 12, [], 0));
             }
             finally
@@ -162,6 +229,22 @@ public sealed class HeadlessRuntimeTests
 
         public void Reset() { }
         public void Dispose() { }
+    }
+
+    private sealed class FaultableTraffic(Exception? failure = null) : IHeadlessTraffic
+    {
+        internal TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public HeadlessTrafficSample Sample => new(Guid.Empty, null, "Active");
+
+        public Task Run(CancellationToken cancellationToken) => failure is null
+            ? Task.Delay(Timeout.Infinite, cancellationToken)
+            : Task.FromException(failure);
+
+        public ValueTask DisposeAsync()
+        {
+            Disposed.TrySetResult();
+            return ValueTask.CompletedTask;
+        }
     }
 
     private static class InterlockedExtensions

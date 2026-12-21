@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MonCore.Monitoring;
 
 namespace MonCore.Headless;
@@ -31,6 +32,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
     private readonly object _gate = new();
     private readonly Queue<PublishedFrame> _frames = new();
     private readonly CancellationTokenSource _shutdown = new();
+    private readonly CancellationToken _shutdownToken;
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private readonly TimeSpan _idleTimeout;
     private readonly MonitorSession _session;
@@ -61,6 +63,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(createSource);
         ArgumentNullException.ThrowIfNull(identityPolicy);
+        _shutdownToken = _shutdown.Token;
         _clock = clock ?? TimeProvider.System;
         _idleTimeout = idleTimeout ?? TimeSpan.FromSeconds(30);
         _createTraffic = createTraffic;
@@ -87,22 +90,23 @@ public sealed class HeadlessRuntime : IAsyncDisposable
 
     public async Task<IAsyncDisposable> AcquireAsync(CancellationToken cancellationToken)
     {
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdown.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownToken);
         await _lifecycle.WaitAsync(linked.Token);
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            _shutdown.Token.ThrowIfCancellationRequested();
+            _shutdownToken.ThrowIfCancellationRequested();
             await CancelIdleAsync();
             if (_run is null)
             {
-                _sampling = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+                var sampling = CancellationTokenSource.CreateLinkedTokenSource(_shutdownToken);
                 lock (_gate)
                 {
+                    _sampling = sampling;
                     _warmupSequence = _sequence + 2;
                 }
 
-                _run = _session.Run(_sampling.Token);
+                _run = _session.Run(sampling.Token);
             }
 
             _requests++;
@@ -119,7 +123,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
         if (_shutdown.IsCancellationRequested) return;
         try
         {
-            await _lifecycle.WaitAsync(_shutdown.Token);
+            await _lifecycle.WaitAsync(_shutdownToken);
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
@@ -129,7 +133,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
         try
         {
             if (--_requests != 0 || _shutdown.IsCancellationRequested) return;
-            _idle = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+            _idle = CancellationTokenSource.CreateLinkedTokenSource(_shutdownToken);
             _idleTask = StopWhenIdleAsync(_idle.Token);
         }
         finally
@@ -156,29 +160,67 @@ public sealed class HeadlessRuntime : IAsyncDisposable
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
+        catch (Exception exception)
+        {
+            Trace.TraceError("Headless sampling failed during idle shutdown: {0}", exception);
+        }
     }
 
     private async Task CancelIdleAsync()
     {
         if (_idle is null) return;
-        await _idle.CancelAsync();
-        await _idleTask;
-        _idle.Dispose();
-        _idle = null;
+        try
+        {
+            await _idle.CancelAsync();
+            await _idleTask;
+        }
+        finally
+        {
+            _idle.Dispose();
+            _idle = null;
+            _idleTask = Task.CompletedTask;
+        }
     }
 
     private async Task StopSamplingAsync()
     {
-        if (_sampling is null) return;
-        await _sampling.CancelAsync();
-        if (_run is not null) await _run;
-        if (_trafficRun is not null) await _trafficRun;
-        if (_traffic is not null) await _traffic.DisposeAsync();
-        _traffic = null;
-        _trafficRun = null;
-        _run = null;
-        _sampling.Dispose();
-        _sampling = null;
+        CancellationTokenSource? sampling;
+        IHeadlessTraffic? traffic;
+        Task? trafficRun;
+        lock (_gate)
+        {
+            sampling = _sampling;
+            if (sampling is null) return;
+            _sampling = null;
+            traffic = _traffic;
+            Volatile.Write(ref _traffic, null);
+            trafficRun = _trafficRun;
+            _trafficRun = null;
+        }
+
+        using (sampling)
+        {
+            var workers = Task.WhenAll(_run ?? Task.CompletedTask, trafficRun ?? Task.CompletedTask);
+            _run = null;
+            try
+            {
+                await sampling.CancelAsync();
+            }
+            finally
+            {
+                try
+                {
+                    await workers;
+                }
+                catch (OperationCanceledException) when (workers.IsCanceled)
+                {
+                }
+                finally
+                {
+                    if (traffic is not null) await traffic.DisposeAsync();
+                }
+            }
+        }
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
@@ -197,7 +239,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
         await _shutdown.CancelAsync();
         lock (_gate)
         {
-            _changed.TrySetCanceled(_shutdown.Token);
+            _changed.TrySetCanceled(_shutdownToken);
         }
 
         await _lifecycle.WaitAsync();
@@ -222,20 +264,32 @@ public sealed class HeadlessRuntime : IAsyncDisposable
 
     private async Task DisposeCoreAsync()
     {
-        await StopAsync(CancellationToken.None);
-        _session.Close();
-        _shutdown.Dispose();
+        try
+        {
+            await StopAsync(CancellationToken.None);
+        }
+        finally
+        {
+            _session.Close();
+            _shutdown.Dispose();
+        }
     }
 
+    /// <summary>Starts the platform traffic subscription while the caller holds a sampling lease.</summary>
     public void EnableTraffic()
     {
         lock (_gate)
         {
             if (_traffic is not null || _shutdown.IsCancellationRequested || _createTraffic is null) return;
+            var sampling = _sampling ??
+                           throw new InvalidOperationException("Acquire a sampling lease before enabling traffic.");
             var traffic = _createTraffic();
-            _trafficRun = traffic.Run(_sampling!.Token);
+            _trafficRun = RunAsync(traffic, sampling.Token);
             Volatile.Write(ref _traffic, traffic);
         }
+
+        static async Task RunAsync(IHeadlessTraffic traffic, CancellationToken token) =>
+            await traffic.Run(token).ConfigureAwait(false);
     }
 
     public string TrafficState => _traffic?.Sample.State ?? "NotStarted";
@@ -277,6 +331,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
         lock (_gate)
         {
             if (_sequence > sequence) return;
+            _shutdownToken.ThrowIfCancellationRequested();
             changed = _changed.Task;
         }
 
@@ -289,7 +344,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
         await using var request = await AcquireAsync(cancellationToken);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5), _clock);
         using var linked =
-            CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, _shutdown.Token);
+            CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token, _shutdownToken);
         try
         {
             while (true)
@@ -329,6 +384,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
             _usage = new PublishedUsage(published, _session.Usage.Apps, _session.Usage.Since,
                 _session.Usage.MachineBusyTicks);
             while (_frames.Count > 120) _frames.Dequeue();
+            if (_shutdown.IsCancellationRequested) return;
             changed = _changed;
             _changed = NewSignal();
         }

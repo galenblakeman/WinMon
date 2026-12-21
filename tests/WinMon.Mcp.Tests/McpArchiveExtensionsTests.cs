@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
 namespace WinMon.Mcp.Tests;
@@ -271,6 +272,53 @@ public sealed class McpArchiveExtensionsTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task NetworkIncidentStartsWithAColdSamplingOwner(bool watch)
+    {
+        var trafficStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CaptureHarness.CreateCold(() => new NetworkTrafficClient(async token =>
+        {
+            trafficStarted.TrySetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            throw new InvalidOperationException("The test traffic source never connects.");
+        }));
+
+        if (watch)
+        {
+            var started = Json(await harness.Tools.StartIncidentWatch(_folder, "ApplicationNetwork", 10, 1,
+                target: "app.exe"));
+            Assert.That(started.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            try
+            {
+                await trafficStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            finally
+            {
+                await harness.Tools.StopIncidentWatch();
+            }
+        }
+        else
+        {
+            using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var pending = harness.Tools.RecordIncident(Path.Combine(_folder, "network.wmincident"), "ApplicationNetwork",
+                10, 10, 1, "app.exe", cancel.Token);
+            try
+            {
+                await trafficStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            finally
+            {
+                cancel.Cancel();
+            }
+
+            Assert.That(async () => await pending.WaitAsync(TimeSpan.FromSeconds(5)),
+                Throws.InstanceOf<OperationCanceledException>());
+        }
+
+        Assert.That(Directory.GetFiles(_folder, "*.wmincident"), Is.Empty);
+    }
+
     [Test]
     public async Task RecordIncidentRejectsMissingTargetAndUntriggeredLongDuration()
     {
@@ -477,18 +525,24 @@ public sealed class McpArchiveExtensionsTests
         internal SamplingOwner Owner { get; }
         internal DiagnosticTools Tools { get; }
 
-        private CaptureHarness()
+        private CaptureHarness(Func<NetworkTrafficClient>? createTraffic = null)
         {
-            Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromTicks(1));
+            Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromTicks(1), createTraffic);
             Tools = new DiagnosticTools(Owner);
+        }
+
+        internal static CaptureHarness CreateCold(Func<NetworkTrafficClient>? createTraffic = null)
+        {
+            var result = new CaptureHarness(createTraffic);
+            result._source.Frames.Add(Frame(Start, 10));
+            result._source.Frames.Add(Frame(Start, 10));
+            return result;
         }
 
         internal static async Task<CaptureHarness> Create()
         {
-            var result = new CaptureHarness();
+            var result = CreateCold();
             result._lease = await result.Owner.AcquireAsync(default);
-            result._source.Frames.Add(Frame(Start, 10));
-            result._source.Frames.Add(Frame(Start, 10));
             await result.Owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
             return result;
         }

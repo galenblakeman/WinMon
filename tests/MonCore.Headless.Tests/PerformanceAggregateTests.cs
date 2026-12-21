@@ -8,6 +8,21 @@ namespace MonCore.Headless.Tests;
 public sealed class PerformanceAggregateTests
 {
     [Test]
+    public void EmptyTrendSkipsSummarizingUnobservedBuckets()
+    {
+        var aggregate = new PerformanceAggregate(60, 1);
+        aggregate.Add(new MonitorSample(DateTimeOffset.UnixEpoch, 0, [], 0), null, 0, false);
+        aggregate.Trend(0);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var empty = aggregate.Trend(0);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.That(empty, Is.Empty);
+        Assert.That(allocated, Is.LessThan(4096));
+    }
+
+    [Test]
     public void UsesActualIrregularIntervalsForWeightedAverageAndCoverage()
     {
         var aggregate = new PerformanceAggregate(10, 10);

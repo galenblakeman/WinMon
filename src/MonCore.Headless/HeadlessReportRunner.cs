@@ -20,7 +20,6 @@ public static class HeadlessReportRunner
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
         if (duration is { } deadline) timeout.CancelAfter(deadline);
         await using var traffic = createTraffic?.Invoke();
-        var trafficTask = traffic?.Run(stop.Token) ?? Task.CompletedTask;
         var callbacks = Channel.CreateUnbounded<Action>(new UnboundedChannelOptions { SingleReader = true });
         var session = new MonitorSession(createSource, () =>
         {
@@ -49,7 +48,9 @@ public static class HeadlessReportRunner
                 finished = true;
             }
         };
-        var sampling = session.Run(stop.Token);
+        var trafficTask = traffic is null ? Task.CompletedTask : ObserveWorkerAsync(traffic.Run(stop.Token),
+            callbacks.Writer, stop.Token);
+        var sampling = ObserveWorkerAsync(session.Run(stop.Token), callbacks.Writer, stop.Token);
         try
         {
             while (!finished && await callbacks.Reader.WaitToReadAsync(timeout.Token))
@@ -64,12 +65,35 @@ public static class HeadlessReportRunner
         finally
         {
             session.Close();
-            await stop.CancelAsync();
-            await Task.WhenAll(sampling, trafficTask);
+            try
+            {
+                await stop.CancelAsync();
+            }
+            finally
+            {
+                await Task.WhenAll(sampling, trafficTask);
+            }
         }
 
         if (failure is not null) ExceptionDispatchInfo.Throw(failure);
         token.ThrowIfCancellationRequested();
         return traffic?.Sample;
+    }
+
+    private static async Task ObserveWorkerAsync(Task worker, ChannelWriter<Action> callbacks, CancellationToken stop)
+    {
+        try
+        {
+            await worker.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (worker.IsCanceled && stop.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            // End the drain even when the report has no deadline and no new samples arrive.
+            callbacks.TryComplete(exception);
+            throw;
+        }
     }
 }
