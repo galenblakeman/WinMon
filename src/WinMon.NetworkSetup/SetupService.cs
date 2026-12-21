@@ -125,9 +125,6 @@ internal static class SetupService
     {
         if (Directory.Exists(directory))
         {
-#if COLLECTION_SETUP
-            if (serviceExists && InstalledFiles.IsLegacyCollection(directory)) return false;
-#endif
             InstalledFiles.Validate(directory, true, out var complete);
             return complete;
         }
@@ -217,7 +214,7 @@ internal static class SetupService
 
     internal static IReadOnlyCollection<string> ReadCollectionUsers(string directory)
     {
-        if (!InstalledFiles.IsLegacyCollection(directory)) InstalledFiles.Validate(directory);
+        InstalledFiles.Validate(directory);
         return AuthorizationPolicy.Load(Path.Combine(directory, SetupPaths.PolicyFileName));
     }
 #endif
@@ -527,7 +524,7 @@ internal static class SetupService
     {
         var pending = PendingSwapPath(installDirectory);
         if (Directory.Exists(installDirectory) || !Directory.Exists(pending)) return;
-        ValidatePendingSwap(pending);
+        InstalledFiles.Validate(pending, true, out _);
         Directory.Move(pending, installDirectory);
     }
 
@@ -535,16 +532,8 @@ internal static class SetupService
     {
         var pending = PendingSwapPath(installDirectory);
         if (!Directory.Exists(pending)) return;
-        ValidatePendingSwap(pending);
-        Directory.Move(pending, StagingPath("quarantine", installDirectory));
-    }
-
-    private static void ValidatePendingSwap(string pending)
-    {
-#if COLLECTION_SETUP
-        if (InstalledFiles.IsLegacyCollection(pending)) return;
-#endif
         InstalledFiles.Validate(pending, true, out _);
+        Directory.Move(pending, StagingPath("quarantine", installDirectory));
     }
 
     internal static void FinishSwap(string pending, string retired, bool preserve, Action<string>? cleanup = null)

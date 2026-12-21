@@ -62,7 +62,7 @@ try {
     Assert-Check (!(Get-TestSummary $path).Passed) 'Changed fixture skip reasons must still fail.'
 
     $path = Join-Path $directory 'WinMon.CollectionSetup.Tests.trx'
-    $skip = '<UnitTestResult testName="RepairPreservesHistoryAndOldFilesAcrossCommitOrRollback(True)" outcome="NotExecuted"><Output><ErrorInfo><Message>OneTimeSetUp: Uses isolated administrator-owned installation trees; never touches installed services or history.</Message></ErrorInfo></Output></UnitTestResult>'
+    $skip = '<UnitTestResult testName="FailedFastEnableRestoresDisabledStateWithoutReplacingFiles" outcome="NotExecuted"><Output><ErrorInfo><Message>OneTimeSetUp: Uses isolated administrator-owned installation trees; never touches installed services or history.</Message></ErrorInfo></Output></UnitTestResult>'
     Write-Report ($pass + $skip) 1 -Skipped 1
     Assert-Check ((Get-TestSummary $path).Passed) 'Isolated elevated recovery tests have an explicit prerequisite.'
     Write-Report ($pass + $skip.Replace('administrator-owned', 'unexpected')) 1 -Skipped 1

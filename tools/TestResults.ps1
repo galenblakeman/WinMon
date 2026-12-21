@@ -74,20 +74,13 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
             'LogSecurityFactories_CreateAndValidateIsolatedProtectedFolders', 'ExistingLogLocations_AreValidatedWithoutProvisioning')) {
         $expectedSkips["WinMon.NetworkSetup.Tests/$name"] = 'OneTimeSetUp: Requires elevation for read-only service inspection and protected temporary log folders.'
     }
-    $legacyRecoveryCases = @('FailedRepairRestoresTheLegacyTreeAndPreviousService',
-        'LegacyCollectorCanBeDisabledWithoutRepairOrHistoryLoss', 'InterruptedLegacySwapCanBeRecoveredAndRepaired',
-        'EnablingTheSamePackageSkipsReplacementAndRollsBackIfNotAcknowledged(True)',
+    $collectionEnableCases = @('EnablingTheSamePackageSkipsReplacementAndRollsBackIfNotAcknowledged(True)',
         'EnablingTheSamePackageSkipsReplacementAndRollsBackIfNotAcknowledged(False)',
-        'FailedFastEnableRestoresDisabledStateWithoutReplacingFiles',
-        'RepairPreservesHistoryAndOldFilesAcrossCommitOrRollback(True)',
-        'RepairPreservesHistoryAndOldFilesAcrossCommitOrRollback(False)')
-    foreach ($damage in @('missing-marker', 'wrong-marker', 'untrusted-writer', 'missing-service', 'bad-inventory')) {
-        $legacyRecoveryCases += "RepairRejectsUnrecognizedOrUnprotectedTreesBeforeStoppingTheService(`"$damage`")"
-    }
+        'FailedFastEnableRestoresDisabledStateWithoutReplacingFiles')
     foreach ($reason in @('repair', 'different-helper', 'new-user')) {
-        $legacyRecoveryCases += "RepairOrChangedPackageOrAccountStillUsesTheFullInstall(`"$reason`")"
+        $collectionEnableCases += "RepairOrChangedPackageOrAccountStillUsesTheFullInstall(`"$reason`")"
     }
-    foreach ($name in $legacyRecoveryCases) {
+    foreach ($name in $collectionEnableCases) {
         $expectedSkips["WinMon.CollectionSetup.Tests/$name"] = 'OneTimeSetUp: Uses isolated administrator-owned installation trees; never touches installed services or history.'
     }
     # SensorSetup compiles these fixtures from the same sources as NetworkSetup.
