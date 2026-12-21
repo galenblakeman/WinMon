@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using NUnit.Framework;
@@ -10,21 +9,19 @@ namespace WinMon.NetworkSetup.Tests;
 [Category("Integration")]
 public sealed class NativeSecurityInvalidHandleCharacterizationTests
 {
-    private static readonly Action<SafeScHandle, byte[]> SetSecurity = typeof(NativeService)
-        .GetMethod("SetSecurity", BindingFlags.NonPublic | BindingFlags.Static)!
-        .CreateDelegate<Action<SafeScHandle, byte[]>>();
+    private static readonly Action<SafeScHandle, byte[]> SetSecurity = NativeService.SetSecurity;
 
     private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager =
-        Bind<Func<string?, string?, uint, SafeScHandle>>("OpenScManager");
+        NativeService.OpenScManager;
 
     private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService =
-        Bind<Func<SafeScHandle, string, uint, SafeScHandle>>("OpenService");
+        NativeService.OpenService;
 
     private static readonly Func<SafeScHandle, ServiceStatusProcess> Status =
-        Bind<Func<SafeScHandle, ServiceStatusProcess>>("Status");
+        NativeService.Status;
 
     private static readonly Action<SafeScHandle, uint, CancellationToken> Wait =
-        Bind<Action<SafeScHandle, uint, CancellationToken>>("Wait");
+        NativeService.Wait;
 
     [Test]
     public void ValidDaclInputsWithUnusableHandlesPreserveErrorsOwnershipAndDescriptorBytes(
@@ -131,11 +128,6 @@ public sealed class NativeSecurityInvalidHandleCharacterizationTests
         return handle;
     }
 
-    private static T Bind<T>(string name) where T : Delegate
-    {
-        return typeof(NativeService)
-            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
-    }
 
     private static byte[] Descriptor(bool protect, bool empty, bool missing)
     {

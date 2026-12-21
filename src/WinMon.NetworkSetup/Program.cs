@@ -7,7 +7,7 @@ namespace WinMon.NetworkSetup;
 internal static class Program
 {
     [STAThread]
-    private static async Task<int> Main(string[] args)
+    internal static async Task<int> Main(string[] args)
     {
         try
         {

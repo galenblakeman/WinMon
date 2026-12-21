@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -85,14 +84,8 @@ public sealed class SetupCleanupGuardCharacterizationTests
         Assert.That(SetupService.RestartRequired, Is.EqualTo(restart));
     }
 
-    private static readonly Action<string> DeleteTree = Bind("DeleteTree");
-    private static readonly Action<string> DeleteInstallation = Bind("DeleteInstallation");
-
-    private static Action<string> Bind(string name)
-    {
-        return typeof(SetupService)
-            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<Action<string>>();
-    }
+    private static readonly Action<string> DeleteTree = SetupService.DeleteTree;
+    private static readonly Action<string> DeleteInstallation = SetupService.DeleteInstallation;
 
     private sealed class OwnedTree : IDisposable
     {

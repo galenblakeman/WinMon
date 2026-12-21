@@ -1,4 +1,3 @@
-using System.Reflection;
 using NUnit.Framework;
 using Win32Exception = System.ComponentModel.Win32Exception;
 
@@ -9,13 +8,13 @@ namespace WinMon.NetworkSetup.Tests;
 public sealed class NativeServiceGuardCharacterizationTests
 {
     private static readonly Action<SafeScHandle, CancellationToken> Stop =
-        Bind<Action<SafeScHandle, CancellationToken>>("Stop");
+        NativeService.Stop;
 
     private static readonly Action<SafeScHandle, uint, CancellationToken> Wait =
-        Bind<Action<SafeScHandle, uint, CancellationToken>>("Wait");
+        NativeService.Wait;
 
     private static readonly Action<SafeScHandle, CancellationToken> WaitRemoved =
-        Bind<Action<SafeScHandle, CancellationToken>>("WaitRemoved");
+        NativeService.WaitRemoved;
 
     private static IEnumerable<TestCaseData> Cases()
     {
@@ -24,11 +23,6 @@ public sealed class NativeServiceGuardCharacterizationTests
             yield return new TestCaseData(operation, handle);
     }
 
-    private static T Bind<T>(string name) where T : Delegate
-    {
-        return typeof(NativeService)
-            .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!.CreateDelegate<T>();
-    }
 
     private static SafeScHandle? Handle(string kind)
     {

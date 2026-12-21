@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using NUnit.Framework;
@@ -14,15 +13,15 @@ public sealed class NativeQueryCharacterizationTests
     private const uint ReadControl = 0x20000;
 
     private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager =
-        Bind<Func<string?, string?, uint, SafeScHandle>>("OpenScManager");
+        NativeService.OpenScManager;
 
     private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService =
-        Bind<Func<SafeScHandle, string, uint, SafeScHandle>>("OpenService");
+        NativeService.OpenService;
 
     private static readonly Action<SafeScHandle> EnsureConfiguration =
-        Bind<Action<SafeScHandle>>("EnsureExactConfiguration");
+        NativeService.EnsureExactConfiguration;
 
-    private static readonly Func<SafeScHandle, byte[]> ReadSecurity = Bind<Func<SafeScHandle, byte[]>>("QuerySecurity");
+    private static readonly Func<SafeScHandle, byte[]> ReadSecurity = NativeService.QuerySecurity;
 
     [Test]
     public void UnrelatedServiceConfigurationIsRejectedWithoutClosingTheCallerHandleOrChangingItsAcl()
@@ -151,11 +150,6 @@ public sealed class NativeQueryCharacterizationTests
         else _ = ReadSecurity(service);
     }
 
-    private static T Bind<T>(string name) where T : Delegate
-    {
-        return typeof(NativeService)
-            .GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.CreateDelegate<T>();
-    }
 
     private static SafeScHandle Connect()
     {

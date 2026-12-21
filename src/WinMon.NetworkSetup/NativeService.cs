@@ -196,7 +196,7 @@ internal static partial class NativeService
         WaitRemoved(scm, token);
     }
 
-    private static void WaitRemoved(SafeScHandle scm, CancellationToken token)
+    internal static void WaitRemoved(SafeScHandle scm, CancellationToken token)
     {
         var started = Stopwatch.GetTimestamp();
         while (true)
@@ -249,7 +249,7 @@ internal static partial class NativeService
         }
     }
 
-    private static void EnsureExactConfiguration(SafeScHandle service)
+    internal static void EnsureExactConfiguration(SafeScHandle service)
     {
         _ = ReadExactConfiguration(service);
     }
@@ -322,14 +322,14 @@ internal static partial class NativeService
     private static extern bool ChangeServiceConfig2(SafeScHandle service, uint level, IntPtr info);
 #endif
 
-    private static ServiceStatusProcess Status(SafeScHandle service)
+    internal static ServiceStatusProcess Status(SafeScHandle service)
     {
         if (!QueryServiceStatusEx(service, 0, out var status, (uint)Marshal.SizeOf<ServiceStatusProcess>(),
                 out _)) Throw();
         return status;
     }
 
-    private static void Stop(SafeScHandle service, CancellationToken token)
+    internal static void Stop(SafeScHandle service, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var status = WaitForStoppableState(service, token);
@@ -426,7 +426,7 @@ internal static partial class NativeService
         }
     }
 
-    private static void Wait(SafeScHandle service, uint target, CancellationToken token)
+    internal static void Wait(SafeScHandle service, uint target, CancellationToken token)
     {
         var started = Stopwatch.GetTimestamp();
         while (true)
@@ -442,7 +442,7 @@ internal static partial class NativeService
         }
     }
 
-    private static byte[] QuerySecurity(SafeScHandle service)
+    internal static byte[] QuerySecurity(SafeScHandle service)
     {
         QueryServiceObjectSecurity(service, 5, null, 0, out var bytes);
         if (bytes is 0 or > 64 * 1024) throw new InvalidDataException("Invalid service permissions size.");
@@ -472,7 +472,7 @@ internal static partial class NativeService
                sid.IsWellKnown(WellKnownSidType.LocalSystemSid);
     }
 
-    private static void SetSecurity(SafeScHandle service, byte[] descriptor)
+    internal static void SetSecurity(SafeScHandle service, byte[] descriptor)
     {
         var security = new RawSecurityDescriptor(descriptor, 0);
         var acl = security.DiscretionaryAcl ?? throw new InvalidDataException("Missing service DACL.");
@@ -497,10 +497,10 @@ internal static partial class NativeService
     private static partial uint WaitForSingleObject(SafeProcessHandle handle, uint milliseconds);
 
     [DllImport("advapi32.dll", EntryPoint = "OpenSCManagerW", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern SafeScHandle OpenScManager(string? machine, string? database, uint access);
+    internal static extern SafeScHandle OpenScManager(string? machine, string? database, uint access);
 
     [DllImport("advapi32.dll", EntryPoint = "OpenServiceW", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern SafeScHandle OpenService(SafeScHandle manager, string name, uint access);
+    internal static extern SafeScHandle OpenService(SafeScHandle manager, string name, uint access);
 
     [DllImport("advapi32.dll", EntryPoint = "CreateServiceW", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern SafeScHandle CreateService(SafeScHandle manager, string name, string displayName, uint access,

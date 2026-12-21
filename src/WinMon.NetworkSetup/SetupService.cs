@@ -283,7 +283,7 @@ internal static class SetupService
             (source, destination) => AuthorizationPolicy.Save(destination, AuthorizationPolicy.Load(source)));
     }
 
-    private static SetupTransaction Install(string sid, NetworkSetupPackage package, NativeService.ServiceState state,
+    internal static SetupTransaction Install(string sid, NetworkSetupPackage package, NativeService.ServiceState state,
         Dictionary<string, object>? registration, IDisposable lease, CancellationToken token, bool preserveBackup,
         SetupHost host)
     {
@@ -666,7 +666,7 @@ internal static class SetupService
         }
     }
 
-    private static void DeleteInstallation(string root)
+    internal static void DeleteInstallation(string root)
     {
         var tree = InstalledFiles.Validate(root, true, out _);
         foreach (var item in tree.OrderByDescending(item => item.FullName.Length))

@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Security.Cryptography;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
@@ -98,12 +97,6 @@ public sealed class InstallPreparationCharacterizationTests
         fixture.AssertUnchanged(before);
     }
 
-    private static readonly Func<string, NetworkSetupPackage, NativeService.ServiceState,
-        Dictionary<string, object>?, IDisposable, CancellationToken, bool, SetupHost, SetupTransaction> InstallCore =
-        typeof(SetupService).GetMethod("Install", BindingFlags.Static | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, NetworkSetupPackage, NativeService.ServiceState,
-                Dictionary<string, object>?, IDisposable, CancellationToken, bool, SetupHost, SetupTransaction>>();
-
     [Test]
     public void MissingPolicyFailsBeforePackageAccessOrRegistrationWrites()
     {
@@ -147,7 +140,7 @@ public sealed class InstallPreparationCharacterizationTests
         internal SetupTransaction Install(string sid, Dictionary<string, object>? registration,
             bool preserveBackup = false)
         {
-            return InstallCore(sid, _package, new(false, false, null), registration, Lease, Cancellation.Token,
+            return SetupService.Install(sid, _package, new(false, false, null), registration, Lease, Cancellation.Token,
                 preserveBackup, _host);
         }
 

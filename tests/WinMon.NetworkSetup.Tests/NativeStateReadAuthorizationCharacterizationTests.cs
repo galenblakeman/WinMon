@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using NUnit.Framework;
@@ -12,12 +11,10 @@ namespace WinMon.NetworkSetup.Tests;
 public sealed class NativeStateReadAuthorizationCharacterizationTests
 {
     private static readonly Func<string?, string?, uint, SafeScHandle> OpenManager =
-        typeof(NativeService).GetMethod("OpenScManager", BindingFlags.Static | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string?, string?, uint, SafeScHandle>>();
+        NativeService.OpenScManager;
 
     private static readonly Func<SafeScHandle, string, uint, SafeScHandle> OpenService =
-        typeof(NativeService).GetMethod("OpenService", BindingFlags.Static | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<SafeScHandle, string, uint, SafeScHandle>>();
+        NativeService.OpenService;
 
     [TestCase("capture-state")]
     [TestCase("ensure-owned")]
