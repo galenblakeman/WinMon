@@ -29,7 +29,7 @@ Resource collection continues when optional service or connection enumeration st
 
 ## Live monitoring and history
 
-Right-click a process, an executable group in **Grouped** Processes or **Usage**, or an individual service and choose **Pop-out Monitor**. The resizable window shows color-coded current readings with peaks for the selected 2-, 10-, or 30-minute chart range. The chart has independently scaled CPU and GPU lanes, a Network lane, and a Process I/O lane with solid Read and dashed Write lines on the same rate scale. **Pause view** holds the chart and its peaks while current readings stay live. Select **Always on top** to keep the monitor visible over other windows. Reopening the same target brings its window forward.
+Right-click a process, an executable group in **Grouped** Processes or **Usage**, or an individual service and choose **Pop-out Monitor**. The resizable window shows color-coded current readings with peaks for the selected 2-, 10-, or 30-minute chart range. Status messages appear alongside the target details when needed, and the GPU summary shows the adapter name rather than the engine. The chart has independently scaled CPU and GPU lanes, a Network lane, and a Process I/O lane with solid Read and dashed Write lines on the same rate scale. **Pause view** holds the chart and its peaks while current readings stay live. Select **Always on top** to keep the monitor visible over other windows. Reopening the same target brings its window forward.
 
 For a selected process or executable group, the Processes action bar’s **More** menu also offers **Pop-out Monitor** and, when enabled, **Ask AI** to prefill a question about the executable.
 

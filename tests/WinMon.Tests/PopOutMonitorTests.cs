@@ -1,12 +1,45 @@
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Resources;
 
 namespace WinMon.Tests;
 
 [TestFixture]
 public sealed class PopOutMonitorTests
 {
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    public void WindowOmitsLiveStatusRowAndGpuEngineButRetainsAdapterAndInactiveStatus()
+    {
+        var target = PopOutTarget.ForApp("browser", "Browser", "browser.exe");
+        var window = new PopOutMonitorWindow(target, false);
+        try
+        {
+            var sample = Sample() with
+            {
+                Resources = new ResourceSample { GpuPercent = 5, GpuEngine = "3D", GpuName = "Test adapter" }
+            };
+            window.Add(new PopOutReading(sample, ProcessCount: 2));
+            window.Refresh();
+            Assert.Multiple(() =>
+            {
+                Assert.That(window.FindName("TargetStatus"), Is.Null);
+                Assert.That(window.TargetDetails.Text, Is.EqualTo(PopOutTarget.JoinDetails(target.Detail,
+                    Strings.Format(Strings.PopOutProcessCount, 2))));
+                Assert.That(window.FindName("GpuEngineValue"), Is.Null);
+                Assert.That(window.GpuAdapterValue.Text, Is.EqualTo("Test adapter"));
+            });
+            window.Add(new PopOutReading(Sample(), ProcessCount: 0));
+            window.Refresh();
+            Assert.That(window.TargetDetails.Text, Does.Contain(Strings.PopOutInactive));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [Test]
     public void ProcessHistoryIgnoresOtherLifetimesAndOnlyLiveEvidenceCanMarkExit()
     {

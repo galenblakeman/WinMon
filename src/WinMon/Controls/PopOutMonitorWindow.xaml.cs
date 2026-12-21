@@ -76,8 +76,7 @@ internal partial class PopOutMonitorWindow : Window
     {
         var reading = _current;
         var resources = reading?.Chart.Resources;
-        TargetDetails.Text = Details(reading);
-        TargetStatus.Text = Status(reading);
+        TargetDetails.Text = PopOutTarget.JoinDetails(Details(reading), Status(reading));
         CpuValue.Text = Percent(reading?.Chart.TotalCpuPercent);
         CpuThreads.Text = PopOutTarget.JoinDetails(Strings.Threads,
             reading?.ThreadCount?.ToString("N0") ?? Strings.MissingReading);
@@ -127,11 +126,6 @@ internal partial class PopOutMonitorWindow : Window
     private void RefreshGpuDetails()
     {
         var resources = _current?.Chart.Resources;
-        var engine = resources?.GpuEngine ?? "";
-        GpuEngineValue.Text = engine;
-        GpuEngineValue.Visibility = engine.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        GpuEngineValue.ToolTip = PopOutTarget.JoinDetails(Strings.DetailBusiestEngine, engine);
-
         var adapter = resources?.GpuId ?? "";
         var name = resources?.GpuName ?? "";
         // DXGI adapter IDs are local to this boot. Restored samples can only use their recorded name.
@@ -184,7 +178,7 @@ internal partial class PopOutMonitorWindow : Window
         if (reading?.SharedHost == true) return Strings.PopOutSharedHost;
         if (reading?.Service is { } service) return ServiceDisplayRow.StateText(service.State);
         if (reading?.ProcessCount == 0) return Strings.PopOutInactive;
-        return reading?.ProcessCount is > 0 ? Strings.LiveMode : Strings.Unavailable;
+        return reading?.ProcessCount is > 0 ? "" : Strings.Unavailable;
     }
 
     private void RefreshChart()

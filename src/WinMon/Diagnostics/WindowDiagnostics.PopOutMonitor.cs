@@ -33,7 +33,6 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The individual monitor did not scale its chart from the target's readings.");
             if (process.Window.CpuThreads.Text != PopOutTarget.JoinDetails(Strings.Threads, "48") ||
                 process.Window.CpuHandles.Text != PopOutTarget.JoinDetails(Strings.Handles, 1320.ToString("N0")) ||
-                process.Window.GpuEngineValue.Text != "3D" ||
                 process.Window.GpuAdapterValue.Text != "Fixture Integrated GPU")
                 throw new InvalidOperationException("The individual monitor did not show its CPU counts and GPU details.");
             var commitShare = Strings.Format(Strings.PercentOneDecimal, 0.3);
@@ -83,7 +82,7 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The app monitor incorrectly summed shared resident memory.");
             if (app.Window.CpuThreads.Text != PopOutTarget.JoinDetails(Strings.Threads, "60") ||
                 app.Window.CpuHandles.Text != PopOutTarget.JoinDetails(Strings.Handles, 1540.ToString("N0")) ||
-                app.Window.GpuEngineValue.Text != "Copy" || app.Window.GpuAdapterValue.Text != "Fixture GeForce RTX 4070")
+                app.Window.GpuAdapterValue.Text != "Fixture GeForce RTX 4070")
                 throw new InvalidOperationException("The app monitor did not show its summed CPU counts and busiest adapter.");
             var usageFrame = fixture.CurrentUsageFrame();
             var usageApp = usageFrame.Apps.Single(item => item.Key == app.Window.Target.Key);
@@ -121,7 +120,8 @@ internal sealed partial class WindowDiagnostics
                 .Single(row => row.Service?.Name == "wuauserv");
             using var shared = InvokeMonitor(fixture.ServiceView.CreateServiceMenu(sharedRow)!,
                 PopOutTargetKind.Service);
-            if (shared.Window.Chart.VisibleMetrics != 0 || shared.Window.TargetStatus.Text != Strings.PopOutSharedHost)
+            if (shared.Window.Chart.VisibleMetrics != 0 ||
+                !shared.Window.TargetDetails.Text.Contains(Strings.PopOutSharedHost, StringComparison.Ordinal))
                 throw new InvalidOperationException("A shared host was reported as individual service utilization.");
             await CaptureWindowContentAsync(shared.Window, Path.Combine(output, "pop-out-service-shared.png"),
                 cancellationToken);
