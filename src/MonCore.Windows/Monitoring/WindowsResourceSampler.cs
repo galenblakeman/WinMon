@@ -83,8 +83,10 @@ internal sealed class WindowsResourceSampler : IDisposable
         var reset = cpu.IsGap;
         if (reset) Reset();
         var pressure = _memoryPressure.Read();
+        // Trends keep the performance limit, which the pressure read already has; clock and zones are not archived.
         var (clock, limit, flags, thermalZones) = trendsOnly
-            ? (null, null, null, Array.Empty<ThermalZoneReading>())
+            ? (null, pressure.ProcessorPerformanceLimitPercent, pressure.ProcessorPerformanceLimitFlags,
+                Array.Empty<ThermalZoneReading>())
             : ReadProcessorDetails(pressure, cpu.TotalCpuPercent, reset);
         var result = new ResourceSample
         {

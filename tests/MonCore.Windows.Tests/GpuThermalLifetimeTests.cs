@@ -166,7 +166,7 @@ public sealed class GpuThermalLifetimeTests
     }
 
     [Test]
-    public void TrendSample_RecordsTheBusiestGpuWithoutOpeningThermalHandles()
+    public void TrendSample_RecordsTheBusiestGpuAndItsThermals()
     {
         var api = new FakeApi();
         using var sampler = new WindowsGpuSampler(new WindowsGpuThermals(api, () => 1),
@@ -181,8 +181,9 @@ public sealed class GpuThermalLifetimeTests
         {
             Assert.That(trend.Resources.GpuPercent, Is.EqualTo(30));
             Assert.That(trend.Resources.GpuName, Is.EqualTo("Test GPU"));
-            Assert.That(trend.Resources.GpuThermals, Is.Empty);
-            Assert.That(api.EnumerationCalls, Is.Zero);
+            // Background trends archive GPU temperature, so thermal handles open once like the desktop path.
+            Assert.That(trend.Resources.GpuThermals, Has.Count.EqualTo(2));
+            Assert.That(api.EnumerationCalls, Is.EqualTo(2));
         });
     }
 

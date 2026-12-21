@@ -34,7 +34,7 @@ public sealed class WindowsResourceTrendSampler : IDisposable
             ResourceOnly = true,
             MonotonicTimestamp = now,
             IntervalSeconds = gap ? 0 : elapsed
-        }, includeGpuDeviceIdentity: true, trendsOnly: true);
+        }, includeDiskTemperatures: true, includeGpuDeviceIdentity: true, trendsOnly: true);
     }
 
     public void Dispose()

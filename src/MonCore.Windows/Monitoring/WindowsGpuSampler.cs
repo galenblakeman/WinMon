@@ -62,8 +62,7 @@ internal sealed class WindowsGpuSampler : IDisposable
         bool includeGpuDeviceIdentity = false, bool trendsOnly = false)
     {
         if (reset) Reset();
-        if (!trendsOnly)
-            sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
+        sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
         try
         {
             Check(_collectEngineData());
