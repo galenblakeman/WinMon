@@ -298,7 +298,8 @@ internal sealed partial class WindowDiagnostics
         foreach (var (topic, stopAt) in topics)
         {
             var originalCapture = window.Preferences.AutoCapture;
-            window.StartGuidedTour(topic, readingTime: TimeSpan.FromMilliseconds(90));
+            // Only the stop step is checked, so steps can advance as fast as the dispatcher shows them.
+            window.StartGuidedTour(topic, readingTime: TimeSpan.FromMilliseconds(10));
             var first = Current();
             if (first.PlayButton.Visibility != Visibility.Visible ||
                 !Equals(first.PlayButton.Content, Strings.TourPausePlayback))
