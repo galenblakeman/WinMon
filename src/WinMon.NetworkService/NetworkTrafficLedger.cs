@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using MonCore.Monitoring;
 
 namespace WinMon.NetworkService;
@@ -346,14 +347,15 @@ internal sealed class NetworkTrafficLedger
         private readonly Dictionary<FlowKey, Flow> _flows = [];
         private HashSet<FlowKey>? _evictedFlows;
         private bool _evictionHistoryIncomplete;
+        private Bytes _total;
         internal int ProcessId { get; } = processId;
         internal long CreationTicks { get; } = creationTicks;
         internal string OwnerSid { get; } = ownerSid;
         internal string? ImagePath { get; init; }
         internal long StartedQpc { get; } = startedQpc;
         internal long? EndedQpc { get; set; }
-        internal long ReceivedBytes { get; private set; }
-        internal long SentBytes { get; private set; }
+        internal long ReceivedBytes => _total.Received;
+        internal long SentBytes => _total.Sent;
         internal bool FlowCapacityExceeded { get; set; }
         internal int FlowCount => _flows.Count;
         internal int RememberedEvictions => _evictedFlows?.Count ?? 0;
@@ -366,23 +368,7 @@ internal sealed class NetworkTrafficLedger
         internal bool Add(long second, bool send, int bytes, TransportProtocol? protocol, string localEndpoint,
             string remoteEndpoint, bool flowCapacityAvailable, ref long flowCounterEpoch)
         {
-            if (!_buckets.TryGetValue(second, out var bucket))
-            {
-                bucket = new Bytes();
-                _buckets.Add(second, bucket);
-            }
-
-            if (send)
-            {
-                SentBytes = checked(SentBytes + bytes);
-                bucket.Sent = checked(bucket.Sent + bytes);
-            }
-            else
-            {
-                ReceivedBytes = checked(ReceivedBytes + bytes);
-                bucket.Received = checked(bucket.Received + bytes);
-            }
-
+            Bytes.Add(_buckets, second, send, bytes, ref _total);
             if (protocol is not { } transport || localEndpoint.Length == 0 || remoteEndpoint.Length == 0)
                 return false;
             // One lookup per packet: a known flow always counts, a new one only while the ledger has room.
@@ -464,10 +450,27 @@ internal sealed class NetworkTrafficLedger
                     frequency);
         }
 
-        internal sealed class Bytes
+        private struct Bytes
         {
             internal long Received;
             internal long Sent;
+
+            /// <summary>Adds to the running total and to that second's bucket, which is stored inline.</summary>
+            internal static void Add(Dictionary<long, Bytes> buckets, long second, bool send, int bytes,
+                ref Bytes total)
+            {
+                ref var bucket = ref CollectionsMarshal.GetValueRefOrAddDefault(buckets, second, out _);
+                if (send)
+                {
+                    total.Sent = checked(total.Sent + bytes);
+                    bucket.Sent = checked(bucket.Sent + bytes);
+                }
+                else
+                {
+                    total.Received = checked(total.Received + bytes);
+                    bucket.Received = checked(bucket.Received + bytes);
+                }
+            }
         }
 
         private readonly record struct FlowKey(TransportProtocol Protocol, string LocalEndpoint, string RemoteEndpoint);
@@ -475,27 +478,11 @@ internal sealed class NetworkTrafficLedger
         private sealed class Flow(FlowKey key, long counterEpoch)
         {
             private readonly Dictionary<long, Bytes> _buckets = [];
-            private long _received;
-            private long _sent;
+            private Bytes _total;
 
             internal void Add(long second, bool send, int bytes)
             {
-                if (!_buckets.TryGetValue(second, out var bucket))
-                {
-                    bucket = new Bytes();
-                    _buckets.Add(second, bucket);
-                }
-
-                if (send)
-                {
-                    _sent = checked(_sent + bytes);
-                    bucket.Sent = checked(bucket.Sent + bytes);
-                }
-                else
-                {
-                    _received = checked(_received + bytes);
-                    bucket.Received = checked(bucket.Received + bytes);
-                }
+                Bytes.Add(_buckets, second, send, bytes, ref _total);
             }
 
             internal bool PruneBuckets(long oldestSecond)
@@ -519,7 +506,7 @@ internal sealed class NetworkTrafficLedger
                         }
 
                 return new ProcessNetworkFlowReading(processId, creationTicks, key.Protocol, key.LocalEndpoint,
-                    key.RemoteEndpoint, _received, _sent,
+                    key.RemoteEndpoint, _total.Received, _total.Sent,
                     ratesAvailable ? received / (double)RateWindowSeconds : null,
                     ratesAvailable ? sent / (double)RateWindowSeconds : null)
                 {
