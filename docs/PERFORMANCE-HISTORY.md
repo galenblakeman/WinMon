@@ -1,5 +1,25 @@
 # WinMon performance history
 
+## Startup archive loads (December 20, 2026)
+
+Measured with the startup method in DEVELOPMENT.md, from a portable copy seeded with this machine's archives: 17.7 MB `history.bin` with Keep history across restarts on, 7.8 MB `usage-history.json`, 1.2 MB `usage-rolling.json.gz` and 1.9 MB `resource-trends.json.gz`. The window showed at about 0.8 s, then `OnLoaded` restored history (about 1.5 s), read the Usage archive (about 0.4 s) and read resource trends (about 0.25 s) one after another before sampling started. The archives do not depend on restored history, so both loads now start before the restore and are awaited where they were before. Sampling still waits for all three, so a load still cannot overwrite early live observations.
+
+Four alternating runs per build, medians, milliseconds after process start:
+
+| Point | Before | After |
+| --- | ---: | ---: |
+| `Startup.WindowShown` | 768 | 797 |
+| `Startup.SamplingStarted` | 2,992 | 2,509 |
+| `Startup.FirstHealthySample` | 3,122 | 2,646 |
+
+The window-shown difference is inside the run spread (746–810 against 775–828 ms). `Loaded` fires inside `Window.Show`, so moving the Usage parse onto the thread pool was also tried; it measured the same (812 and 2,667 ms) and was dropped.
+
+Not changed:
+
+- Most of what remains is the history restore. 74% of its thread's time is System.Text.Json copying read-stack frames while it builds the investigation records (services, connections, owners and Usage per sample), because the file holds an hour of them. That is the History read item.
+- Before the window shows, `MainWindow` construction is about 175 ms of UI-thread samples, most of it XAML load and first-use JIT, with no single avoidable piece over 100 ms. The PDH memory-counter warm-up (about 130 ms) already runs on its own thread from `App`.
+- ReadyToRun, measured with single-file `dotnet publish` and unseeded data: first healthy sample 1,125 → 882 ms, but the executable grows from 188 to 234 MB, and a 30 s `--profile-output` averages 70.6 instead of 63.3 MiB private. Left off.
+
 ## Services row containers (December 20, 2026)
 
 In the UI benchmark's Services scenario, CPU rank rotates and every group is expanded, so rows enter and leave the top rows each second. `ServicesView.PublishRows` inserted entering rows and removed leaving ones. WPF discards a removed item's container and builds and templates a new one for an inserted item, so each refresh applied the row template again. A trace of the scenario put template application at 15% of the UI thread and `PublishRows` at 39% of the view's allocation. An entering row now replaces a leaving row in place, which keeps the container, unless the leaving row's container has mouse capture or keyboard focus. In that case a pin button being pressed would act on the new row, so the old insert path is kept.

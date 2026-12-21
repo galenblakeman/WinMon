@@ -160,6 +160,9 @@ public partial class MainWindow
             _preferences = PreferenceStore.Validate(_preferences with { CompactMode = _preferences.StartCompact });
             _preferencesLoaded = true;
             RestoreStartupLayout();
+            // The archives are independent of restored history, so read them while it restores.
+            var usageLoad = LoadUsageArchiveAsync();
+            var trendLoad = LoadResourceTrendsAsync();
             await RestoreRestartHistoryAsync();
             if (!_diagnosticMode)
             {
@@ -174,8 +177,8 @@ public partial class MainWindow
             SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             InitializeWindowPosition();
-            await LoadUsageArchiveAsync();
-            await LoadResourceTrendsAsync();
+            await usageLoad;
+            await trendLoad;
             SamplingTask = Session.Run(Lifetime.Token);
             Trace.TraceInformation("Startup.SamplingStarted");
             InitializeUpdates();

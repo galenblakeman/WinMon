@@ -458,7 +458,7 @@ Services row refresh ranks and filters groups before building expanded children 
 - Collection is sequential within one pass, not an atomic snapshot across Windows APIs.
 - `ProcessRetention.Compact` keeps, in each retained sample, the processes with CPU, I/O or GPU readings, processes that have shown an app window, pinned processes, and the 50 largest working sets, thread counts and handle counts (ties at the cut-off are all kept). Dropped entries are counted in `CompactedProcesses`, and averages treat them as zero.
 - `MonitorHistory` holds up to a 500,000-process-entry budget; the UI reports when that shortens the retention window. Service history follows History.Capacity under its own 120,000-observation bound and reports memory-limited retention. Service row charts keep their existing two-minute window.
-- History is in memory by default. In-app updates save it for the new version to restore; see [the design note](design/UPDATE-RESTART-HISTORY.md). With Keep history across restarts enabled, the desktop snapshots detailed history about once a minute on the monotonic clock and dispatches the existing bounded atomic writer off the UI thread. Normal exit and session end use the same serial writer. Startup leaves the last complete file in place and cleans abandoned temporary files. It rebases historical monotonic timestamps onto the current process clock and shifts live samples by the same offset when needed after a reboot. Separate optional checksummed investigation chunks carry service groups, endpoint/traffic captures and uncompacted Usage intervals aligned to exact sample keys. Normal restarts rebase their keys with resource samples; restored traffic never seeds live counters. Live Usage totals are carried only for update restarts; see [the normal-restart design](design/NORMAL-RESTART-HISTORY.md).
+- History is in memory by default. In-app updates save it for the new version to restore; see [the design note](design/UPDATE-RESTART-HISTORY.md). With Keep history across restarts enabled, the desktop snapshots detailed history about once a minute on the monotonic clock and dispatches the existing bounded atomic writer off the UI thread. Normal exit and session end use the same serial writer. Startup leaves the last complete file in place and cleans abandoned temporary files. It reads the Usage and resource-trend archives while history restores, and starts sampling once all three are done. It rebases historical monotonic timestamps onto the current process clock and shifts live samples by the same offset when needed after a reboot. Separate optional checksummed investigation chunks carry service groups, endpoint/traffic captures and uncompacted Usage intervals aligned to exact sample keys. Normal restarts rebase their keys with resource samples; restored traffic never seeds live counters. Live Usage totals are carried only for update restarts; see [the normal-restart design](design/NORMAL-RESTART-HISTORY.md).
 
 ## Implementation notes
 
@@ -712,6 +712,10 @@ dotnet build tools/WinMon.Performance/WinMon.Performance.csproj -c Release -m:1 
 
 `--profile-output <dir> [seconds]` runs the real window and sampler in isolation, waits 20 seconds, then measures for the given duration (default 60, 10–3600). It writes `profile.json` with CPU per second, working set, private bytes, managed heap, allocation rate, GC counts and retained process entries, reading memory for this process only. Run both builds side by side and swap launch order, because the first-launched instance tends to use more UI-thread time. Run at least 150 seconds when service history matters, so it reaches its two-minute steady state.
 
+### Measure startup
+
+Diagnostic modes skip the archive loads and never log the first healthy sample, so time a normal start instead. Copy the Release output to a scratch folder with an empty `portable.flag`, so settings and archives stay beside the copy, and add copies of the archives a real install has (`history.bin`, `usage-history.json`, `usage-rolling.json.gz`, `resource-trends.json.gz`) plus a `settings.json` with `KeepHistoryAcrossRestarts` set. Copy the archives in again before every run, because exit rewrites them. With no other WinMon running, start the copy, wait for `Startup.FirstHealthySample` in `%ProgramData%\WinMon\Logs\App\<SID>\winmon.log`, then close it. Subtract the process start time from the log timestamps of `Startup.WindowShown`, `Startup.SamplingStarted` and `Startup.FirstHealthySample`. Alternate builds, at least four runs each.
+
 ### Where the time goes
 
 As of October 2026 (see the [history](PERFORMANCE-HISTORY.md#chart-drawing-and-refresh-october-22-2026)):
@@ -727,7 +731,7 @@ As of October 2026 (see the [history](PERFORMANCE-HISTORY.md#chart-drawing-and-r
 | Gen0 budget capped at 6 MiB | Private bytes 86 → 52 MiB in a 60 s profile, for cheap extra gen0 collections |
 | Single-file compression off | About 130 MiB less working set and faster startup |
 | Default tiered PGO kept | Turning it off cuts launch CPU but only breaks even after about an hour |
-| No ReadyToRun | Most tier-1 work is already-precompiled WPF code; +20 MB for little gain |
+| No ReadyToRun | Reaches the first reading about 240 ms sooner, but adds 45 MB to the executable and about 7 MiB of private memory for the life of the process |
 | Retain only active, app, pinned and largest processes | About 87% fewer retained process entries at 10 minutes |
 
 ## Release packaging
