@@ -151,6 +151,14 @@ public partial class MainWindow
 
         private void NoteLead(AiLead lead) => Lead = lead.Over(Lead);
 
+        /// <summary>A read about one named app points the reply's buttons at it, as the live ranking does for its top app.</summary>
+        private void NoteNamedProcess(string? application, int? processId, MonitorSample? sample)
+        {
+            var names = AiSkillData.MatchProcesses(application, processId, sample?.Processes ?? [])
+                .Select(process => process.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (names is [var name]) NoteLead(new AiLead(null, CaptureMetric.ApplicationCpu, name));
+        }
+
         private AiQuestionRange? ResolveRange(AiSkillRequest selection, DateTimeOffset now, TimeZoneInfo zone, bool modelPeriod) =>
             spike is not null ? new AiQuestionRange()
             : modelPeriod ? AiQuestionRange.ResolveModelRequest(selection, question, now, zone)
@@ -242,6 +250,7 @@ public partial class MainWindow
             {
                 var sample = window._samplingError == SamplingError.ReadingsUnavailable
                     ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                NoteNamedProcess(selection.Application, selection.ProcessId, sample);
                 return RecordSnapshot(await AiProcessSignatures.ReadAsync(selection.Application, selection.ProcessId, sample,
                     DateTimeOffset.UtcNow, operation.Token));
             }
@@ -252,6 +261,7 @@ public partial class MainWindow
             {
                 var readout = await ReadLocalPortAsync(new AiPortLookup(port, null));
                 PortOwner = readout?.Owner ?? PortOwner;
+                if (readout?.Owner is { } owner) NoteNamedProcess(null, owner.ProcessId, window.Session.LatestFull);
                 return RecordSnapshot(readout?.Text);
             }
             if (selection.Sources == AiDataSources.ProcessDetails)
@@ -262,6 +272,7 @@ public partial class MainWindow
                     ? AiLiveProcessDetails.ReadProcess(pid, sample, DateTimeOffset.UtcNow)
                     : AiLiveProcessDetails.ReadApplication(selection.Application ?? "", sample, DateTimeOffset.UtcNow);
                 _processStatus = status;
+                NoteNamedProcess(selection.Application, selection.ProcessId, sample);
                 return RecordSnapshot(details);
             }
             if (selection.Sources == AiDataSources.AppPorts)
@@ -270,6 +281,7 @@ public partial class MainWindow
                     ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
                 var token = operation.Token;
                 var frame = await Task.Run(ReadConnections, token).WaitAsync(token);
+                NoteNamedProcess(selection.Application, selection.ProcessId, sample);
                 return RecordSnapshot(AiAppPorts.Read(selection.Application, selection.ProcessId, sample, frame, DateTimeOffset.UtcNow));
             }
             if (selection.Sources == AiDataSources.ServiceUsage)

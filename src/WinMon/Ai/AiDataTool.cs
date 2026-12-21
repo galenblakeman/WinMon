@@ -500,6 +500,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "history" => "Not read. For history send scope, optionally metric, and exactly one period: local_time as HH:mm, " +
                      "yesterday HH:mm or yyyy-MM-ddTHH:mm; window_minutes from 1 to 10080; history_interval=true; " +
                      "or start and end as yyyy-MM-ddTHH:mm. Call it again, or answer from the readings already collected.",
+        "process_history" or "app_crashes" or "system_events" or "slowdown" or "network_reliability" or "network_traffic" =>
+            $"Not read. For {scope} send scope, the other fields its description lists, and for a period start and end together " +
+            "as yyyy-MM-ddTHH:mm within the last 7 days. Leave out local_time, window_minutes and history_interval." +
+            (scope == "network_traffic" ? " Start and end need metric network_total, must end now and cover 1 to 30 minutes." : "") +
+            " Call it again, or answer from the readings already collected.",
         _ => $"Not read. WinMon could not use these arguments for {scope}. Check what the read_winmon_data description says to send " +
           $"for {scope} and call it again, or answer from the readings already collected."
     };

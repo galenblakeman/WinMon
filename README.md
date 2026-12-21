@@ -152,7 +152,7 @@ For open questions, Ask AI can read in up to three steps, such as finding a CPU 
 
 If the model asks WinMon for a reading in a form it can't use, WinMon tells the model what was wrong so it can ask again, instead of ending the answer. If a reply is cut off, has readings without analysis, or fails, select **Retry**. It reuses the readings already collected, even after you switch models. [Retry a reply](docs/APP.md#use-the-ask-ai-panel)
 
-Replies based on WinMon data include buttons that open the recorded time in History, show the app in Processes or draft a capture rule. A request such as “Show me vmmem in Processes” or “Take me to the largest CPU spike in History” follows the matching button by itself. [Follow up on a reply](docs/APP.md#use-the-ask-ai-panel)
+Replies based on WinMon data include buttons that open the recorded time in History, show the app in Processes or draft a capture rule. A request such as “Show me vmmem in Processes” or “Take me to the largest CPU spike in History” follows the matching button by itself. Questions in other languages do this when they use the button's own wording. [Follow up on a reply](docs/APP.md#use-the-ask-ai-panel)
 
 Ask AI slowdown diagnosis checks resource pressure, network probes, and per-app traffic over the same period and shows coverage for each source. [Investigate a slowdown](docs/APP.md#use-the-ask-ai-panel)
 

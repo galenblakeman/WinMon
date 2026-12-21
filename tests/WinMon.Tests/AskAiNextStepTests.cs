@@ -82,6 +82,45 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Is.EqualTo(question.Contains("work_er", StringComparison.OrdinalIgnoreCase)));
     }
 
+    [Test]
+    [SetCulture("en-US")]
+    public void AskAiPointsANamedAppLookupAtThatApp()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        var live = ApprovalSample() with { Processes = [new(7, 1, "Busy.exe", 90), new(42, 1, "Quiet.exe", 2)] };
+        window.Session.Record(live, live);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads("""{"scope":"process_details","application":"Quiet"}"""), Says("Quiet.exe uses 2% CPU."));
+        using var http = new HttpClient(provider);
+        FinishWindowCheck(window.AskAiAsync("Show me Quiet in Processes", new AiClient(http, http), _ => "key", () => live));
+
+        Assert.That(Lines(panel)[^1].NextSteps!.First().Label, Is.EqualTo(Strings.Format(Strings.AiNextStepProcess, "Quiet.exe")));
+        Assert.That(window.Processes.Selection.Contains(live.Processes[1], grouped: window.Preferences.GroupProcesses), Is.True,
+            "The busier app does not take the jump.");
+    }
+
+    [TestCase("de-DE", "vmmem in Prozessen anzeigen", (int)AiNextStepKind.Process)]
+    [TestCase("de-DE", "Was ist im Verlauf passiert?", null)]
+    [TestCase("ja-JP", "プロセスでvmmemを表示", (int)AiNextStepKind.Process)]
+    [TestCase("ja-JP", "履歴で 最大のスパイク を表示して", null)]
+    [TestCase("ja-JP", "履歴で最大のスパイクを表示", (int)AiNextStepKind.History)]
+    public void TranslatedNavigationRequestsUseTheButtonWording(string culture, string question, int? kind)
+    {
+        var previous = Thread.CurrentThread.CurrentUICulture;
+        Thread.CurrentThread.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+        try
+        {
+            Assert.That((int?)AiNavigationRequest.Destination(question), Is.EqualTo(kind));
+        }
+        finally
+        {
+            Thread.CurrentThread.CurrentUICulture = previous;
+        }
+    }
+
     [TestCase("Show me vmmem in the Processes tab.", (int)AiNextStepKind.Process)]
     [TestCase("Could you please open the last spike in History?", (int)AiNextStepKind.History)]
     [TestCase("What happened before the spike in History?", null)]

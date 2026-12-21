@@ -416,6 +416,22 @@ public sealed class AiHistorySkillTests
         Assert.That(tool.Complete().Single().Rejection, Does.Contain("exactly one period").And.Contain("window_minutes"));
     }
 
+    [TestCase("""{"scope":"app_crashes","start":"2026-12-20T18:00"}""", (int)AiDataSources.AppCrashes, false)]
+    [TestCase("""{"scope":"network_traffic","end":"2026-12-20T18:10"}""", (int)AiDataSources.NetworkTraffic, true)]
+    public void RefusedTimedCallsSayHowToSendAPeriod(string input, int sources, bool network)
+    {
+        using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            content_block = new { type = "tool_use", id = "timed_1", name = "read_winmon_data",
+                input = JsonSerializer.Deserialize<JsonElement>(input) }
+        }));
+        var tool = new AiDataTool((AiDataSources)sources);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+        var rejection = tool.Complete().Single().Rejection;
+        Assert.That(rejection, Does.Contain("start and end together"));
+        Assert.That(rejection!.Contains("network_total"), Is.EqualTo(network));
+    }
+
     [TestCase("14:15", true)]
     [TestCase("yesterday 00:00", true)]
     [TestCase("25:15", false)]

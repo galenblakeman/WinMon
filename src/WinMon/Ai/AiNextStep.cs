@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
+using WinMon.Resources;
 
 namespace WinMon.Ai;
 
@@ -28,7 +29,19 @@ internal static partial class AiNavigationRequest
     internal static AiNextStepKind? Destination(string question) => Request().Match(question) is { Success: true } match
         ? match.Groups["tab"].Value.Equals("history", StringComparison.OrdinalIgnoreCase)
             ? AiNextStepKind.History : AiNextStepKind.Process
+        : Phrased(question, Strings.AiNextStepProcess) ? AiNextStepKind.Process
+        : Phrased(question, Strings.AiNextStepHistory) ? AiNextStepKind.History
         : null;
+
+    /// <summary>Other languages match the wording of the button itself, such as "vmmem in Prozessen anzeigen".</summary>
+    private static bool Phrased(string question, string label) => label.Split("{0}") is [var before, var after] &&
+        Regex.IsMatch(question.Trim().TrimEnd('?', '.', '!', '？', '。', '！'),
+            "^" + Flexible(before) + @"\S.*?" + Flexible(after) + "$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    // Spaces around the app name are optional, as in Japanese or Chinese questions typed without them.
+    private static string Flexible(string text) => string.Join(@"\s*", text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Select(Regex.Escape)) is { Length: > 0 } words ? @"\s*" + words + @"\s*" : "";
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?" +
         @"(?:show(?:\s+me)?|take\s+me\s+to|go\s+to|open|jump\s+to|navigate\s+to|bring\s+up|find)\b[^?\r\n]*?" +
