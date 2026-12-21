@@ -15,16 +15,10 @@ internal static class CrashCommand
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes)
     {
         var provider = new WindowsCrashEvidenceProvider(readCrashes);
-        var days = new Option<int>("--days") { Description = Strings.CliCrashDays, DefaultValueFactory = _ => 30 };
+        var days = TerminalCommandSupport.Count("--days", Strings.CliCrashDays, 30, 1, 90, Strings.CliCrashDaysRange);
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter, DefaultValueFactory = _ => "" };
         var format = ReportCommand.Format();
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
-        days.Validators.Add(result =>
-        {
-            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture,
-                    out var value) && value is < 1 or > 90)
-                result.AddError(Strings.CliCrashDaysRange);
-        });
         var command = new Command("crashes", Strings.CliCrashes)
             { days, filter, format, noColor };
         ReportCommand.SetAction(command, error, async (result, cancellationToken) =>

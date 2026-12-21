@@ -275,9 +275,9 @@ internal static class IncidentCommands
     {
         var file = new Argument<string>("file") { Description = Strings.FlightRecorderSave };
         var metric = new Option<CaptureMetric>("--metric") { Description = Strings.CaptureMetricLabel };
-        var duration = ReportCommand.Count("--duration", Strings.CliIncidentDuration, 0, 1, 3600);
+        var duration = TerminalCommandSupport.Count("--duration", Strings.CliIncidentDuration, 0, 1, 3600);
         var threshold = new Option<double?>("--threshold") { Description = Strings.CaptureThresholdHelp };
-        var hold = ReportCommand.Count("--for", Strings.CaptureDurationHelp, 10, 1, 300);
+        var hold = TerminalCommandSupport.Count("--for", Strings.CaptureDurationHelp, 10, 1, 300);
         var target = new Option<string>("--target") { Description = Strings.CaptureTargetType };
         var network = new Option<bool>("--network") { Description = Strings.NetworkProcessMonitoringHeading };
         var command = new Command("record", Strings.FlightRecorderSave)
@@ -317,10 +317,10 @@ internal static class IncidentCommands
         var metric = new Option<CaptureMetric>("--metric") { Description = Strings.CaptureMetricLabel };
         var threshold = new Option<double>("--threshold")
             { Description = Strings.CliIncidentThreshold, Required = true };
-        var hold = ReportCommand.Count("--for", Strings.CaptureDurationHelp, 10, 1, 300);
+        var hold = TerminalCommandSupport.Count("--for", Strings.CaptureDurationHelp, 10, 1, 300);
         var target = new Option<string>("--target") { Description = Strings.CaptureTargetType };
         var network = new Option<bool>("--network") { Description = Strings.NetworkProcessMonitoringHeading };
-        var keep = ReportCommand.Count("--keep", Strings.CliIncidentKeep, 20, 1, 100);
+        var keep = TerminalCommandSupport.Count("--keep", Strings.CliIncidentKeep, 20, 1, 100);
         var command = new Command("watch", Strings.CliIncidentWatch)
             { folder, metric, threshold, hold, target, network, keep };
         ReportCommand.SetAction(command, error, async (result, token) =>

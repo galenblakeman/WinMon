@@ -18,11 +18,6 @@ internal static class ReportCommand
         return TerminalCommandSupport.Format(Strings.CliFormat);
     }
 
-    internal static Option<int> Count(string name, string description, int fallback, int minimum, int maximum)
-    {
-        return TerminalCommandSupport.Count(name, description, fallback, minimum, maximum);
-    }
-
     internal static void SetAction(Command command, TextWriter error,
         Func<ParseResult, CancellationToken, Task<int>> action)
     {

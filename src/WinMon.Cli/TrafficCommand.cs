@@ -10,8 +10,8 @@ internal static class TrafficCommand
 {
     internal static Command Create(Func<IFrameSource> source, TextWriter output, TextWriter error)
     {
-        var duration = ReportCommand.Count("--duration", Strings.CliTrafficDuration, 20, 1, 60);
-        var top = ReportCommand.Count("--top", Strings.CliTop, 20, 0, 1000);
+        var duration = TerminalCommandSupport.Count("--duration", Strings.CliTrafficDuration, 20, 1, 60);
+        var top = TerminalCommandSupport.Count("--top", Strings.CliTop, 20, 0, 1000);
         var sort = new Option<string>("--sort")
             { Description = Strings.CliSort, DefaultValueFactory = _ => "received" };
         sort.AcceptOnlyFromAmong("received", "sent", "receive", "send");

@@ -126,7 +126,7 @@ internal static class HistoryCommands
         var file = new Option<string>("--file") { Description = Strings.CliRecordingArchiveFile };
         var cli = new Option<bool>("--cli") { Description = Strings.CliWatch };
         var path = new Option<string>("--output") { Description = Strings.ExportFileName, Required = true };
-        var seconds = ReportCommand.Count("--seconds", Strings.ExportChartRange, 3600, 1, 3600);
+        var seconds = TerminalCommandSupport.Count("--seconds", Strings.ExportChartRange, 3600, 1, 3600);
         var kind = new Option<string>("--kind")
             { Description = Strings.ExportData, DefaultValueFactory = _ => "resources" };
         var kinds = new Dictionary<string, CsvExportKind>(StringComparer.Ordinal)

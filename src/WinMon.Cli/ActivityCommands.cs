@@ -15,9 +15,9 @@ internal static class ActivityCommands
         var platform = new WindowsHeadlessCollectorProvider(createSource);
         var format = ReportCommand.Format();
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter, DefaultValueFactory = _ => "" };
-        var top = new Option<int>("--top") { Description = Strings.CliTop, DefaultValueFactory = _ => 20 };
-        var duration = new Option<int>("--duration")
-            { Description = Strings.CliCollectionSeconds, DefaultValueFactory = _ => 1 };
+        var top = TerminalCommandSupport.Count("--top", Strings.CliTop, 20, 0, 1000, Strings.CliCollectionRange);
+        var duration = TerminalCommandSupport.Count("--duration", Strings.CliCollectionSeconds, 1, 1, 60,
+            Strings.CliCollectionRange);
         var sort = new Option<string>("--sort")
         {
             Description = Strings.CliSort,
@@ -37,16 +37,6 @@ internal static class ActivityCommands
                     "services" => Strings.Services, "usage" => Strings.UsageTab, _ => Strings.ConnectionsTab
                 })
             { format, filter, top, duration, sort, noColor };
-        top.Validators.Add(result =>
-        {
-            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) && value is < 0 or > 1000)
-                result.AddError(Strings.CliCollectionRange);
-        });
-        duration.Validators.Add(result =>
-        {
-            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) && value is < 1 or > 60)
-                result.AddError(Strings.CliCollectionRange);
-        });
         ReportCommand.SetAction(command, error, async (result, token) =>
         {
             ActivitySamples? samples = null;

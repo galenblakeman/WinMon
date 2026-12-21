@@ -13,14 +13,17 @@ public static class TerminalCommandSupport
         return option;
     }
 
-    public static Option<int> Count(string name, string description, int fallback, int minimum, int maximum)
+    /// <summary>An integer option limited to <paramref name="minimum"/>–<paramref name="maximum"/>; <paramref name="error"/>
+    /// replaces the default range message.</summary>
+    public static Option<int> Count(string name, string description, int fallback, int minimum, int maximum,
+        string? error = null)
     {
         var option = new Option<int>(name) { Description = description, DefaultValueFactory = _ => fallback };
         option.Validators.Add(result =>
         {
             if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) &&
                 (value < minimum || value > maximum))
-                result.AddError($"{name}: {minimum}–{maximum}");
+                result.AddError(error ?? $"{name}: {minimum}–{maximum}");
         });
         return option;
     }

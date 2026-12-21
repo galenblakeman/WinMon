@@ -37,7 +37,7 @@ public static class CliCommand
         settingsStore ??= new CliSettingsStore();
         var platform = new WindowsHeadlessCollectorProvider(createSource);
         var hardwareProvider = new WindowsHardwareInventoryProvider(readHardware);
-        var top = CreateTopOption(10);
+        var top = TopOption(10);
         var sort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => "cpu" };
         sort.AcceptOnlyFromAmong("cpu", "memory", "gpu", "io", "threads", "handles");
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter };
@@ -100,7 +100,7 @@ public static class CliCommand
 
             return inventory.Status == "unavailable" ? 1 : 0;
         });
-        var watchTop = CreateTopOption(0);
+        var watchTop = TopOption(0);
         var watchSort = new Option<string>("--sort")
             { Description = Strings.CliSort, DefaultValueFactory = _ => "auto" };
         watchSort.AcceptOnlyFromAmong("auto", "cpu", "memory", "gpu", "io", "threads", "handles", "name", "cpu-time",
@@ -259,15 +259,9 @@ public static class CliCommand
         return result.GetResult(option) is { Implicit: false };
     }
 
-    private static Option<int> CreateTopOption(int defaultValue)
+    private static Option<int> TopOption(int defaultValue)
     {
-        var option = new Option<int>("--top") { Description = Strings.CliTop, DefaultValueFactory = _ => defaultValue };
-        option.Validators.Add(result =>
-        {
-            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var count) && count is < 0 or > 1000)
-                result.AddError(Strings.CliTopRange);
-        });
-        return option;
+        return TerminalCommandSupport.Count("--top", Strings.CliTop, defaultValue, 0, 1000, Strings.CliTopRange);
     }
 
     private static int ResolveSort(string tab, string sort)
