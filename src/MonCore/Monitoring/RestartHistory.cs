@@ -462,13 +462,24 @@ public static class RestartHistory
         stream.Position = headerLength;
         UsageLedgerState? usage = null;
         var chunks = new List<List<MonitorSample>>();
-        var investigation = new List<InvestigationHistory.Frame>();
+        var investigationPayloads = new List<byte[]>();
         Func<BinaryReader, List<MonitorSample>> readSamples = reader => ReadSamples(reader, version);
         Span<byte> frame = stackalloc byte[FrameLength];
         for (var i = 0; i < count && clock.SecondsSince(start) < Budget.TotalSeconds; i++)
             if (!TryReadChunk(stream, end, frame, out var chunk) ||
-                !AppendChunk(chunk, readSamples, chunks, ref usage, investigation))
+                !AppendChunk(chunk, readSamples, chunks, ref usage, investigationPayloads))
                 break;
+
+        // Investigation chunks are most of the read and independent of each other. Parse them in parallel, newest
+        // first, starting none past the budget; at most four at once bounds their decompressed JSON buffers.
+        var parsed = new InvestigationHistory.Frame?[]?[investigationPayloads.Count];
+        Parallel.For(0, parsed.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount) },
+            index =>
+            {
+                if (clock.SecondsSince(start) < Budget.TotalSeconds)
+                    parsed[index] = TryParse(investigationPayloads[index], ReadInvestigation);
+            });
+        var investigation = parsed.SelectMany(frames => frames?.OfType<InvestigationHistory.Frame>() ?? []).ToList();
 
         chunks.Reverse();
         MonitorSample[] restored = [.. chunks.SelectMany(chunk => chunk)];
@@ -497,11 +508,18 @@ public static class RestartHistory
 
     private static bool AppendChunk(ReadChunk chunk, Func<BinaryReader, List<MonitorSample>> readSamples,
         List<List<MonitorSample>> chunks,
-        ref UsageLedgerState? usage, List<InvestigationHistory.Frame> investigation)
+        ref UsageLedgerState? usage, List<byte[]> investigation)
     {
-        if (chunk.Kind is LedgerChunk or InvestigationChunk)
+        // Optional metadata failures do not stop the sample chain that follows them.
+        if (chunk.Kind == LedgerChunk)
         {
-            ReadOptionalChunk(chunk.Kind, chunk.Payload, chunk.Valid, ref usage, investigation);
+            if (chunk.Valid) usage = TryParse(chunk.Payload, ReadUsage);
+            return true;
+        }
+
+        if (chunk.Kind == InvestigationChunk)
+        {
+            if (chunk.Valid) investigation.Add(chunk.Payload);
             return true;
         }
 
@@ -511,29 +529,17 @@ public static class RestartHistory
         return true;
     }
 
-    private static void ReadOptionalChunk(byte kind, byte[] payload, bool valid, ref UsageLedgerState? usage,
-        List<InvestigationHistory.Frame> investigation)
+    private static InvestigationHistory.Frame?[] ReadInvestigation(BinaryReader reader)
     {
-        // Optional metadata failures do not stop the sample chain that follows them.
-        if (kind == LedgerChunk)
-        {
-            if (valid) usage = TryParse(payload, ReadUsage);
-            return;
-        }
-
-        if (valid && TryParse(payload, reader =>
-            {
-                var jsonLength = reader.ReadInt32();
-                if (jsonLength is < 0 or > 64 * 1024 * 1024)
-                    throw new InvalidDataException("Investigation chunk exceeds the size limit.");
-                var decoded = JsonSerializer.Deserialize<InvestigationHistory.Frame?[]>(reader.ReadBytes(jsonLength),
-                    InvestigationHistory.Json);
-                if (decoded is null || decoded.Length > ChunkSamples ||
-                    decoded.OfType<InvestigationHistory.Frame>().Any(frame => !InvestigationHistory.Valid(frame)))
-                    throw new InvalidDataException("Invalid investigation observations.");
-                return decoded;
-            }) is { } frames)
-            investigation.AddRange(frames.OfType<InvestigationHistory.Frame>());
+        var jsonLength = reader.ReadInt32();
+        if (jsonLength is < 0 or > 64 * 1024 * 1024)
+            throw new InvalidDataException("Investigation chunk exceeds the size limit.");
+        var decoded = JsonSerializer.Deserialize<InvestigationHistory.Frame?[]>(reader.ReadBytes(jsonLength),
+            InvestigationHistory.Json);
+        if (decoded is null || decoded.Length > ChunkSamples ||
+            decoded.OfType<InvestigationHistory.Frame>().Any(frame => !InvestigationHistory.Valid(frame)))
+            throw new InvalidDataException("Invalid investigation observations.");
+        return decoded;
     }
 
     private static RestartContents? Reject(string reason)

@@ -1,5 +1,19 @@
 # WinMon performance history
 
+## Parallel investigation chunk reads (December 20, 2026)
+
+`RestartHistory.ReadContents` decompressed and parsed every chunk in turn. In this machine's 17.7 MB `history.bin` (1,898 seconds), 141.6 MB of investigation JSON is most of the read: service groups 71 MB, Usage observations 39 MB, network 19 MB, connections and owners 7 and 6 MB. On a cold start the read hit its 1.5 s budget and kept only the newest 1,020 seconds. The loop now reads and checks the chunks and parses the sample chunks as before. It then decompresses and parses the investigation chunks four at a time, starting none after the budget, and keeps their frames in file order. Eight at a time measured the same, because the remaining sequential read is the limit.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Cold `ReadNormalArchive`, fresh process (4 runs) | 1,663–1,711 ms, 1,020 of 1,898 seconds | 1,107–1,189 ms, all 1,898 |
+| Warm `ReadNormalArchive`, fourth read | 932–1,073 ms | 745–780 ms |
+| `investigation-history-10-minutes` read, UI benchmark median of 4 alternating runs | 1,339 ms | 922 ms |
+| Startup `Startup.FirstHealthySample`, seeded portable copy, median of 4 alternating runs | 2,753 ms | 2,135 ms |
+| Private bytes 2 s after the first sample, same runs | 397 MiB | 487 MiB |
+
+The other benchmark scenarios are unchanged within noise, and their pixel hashes match. The private-bytes rise comes from restoring the whole hour instead of the newest 54%. With all 1,898 seconds read, both builds retain 212 MiB of managed heap and about 570 MiB private. Restored frames are heavy: the service and owner records alone hold 804,287 strings with only 1,379 distinct values, each a separate instance.
+
 ## Sampler churn, not changed (December 20, 2026)
 
 A 50-second `--profile-output` run under `dotnet-trace` (sampled thread time plus allocation ticks) on the Release build, checking two suspected costs on the sampling side:
