@@ -133,7 +133,7 @@ public sealed class InvestigationCommandTests
         using var source = new SequenceSource([At(0, 10), At(1, 95), At(16, 10)]);
         var record = await IncidentCommands.Collect(() => source,
             new CaptureRuleSetting(CaptureMetric.Cpu, true, 90, 1),
-            true, 10, false, CancellationToken.None);
+            true, 10, false, CancellationToken.None, FastSampling);
         Assert.That(record, Is.Not.Null);
         Assert.Multiple(() =>
         {
@@ -168,11 +168,11 @@ public sealed class InvestigationCommandTests
         using var source = new SequenceSource([At(0, 10), At(1, 95), At(17, 96), At(18, 10), At(19, 97), At(34, 98)]);
         var sourceCreations = 0;
 
-        var exit = await CliCommand.Create(() =>
+        var exit = await CliCommand.Create(TimeProvider.System, () =>
             {
                 sourceCreations++;
                 return source;
-            }, output, error)
+            }, output, error, reportInterval: FastSampling)
             .Parse(["incident", "watch", directory.Path, "--threshold", "90", "--for", "1", "--keep", "1"])
             .InvokeAsync(cancellationToken: cancellation.Token);
 
@@ -275,7 +275,7 @@ public sealed class InvestigationCommandTests
         using var source = new SequenceSource([At(0, 512 * 1024), At(1, 2 * 1024 * 1024), At(17, 0)]);
         var record = await IncidentCommands.Collect(() => source,
             new CaptureRuleSetting(CaptureMetric.ApplicationMemory, true, 1, 1) { Target = "worker" },
-            true, 10, false, CancellationToken.None);
+            true, 10, false, CancellationToken.None, FastSampling);
         Assert.That(record, Is.Not.Null);
         record!.Save(path);
 
@@ -630,6 +630,9 @@ public sealed class InvestigationCommandTests
             if (Paths.Count == count) cancellation.Cancel();
         }
     }
+
+    // The fixture samples carry their own times, so they need not arrive a real second apart.
+    private static readonly TimeSpan FastSampling = TimeSpan.FromMilliseconds(10);
 
     private sealed class SequenceSource(MonitorSample[] samples) : IFrameSource
     {

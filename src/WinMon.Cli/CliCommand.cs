@@ -29,7 +29,8 @@ public static class CliCommand
         Func<InteractiveState, bool, int>? runWatch = null,
         Func<string, CancellationToken, Task<int>>? runUpdate = null,
         Func<bool, CancellationToken, HardwareInventorySnapshot>? readHardware = null,
-        Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null)
+        Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null,
+        TimeSpan? reportInterval = null)
     {
         output ??= Console.Out;
         error ??= Console.Error;
@@ -182,7 +183,7 @@ public static class CliCommand
             ActivityCommands.Create("connections", platform.CreateSource, output, error, samplingClock),
             ActivityCommands.Create("usage", platform.CreateSource, output, error, samplingClock),
             UsageArchiveCommand.Create(output, error),
-            IncidentCommands.Create(platform.CreateSource, output, error),
+            IncidentCommands.Create(platform.CreateSource, output, error, reportInterval),
             HistoryCommands.Create(output, error, samplingClock),
             TrafficCommand.Create(platform.CreateSource, output, error),
             CrashCommand.Create(output, error, readCrashes)

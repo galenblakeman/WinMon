@@ -9,11 +9,13 @@ namespace WinMon.Cli;
 
 internal static class IncidentCommands
 {
-    internal static Command Create(Func<IFrameSource> source, TextWriter output, TextWriter error)
+    // A null interval samples once a second; tests pass a shorter one with synthetic sample times.
+    internal static Command Create(Func<IFrameSource> source, TextWriter output, TextWriter error,
+        TimeSpan? interval = null)
     {
         return new Command("incident", Strings.FlightRecorderTitle)
         {
-            Inspect(output, error), Record(source, output, error), Watch(source, output, error)
+            Inspect(output, error), Record(source, output, error, interval), Watch(source, output, error, interval)
         };
     }
 
@@ -270,7 +272,8 @@ internal static class IncidentCommands
         };
     }
 
-    private static Command Record(Func<IFrameSource> source, TextWriter output, TextWriter error)
+    private static Command Record(Func<IFrameSource> source, TextWriter output, TextWriter error,
+        TimeSpan? interval)
     {
         var file = new Argument<string>("file") { Description = Strings.FlightRecorderSave };
         var metric = new Option<CaptureMetric>("--metric") { Description = Strings.CaptureMetricLabel };
@@ -284,18 +287,18 @@ internal static class IncidentCommands
         ReportCommand.SetAction(command, error, (result, token) => RecordAsync(source, output, error,
             new RecordRequest(result.GetValue(file)!, result.GetValue(metric), result.GetValue(duration),
                 result.GetValue(threshold), result.GetValue(hold), result.GetValue(target), result.GetValue(network),
-                result.GetResult(hold) is { Implicit: false }), token));
+                result.GetResult(hold) is { Implicit: false }), interval, token));
         return command;
     }
 
     private static async Task<int> RecordAsync(Func<IFrameSource> source, TextWriter output, TextWriter error,
-        RecordRequest request,
+        RecordRequest request, TimeSpan? interval,
         CancellationToken token)
     {
         var path = ValidateOutputPath(request.File);
         var rule = CreateRecordRule(request);
         var recording = await Collect(source, rule, request.Threshold.HasValue, RecordSeconds(request),
-            NeedsNetwork(request.Metric, request.Network), token);
+            NeedsNetwork(request.Metric, request.Network), token, interval);
         if (recording is null)
         {
             await error.WriteLineAsync(request.Threshold.HasValue
@@ -309,7 +312,8 @@ internal static class IncidentCommands
         return 0;
     }
 
-    private static Command Watch(Func<IFrameSource> source, TextWriter output, TextWriter error)
+    private static Command Watch(Func<IFrameSource> source, TextWriter output, TextWriter error,
+        TimeSpan? interval)
     {
         var folder = new Argument<string>("folder") { Description = Strings.AutoCaptureFolder };
         var metric = new Option<CaptureMetric>("--metric") { Description = Strings.CaptureMetricLabel };
@@ -329,14 +333,14 @@ internal static class IncidentCommands
             var path = Path.GetFullPath(result.GetValue(folder)!);
             if (!Directory.Exists(path)) throw new DirectoryNotFoundException(Strings.FlightRecorderSaveFolderMissing);
             await WatchAsync(source, output, error, path, rule, NeedsNetwork(rule.Metric, result.GetValue(network)),
-                result.GetValue(keep), token);
+                result.GetValue(keep), interval, token);
             return 0;
         });
         return command;
     }
 
     private static async Task WatchAsync(Func<IFrameSource> source, TextWriter output, TextWriter error, string path,
-        CaptureRuleSetting rule, bool network, int keep, CancellationToken token)
+        CaptureRuleSetting rule, bool network, int keep, TimeSpan? interval, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         using var folder = new RetainedIncidentFolder(path, keep,
@@ -369,7 +373,7 @@ internal static class IncidentCommands
                 if (collector.CaptureHasEnded(SampleKey.Of(sample))) Publish(token);
                 if (collector.Observe(session, sample)) Publish(token);
                 return false;
-            }, token, rule.Metric == CaptureMetric.PrimaryDiskTemperature);
+            }, token, rule.Metric == CaptureMetric.PrimaryDiskTemperature, interval);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -492,11 +496,11 @@ internal static class IncidentCommands
         bool HoldSpecified);
 
     internal static async Task<IncidentRecording?> Collect(Func<IFrameSource> source, CaptureRuleSetting rule,
-        bool triggered, int seconds, bool network, CancellationToken token)
+        bool triggered, int seconds, bool network, CancellationToken token, TimeSpan? interval = null)
     {
         var collector = new IncidentCollector(rule, triggered, seconds);
         await ReportSampling.Run(source, network, 2, TimeSpan.FromSeconds(seconds + (triggered ? 0 : 1)),
-            collector.Observe, token, rule.Metric == CaptureMetric.PrimaryDiskTemperature);
+            collector.Observe, token, rule.Metric == CaptureMetric.PrimaryDiskTemperature, interval);
         return collector.CreateRecording();
     }
 
