@@ -230,6 +230,8 @@ public sealed class NetworkSpeedTestTests
         {
             read = await server.ReceiveAsync(buffer.AsMemory(), token);
         } while (read.MessageType != WebSocketMessageType.Close);
+        // Drop the connection as a real server does; otherwise the client waits a second for it.
+        server.Dispose();
 
         var result = await upload;
 
