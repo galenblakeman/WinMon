@@ -1396,6 +1396,8 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="ProcessStateLabel" xml:space="preserve"><value>State</value></data>
   <data name="ProcessMembersLabel" xml:space="preserve"><value>Member process IDs</value></data>
   <data name="ProcessStartedLabel" xml:space="preserve"><value>Started</value></data>
+  <data name="AiParentProcess" xml:space="preserve"><value>Proces nadrzędny</value></data>
+  <data name="AiParentProcessNotRunning" xml:space="preserve"><value>nie jest już uruchomiony</value></data>
   <data name="ProcessWorkingSetLabel" xml:space="preserve"><value>Working set</value></data>
   <data name="ProcessPrivateMemoryLabel" xml:space="preserve"><value>Private memory</value></data>
   <data name="ProcessIoLabel" xml:space="preserve"><value>Read/write I/O</value></data>

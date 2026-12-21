@@ -106,7 +106,7 @@ Ask “Which services are using my computer the most?” to rank live Windows se
 
 Ask “What process is using port 47993?” to look up the current local port owner directly in WinMon. Follow up with “What can you tell me about that PID?” for live process details when the lookup identifies one owner.
 
-Ask “What can you tell me about the Dropbox app running on this computer?” to see CPU, memory, and I/O readings for matching live processes.
+Ask “What can you tell me about the Dropbox app running on this computer?” to see CPU, memory, and I/O readings and the parent process for matching live processes. Ask “Are there any orphaned dotnet processes?” to find processes whose parent is no longer running.
 
 Ask “Who listens on TCP port 47993?” to limit a lookup to TCP listeners.
 

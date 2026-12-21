@@ -59,4 +59,24 @@ public sealed class AiProcessReadsTests
         Assert.That(AiLiveProcessDetails.ReadProcess(34028, sample, Now.AddSeconds(4)),
             Is.EqualTo(((string?)null, Strings.AiReadingsUnavailable)));
     }
+
+    [Test]
+    public void ProcessDetailsNameTheParentOrSayItExited()
+    {
+        var sample = new MonitorSample(Now.AddSeconds(-1), 10,
+        [
+            new ProcessUsage(20, 5, "devenv.exe", 1),
+            new ProcessUsage(10, 10, "dotnet.exe", 1) { ParentProcessId = 20 },
+            new ProcessUsage(11, 10, "dotnet.exe", 1) { ParentProcessId = 30 },
+            // PID 40 was reused by a process that started after the child, so the real parent is gone.
+            new ProcessUsage(40, 15, "notepad.exe", 1),
+            new ProcessUsage(12, 10, "dotnet.exe", 1) { ParentProcessId = 40 }
+        ], 0);
+
+        var (details, _) = AiLiveProcessDetails.ReadApplication("dotnet", sample, Now);
+        Assert.That(details, Does.Contain($"PID 10 · {Strings.CPU} 1.0% · ").And.Contain("Parent process devenv.exe · PID 20")
+            .And.Contain("Parent process PID 30 · no longer running").And.Contain("Parent process PID 40 · no longer running"));
+        Assert.That(AiLiveProcessDetails.ReadProcess(11, sample with { CompactedProcesses = 1 }, Now).Snapshot,
+            Does.Contain("Parent process · Unavailable"), "A compacted sample may have dropped a running parent.");
+    }
 }

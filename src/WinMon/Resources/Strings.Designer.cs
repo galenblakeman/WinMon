@@ -173,6 +173,8 @@ public static partial class Strings
     public static string AiNoModelsReturned => Get(nameof(AiNoModelsReturned));
     public static string AiOllamaSetupNote => Get(nameof(AiOllamaSetupNote));
     public static string AiOptionalKey => Get(nameof(AiOptionalKey));
+    public static string AiParentProcess => Get(nameof(AiParentProcess));
+    public static string AiParentProcessNotRunning => Get(nameof(AiParentProcessNotRunning));
     public static string AiPortLookupNeedsData => Get(nameof(AiPortLookupNeedsData));
     public static string AiPortProcessChanged => Get(nameof(AiPortProcessChanged));
     public static string AiPortProcessNeedsData => Get(nameof(AiPortProcessNeedsData));

@@ -234,6 +234,12 @@ Port owner lookups and live details for a named app were answered only when the 
 
 What landed matches this design. A tool read does not save the owner's identity for a later “that PID” follow-up; the model can pass the PID itself.
 
+### Parent processes
+
+“Are there any orphaned dotnet, MSBuild, or testhost processes?” went to the model, but no read gave it a process's parent, so it could only guess. `process_details` now adds the parent to each process, by name and PID, or the parent PID marked as no longer running. Every sample records each process's parent PID, and `LatestFull` lists every running process, so a parent PID that is missing from it has exited. A PID held by a process that started after the child has been reused, so it also counts as exited. A compacted sample may have dropped an idle parent, so the parent shows as unavailable there instead. The guidance tells the model that a process whose parent is no longer running is orphaned.
+
+What landed matches this design.
+
 ### Process signatures for the model
 
 “Is this process legit?” is a common question, and the Properties dialog already verifies a process's executable signature, but the model could not ask for it.

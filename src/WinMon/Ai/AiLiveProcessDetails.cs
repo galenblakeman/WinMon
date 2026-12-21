@@ -61,7 +61,8 @@ internal static partial class AiLiveProcessDetails
             $"{Strings.ProcessPrivateMemoryLabel} · {Bytes(process.PrivateBytes)}",
             $"{Strings.ReadWriteIO} · {Rate(process.IoBytesPerSecond)}",
             $"{Strings.Threads} · {Count(process.ThreadCount)}",
-            $"{Strings.Handles} · {Count(process.HandleCount)}"
+            $"{Strings.Handles} · {Count(process.HandleCount)}",
+            $"{Strings.AiParentProcess} · {Parent(process, sample)}"
         };
         if (process.StartedAtUtc is { } start)
             lines.Add($"{Strings.ProcessStartedLabel} · {AiSkillData.Timestamp(start)}");
@@ -92,7 +93,8 @@ internal static partial class AiLiveProcessDetails
             lines.Add(Strings.Format(Strings.ActivityTopCountFormat, ProcessLimit));
         lines.AddRange(matches.Take(ProcessLimit).Select(process =>
             $"{ProcessTitle(process)} · {Strings.CPU} {Percent(process.ObservedCpuPercent)} · " +
-            $"{Strings.ResidentMemory} {Bytes(process.WorkingSetBytes)} · {Strings.ReadWriteIO} {Rate(process.IoBytesPerSecond)}"));
+            $"{Strings.ResidentMemory} {Bytes(process.WorkingSetBytes)} · {Strings.ReadWriteIO} {Rate(process.IoBytesPerSecond)} · " +
+            $"{Strings.AiParentProcess} {Parent(process, sample)}"));
         return (string.Join("\n", lines), "");
     }
 
@@ -103,6 +105,18 @@ internal static partial class AiLiveProcessDetails
     {
         var name = string.IsNullOrWhiteSpace(process.Name) ? Strings.ConnectionsUnknownProcess : AiSkillData.PublicName(process.Name);
         return $"{name} · {Strings.Format(Strings.PID, process.ProcessId)}";
+    }
+
+    // A full sample lists every process, so a parent PID that is missing, or reused by a process that started later, has exited.
+    private static string Parent(ProcessUsage process, MonitorSample sample)
+    {
+        var pid = Strings.Format(Strings.PID, process.ParentProcessId);
+        var parent = sample.Processes.FirstOrDefault(candidate => candidate.ProcessId == process.ParentProcessId);
+        if (process.ParentProcessId <= 0 || parent is null && sample.CompactedProcesses > 0) return Strings.Unavailable;
+        return parent is null || parent.LifetimeDomain == process.LifetimeDomain && process.CreationTicks > 0 &&
+               parent.CreationTicks >= process.CreationTicks
+            ? $"{pid} · {Strings.AiParentProcessNotRunning}"
+            : ProcessTitle(parent);
     }
 
     private static string Percent(double? value) => value is >= 0 and <= 100
