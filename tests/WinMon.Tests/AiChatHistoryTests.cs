@@ -121,9 +121,9 @@ public sealed class AiChatHistoryTests
         var path = Path.Combine(directory.FullName, "ask-ai-history.json");
         try
         {
-            var starting = ChatsByAge(AiChatHistory.MaxSavedChats);
+            var starting = ChatsByAge(SmallLimit);
             await File.WriteAllTextAsync(path, JsonSerializer.Serialize(starting.Reverse()));
-            var history = new AiChatHistory(path);
+            var history = new AiChatHistory(path, SmallLimit);
             var now = starting[^1].Updated.AddMinutes(1);
             var continued = starting[0] with { Updated = now };
             var added = Chat(AiProvider.Ollama, "New question") with { Updated = now.AddMinutes(1) };
@@ -147,9 +147,9 @@ public sealed class AiChatHistoryTests
         var path = Path.Combine(directory.FullName, "ask-ai-history.json");
         try
         {
-            var starting = ChatsByAge(AiChatHistory.MaxSavedChats + 1);
+            var starting = ChatsByAge(SmallLimit + 1);
             await File.WriteAllTextAsync(path, JsonSerializer.Serialize(starting));
-            var retained = (await ReadAllAsync(new AiChatHistory(path))).Select(chat => chat.Id);
+            var retained = (await ReadAllAsync(new AiChatHistory(path, SmallLimit))).Select(chat => chat.Id);
             Assert.That(retained, Is.EqualTo(starting.Skip(1).Reverse().Select(chat => chat.Id)));
             Assert.That(File.Exists(path), Is.False);
             Assert.That(File.Exists(ChatPath(path, starting[0].Id)), Is.False);
@@ -380,6 +380,9 @@ public sealed class AiChatHistoryTests
         var listing = await history.ReadSummariesAsync();
         return (await Task.WhenAll(listing.Chats.Select(chat => history.ReadChatAsync(chat.Id)))).OfType<AiSavedChat>().ToArray();
     }
+
+    // Each chat is flushed to disk, so the limit tests use a small one rather than writing a hundred files.
+    private const int SmallLimit = 3;
 
     private static AiSavedChat[] ChatsByAge(int count) =>
         Enumerable.Range(0, count).Select(index => Chat(AiProvider.Ollama, $"Question {index}") with

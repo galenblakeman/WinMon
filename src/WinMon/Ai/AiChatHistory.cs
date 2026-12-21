@@ -49,7 +49,7 @@ internal sealed record AiChatListing(AiSavedChatSummary[] Chats, bool HasUnreada
     internal bool CanClear => Chats.Length > 0 || HasUnreadable || HasPreservedLegacy;
 }
 
-internal sealed class AiChatHistory(string path)
+internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHistory.MaxSavedChats)
 {
     internal const int MaxSavedChats = 100;
     internal const long MaximumChatBytes = 8 * 1024 * 1024;
@@ -123,7 +123,7 @@ internal sealed class AiChatHistory(string path)
     {
         var files = ChatFiles(".json").OrderByDescending(file => file.LastWriteTimeUtc)
             .ThenBy(file => file.Name, StringComparer.Ordinal).ToArray();
-        foreach (var file in files.Skip(MaxSavedChats))
+        foreach (var file in files.Skip(maxSavedChats))
         {
             try { file.Delete(); }
             catch (Exception error) when (IsStorageError(error))
@@ -131,7 +131,7 @@ internal sealed class AiChatHistory(string path)
                 Trace.TraceWarning("Ask AI could not prune a saved chat: {0}", error.GetType().Name);
             }
         }
-        return files.Take(MaxSavedChats).ToArray();
+        return files.Take(maxSavedChats).ToArray();
     }
 
     private AiChatListing ReadRecent(bool unreadable)
@@ -264,7 +264,7 @@ internal sealed class AiChatHistory(string path)
         }
         try
         {
-            foreach (var chat in chats.OrderByDescending(chat => chat.Updated).Take(MaxSavedChats))
+            foreach (var chat in chats.OrderByDescending(chat => chat.Updated).Take(maxSavedChats))
             {
                 if (File.Exists(ChatPath(chat.Id))) continue;
                 // Older builds also stamped the selected provider on replies assembled entirely on the PC.
