@@ -19,7 +19,8 @@ internal sealed partial class DiagnosticTools
         var metric = Array.IndexOf(new[] { "cpu-time", "io", "gpu-time" }, sort);
         if (hours is not (12 or 24) || metric < 0 || filter is null || filter.Length > 256 || limit is < 1 or > 200 ||
             filePath is not null && !IsLocalDiagnosticPath(filePath)) return Invalid();
-        if (!await _rollingUsageSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_rollingUsageSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var end = RollingUsageArchive.CompletedMinuteEnd(owner.UtcNow);
@@ -42,10 +43,6 @@ internal sealed partial class DiagnosticTools
                                        ArgumentException or OverflowException)
         {
             return Historical("unavailable");
-        }
-        finally
-        {
-            _rollingUsageSlot.Release();
         }
     }
 }

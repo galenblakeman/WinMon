@@ -50,7 +50,8 @@ internal sealed partial class DiagnosticTools
                 expectedStartToken is not null || expectedDomain is not null))
             return Invalid();
 
-        if (!await _detailedHistorySlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_detailedHistorySlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var path = filePath ?? Path.Combine(diagnosisDataDirectory ??
@@ -98,10 +99,6 @@ internal sealed partial class DiagnosticTools
                                        JsonException or ArgumentException or OverflowException)
         {
             return Historical("unavailable");
-        }
-        finally
-        {
-            _detailedHistorySlot.Release();
         }
     }
 

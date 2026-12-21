@@ -57,7 +57,8 @@ internal sealed partial class DiagnosticTools
         CancellationToken cancellationToken = default)
     {
         if (hours is < 1 or > 168 || sort is not ("received" or "sent") || limit is < 1 or > 200) return Invalid();
-        if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var read = await BackgroundAppTraffic.ReadAsync(hours, owner.UtcNow, cancellationToken);
@@ -84,10 +85,6 @@ internal sealed partial class DiagnosticTools
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return Historical("unavailable");
-        }
-        finally
-        {
-            _trendSlot.Release();
         }
     }
 

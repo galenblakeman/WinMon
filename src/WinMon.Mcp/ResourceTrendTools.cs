@@ -39,7 +39,8 @@ internal sealed partial class DiagnosticTools
             !TryGetTrendWindow(hours, endUtc, beforeUtc, out var start, out var end, out var cursor))
             return Invalid();
 
-        if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
@@ -53,10 +54,6 @@ internal sealed partial class DiagnosticTools
                                        JsonException or ArgumentException or OverflowException)
         {
             return Historical("unavailable");
-        }
-        finally
-        {
-            _trendSlot.Release();
         }
     }
 
@@ -136,6 +133,17 @@ internal sealed partial class DiagnosticTools
         return Responses.Result(new DiagnosticResponse(1, owner.UtcNow, status, "historical", 0, status != "ok", 0,
             null,
             data, truncated, count));
+    }
+
+    // Holds a one-request tool slot until disposed; null while another request has it.
+    private static async Task<IDisposable?> TryEnterAsync(SemaphoreSlim slot, CancellationToken token)
+    {
+        return await slot.WaitAsync(0, token) ? new SlotLease(slot) : null;
+    }
+
+    private sealed class SlotLease(SemaphoreSlim slot) : IDisposable
+    {
+        public void Dispose() => slot.Release();
     }
 
     private static bool IsLocalDiagnosticPath(string? path)

@@ -34,27 +34,21 @@ internal sealed partial class DiagnosticTools
         if (!ValidDiagnosisRequest(symptom, incidentUtc, application, incidentPath, captureFolder, now))
             return Invalid();
 
-        if (!await _diagnosisSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
-        try
-        {
-            if (incidentPath is not null)
-                return await DiagnoseIncidentFileAsync(symptom, incidentPath, incidentUtc?.ToUniversalTime(),
-                    application,
-                    includeNames, cancellationToken);
-            if (incidentUtc is { } incident)
-                return await DiagnoseRecordedAsync(symptom, incident.ToUniversalTime(), application, includeNames,
-                    captureFolder,
-                    cancellationToken);
+        using var slotLease = await TryEnterAsync(_diagnosisSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
+        if (incidentPath is not null)
+            return await DiagnoseIncidentFileAsync(symptom, incidentPath, incidentUtc?.ToUniversalTime(),
+                application,
+                includeNames, cancellationToken);
+        if (incidentUtc is { } incident)
+            return await DiagnoseRecordedAsync(symptom, incident.ToUniversalTime(), application, includeNames,
+                captureFolder,
+                cancellationToken);
 
-            if (symptom == "crash" || (symptom == "freeze" && application.Length > 0))
-                return await DiagnoseRecurrenceAsync(symptom, now, application, includeNames, cancellationToken);
+        if (symptom == "crash" || (symptom == "freeze" && application.Length > 0))
+            return await DiagnoseRecurrenceAsync(symptom, now, application, includeNames, cancellationToken);
 
-            return await DiagnoseLiveAsync(symptom, application, includeNames, cancellationToken);
-        }
-        finally
-        {
-            _diagnosisSlot.Release();
-        }
+        return await DiagnoseLiveAsync(symptom, application, includeNames, cancellationToken);
     }
 
     private static bool ValidDiagnosisRequest(string symptom, DateTimeOffset? incidentUtc, string application,

@@ -31,7 +31,8 @@ internal sealed partial class DiagnosticTools
         if (!ValidIncidentRequest(filePath, metric, durationSeconds, threshold, holdSeconds, target,
                 out var selected))
             return Invalid();
-        if (!await _incidentCaptureSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_incidentCaptureSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var directory = Path.GetDirectoryName(filePath)!;
@@ -63,10 +64,6 @@ internal sealed partial class DiagnosticTools
                                        ArgumentException or OverflowException)
         {
             return Historical("unavailable");
-        }
-        finally
-        {
-            _incidentCaptureSlot.Release();
         }
     }
 

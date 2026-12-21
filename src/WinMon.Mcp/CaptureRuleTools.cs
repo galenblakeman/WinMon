@@ -15,7 +15,8 @@ internal sealed partial class DiagnosticTools
     [Description("Read saved desktop automatic capture configuration, including enabled rules, thresholds and cooldown. Does not change settings or establish that a desktop is running. Probe addresses, capture folders, and private paths are excluded.")]
     public async Task<CallToolResult> GetCaptureRules(CancellationToken cancellationToken = default)
     {
-        if (!await _captureRulesSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_captureRulesSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var path = Path.Combine(diagnosisDataDirectory ??
@@ -46,10 +47,6 @@ internal sealed partial class DiagnosticTools
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
             return Historical("unavailable");
-        }
-        finally
-        {
-            _captureRulesSlot.Release();
         }
     }
 }

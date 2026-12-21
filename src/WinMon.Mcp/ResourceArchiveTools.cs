@@ -16,7 +16,8 @@ internal sealed partial class DiagnosticTools
         string? filePath = null, CancellationToken cancellationToken = default)
     {
         if (filePath is not null && !IsLocalDiagnosticPath(filePath)) return Invalid();
-        if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
@@ -45,10 +46,6 @@ internal sealed partial class DiagnosticTools
         {
             return Historical("unavailable");
         }
-        finally
-        {
-            _trendSlot.Release();
-        }
     }
 
     [McpServerTool(Name = "get_resource_trend_summary", ReadOnly = true, Destructive = false, OpenWorld = false,
@@ -69,7 +66,8 @@ internal sealed partial class DiagnosticTools
         var hours = (end - start).TotalHours;
         if (!ValidTrendSummaryRequest(metrics, start, end, hours, filePath)) return Invalid();
 
-        if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
+        if (slotLease is null) return Historical("busy");
         try
         {
             var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
@@ -86,10 +84,6 @@ internal sealed partial class DiagnosticTools
                                        JsonException or ArgumentException or OverflowException)
         {
             return Historical("unavailable");
-        }
-        finally
-        {
-            _trendSlot.Release();
         }
     }
 
