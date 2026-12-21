@@ -14,7 +14,7 @@ Background collection recorded CPU, memory, the system volume, one adapter and G
 
 ### Service access
 
-The collector runs as `NT SERVICE\WinMonCollection`, whose SID is fixed and can be registered only by an administrator. `ProtectedServicePolicy.WithCollector` adds that SID to the Sensor and Network services' allowed users, so `allowed-users.json` and the setup helpers don't change. The Network service normally requires an elevated administrator for `subscribe-all`; it also accepts the collector SID. Both services stay optional: a missing, stopped or outdated service clears the reading, logs once and is retried after a minute.
+The collector runs as `NT SERVICE\WinMonCollection`, whose SID is fixed and can be registered only by an administrator. `ProtectedServicePolicy.WithCollector` adds that SID to the Sensor and Network services' allowed users, so `allowed-users.json` doesn't change. Clients open the service to start it or confirm that it runs, so the Sensor and Network setup helpers also grant that SID the same query and start rights on the service object as a provisioned user. Existing installations get that grant when those services are next installed, repaired or updated, which the in-app update does together with the collector. The Network service normally requires an elevated administrator for `subscribe-all`; it also accepts the collector SID. Both services stay optional: a missing, stopped or outdated service clears the reading, logs once and is retried after a minute.
 
 ### Sensors
 
@@ -44,4 +44,5 @@ All-process snapshots now carry each lifetime's owner SID and image path, resolv
 - **Recent history has no fans.** `RestartHistory` doesn't store fan readings, so the one-hour startup import has none; minute trends do.
 - **Intervals are not split at hour boundaries.** A two-second interval counts toward the hour it ends in.
 - **Calendar ranges are not answered from traffic.** Ask AI answers rolling ranges, overnight (12 hours) and "while closed" (24 hours), not "yesterday" or "today", because UTC hour buckets don't align with every time zone's days.
+- **Service object rights were missed at first.** The plan assumed the setup helpers needed no change; unit fakes hid that the collector could not open the Sensor or Network service to confirm it was running. The helpers now grant it.
 - **Not verified with installed services.** The collector reading sensors and traffic as `NT SERVICE\WinMonCollection` is covered by fakes and unit tests only. Installing all three services needs administrator approval, and sustained service CPU and memory have not been measured.

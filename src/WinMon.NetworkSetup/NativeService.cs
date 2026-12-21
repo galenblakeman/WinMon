@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
+using MonCore.Windows.Monitoring;
 
 namespace WinMon.NetworkSetup;
 
@@ -128,6 +129,11 @@ internal static partial class NativeService
             throw new InvalidDataException("Invalid service users.");
         var sddl = "D:P(A;;0xF01FF;;;SY)(A;;0xF01FF;;;BA)" +
                    string.Concat(users.Select(sid => $"(A;;0x15;;;{AuthorizationPolicy.ValidateSid(sid)})"));
+#if !COLLECTION_SETUP
+        // Background collection opens the Sensor and Network services by its fixed service SID, like a provisioned user.
+        if (!users.Contains(BackgroundCollection.ServiceSid, StringComparer.OrdinalIgnoreCase))
+            sddl += $"(A;;0x15;;;{BackgroundCollection.ServiceSid})";
+#endif
         var descriptor = new RawSecurityDescriptor(sddl);
         var bytes = new byte[descriptor.BinaryLength];
         descriptor.GetBinaryForm(bytes, 0);

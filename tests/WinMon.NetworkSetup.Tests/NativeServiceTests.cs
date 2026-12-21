@@ -1,4 +1,5 @@
 using System.Security.AccessControl;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
 namespace WinMon.NetworkSetup.Tests;
@@ -51,10 +52,12 @@ public sealed class NativeServiceTests
         var descriptor = new RawSecurityDescriptor(NativeService.Descriptor([user]), 0);
         Assert.That(descriptor.ControlFlags.HasFlag(ControlFlags.DiscretionaryAclProtected), Is.True);
         var rules = descriptor.DiscretionaryAcl!.Cast<CommonAce>().ToArray();
-        Assert.That(rules, Has.Length.EqualTo(3));
+        Assert.That(rules, Has.Length.EqualTo(4));
         Assert.That(rules.Single(rule => rule.SecurityIdentifier.Value == user).AccessMask, Is.EqualTo(0x15));
-        Assert.That(rules.Where(rule => rule.SecurityIdentifier.Value != user).Select(rule => rule.AccessMask),
-            Is.All.EqualTo(0xF01FF));
+        Assert.That(rules.Single(rule => rule.SecurityIdentifier.Value == BackgroundCollection.ServiceSid).AccessMask,
+            Is.EqualTo(0x15), "Background collection opens and starts the service like a provisioned user.");
+        Assert.That(rules.Where(rule => rule.AccessMask != 0x15).Select(rule => rule.SecurityIdentifier.Value),
+            Is.EquivalentTo(new[] { "S-1-5-18", "S-1-5-32-544" }));
     }
 
     [TestCase("O:BAD:P(A;;0xF01FF;;;SY)(A;;0x15;;;S-1-5-21-1-2-3-1001)", true)]

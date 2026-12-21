@@ -362,10 +362,11 @@ public sealed class SetupTransactionTests
         const string sid = "S-1-5-21-1-2-3-4";
         var descriptor = new RawSecurityDescriptor(NativeService.Descriptor([sid]), 0);
         var rules = descriptor.DiscretionaryAcl!.Cast<CommonAce>().ToArray();
-        Assert.That(rules, Has.Length.EqualTo(3));
+        Assert.That(rules, Has.Length.EqualTo(4));
         Assert.That(rules.Single(rule => rule.SecurityIdentifier.Value == sid).AccessMask, Is.EqualTo(0x15));
-        Assert.That(rules.Where(rule => rule.SecurityIdentifier.Value != sid).All(rule => rule.AccessMask == 0xF01FF),
-            Is.True);
+        Assert.That(rules.Single(rule => rule.SecurityIdentifier.Value == MonCore.Windows.Monitoring.BackgroundCollection
+            .ServiceSid).AccessMask, Is.EqualTo(0x15));
+        Assert.That(rules.Where(rule => rule.AccessMask != 0x15).All(rule => rule.AccessMask == 0xF01FF), Is.True);
         Assert.That(descriptor.ControlFlags.HasFlag(ControlFlags.DiscretionaryAclProtected), Is.True);
     }
 
