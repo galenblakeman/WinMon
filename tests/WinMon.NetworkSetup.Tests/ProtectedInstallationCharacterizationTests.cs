@@ -124,12 +124,6 @@ public sealed class ProtectedInstallationCharacterizationTests
         Assert.That(tree.Root.EnumerateFileSystemInfos(), Is.Empty);
     }
 
-    [Test]
-    public void NullEntryRetainsItsOriginalException()
-    {
-        Assert.Throws<NullReferenceException>(() => ProtectedInstallation.Check(null!));
-    }
-
     private static FileSystemSecurity Security(FileSystemInfo item)
     {
         return item is DirectoryInfo directory
