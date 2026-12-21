@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace MonCore.Monitoring;
 
 /// <summary>A connection observation aligned with one resource sample. It is unavailable when collection did not complete.</summary>
@@ -93,9 +91,7 @@ public sealed class ConnectionHistory
         if (latest is null) return;
         while (Oldest is { } oldest)
         {
-            var age = latest.MonotonicTimestamp > 0 && oldest.Sample.MonotonicTimestamp > 0
-                ? (latest.MonotonicTimestamp - oldest.Sample.MonotonicTimestamp) / (double)Stopwatch.Frequency
-                : (latest.Timestamp - oldest.Sample.Timestamp).TotalSeconds;
+            var age = ProcessRanking.SecondsBetween(oldest.Sample, latest);
             var overBudget = _entries > _entryBudget;
             if (_baselines.Count + _captures.Count <= Capacity && age < Capacity && !overBudget) break;
             WasMemoryLimited |= overBudget;

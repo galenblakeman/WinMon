@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace MonCore.Monitoring;
@@ -66,7 +65,7 @@ public static class IncidentTimeline
         foreach (var sample in samples)
         {
             if (sample.IsGap) continue;
-            var offset = SecondsBetween(selected, sample);
+            var offset = ProcessRanking.SecondsBetween(selected, sample);
             if (offset is < -15 or >= 15) continue;
             windows[offset < -5 ? 0 : offset < 5 ? 1 : 2].Add(sample);
         }
@@ -407,13 +406,6 @@ public static class IncidentTimeline
 
     private static bool Connected(MonitorSample before, MonitorSample after)
     {
-        return SecondsBetween(before, after) is > 0 and <= 5;
-    }
-
-    private static double SecondsBetween(MonitorSample before, MonitorSample after)
-    {
-        return before.MonotonicTimestamp > 0 && after.MonotonicTimestamp > 0
-            ? (after.MonotonicTimestamp - before.MonotonicTimestamp) / (double)Stopwatch.Frequency
-            : (after.Timestamp - before.Timestamp).TotalSeconds;
+        return ProcessRanking.SecondsBetween(before, after) is > 0 and <= 5;
     }
 }

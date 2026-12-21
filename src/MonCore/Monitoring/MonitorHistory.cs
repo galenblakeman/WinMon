@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace MonCore.Monitoring;
 
 /// <summary>Retain sample observations within elapsed-time, sample-count and process-entry budgets.</summary>
@@ -82,9 +80,7 @@ public sealed class MonitorHistory
         while (_samples.Count > 0)
         {
             var oldest = _samples.Peek();
-            var age = latest.MonotonicTimestamp > 0 && oldest.MonotonicTimestamp > 0
-                ? (latest.MonotonicTimestamp - oldest.MonotonicTimestamp) / (double)Stopwatch.Frequency
-                : (latest.Timestamp - oldest.Timestamp).TotalSeconds;
+            var age = ProcessRanking.SecondsBetween(oldest, latest);
             var overBudget = _entries > _processEntryBudget;
             if (_samples.Count <= Capacity && age < Capacity && !overBudget) break;
             WasMemoryLimited |= overBudget;

@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace MonCore.Monitoring;
 
 /// <summary>Identifies one recorded sample, so a later lookup finds that exact sample and never a neighbour.</summary>
@@ -12,9 +10,7 @@ public readonly record struct SampleKey(long MonotonicTimestamp, DateTimeOffset 
     }
 
     /// <summary>The sample's position in <see cref="ProcessRanking.Moment"/> seconds.</summary>
-    public double Moment => MonotonicTimestamp > 0
-        ? MonotonicTimestamp / (double)Stopwatch.Frequency
-        : Timestamp.UtcTicks / (double)TimeSpan.TicksPerSecond;
+    public double Moment => ProcessRanking.Moment(MonotonicTimestamp, Timestamp);
 
     public bool Matches(MonitorSample sample)
     {

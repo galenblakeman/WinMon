@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace MonCore.Monitoring;
@@ -382,7 +381,7 @@ public sealed class ServiceHistory
 
     private void Trim()
     {
-        while (_frames.Count > 1 && (Age(_frames[0].Sample, _frames[^1].Sample) > Capacity ||
+        while (_frames.Count > 1 && (ProcessRanking.SecondsBetween(_frames[0].Sample, _frames[^1].Sample) > Capacity ||
                                      _frames.Count > Capacity + 1 ||
                                      _observations > MaximumObservations))
         {
@@ -395,13 +394,6 @@ public sealed class ServiceHistory
     private static int Cost(ServiceFrame frame)
     {
         return frame.Groups.Sum(g => g.Processes.Count + g.Services.Count);
-    }
-
-    private static double Age(MonitorSample oldest, MonitorSample newest)
-    {
-        return oldest.MonotonicTimestamp > 0 && newest.MonotonicTimestamp > 0
-            ? (newest.MonotonicTimestamp - oldest.MonotonicTimestamp) / (double)Stopwatch.Frequency
-            : (newest.Timestamp - oldest.Timestamp).TotalSeconds;
     }
 
     public ServiceFrame? Find(MonitorSample? sample)
