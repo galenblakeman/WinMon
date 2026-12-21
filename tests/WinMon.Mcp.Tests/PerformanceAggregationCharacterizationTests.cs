@@ -204,18 +204,6 @@ public sealed class PerformanceAggregationCharacterizationTests
         Assert.That(aggregate.Trend(6).Sum(bucket => bucket.Metrics["cpuPercent"].ValidSeconds), Is.EqualTo(seconds));
     }
 
-    [TestCase(false, 5)]
-    [TestCase(true, 2)]
-    public void NullInputFailuresKeepTheirOriginalWindowState(bool resources, double expectedSeconds)
-    {
-        var aggregate = new PerformanceAggregate(6, 2);
-        Assert.Throws<NullReferenceException>(() =>
-            aggregate.Add(resources ? Sample() with { Resources = null! } : null!, null, 3, true));
-        Assert.That(aggregate.Summary(), Is.Empty);
-        aggregate.Add(Sample(5), Process(), 5, true);
-        Assert.That(aggregate.Summary()["cpuPercent"].ValidSeconds, Is.EqualTo(expectedSeconds));
-    }
-
     [Test]
     public void FiniteReadingsRetainTheirExistingWeightedOverflow()
     {

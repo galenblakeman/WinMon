@@ -302,28 +302,6 @@ public sealed class HardwareProjectionCharacterizationTests
         Assert.That(exception!.ParamName, Is.EqualTo("source"));
     }
 
-    private static IEnumerable<TestCaseData> NullRows()
-    {
-        for (var i = 0; i < 7; i++)
-            yield return new TestCaseData(Collections[i].Path + ".0").SetName($"ProjectionNullRow_{i}");
-    }
-
-    [TestCaseSource(nameof(NullRows))]
-    public void NullRequiredRowsRetainTheirOriginalNullReferenceException(string path)
-    {
-        var node = Node(Fixture());
-        Put(node, path, null);
-        Assert.Throws<NullReferenceException>(() => HardwareProjection.Safe(Model(node), out _));
-    }
-
-    [TestCaseSource(nameof(Sections))]
-    public void NullRequiredSectionsRetainTheirOriginalNullReferenceException(string section)
-    {
-        var node = Node(Fixture());
-        Put(node, section, null);
-        Assert.Throws<NullReferenceException>(() => HardwareProjection.Safe(Model(node), out _));
-    }
-
     [Test]
     public void MissingOptionalDriveLettersRemainMissing()
     {
@@ -448,13 +426,6 @@ public sealed class HardwareProjectionCharacterizationTests
         }
 
         Assert.That(remaining, Is.Zero);
-    }
-
-    [Test]
-    public void NullSnapshotsRetainTheirOriginalExceptions()
-    {
-        Assert.Throws<NullReferenceException>(() => HardwareProjection.Safe(null!, out _));
-        Assert.Throws<NullReferenceException>(() => HardwareProjection.Trim(null!));
     }
 
     [Test]

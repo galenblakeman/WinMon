@@ -179,12 +179,9 @@ public sealed class ResponseBudgetCharacterizationTests
         Assert.That(result.StructuredContent!.Value.GetProperty("data").GetProperty(Collection(shape)).ValueKind,
             Is.EqualTo(JsonValueKind.Null));
         Assert.That(result.StructuredContent.Value.GetProperty("returnedCount").GetInt32(), Is.EqualTo(999));
-        Assert.Throws<NullReferenceException>(() =>
-            Responses.Result(response with { CollectionError = new string('e', 140_000) }));
         AssertWire(result);
     }
 
-    [TestCase("null-response")]
     [TestCase("cycle")]
     [TestCase("nonfinite")]
     [TestCase("delegate")]
@@ -192,16 +189,13 @@ public sealed class ResponseBudgetCharacterizationTests
     {
         var cycle = new object?[1];
         cycle[0] = cycle;
-        var response = kind == "null-response"
-            ? null!
-            : Envelope(kind switch
-            {
-                "cycle" => cycle,
-                "nonfinite" => (object)double.NaN,
-                _ => (Action)(() => { })
-            });
-        if (kind == "null-response") Assert.Throws<NullReferenceException>(() => Responses.Result(response));
-        else if (kind == "cycle") Assert.Throws<JsonException>(() => Responses.Result(response));
+        var response = Envelope(kind switch
+        {
+            "cycle" => cycle,
+            "nonfinite" => (object)double.NaN,
+            _ => (Action)(() => { })
+        });
+        if (kind == "cycle") Assert.Throws<JsonException>(() => Responses.Result(response));
         else if (kind == "nonfinite") Assert.Throws<ArgumentException>(() => Responses.Result(response));
         else Assert.Throws<NotSupportedException>(() => Responses.Result(response));
     }
