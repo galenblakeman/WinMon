@@ -55,7 +55,7 @@ internal static class AiAppPorts
 
         var others = rows.Where(row => row is { Protocol: TransportProtocol.Tcp } && row.State != TcpState.Listen)
             .GroupBy(row => row.State).OrderByDescending(group => group.Count())
-            .Select(group => $"{ConnectionsView.StateText(group.Key)} {group.Count()}").ToArray();
+            .Select(group => $"{TableMetricText.ConnectionState(group.Key)} {group.Count()}").ToArray();
         if (others.Length > 0) lines.Add(Strings.Format(Strings.AiAppPortsOtherTcp, string.Join(", ", others)));
         return string.Join("\n", lines);
     }

@@ -87,7 +87,7 @@ internal readonly partial record struct AiPortLookup(int Port, TransportProtocol
         var name = owner is null || string.IsNullOrWhiteSpace(owner.Name)
             ? Strings.ConnectionsUnknownProcess : AiSkillData.PublicName(owner.Name);
         var states = row.Where(connection => connection.State.HasValue).Select(connection => connection.State)
-            .Distinct().Select(ConnectionsView.StateText);
+            .Distinct().Select(TableMetricText.ConnectionState);
         var stateText = string.Join(", ", states);
         var suffix = stateText.Length > 0 ? $" · {stateText}" : "";
         return $"{name} · {Strings.Format(Strings.PID, row.Key.ProcessId)} · " +

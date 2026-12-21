@@ -754,7 +754,7 @@ public partial class ConnectionsView
             text.AppendLine($"{endpoint.ProcessId}\t{ProtocolText(endpoint.Protocol)}\t" +
                             $"{ConnectionQuery.Endpoint(endpoint.LocalEndpoint)}\t" +
                             $"{(endpoint.RemoteEndpoint is { } remote ? ConnectionQuery.Endpoint(remote) : Strings.MissingReading)}\t" +
-                            StateText(endpoint.State));
+                            TableMetricText.ConnectionState(endpoint.State));
         AppendNetworkDetails(text, row.NetworkSummary);
         return text.ToString();
     }
@@ -819,61 +819,6 @@ public partial class ConnectionsView
     internal static string ProtocolText(TransportProtocol protocol)
     {
         return protocol == TransportProtocol.Tcp ? "TCP" : "UDP";
-    }
-
-    internal static string StateText(TcpState? state)
-    {
-        return state switch
-        {
-            TcpState.Closed => Strings.ConnectionsTcpStateClosed,
-            TcpState.Listen => Strings.ConnectionsTcpStateListen,
-            TcpState.SynSent => Strings.ConnectionsTcpStateSynSent,
-            TcpState.SynReceived => Strings.ConnectionsTcpStateSynReceived,
-            TcpState.Established => Strings.ConnectionsTcpStateEstablished,
-            TcpState.FinWait1 => Strings.ConnectionsTcpStateFinWait1,
-            TcpState.FinWait2 => Strings.ConnectionsTcpStateFinWait2,
-            TcpState.CloseWait => Strings.ConnectionsTcpStateCloseWait,
-            TcpState.Closing => Strings.ConnectionsTcpStateClosing,
-            TcpState.LastAck => Strings.ConnectionsTcpStateLastAck,
-            TcpState.TimeWait => Strings.ConnectionsTcpStateTimeWait,
-            TcpState.DeleteTcb => Strings.ConnectionsTcpStateDeleteTcb, _ => Strings.MissingReading
-        };
-    }
-
-    internal sealed record ConnectionEntry(NetworkConnection Connection, ProcessUsage? Process, string GroupKey);
-
-    internal readonly record struct NetworkSummary(
-        long ReceivedBytes,
-        long SentBytes,
-        double? ReceiveRate,
-        double? SendRate,
-        ProcessNetworkQuality Quality,
-        bool Enabled,
-        bool HasTotals)
-    {
-        internal static NetworkSummary Disabled { get; } =
-            new(0, 0, null, null, ProcessNetworkQuality.None, false, false);
-
-        internal static NetworkSummary Unavailable { get; } =
-            new(0, 0, null, null, ProcessNetworkQuality.Unavailable, true, false);
-
-        internal bool RatesAvailable => HasTotals && !Quality.HasFlag(ProcessNetworkQuality.Unavailable);
-    }
-
-    internal sealed record ConnectionGroup(
-        string Key,
-        IReadOnlyList<ConnectionEntry> Entries,
-        IReadOnlyList<ProcessUsage> Members,
-        ProcessUsage? Process)
-    {
-        internal static ConnectionGroup Create(string key, IEnumerable<ConnectionEntry> source)
-        {
-            var entries = source.ToArray();
-            var members = entries.Select(e => e.Process).OfType<ProcessUsage>().DistinctBy(p => p.Identity).ToArray();
-            var process = members.OrderBy(DisplayName, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.ProcessId)
-                .FirstOrDefault();
-            return new(key, entries, members, process);
-        }
     }
 }
 

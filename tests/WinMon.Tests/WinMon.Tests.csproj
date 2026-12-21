@@ -27,7 +27,6 @@
     <Compile Include="../Shared/NetworkSetupExtractionCharacterizationTests.cs" Link="Shared/NetworkSetupExtractionCharacterizationTests.cs" Condition="'$(StoreBuild)' != 'true'" />
     <Compile Include="../Shared/HardwareLabelCharacterizationTests.cs" Link="Shared/HardwareLabelCharacterizationTests.cs" />
     <Compile Include="../Shared/HardwareDetailsCharacterizationTests.cs" Link="Shared/HardwareDetailsCharacterizationTests.cs" />
-    <Compile Include="../Shared/ConnectionStateCharacterizationTestsBase.cs" Link="Shared/ConnectionStateCharacterizationTestsBase.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />

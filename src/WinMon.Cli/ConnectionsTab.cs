@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.NetworkInformation;
 using System.Text;
 using MonCore.Monitoring;
 using WinMon.Controls;
@@ -88,7 +87,7 @@ public static class ConnectionsTab
                 ? ConnectionQuery.Endpoint(remote)
                 : Strings.MissingReading);
             text.Append('\t');
-            text.Append(State(connection.State));
+            text.Append(TableMetricText.ConnectionState(connection.State));
             text.AppendLine();
         }
 
@@ -150,26 +149,6 @@ public static class ConnectionsTab
         return network.HasTotals
             ? $"{UsageText.Bytes(network.ReceivedBytes)} / {UsageText.Bytes(network.SentBytes)}"
             : Strings.MissingReading;
-    }
-
-    private static string State(TcpState? state)
-    {
-        return state switch
-        {
-            TcpState.Closed => Strings.ConnectionsTcpStateClosed,
-            TcpState.Listen => Strings.ConnectionsTcpStateListen,
-            TcpState.SynSent => Strings.ConnectionsTcpStateSynSent,
-            TcpState.SynReceived => Strings.ConnectionsTcpStateSynReceived,
-            TcpState.Established => Strings.ConnectionsTcpStateEstablished,
-            TcpState.FinWait1 => Strings.ConnectionsTcpStateFinWait1,
-            TcpState.FinWait2 => Strings.ConnectionsTcpStateFinWait2,
-            TcpState.CloseWait => Strings.ConnectionsTcpStateCloseWait,
-            TcpState.Closing => Strings.ConnectionsTcpStateClosing,
-            TcpState.LastAck => Strings.ConnectionsTcpStateLastAck,
-            TcpState.TimeWait => Strings.ConnectionsTcpStateTimeWait,
-            TcpState.DeleteTcb => Strings.ConnectionsTcpStateDeleteTcb,
-            _ => Strings.MissingReading
-        };
     }
 
     private static string NetworkState(ProcessNetworkQuality quality)

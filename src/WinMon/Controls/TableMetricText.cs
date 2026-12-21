@@ -1,3 +1,5 @@
+using System.Net.NetworkInformation;
+
 namespace WinMon.Controls;
 
 /// <summary>Display table measurements in a unit chosen for each value.</summary>
@@ -37,5 +39,26 @@ internal static class TableMetricText
     internal static string IoRate(double bytesPerSecond)
     {
         return Strings.Format(Strings.TablePerSecond, UsageText.Bytes(bytesPerSecond));
+    }
+
+    /// <summary>Localized TCP state; UDP, unknown and out-of-range states read as missing.</summary>
+    internal static string ConnectionState(TcpState? state)
+    {
+        return state switch
+        {
+            TcpState.Closed => Strings.ConnectionsTcpStateClosed,
+            TcpState.Listen => Strings.ConnectionsTcpStateListen,
+            TcpState.SynSent => Strings.ConnectionsTcpStateSynSent,
+            TcpState.SynReceived => Strings.ConnectionsTcpStateSynReceived,
+            TcpState.Established => Strings.ConnectionsTcpStateEstablished,
+            TcpState.FinWait1 => Strings.ConnectionsTcpStateFinWait1,
+            TcpState.FinWait2 => Strings.ConnectionsTcpStateFinWait2,
+            TcpState.CloseWait => Strings.ConnectionsTcpStateCloseWait,
+            TcpState.Closing => Strings.ConnectionsTcpStateClosing,
+            TcpState.LastAck => Strings.ConnectionsTcpStateLastAck,
+            TcpState.TimeWait => Strings.ConnectionsTcpStateTimeWait,
+            TcpState.DeleteTcb => Strings.ConnectionsTcpStateDeleteTcb,
+            _ => Strings.MissingReading
+        };
     }
 }
