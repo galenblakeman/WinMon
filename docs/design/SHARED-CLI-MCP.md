@@ -31,6 +31,8 @@ The shared runtime accepts an `IFrameSource` factory and a required `ProcessIden
 
 ## Package and API handoff
 
+The current terminal project references `MonCore` directly for its monitoring models. The versioned archives and dependency graph below describe the earlier preview handoff.
+
 The four versioned packages are committed under `packaging/shared-cli-mcp/feed/` and mirrored in the local build output at `artifacts/shared-cli-mcp/0.1.0-preview.4/`:
 
 | Package | Version | Direct dependencies | Current public entry points |

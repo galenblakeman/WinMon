@@ -1,4 +1,5 @@
 using MonCore.Monitoring;
+using MonCore.Terminal;
 using NUnit.Framework;
 using Spectre.Console;
 using Spectre.Console.Rendering;
@@ -265,6 +266,64 @@ public sealed class InteractiveLoopCharacterizationTests
         ]), Is.EqualTo(130));
         Assert.That(loop.State.Quit, Is.False);
         loop.AssertRestored();
+    }
+
+    [TestCase("beforeInput", 0, 0, 0)]
+    [TestCase("availability", 0, 0, 0)]
+    [TestCase("read", 1, 0, 0)]
+    [TestCase("onKey", 1, 1, 0)]
+    [TestCase("afterInput", 2, 2, 1)]
+    public void TerminalLoopStopsDispatchAndRedrawWhenCanceled(string cancelAt, int expectedReads,
+        int expectedKeys, int expectedAfterInputCalls)
+    {
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var output = new StringWriter();
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Enrichment = new() { UseDefaultEnrichers = false }, Out = new AnsiConsoleOutput(output),
+            Ansi = AnsiSupport.Yes, Interactive = InteractionSupport.Yes
+        });
+        var reads = 0;
+        var keys = 0;
+        var afterInputCalls = 0;
+        var redraws = 0;
+
+        bool CancelAt(string phase)
+        {
+            if (phase == cancelAt) stop.Cancel();
+            return true;
+        }
+
+        var scripted = new ScriptedConsole(console, new Input(() => CancelAt("availability"), () =>
+        {
+            reads++;
+            CancelAt("read");
+            return Key(ConsoleKey.A, 'a');
+        }));
+
+        TerminalLiveLoop.Run(scripted, new Text("Initial"), stop.Token, () => false,
+            _ => CancelAt("beforeInput"), (_, _) =>
+            {
+                keys++;
+                return CancelAt("onKey");
+            }, () =>
+            {
+                afterInputCalls++;
+                return CancelAt("afterInput");
+            }, _ =>
+            {
+                redraws++;
+                return new Text("Redraw");
+            }, keyBatchLimit: 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reads, Is.EqualTo(expectedReads));
+            Assert.That(keys, Is.EqualTo(expectedKeys));
+            Assert.That(afterInputCalls, Is.EqualTo(expectedAfterInputCalls));
+            Assert.That(redraws, Is.Zero);
+            Assert.That(output.ToString(), Does.Contain("\u001b[?1049l").And.Contain("\u001b[?25h"));
+        });
     }
 
     [Test]

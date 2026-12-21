@@ -105,6 +105,19 @@ public sealed class TransportBoundaryTests
         Assert.That(TerminalText.Fit("a\u001bb", 10), Is.EqualTo("ab"));
     }
 
+    [TestCase(0)]
+    [TestCase(300)]
+    public void TerminalTextRemovesSupplementaryFormatCharactersAndPreservesEmoji(int prefixLength)
+    {
+        var prefix = new string('x', prefixLength);
+        var raw = prefix + "\U000E0001a\u200Bb😀\U000E0020\u001B";
+        Assert.Multiple(() =>
+        {
+            Assert.That(TerminalText.SafeText(raw), Is.EqualTo(prefix + "ab😀"));
+            Assert.That(TerminalText.Fit(raw, prefixLength + 10), Is.EqualTo(prefix + "ab😀"));
+        });
+    }
+
     [Test]
     public void PortableChartsRenderAValidPointAndLeaveGapBlank()
     {
@@ -118,6 +131,45 @@ public sealed class TransportBoundaryTests
                 Is.EqualTo("   █"));
             Assert.That(TerminalChartPrimitives.Sparkline([sample with { IsGap = true }], [100d], 100, 4, true),
                 Is.EqualTo("    "));
+        });
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    public void TerminalChartsLeaveCollapsedWidthsEmpty(int width)
+    {
+        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 1, [], 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(TerminalChartPrimitives.Sparkline([sample], [100d], 100, width, true), Is.Empty);
+            Assert.That(TerminalChartPrimitives.Gauge(50, width, true, "Unavailable"), Is.Empty);
+            Assert.That(TerminalChartPrimitives.Gauge(null, width, false, "Unavailable"), Is.Empty);
+        });
+    }
+
+    [TestCase(false, "U.")]
+    [TestCase(true, "U…")]
+    public void TerminalGaugeUsesTheRequestedTruncationGlyph(bool unicode, string expected)
+    {
+        Assert.That(TerminalChartPrimitives.Gauge(null, 2, unicode, "Unavailable"), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void TerminalRowKeepsReferenceIdentityWhenItsFormattingIsCached()
+    {
+        var original = new TerminalRow("worker", () => ["worker"], () => "details");
+        var copy = original with { };
+        var hash = original.GetHashCode();
+        var rows = new HashSet<TerminalRow> { original };
+
+        Assert.That(original.Cells, Is.EqualTo(new[] { "worker" }));
+        Assert.That(original.Details, Is.EqualTo("details"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(original.GetHashCode(), Is.EqualTo(hash));
+            Assert.That(rows.Contains(original), Is.True);
+            Assert.That(rows.Contains(copy), Is.False);
+            Assert.That(copy.Key, Is.EqualTo(original.Key));
         });
     }
 

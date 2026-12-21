@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## Terminal text cleanup (December 21, 2026)
+
+A .NET 10 Release probe loaded the before and after terminal assemblies into separate contexts in one process with tiered compilation disabled. After warming both versions, it alternated the order of nine 20,000-call pairs per case. Both versions produced identical text for these inputs. The mixed input contains BMP controls and format characters alongside accented text, CJK, and emoji. Supplementary format removal is covered separately by focused tests.
+
+| Workload | Before ns/call | After ns/call | Before B/call | After B/call |
+| --- | ---: | ---: | ---: | ---: |
+| Clean text | 656.4 | 179.2 | 200 | 0 |
+| Mixed text | 626.2 | 200.9 | 200 | 112 |
+| Truncated mixed label | 14,144.9 | 12,301.4 | 11,080 | 10,992 |
+
+The probe measures string cleanup and clipping in isolation and excludes terminal I/O. Raw samples are in `artifacts/terminal-audit/text-probe-final.jsonl`.
+
 ## CLI activity frame retention (December 21, 2026)
 
 A Release probe ran `connections --duration 60 --top 1 --format json` before and after the change with a prepared source and an immediate sampling clock. Both versions made 61 captures and produced identical JSON at 100 and 10,000 endpoints per frame. The probe forced a full collection before the next capture and counted prior endpoint arrays still reachable through weak references.

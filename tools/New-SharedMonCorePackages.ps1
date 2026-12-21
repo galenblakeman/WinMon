@@ -75,7 +75,7 @@ try {
         }
         $expected = switch ($id) {
             'MonCore.Headless' { 'MonCore' }
-            'MonCore.Terminal' { 'MonCore.Headless' }
+            'MonCore.Terminal' { 'MonCore' }
             'MonCore.Mcp' { 'MonCore.Headless' }
         }
         $shared = @($dependencies.Keys | Where-Object { $_ -in $ids })

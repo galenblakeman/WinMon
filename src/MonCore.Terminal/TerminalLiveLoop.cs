@@ -28,6 +28,7 @@ public static class TerminalLiveLoop
                 while (!cancellationToken.IsCancellationRequested && !isComplete())
                 {
                     if (beforeInput(size)) dirty = true;
+                    if (cancellationToken.IsCancellationRequested) break;
                     var currentSize = (console.Profile.Width, console.Profile.Height);
                     if (size != currentSize)
                     {
@@ -35,11 +36,17 @@ public static class TerminalLiveLoop
                         dirty = true;
                     }
 
-                    for (var i = 0; i < keyBatchLimit && !isComplete() && console.Input.IsKeyAvailable(); i++)
-                        if (onKey(console.Input.ReadKey(true), size)) dirty = true;
+                    for (var i = 0; i < keyBatchLimit && !cancellationToken.IsCancellationRequested && !isComplete(); i++)
+                    {
+                        if (!console.Input.IsKeyAvailable() || cancellationToken.IsCancellationRequested) break;
+                        var key = console.Input.ReadKey(true);
+                        if (cancellationToken.IsCancellationRequested) break;
+                        if (onKey(key, size)) dirty = true;
+                    }
 
+                    if (cancellationToken.IsCancellationRequested) break;
                     if (afterInput()) dirty = true;
-                    if (isComplete()) break;
+                    if (isComplete() || cancellationToken.IsCancellationRequested) break;
                     if (dirty)
                     {
                         context.UpdateTarget(render(size));

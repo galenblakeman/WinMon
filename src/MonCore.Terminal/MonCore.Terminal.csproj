@@ -13,7 +13,7 @@
   <ItemGroup>
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <PackageReference Include="System.CommandLine" Version="2.0.15" />
-    <ProjectReference Include="../MonCore.Headless/MonCore.Headless.csproj" Condition="'$(SharedPackageBuild)' != 'true'" />
-    <PackageReference Include="MonCore.Headless" Version="[$(SharedMonCoreVersion)]" Condition="'$(SharedPackageBuild)' == 'true'" />
+    <ProjectReference Include="../MonCore/MonCore.csproj" Condition="'$(SharedPackageBuild)' != 'true'" />
+    <PackageReference Include="MonCore" Version="[$(SharedMonCoreVersion)]" Condition="'$(SharedPackageBuild)' == 'true'" />
   </ItemGroup>
 </Project>

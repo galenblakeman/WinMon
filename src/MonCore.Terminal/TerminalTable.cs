@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
 
 namespace MonCore.Terminal;
@@ -26,6 +27,11 @@ public sealed record TerminalRow
     public bool Grouped { get; init; }
     public string? PinIdentity { get; init; }
     public string? PinName { get; init; }
+
+    // Record copies support view overrides. Row identity stays independent of the formatting caches.
+    public bool Equals(TerminalRow? other) => ReferenceEquals(this, other);
+
+    public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 
     public TerminalRow(string key, string[] cells, string details,
         ProcessUsage? process = null, bool grouped = false)

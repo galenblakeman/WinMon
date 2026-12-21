@@ -9,7 +9,9 @@ public static class TerminalChartPrimitives
 
     public static string Gauge(double? value, int width, bool unicode, string unavailable)
     {
-        if (value is not { } number || !double.IsFinite(number)) return TerminalText.Fit(unavailable, width);
+        if (width <= 0) return "";
+        if (value is not { } number || !double.IsFinite(number))
+            return TerminalText.Fit(unavailable, width, unicode ? '…' : '.');
         var filled = (int)Math.Floor(Math.Clamp(number, 0, 100) / 100 * width);
         return new string(unicode ? '█' : '#', filled) + new string(unicode ? '░' : '-', width - filled);
     }
@@ -17,6 +19,7 @@ public static class TerminalChartPrimitives
     public static string Sparkline(IReadOnlyList<MonitorSample> samples, IReadOnlyList<double?> values,
         double maximum, int width, bool unicode, double minimum = 0)
     {
+        if (width <= 0) return "";
         var result = new char[width];
         Array.Fill(result, ' ');
         if (samples.Count == 0 || maximum <= minimum || !double.IsFinite(maximum)) return new string(result);
