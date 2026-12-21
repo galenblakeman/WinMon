@@ -182,6 +182,8 @@ internal sealed partial class WindowDiagnostics
             JsonSerializer.Serialize(hardware, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
         string? copiedInfo = null;
         var info = new HardwareInfoWindow(text => copiedInfo = text) { Owner = window };
+        // The window shows the inventory already read above instead of querying WMI a second time.
+        using var reader = HardwareInfoReader.OverrideForTests(info, () => hardware);
         try
         {
             info.Show();
