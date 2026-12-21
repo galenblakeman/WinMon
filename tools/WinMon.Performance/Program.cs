@@ -344,12 +344,11 @@ internal static partial class Program
         (ulong Cycles, long Bytes) Frame()
         {
             if (!fixedConnectionHistory) AddSample();
-            var allocated = GC.GetAllocatedBytesForCurrentThread();
-            QueryThreadCycleTime(thread, out var before);
-            window.RefreshSamplePresentation(recorder.ActiveGeneration, drainId: 0);
-            Flush();
-            QueryThreadCycleTime(thread, out var after);
-            return (after - before, GC.GetAllocatedBytesForCurrentThread() - allocated);
+            return Timed(thread, () =>
+            {
+                window.RefreshSamplePresentation(recorder.ActiveGeneration, drainId: 0);
+                Flush();
+            });
         }
 
         // The usage ledger runs inside Record, which the refresh scenarios leave out, so it is timed on its own:
@@ -362,31 +361,14 @@ internal static partial class Program
             (ulong Cycles, long Bytes) Add()
             {
                 var sample = Sample(anchor, ++ledgerSecond);
-                var allocated = GC.GetAllocatedBytesForCurrentThread();
-                QueryThreadCycleTime(thread, out var before);
-                ledger.Add(sample);
-                usageHistory?.Add(sample);
-                QueryThreadCycleTime(thread, out var after);
-                return (after - before, GC.GetAllocatedBytesForCurrentThread() - allocated);
+                return Timed(thread, () =>
+                {
+                    ledger.Add(sample);
+                    usageHistory?.Add(sample);
+                });
             }
 
-            for (var i = 0; i < WarmupFrames; i++) Add();
-            var times = new List<double>();
-            var allocations = new List<double>();
-            for (var batch = 0; batch < Batches; batch++)
-            {
-                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                ulong cycles = 0;
-                long bytes = 0;
-                for (var i = 0; i < FramesPerBatch; i++)
-                {
-                    var (addCycles, addBytes) = Add();
-                    cycles += addCycles;
-                    bytes += addBytes;
-                }
-                allocations.Add(bytes / (double)FramesPerBatch);
-                times.Add(cycles / cyclesPerMs / FramesPerBatch);
-            }
+            var (times, allocations) = MeasureFrames(_ => Add(), cyclesPerMs);
             results.Add(new { Name = includeHistory ? "usage-ledger-and-history-add" : "usage-ledger-add", MedianMilliseconds = Median(times),
                 MedianAllocatedBytes = Median(allocations), MillisecondsPerFrame = times,
                 AllocatedBytesPerFrame = allocations, PixelsSha256 = (string?)null });
@@ -401,30 +383,10 @@ internal static partial class Program
             (ulong Cycles, long Bytes) Add()
             {
                 var sample = Sample(anchor, ++trendSecond) with { MonotonicTimestamp = trendSecond * Stopwatch.Frequency };
-                var allocated = GC.GetAllocatedBytesForCurrentThread();
-                QueryThreadCycleTime(thread, out var before);
-                archive.Add(sample);
-                QueryThreadCycleTime(thread, out var after);
-                return (after - before, GC.GetAllocatedBytesForCurrentThread() - allocated);
+                return Timed(thread, () => archive.Add(sample));
             }
 
-            for (var i = 0; i < WarmupFrames; i++) Add();
-            var times = new List<double>();
-            var allocations = new List<double>();
-            for (var batch = 0; batch < Batches; batch++)
-            {
-                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                ulong cycles = 0;
-                long bytes = 0;
-                for (var i = 0; i < FramesPerBatch; i++)
-                {
-                    var (addCycles, addBytes) = Add();
-                    cycles += addCycles;
-                    bytes += addBytes;
-                }
-                allocations.Add(bytes / (double)FramesPerBatch);
-                times.Add(cycles / cyclesPerMs / FramesPerBatch);
-            }
+            var (times, allocations) = MeasureFrames(_ => Add(), cyclesPerMs);
 
             // Fill seven days separately so persistence and snapshot timing are not dominated by process fixtures.
             GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
@@ -534,26 +496,8 @@ internal static partial class Program
                         Flush();
                     }
 
-                    for (var i = 0; i < 100; i++) Render(i % (7 * 24 * 60));
-                    var times = new List<double>();
-                    var allocations = new List<double>();
-                    for (var batch = 0; batch < 5; batch++)
-                    {
-                        GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                        ulong cycles = 0;
-                        long bytes = 0;
-                        for (var i = 0; i < 20; i++)
-                        {
-                            var allocated = GC.GetAllocatedBytesForCurrentThread();
-                            QueryThreadCycleTime(thread, out var before);
-                            Render(batch * 20 + i);
-                            QueryThreadCycleTime(thread, out var after);
-                            cycles += after - before;
-                            bytes += GC.GetAllocatedBytesForCurrentThread() - allocated;
-                        }
-                        allocations.Add(bytes / 20d);
-                        times.Add(cycles / cyclesPerMs / 20d);
-                    }
+                    var (times, allocations) = MeasureFrames(index => Timed(thread, () => Render(index)), cyclesPerMs,
+                        warmupFrames: 100, batches: 5, framesPerBatch: 20);
                     results.Add(new
                     {
                         Name = wide ? "resource-trend-24-hour-wide-render-selection" : "resource-trend-seven-day-render-selection",
@@ -576,9 +520,7 @@ internal static partial class Program
                 var bitmap = new RenderTargetBitmap((int)(content.ActualWidth * dpi.DpiScaleX), (int)(content.ActualHeight * dpi.DpiScaleY),
                     dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
                 bitmap.Render(content);
-                var bytes = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
-                bitmap.CopyPixels(bytes, bitmap.PixelWidth * 4, 0);
-                return Convert.ToHexString(SHA256.HashData(bytes));
+                return PixelHash(bitmap);
             }
         }
 
@@ -702,23 +644,7 @@ internal static partial class Program
 
         void Measure(string name)
         {
-            for (var i = 0; i < WarmupFrames; i++) Frame();
-            var times = new List<double>();
-            var allocations = new List<double>();
-            for (var batch = 0; batch < Batches; batch++)
-            {
-                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                ulong cycles = 0;
-                long bytes = 0;
-                for (var i = 0; i < FramesPerBatch; i++)
-                {
-                    var (frameCycles, frameBytes) = Frame();
-                    cycles += frameCycles;
-                    bytes += frameBytes;
-                }
-                allocations.Add(bytes / (double)FramesPerBatch);
-                times.Add(cycles / cyclesPerMs / FramesPerBatch);
-            }
+            var (times, allocations) = MeasureFrames(_ => Frame(), cyclesPerMs);
             results.Add(new { Name = name, MedianMilliseconds = Median(times), MedianAllocatedBytes = Median(allocations),
                 MillisecondsPerFrame = times, AllocatedBytesPerFrame = allocations, PixelsSha256 = Pixels(null) });
         }
@@ -803,9 +729,7 @@ internal static partial class Program
                 using var stream = File.Create(path);
                 encoder.Save(stream);
             }
-            var bytes = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
-            bitmap.CopyPixels(bytes, bitmap.PixelWidth * 4, 0);
-            return Convert.ToHexString(SHA256.HashData(bytes));
+            return PixelHash(bitmap);
         }
     }
 
@@ -854,35 +778,13 @@ internal static partial class Program
             graph.Measure(new Size(width, height));
             graph.Arrange(new Rect(0, 0, width, height));
             RenderTargetBitmap bitmap = null!;
-            (ulong Cycles, long Bytes) Render()
+            var (times, allocations) = MeasureFrames(_ => Timed(thread, () =>
             {
-                var allocated = GC.GetAllocatedBytesForCurrentThread();
-                QueryThreadCycleTime(thread, out var before);
                 graph.SetData(samples, 120, selected);
                 graph.UpdateLayout();
                 bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
                 bitmap.Render(graph);
-                QueryThreadCycleTime(thread, out var after);
-                return (after - before, GC.GetAllocatedBytesForCurrentThread() - allocated);
-            }
-
-            for (var frame = 0; frame < WarmupFrames; frame++) Render();
-            var times = new List<double>();
-            var allocations = new List<double>();
-            for (var batch = 0; batch < Batches; batch++)
-            {
-                GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-                ulong cycles = 0;
-                long bytes = 0;
-                for (var frame = 0; frame < FramesPerBatch; frame++)
-                {
-                    var measured = Render();
-                    cycles += measured.Cycles;
-                    bytes += measured.Bytes;
-                }
-                times.Add(cycles / cyclesPerMs / FramesPerBatch);
-                allocations.Add(bytes / (double)FramesPerBatch);
-            }
+            }), cyclesPerMs);
             var drawings = ChartDrawings(VisualTreeHelper.GetDrawing(graph)).OfType<GeometryDrawing>().ToArray();
             var selectionMarkers = drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
             var traces = drawings.Count(drawing => drawing.Geometry is StreamGeometry && drawing.Brush is null && drawing.Pen is not null);
@@ -909,8 +811,6 @@ internal static partial class Program
                     throw new InvalidOperationException("Direct chart benchmark requires the actual mode-specific guides.");
             }
             var prefix = metricBrushes ? "metrics" : "guides";
-            var pixels = new byte[width * height * 4];
-            bitmap.CopyPixels(pixels, width * 4, 0);
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var stream = File.Create(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!,
@@ -919,7 +819,7 @@ internal static partial class Program
             {
                 Name = $"cpu-{(metricBrushes ? "metric-brush" : "guides")}-{name}-render", MedianMilliseconds = Median(times),
                 MedianAllocatedBytes = Median(allocations), MillisecondsPerFrame = times,
-                AllocatedBytesPerFrame = allocations, PixelsSha256 = Convert.ToHexString(SHA256.HashData(pixels)),
+                AllocatedBytesPerFrame = allocations, PixelsSha256 = PixelHash(bitmap),
                 SelectionMarkers = selectionMarkers, Traces = traces
             });
         }
@@ -997,6 +897,47 @@ internal static partial class Program
     private static void Flush() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle);
 
     private static double Median(List<double> values) => values.Order().ElementAt(values.Count / 2);
+
+    // Warm up, then time batches that each start after a full collection; reports per-frame thread milliseconds and bytes.
+    private static (List<double> Times, List<double> Allocations) MeasureFrames(Func<int, (ulong Cycles, long Bytes)> frame,
+        double cyclesPerMs, int warmupFrames = WarmupFrames, int batches = Batches, int framesPerBatch = FramesPerBatch)
+    {
+        for (var index = 0; index < warmupFrames; index++) frame(index);
+        var times = new List<double>();
+        var allocations = new List<double>();
+        for (var batch = 0; batch < batches; batch++)
+        {
+            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+            ulong cycles = 0;
+            long bytes = 0;
+            for (var index = 0; index < framesPerBatch; index++)
+            {
+                var measured = frame(batch * framesPerBatch + index);
+                cycles += measured.Cycles;
+                bytes += measured.Bytes;
+            }
+            times.Add(cycles / cyclesPerMs / framesPerBatch);
+            allocations.Add(bytes / (double)framesPerBatch);
+        }
+        return (times, allocations);
+    }
+
+    // UI-thread cycles and allocations of one measured step; the delegate exists before measurement starts.
+    private static (ulong Cycles, long Bytes) Timed(nint thread, Action step)
+    {
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        QueryThreadCycleTime(thread, out var before);
+        step();
+        QueryThreadCycleTime(thread, out var after);
+        return (after - before, GC.GetAllocatedBytesForCurrentThread() - allocated);
+    }
+
+    private static string PixelHash(BitmapSource bitmap)
+    {
+        var bytes = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
+        bitmap.CopyPixels(bytes, bitmap.PixelWidth * 4, 0);
+        return Convert.ToHexString(SHA256.HashData(bytes));
+    }
 
     private static double CyclesPerMillisecond(nint thread)
     {
