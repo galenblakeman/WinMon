@@ -33,9 +33,9 @@ Network-triggered captures acquire a sampling lease before enabling traffic. Run
 
 ## Package and API handoff
 
-The current terminal project references `MonCore` directly for its monitoring models. The versioned archives and dependency graph below describe the earlier preview handoff.
+The current terminal project references `MonCore` directly for its monitoring models. The versioned archives and dependency graph below describe the earlier preview handoff. Since December 2026 the committed feed and consumer under `packaging/shared-cli-mcp/` are gone: `tools/New-SharedMonCorePackages.ps1` packs all four packages into `handoff/shared-moncore/<version>/`, and every package takes its version from `SharedMonCoreVersion`. The same change removed `IHeadlessCollectorProvider.Capabilities` and the committed Usage and saved-incident provider readers (hosts call `UsageArchive.LoadAsync` and `IncidentRecording.Load` directly), and added the shared `IncidentCollector`, `HeadlessRuntime.ReadFramesAsync` and `HeadlessQueries.GetUsage(apps, …)`.
 
-The four versioned packages are committed under `packaging/shared-cli-mcp/feed/` and mirrored in the local build output at `artifacts/shared-cli-mcp/0.1.0-preview.4/`:
+The four versioned packages were committed under `packaging/shared-cli-mcp/feed/` and mirrored in the local build output at `artifacts/shared-cli-mcp/0.1.0-preview.4/`:
 
 | Package | Version | Direct dependencies | Current public entry points |
 | --- | --- | --- | --- |
@@ -67,7 +67,7 @@ The `createSource` delegate returns a new `IFrameSource` for each collector rest
 
 SHA-256 package hashes, in table order: `A219068443D340BC65FB8AE4074428CA1C4E76F6BA18044EF73C655341F0FF2C`, `A9F138D857337DDEFF13A4DD22A07E8E5E6E0543488133DA8B79457768666D7B`, `A532A8AF86A972C5A72AE9EB7988B812579DED9659BF637221FBA06B1D38855F`, `DA8504BDDB8F610A62AD289DB34E1C918559BD468CB1EA477184B5C41E50A3F1`. The MonCore DLL matches preview.3 byte-for-byte; its repacked archive has a different package hash, so consumers must use the lock and feed delivered here together.
 
-The tracked consumer and `packages.lock.json` are in `packaging/shared-cli-mcp/consumer/`. Restore it with `--locked-mode` against `packaging/shared-cli-mcp/feed/` and the pinned transitive packages already in the NuGet cache. Repacking a version can change its archive hash, so regenerate the lock deliberately with `--force-evaluate` when producing a new feed. A later Mac task must update its own lock deliberately and validate on macOS; no Mac checkout was modified here.
+The tracked consumer and `packages.lock.json` were in `packaging/shared-cli-mcp/consumer/` until December 2026. Restore it with `--locked-mode` against `packaging/shared-cli-mcp/feed/` and the pinned transitive packages already in the NuGet cache. Repacking a version can change its archive hash, so regenerate the lock deliberately with `--force-evaluate` when producing a new feed. A later Mac task must update its own lock deliberately and validate on macOS; no Mac checkout was modified here.
 
 From the WinMon root, pack the four projects in table order using `dotnet pack src/<Package>/<Package>.csproj -c Release -m:1 -p:UseSharedCompilation=false -o artifacts/shared-cli-mcp/0.1.0-preview.4`, then copy the checked archives into `packaging/shared-cli-mcp/feed/` for handoff. Set `$feed = (Resolve-Path packaging/shared-cli-mcp/feed).Path`, restore the tracked consumer with `dotnet restore packaging/shared-cli-mcp/consumer/Consumer.csproj --locked-mode --source $feed -m:1 -p:UseSharedCompilation=false`, then run it with `dotnet run --project packaging/shared-cli-mcp/consumer/Consumer.csproj --no-restore -c Release -m:1 -p:UseSharedCompilation=false`. The consumer uses the pinned package graph rather than project references.
 

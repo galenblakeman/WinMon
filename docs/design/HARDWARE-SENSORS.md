@@ -33,7 +33,7 @@ At design time the repository is at product version 4.3.0 on .NET 10 Windows. Re
   - length-prefixed JSON with four operations: status, subscribe, snapshot, unsubscribe;
   - requests capped at 4 KiB and responses at 2 MiB;
   - one snapshot per second per connection, at most eight connections.
-- [NetworkServiceClient](../../src/MonCore.Windows/Monitoring/NetworkServiceClient.cs) and [NetworkServiceIdentity](../../src/MonCore.Windows/Monitoring/NetworkServiceIdentity.cs) verify the registered service and the connected pipe server.
+- [NetworkServiceClient](../../src/MonCore.Windows/Monitoring/NetworkServiceClient.cs) and [ProtectedServiceIdentity](../../src/MonCore.Windows/Monitoring/ProtectedServiceIdentity.cs) verify the registered service and the connected pipe server.
 - [NetworkSetupPackage](../../src/MonCore.Windows/Monitoring/NetworkSetupPackage.cs) verifies and installs the signed payload.
 - [TEMPERATURE.md](TEMPERATURE.md) records the CAM comparison: six third-party kernel drivers on the spike desktop. It also holds the external-source rules this design follows: untrusted input, attribution, freshness and normalized units.
 
