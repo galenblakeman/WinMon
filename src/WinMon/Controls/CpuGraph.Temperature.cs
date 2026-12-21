@@ -182,8 +182,9 @@ public sealed partial class CpuGraph
     {
         _segment.Clear();
         MonitorSample? previous = null;
-        foreach (var sample in _samples)
+        for (var index = _firstVisible; index < _samples.Count; index++)
         {
+            var sample = _samples[index];
             if (!InTemperatureWindow(sample)) continue;
             var value = TemperatureValue(sample, metric);
             if (value is null || (previous is not null && (Moment(sample) - Moment(previous) > 2.5 ||

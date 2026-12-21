@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Windows;
@@ -39,6 +40,7 @@ internal sealed record ChartMarker(
 public sealed partial class CpuGraph : FrameworkElement
 {
     private IReadOnlyList<MonitorSample> _samples = [];
+    private int _firstVisible;
     private ProcessUsage? _process;
     private ProcessSort _processSort;
     internal string? SparklineAccentKey { get; init; }
@@ -80,6 +82,7 @@ public sealed partial class CpuGraph : FrameworkElement
         return null;
     }
 
+    [MemberNotNullWhen(true, nameof(_selected))]
     internal bool SelectionInPlot => _selected is not null && _samples.Any(s => ReferenceEquals(s, _selected)) &&
                                      Moment(_selected) >= _end - _seconds;
 
@@ -198,17 +201,12 @@ public sealed partial class CpuGraph : FrameworkElement
         InvalidateVisual();
     }
 
-    internal static double ProcessScaleMaximum(IReadOnlyList<MonitorSample> history, int windowSeconds,
-        ProcessUsage identity)
-    {
-        return ProcessGraphData.Build(history, windowSeconds, [identity])[0].ScaleMaximum;
-    }
-
     /// <inheritdoc/>
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
         if (ActualWidth < 2 || ActualHeight < 2) return;
+        _firstVisible = FirstVisible();
         UpdateRenderScales();
         var plot = Plot();
         if (plot.Width < 2 || plot.Height < 2) return;
@@ -242,8 +240,21 @@ public sealed partial class CpuGraph : FrameworkElement
     private void UpdateRenderScales()
     {
         if ((ShowGrid || TileMetric == 3) && _process is null)
-            _networkScale = NetworkScale(_samples.Where(s => Moment(s) >= _end - _seconds));
+            _networkScale = NetworkChartScale.Maximum(_samples.Skip(_firstVisible)
+                .Where(s => Moment(s) >= _end - _seconds));
         if (ShowGrid && _process is null && TileMetric is null) UpdateFocusDetailScales();
+    }
+
+    /// <summary>
+    /// Index of the first sample inside the time window. Render loops start here instead of rescanning the whole
+    /// retained history for each series; they still skip any later out-of-window sample themselves.
+    /// </summary>
+    private int FirstVisible()
+    {
+        var start = _end - _seconds;
+        var index = 0;
+        while (index < _samples.Count && Moment(_samples[index]) < start) index++;
+        return index;
     }
 
     private bool TryDrawDedicatedChart(DrawingContext drawingContext, Rect plot, Brush accent, Brush line, Brush muted)
@@ -258,10 +269,9 @@ public sealed partial class CpuGraph : FrameworkElement
         if (ChartType != ResourceChartType.LogicalProcessors) return false;
 
         drawingContext.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
-        DrawLogicalProcessors(drawingContext, plot, accent, line, muted);
-        if (_selected is not null && _samples.Any(s => ReferenceEquals(s, _selected)) &&
-            Moment(_selected) >= _end - _seconds)
-            DrawLogicalProcessorSelection(drawingContext, plot, muted);
+        var count = LogicalProcessorCount(_firstVisible);
+        DrawLogicalProcessors(drawingContext, plot, accent, line, muted, count);
+        if (SelectionInPlot) DrawLogicalProcessorSelection(drawingContext, plot, muted, count);
         DrawMarkers(drawingContext, plot);
         DrawSelectedTimestamp(drawingContext, plot, line, muted);
         return true;
@@ -316,8 +326,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
     private void DrawSelection(DrawingContext drawingContext, Rect plot, Brush accent, Brush muted, bool alternative)
     {
-        if (_selected is not null && _samples.Any(s => ReferenceEquals(s, _selected)) &&
-            Moment(_selected) >= _end - _seconds)
+        if (SelectionInPlot)
         {
             var x = X(_selected, plot);
             drawingContext.DrawLine(CachedPen(muted, 1, DashStyles.Dash), new Point(x, plot.Top),
@@ -396,9 +405,7 @@ public sealed partial class CpuGraph : FrameworkElement
         // Frozen History already labels its axis with clock times and shows the selected time below it.
         // A second timestamp at the marker would overwrite the absolute axis ticks at either edge.
         if (_heldEndTime is not null && !IsDashboardChart) return;
-        if (!ShowGrid || _process is not null || _selected is null ||
-            !_samples.Any(s => ReferenceEquals(s, _selected)) ||
-            Moment(_selected) < _end - _seconds) return;
+        if (!ShowGrid || _process is not null || !SelectionInPlot) return;
         // Clamp the timestamp separately so its full text remains inside the chart at both ends.
         var text = $"{_selected.Timestamp:HH:mm:ss}";
         var formatted = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
@@ -411,10 +418,10 @@ public sealed partial class CpuGraph : FrameworkElement
         dc.DrawText(formatted, new Point(x, y));
     }
 
-    private void DrawLogicalProcessors(DrawingContext dc, Rect plot, Brush accent, Brush line, Brush muted)
+    private void DrawLogicalProcessors(DrawingContext dc, Rect plot, Brush accent, Brush line, Brush muted,
+        int count)
     {
         if ((VisibleMetrics & 1) == 0) return;
-        var count = LogicalProcessorCount();
         if (count == 0)
         {
             Label(dc, Strings.Unavailable, new Point(plot.Left + plot.Width / 2, plot.Top + plot.Height / 2), muted,
@@ -465,10 +472,9 @@ public sealed partial class CpuGraph : FrameworkElement
         DrawTimeAxisTick(dc, 0, plot.Right, plot.Bottom, muted, 1);
     }
 
-    private void DrawLogicalProcessorSelection(DrawingContext dc, Rect plot, Brush muted)
+    private void DrawLogicalProcessorSelection(DrawingContext dc, Rect plot, Brush muted, int count)
     {
         if ((VisibleMetrics & 1) == 0) return;
-        var count = LogicalProcessorCount();
         foreach (var (_, cell) in LogicalProcessorCells(plot, count))
         {
             var graph = LogicalProcessorGraph(cell);
@@ -485,7 +491,7 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         _segment.Clear();
         double? previous = null;
-        for (var sampleIndex = 0; sampleIndex < _samples.Count; sampleIndex++)
+        for (var sampleIndex = _firstVisible; sampleIndex < _samples.Count; sampleIndex++)
         {
             var sample = _samples[sampleIndex];
             var moment = Moment(sample);
@@ -507,9 +513,9 @@ public sealed partial class CpuGraph : FrameworkElement
         _segment.Clear();
     }
 
-    private int LogicalProcessorCount()
+    private int LogicalProcessorCount(int first = 0)
     {
-        return _samples.Where(s => Moment(s) >= _end - _seconds)
+        return _samples.Skip(first).Where(s => Moment(s) >= _end - _seconds)
             .Select(s => s.LogicalProcessorPercents?.Count ?? 0).DefaultIfEmpty().Max();
     }
 
@@ -769,7 +775,7 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         var width = Math.Max(1, lane.Width / _seconds);
         ResourceSample? previousSource = null;
-        for (var sampleIndex = 0; sampleIndex < _samples.Count; sampleIndex++)
+        for (var sampleIndex = _firstVisible; sampleIndex < _samples.Count; sampleIndex++)
         {
             var sample = _samples[sampleIndex];
             // A sample past the newest one, from out-of-order history, would give a negative cell width.
@@ -900,18 +906,6 @@ public sealed partial class CpuGraph : FrameworkElement
         return secondsAgo < 120 ? Strings.Format(Strings.S, secondsAgo) : Strings.Format(Strings.Min, secondsAgo / 60);
     }
 
-    /// <summary>Busier-direction network throughput in bits per second.</summary>
-    internal static double? NetworkBitsPerSecond(ResourceSample resources)
-    {
-        return NetworkChartScale.BitsPerSecond(resources);
-    }
-
-    /// <summary>Round the visible network peak up to a 1-2-5 byte-rate step, at least 100 KB/s so idle traffic stays low.</summary>
-    internal static double NetworkScale(IEnumerable<MonitorSample> visible)
-    {
-        return NetworkChartScale.Maximum(visible);
-    }
-
     // Focus: Network draws receive and send as their own traces; other views draw the busier direction (metric 3).
     private const int ReceiveSeries = 6;
     private const int SendSeries = 7;
@@ -923,11 +917,11 @@ public sealed partial class CpuGraph : FrameworkElement
         {
             ReadSeries when PopOutScales is not null => sample.Resources.DiskReadBytesPerSecond,
             WriteSeries when PopOutScales is not null => sample.Resources.DiskWriteBytesPerSecond,
-            3 => NetworkBitsPerSecond(sample.Resources) * 100 / _networkScale,
-            ReceiveSeries => NetworkBitsPerSecond(sample.Resources) is null
+            3 => NetworkChartScale.BitsPerSecond(sample.Resources) * 100 / _networkScale,
+            ReceiveSeries => NetworkChartScale.BitsPerSecond(sample.Resources) is null
                 ? null
                 : sample.Resources.ReceiveBytesPerSecond * 800 / _networkScale,
-            SendSeries => NetworkBitsPerSecond(sample.Resources) is null
+            SendSeries => NetworkChartScale.BitsPerSecond(sample.Resources) is null
                 ? null
                 : sample.Resources.SendBytesPerSecond * 800 / _networkScale,
             < 6 => MetricValue(sample, metric),
@@ -945,7 +939,7 @@ public sealed partial class CpuGraph : FrameworkElement
         var maximum = SeriesMaximum(metric);
         double? previous = null;
         ResourceSample? previousSource = null;
-        for (var sampleIndex = 0; sampleIndex < _samples.Count; sampleIndex++)
+        for (var sampleIndex = _firstVisible; sampleIndex < _samples.Count; sampleIndex++)
         {
             var sample = _samples[sampleIndex];
             if (Moment(sample) < _end - _seconds) continue;
@@ -1302,7 +1296,7 @@ public sealed partial class CpuGraph : FrameworkElement
         var networkRate = r is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
             ? "\n" + RateText.Pair(rx * 8, tx * 8)
             : "";
-        var network = NetworkBitsPerSecond(r) is { } bits ? RateText.Format(bits) : Strings.UnavailableLowercase;
+        var network = NetworkChartScale.BitsPerSecond(r) is { } bits ? RateText.Format(bits) : Strings.UnavailableLowercase;
         return Strings.Format(Strings.HistoricalIntervalCPUMemoryDiskNetworkOfLinkGPUClick, sample.Timestamp,
             Percent(sample.TotalCpuPercent), Percent(r.MemoryPercent), r.DiskName, Percent(r.DiskActivePercent),
             diskRate, secondDisk, r.NetworkName, network, Percent(r.NetworkPercent), networkRate, Percent(r.GpuPercent),

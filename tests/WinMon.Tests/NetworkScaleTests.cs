@@ -27,7 +27,7 @@ public sealed class NetworkScaleTests
     public void NetworkScale_RoundsBusierDirectionUpToOneTwoFiveByteRateStep(double peakBits, double expected)
     {
         var history = new[] { Sample(peakBits / 8, 0), Sample(0, peakBits / 16) };
-        Assert.That(CpuGraph.NetworkScale(history), Is.EqualTo(expected).Within(0.001));
+        Assert.That(NetworkChartScale.Maximum(history), Is.EqualTo(expected).Within(0.001));
     }
 
     [Test]
@@ -36,9 +36,9 @@ public sealed class NetworkScaleTests
         var history = new[] { Sample(100_000_000, 0, true), Sample(null, 1_000), Sample(250_000, 0) };
         Assert.Multiple(() =>
         {
-            Assert.That(CpuGraph.NetworkScale(history), Is.EqualTo(4_000_000).Within(0.001));
-            Assert.That(CpuGraph.NetworkScale([]), Is.EqualTo(800_000).Within(0.001));
-            Assert.That(CpuGraph.NetworkBitsPerSecond(history[1].Resources), Is.Null);
+            Assert.That(NetworkChartScale.Maximum(history), Is.EqualTo(4_000_000).Within(0.001));
+            Assert.That(NetworkChartScale.Maximum([]), Is.EqualTo(800_000).Within(0.001));
+            Assert.That(NetworkChartScale.BitsPerSecond(history[1].Resources), Is.Null);
         });
     }
 

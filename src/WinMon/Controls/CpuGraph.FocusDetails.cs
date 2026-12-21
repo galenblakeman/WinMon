@@ -88,8 +88,9 @@ public sealed partial class CpuGraph
         if (!FocusesDisk) return;
         var secondary = FocusesSecondaryDisk;
         double rate = 0, response = 0;
-        foreach (var sample in _samples)
+        for (var index = _firstVisible; index < _samples.Count; index++)
         {
+            var sample = _samples[index];
             if (sample.IsGap || Moment(sample) < _end - _seconds) continue;
             var r = sample.Resources;
             rate = Math.Max(rate, Finite(secondary ? r.SecondaryDiskReadBytesPerSecond : r.DiskReadBytesPerSecond));

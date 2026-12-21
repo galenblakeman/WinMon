@@ -18,7 +18,7 @@ public sealed class GraphTimelineTests
         var process = new ProcessUsage(42, 100, "example", peak);
         var sample = new MonitorSample(DateTimeOffset.UtcNow, 80, [process], 0);
 
-        Assert.That(CpuGraph.ProcessScaleMaximum([sample], 120, process), Is.EqualTo(expected).Within(0.000001));
+        Assert.That(ProcessGraphData.Build([sample], 120, [process])[0].ScaleMaximum, Is.EqualTo(expected).Within(0.000001));
     }
 
     [Test]
@@ -33,8 +33,8 @@ public sealed class GraphTimelineTests
             Sample(121, process)
         ];
 
-        Assert.That(CpuGraph.ProcessScaleMaximum(history, 10, process), Is.EqualTo(0.5));
-        Assert.That(CpuGraph.ProcessScaleMaximum([], 10, process), Is.EqualTo(0.1));
+        Assert.That(ProcessGraphData.Build(history, 10, [process])[0].ScaleMaximum, Is.EqualTo(0.5));
+        Assert.That(ProcessGraphData.Build([], 10, [process])[0].ScaleMaximum, Is.EqualTo(0.1));
         return;
 
         MonitorSample Sample(int second, ProcessUsage usage, bool gap = false)
@@ -53,8 +53,8 @@ public sealed class GraphTimelineTests
             Processes = [process with { CpuPercent = 50 }], MonotonicTimestamp = Stopwatch.Frequency * 2
         };
 
-        Assert.That(CpuGraph.ProcessScaleMaximum([first], 120, process), Is.EqualTo(0.5));
-        Assert.That(CpuGraph.ProcessScaleMaximum([first, spike], 120, process), Is.EqualTo(55));
+        Assert.That(ProcessGraphData.Build([first], 120, [process])[0].ScaleMaximum, Is.EqualTo(0.5));
+        Assert.That(ProcessGraphData.Build([first, spike], 120, [process])[0].ScaleMaximum, Is.EqualTo(55));
     }
 
     [TestCase(-3600)]

@@ -37,7 +37,7 @@ public partial class MainWindow
                 ? Valid(resource.SecondaryDiskActivePercent)
                 : null,
             _gaugePeaks.SecondaryDisk, 100);
-        var networkScale = CpuGraph.NetworkScale(samples.Where(sample =>
+        var networkScale = NetworkChartScale.Maximum(samples.Where(sample =>
             InGaugeWindow(sample, latest, _preferences.GaugePeakWindowSeconds) &&
             sample.Resources.NetworkId == resource.NetworkId));
         _networkGaugeScale = networkScale;
