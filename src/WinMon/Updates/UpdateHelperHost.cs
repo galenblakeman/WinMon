@@ -7,7 +7,7 @@ internal class UpdateHelperHost
 {
     internal virtual string StagingRoot => UpdateClient.UpdateRoot;
     internal virtual string ProcessPath => Environment.ProcessPath!;
-    internal virtual string PublicKey => UpdateClient.ReadPublicKey();
+    internal virtual string PublicKey => UpdateRelease.ReadPublicKey();
     internal virtual string CurrentVersion => AppInfo.Version;
     internal virtual DateTime UtcNow => DateTime.UtcNow;
 

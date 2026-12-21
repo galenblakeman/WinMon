@@ -36,7 +36,7 @@ public sealed class UpdateHelperTests
             Assert.That(observed.HasExited, Is.False);
             Assert.That(observed.WaitForExit(0), Is.False);
             Assert.That(host.IsProcessRunning(current.Id, observed.StartTicks), Is.True);
-            Assert.That(host.PublicKey, Is.EqualTo(UpdateClient.ReadPublicKey()).And.Not.Empty);
+            Assert.That(host.PublicKey, Is.EqualTo(UpdateRelease.ReadPublicKey()).And.Not.Empty);
             Assert.That(host.CurrentVersion, Is.EqualTo(AppInfo.Version));
             Assert.That(host.ProcessPath, Is.EqualTo(Environment.ProcessPath));
             Assert.That(host.StagingRoot, Is.EqualTo(UpdateClient.UpdateRoot));

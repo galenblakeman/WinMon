@@ -2,10 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
-using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.Json;
 
 // ReSharper disable StringLiteralTypo
 
@@ -30,8 +27,8 @@ internal sealed class UpdateClient : IDisposable
     internal static string UpdateRoot =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon", "Updates");
 
-    internal UpdateClient() : this(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }), ReadPublicKey(),
-        UpdateRoot)
+    internal UpdateClient() : this(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }),
+        UpdateRelease.ReadPublicKey(), UpdateRoot)
     {
     }
 
@@ -52,21 +49,12 @@ internal sealed class UpdateClient : IDisposable
         _downloadStallTimeout = downloadStallTimeout ?? DownloadStallTimeout;
     }
 
-    internal static string ReadPublicKey()
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WinMon.UpdatePublicKey");
-        if (stream is null) return "";
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
     internal async Task<UpdateOffer?> CheckAsync(string currentVersion, CancellationToken cancellationToken)
     {
         UpdatePolicy.RequireGitHubUpdates();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        using var request = new HttpRequestMessage(HttpMethod.Get,
-            "https://api.github.com/repos/galenblakeman/WinMon/releases/latest");
+        using var request = new HttpRequestMessage(HttpMethod.Get, UpdateRelease.LatestReleaseUrl);
         if (_etag is not null) request.Headers.TryAddWithoutValidation("If-None-Match", _etag);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
             .ConfigureAwait(false);
@@ -83,38 +71,12 @@ internal sealed class UpdateClient : IDisposable
         }
 
         response.EnsureSuccessStatusCode();
-        var json = await ReadBoundedAsync(response, 1024 * 1024, timeout.Token).ConfigureAwait(false);
-        using var document = JsonDocument.Parse(json);
-        var release = document.RootElement;
-        var version = NewerStableVersion(release, currentVersion);
-        if (version is null) return null;
-        var names = release.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("name").GetString())
-            .ToHashSet(StringComparer.Ordinal);
-        if (!names.Contains(DesktopManifestName) || !names.Contains(DesktopSignatureName))
-            throw new InvalidDataException("This release is not configured for verified automatic updates.");
-        using var manifestResponse =
-            await GetAsync(AssetUrl(version, DesktopManifestName), timeout.Token).ConfigureAwait(false);
-        var bytes = await ReadBoundedAsync(manifestResponse, 65536, timeout.Token).ConfigureAwait(false);
-        using var signatureResponse =
-            await GetAsync(AssetUrl(version, DesktopSignatureName), timeout.Token).ConfigureAwait(false);
-        var signature =
-            Encoding.UTF8.GetString(
-                await ReadBoundedAsync(signatureResponse, 4096, timeout.Token).ConfigureAwait(false));
-        var manifest = UpdateManifest.Verify(bytes, signature, _publicKey, version);
-        if (!names.Contains(manifest.Portable.Name) || !names.Contains(manifest.Installer.Name))
-            throw new InvalidDataException("Incomplete release assets.");
-        _cached = new UpdateOffer(version, new Uri($"https://github.com/galenblakeman/WinMon/releases/tag/v{version}"),
-            manifest, bytes, signature);
+        var offer = await UpdateRelease.ReadOfferAsync(_http, response, currentVersion, DesktopManifestName,
+            _publicKey, "WinMon", timeout.Token).ConfigureAwait(false);
+        if (offer is null) return null;
+        _cached = offer;
         _etag = response.Headers.ETag?.ToString();
         return _cached;
-    }
-
-    private static string? NewerStableVersion(JsonElement release, string currentVersion)
-    {
-        if (release.GetProperty("draft").GetBoolean() || release.GetProperty("prerelease").GetBoolean()) return null;
-        var tag = release.GetProperty("tag_name").GetString() ?? "";
-        var version = tag.StartsWith('v') ? tag[1..] : tag;
-        return UpdateManifest.ParseVersion(version) > UpdateManifest.ParseVersion(currentVersion) ? version : null;
     }
 
     internal async Task<PreparedUpdate> DownloadAsync(UpdateOffer offer, IProgress<int>? progress,
@@ -147,32 +109,8 @@ internal sealed class UpdateClient : IDisposable
             }
 
             var download = Path.Combine(directory, asset.Name);
-            using (var response = await GetAsync(AssetUrl(offer.Version, asset.Name), cancellationToken)
-                       .ConfigureAwait(false))
-            {
-                if (response.Content.Headers.ContentLength is { } length && length != asset.Size)
-                    throw new InvalidDataException("Unexpected download size.");
-                await using var input =
-                    await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-                await using var output = new FileStream(download, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                    81920, FileOptions.Asynchronous);
-                var buffer = new byte[81920];
-                long total = 0;
-                int read;
-                // HttpClient.Timeout ends with the headers, so a body read that stalls needs its own deadline.
-                using var stalled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                stalled.CancelAfter(_downloadStallTimeout);
-                while ((read = await input.ReadAsync(buffer, stalled.Token).ConfigureAwait(false)) > 0)
-                {
-                    stalled.CancelAfter(_downloadStallTimeout);
-                    total += read;
-                    if (total > asset.Size) throw new InvalidDataException("Download exceeds the expected size.");
-                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                    progress?.Report((int)(total * 100 / asset.Size));
-                }
-            }
-
-            await UpdateManifest.VerifyFileAsync(download, asset, cancellationToken).ConfigureAwait(false);
+            await UpdateRelease.DownloadAsync(_http, offer.Version, asset, download, _downloadStallTimeout, progress,
+                cancellationToken).ConfigureAwait(false);
             await File.WriteAllBytesAsync(Path.Combine(directory, "update-manifest.json"), offer.ManifestBytes,
                 cancellationToken).ConfigureAwait(false);
             await File.WriteAllTextAsync(Path.Combine(directory, "update-manifest.sig"), offer.Signature,
@@ -227,58 +165,6 @@ internal sealed class UpdateClient : IDisposable
     {
         if (FileVersionInfo.GetVersionInfo(path).ProductVersion != version)
             throw new InvalidDataException("The executable version does not match the release.");
-    }
-
-    private static Uri AssetUrl(string version, string name)
-    {
-        return new Uri($"https://github.com/galenblakeman/WinMon/releases/download/v{version}/{name}");
-    }
-
-    private async Task<HttpResponseMessage> GetAsync(Uri url, CancellationToken cancellationToken)
-    {
-        for (var redirects = 0; redirects < 6; redirects++)
-        {
-            if (url.Scheme != "https" || !(url.Host is "github.com" or "api.github.com" ||
-                                           url.Host.EndsWith(".githubusercontent.com",
-                                               StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException("Unexpected update download location.");
-            var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-                .ConfigureAwait(false);
-            if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
-            {
-                url = location.IsAbsoluteUri ? location : new Uri(url, location);
-                response.Dispose();
-                continue;
-            }
-
-            try
-            {
-                response.EnsureSuccessStatusCode();
-                return response;
-            }
-            catch
-            {
-                response.Dispose();
-                throw;
-            }
-        }
-
-        throw new HttpRequestException("Too many update redirects.");
-    }
-
-    private static async Task<byte[]> ReadBoundedAsync(HttpResponseMessage response, int limit, CancellationToken token)
-    {
-        await using var input = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-        using var output = new MemoryStream();
-        var buffer = new byte[8192];
-        int read;
-        while ((read = await input.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
-        {
-            if (output.Length + read > limit) throw new InvalidDataException("Update metadata exceeds its size limit.");
-            output.Write(buffer, 0, read);
-        }
-
-        return output.ToArray();
     }
 
     public void Dispose()

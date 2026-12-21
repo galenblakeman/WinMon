@@ -2,8 +2,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
-using System.Text;
-using System.Text.Json;
 using Microsoft.Win32;
 using WinMon.Resources;
 
@@ -12,7 +10,6 @@ namespace WinMon.Updates;
 /// <summary>Explicit signed update commands for standalone WinMon tools.</summary>
 internal static class ToolUpdateCommand
 {
-    private const string LatestReleaseUrl = "https://api.github.com/repos/galenblakeman/WinMon/releases/latest";
     private static readonly TimeSpan InstallerRetention = TimeSpan.FromDays(7);
     private const string InstallerSuffix = "-Setup-x64.exe";
 
@@ -37,9 +34,8 @@ internal static class ToolUpdateCommand
                 PruneInstallers(product, StagingRoot(product, dependencies), cancellationToken);
             using var http = dependencies.CreateHttpClient();
             var current = CurrentVersion();
-            var offer = await CheckAsync(product, current, http, dependencies.PublicKey ?? ReadPublicKey(),
-                    cancellationToken)
-                .ConfigureAwait(false);
+            var offer = await CheckAsync(product, current, http,
+                dependencies.PublicKey ?? UpdateRelease.ReadPublicKey(), cancellationToken).ConfigureAwait(false);
             if (offer is null)
             {
                 await output.WriteLineAsync(string.Format(Strings.ToolUpdateCurrent, product.DisplayName, current))
@@ -97,39 +93,18 @@ internal static class ToolUpdateCommand
         }
     }
 
-    private static async Task<ToolUpdateOffer?> CheckAsync(ToolUpdateProduct product, string current, HttpClient http,
+    private static async Task<UpdateOffer?> CheckAsync(ToolUpdateProduct product, string current, HttpClient http,
         string publicKey, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
-        using var request = new HttpRequestMessage(HttpMethod.Get, LatestReleaseUrl);
+        using var request = new HttpRequestMessage(HttpMethod.Get, UpdateRelease.LatestReleaseUrl);
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
             .ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
-        using var release =
-            JsonDocument.Parse(await ReadBoundedAsync(response, 1024 * 1024, timeout.Token).ConfigureAwait(false));
-        var root = release.RootElement;
-        if (root.GetProperty("draft").GetBoolean() || root.GetProperty("prerelease").GetBoolean()) return null;
-        var tag = root.GetProperty("tag_name").GetString() ?? "";
-        var version = tag.StartsWith('v') ? tag[1..] : tag;
-        if (UpdateManifest.ParseVersion(version) <= UpdateManifest.ParseVersion(current)) return null;
-        var names = root.GetProperty("assets").EnumerateArray().Select(a => a.GetProperty("name").GetString() ?? "")
-            .ToHashSet(StringComparer.Ordinal);
-        if (!names.Contains(product.ManifestName) || !names.Contains(product.SignatureName))
-            throw new InvalidDataException("This release is not configured for verified updates.");
-        using var manifestResponse = await GetAsync(http, AssetUrl(version, product.ManifestName), timeout.Token)
-            .ConfigureAwait(false);
-        var bytes = await ReadBoundedAsync(manifestResponse, 65536, timeout.Token).ConfigureAwait(false);
-        using var signatureResponse = await GetAsync(http, AssetUrl(version, product.SignatureName), timeout.Token)
-            .ConfigureAwait(false);
-        var signature =
-            Encoding.UTF8.GetString(
-                await ReadBoundedAsync(signatureResponse, 4096, timeout.Token).ConfigureAwait(false));
-        var manifest = UpdateManifest.Verify(bytes, signature, publicKey, version, product.AssetStem);
-        if (!names.Contains(manifest.Portable.Name) || !names.Contains(manifest.Installer.Name))
-            throw new InvalidDataException("Incomplete release assets.");
-        return new ToolUpdateOffer(version, manifest);
+        return await UpdateRelease.ReadOfferAsync(http, response, current, product.ManifestName, publicKey,
+            product.AssetStem, timeout.Token).ConfigureAwait(false);
     }
 
     private static async Task<string> DownloadAsync(ToolUpdateProduct product, string version, UpdateAsset asset,
@@ -143,31 +118,8 @@ internal static class ToolUpdateCommand
         {
             using var totalTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             totalTimeout.CancelAfter(dependencies.DownloadTimeout);
-            using var response = await GetAsync(http, AssetUrl(version, asset.Name), totalTimeout.Token)
-                .ConfigureAwait(false);
-            if (response.Content.Headers.ContentLength is { } length && length != asset.Size)
-                throw new InvalidDataException("Unexpected download size.");
-            await using (var input = await response.Content.ReadAsStreamAsync(totalTimeout.Token).ConfigureAwait(false))
-            await using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920,
-                             FileOptions.Asynchronous))
-            {
-                var buffer = new byte[81920];
-                long total = 0;
-                int count;
-                using var stalled = CancellationTokenSource.CreateLinkedTokenSource(totalTimeout.Token);
-                stalled.CancelAfter(dependencies.DownloadStallTimeout);
-                while ((count = await input.ReadAsync(buffer, stalled.Token).ConfigureAwait(false)) > 0)
-                {
-                    stalled.CancelAfter(dependencies.DownloadStallTimeout);
-                    total += count;
-                    if (total > asset.Size) throw new InvalidDataException("Download exceeds the expected size.");
-                    await file.WriteAsync(buffer.AsMemory(0, count), totalTimeout.Token).ConfigureAwait(false);
-                }
-
-                await file.FlushAsync(totalTimeout.Token).ConfigureAwait(false);
-            }
-
-            await UpdateManifest.VerifyFileAsync(path, asset, totalTimeout.Token).ConfigureAwait(false);
+            await UpdateRelease.DownloadAsync(http, version, asset, path, dependencies.DownloadStallTimeout, null,
+                totalTimeout.Token).ConfigureAwait(false);
             return path;
         }
         catch
@@ -289,69 +241,6 @@ internal static class ToolUpdateCommand
     {
         return Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
     }
-
-    private static string ReadPublicKey()
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WinMon.UpdatePublicKey")
-                           ?? throw new InvalidDataException("Trusted update signing is not configured.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    private static Uri AssetUrl(string version, string name)
-    {
-        return new Uri($"https://github.com/galenblakeman/WinMon/releases/download/v{version}/{name}");
-    }
-
-    private static async Task<HttpResponseMessage> GetAsync(HttpClient http, Uri url,
-        CancellationToken cancellationToken)
-    {
-        for (var redirects = 0; redirects < 6; redirects++)
-        {
-            if (url.Scheme != "https" || !(url.Host is "github.com" or "api.github.com" ||
-                                           url.Host.EndsWith(".githubusercontent.com",
-                                               StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException("Unexpected update download location.");
-            var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-                .ConfigureAwait(false);
-            if ((int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
-            {
-                url = location.IsAbsoluteUri ? location : new Uri(url, location);
-                response.Dispose();
-                continue;
-            }
-
-            try
-            {
-                response.EnsureSuccessStatusCode();
-                return response;
-            }
-            catch
-            {
-                response.Dispose();
-                throw;
-            }
-        }
-
-        throw new HttpRequestException("Too many update redirects.");
-    }
-
-    private static async Task<byte[]> ReadBoundedAsync(HttpResponseMessage response, int limit,
-        CancellationToken cancellationToken)
-    {
-        await using var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        using var output = new MemoryStream();
-        var buffer = new byte[8192];
-        int count;
-        while ((count = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (output.Length + count > limit)
-                throw new InvalidDataException("Update metadata exceeds its size limit.");
-            output.Write(buffer, 0, count);
-        }
-
-        return output.ToArray();
-    }
 }
 
 internal enum ToolUpdateAction
@@ -399,5 +288,3 @@ internal sealed class ToolUpdateDependencies
         return client;
     }
 }
-
-internal sealed record ToolUpdateOffer(string Version, UpdateManifest Manifest);

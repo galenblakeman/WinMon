@@ -30,6 +30,7 @@
     <Compile Include="../WinMon/Updates/ToolUpdateCommand.cs" Link="Updates/ToolUpdateCommand.cs" />
     <Compile Include="../WinMon/Updates/UpdateManifest.cs" Link="Updates/UpdateManifest.cs" />
     <Compile Include="../WinMon/Updates/UpdatePolicy.cs" Link="Updates/UpdatePolicy.cs" />
+    <Compile Include="../WinMon/Updates/UpdateRelease.cs" Link="Updates/UpdateRelease.cs" />
     <EmbeddedResource Include="$(UpdatePublicKeyPath)" LogicalName="WinMon.UpdatePublicKey" Condition="Exists('$(UpdatePublicKeyPath)')" />
     <EmbeddedResource Include="../WinMon/Resources/Strings*.resx" Link="Resources/%(Filename)%(Extension)">
       <LogicalName>WinMon.Resources.%(Filename).resources</LogicalName>

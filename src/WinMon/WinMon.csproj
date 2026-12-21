@@ -41,6 +41,8 @@
   <ItemGroup>
     <EmbeddedResource Include="$(UpdatePublicKeyPath)" LogicalName="WinMon.UpdatePublicKey" Condition="Exists('$(UpdatePublicKeyPath)')" />
     <Resource Include="Assets/WinMon.ico" />
+    <!-- Linked into WinMon.Cli and WinMon.Mcp; the desktop app updates through UpdateClient. -->
+    <Compile Remove="Updates/ToolUpdateCommand.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(NetworkServiceBundleDirectory)' != '' And '$(StoreBuild)' != 'true'">
     <EmbeddedResource Include="$(NetworkServiceBundleDirectory)\WinMon.NetworkSetup.exe" LogicalName="WinMon.NetworkSetup.exe" />
