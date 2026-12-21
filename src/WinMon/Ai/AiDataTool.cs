@@ -23,7 +23,7 @@ internal enum AiSkillMetric
 {
     Cpu, Memory, Io, Gpu, NetworkRate, NetworkTotal, DiskLatency, SecondaryDiskLatency,
     Paging, Commit, CpuTemperature, GpuTemperature, SecondaryIo, Threads, Handles,
-    PrimaryDiskTemperature, SecondaryDiskTemperature, CpuPerformanceLimited, GpuThermalLimited
+    PrimaryDiskTemperature, SecondaryDiskTemperature, CpuPerformanceLimited, GpuThermalLimited, NetworkReceive, NetworkSend
 }
 internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours, Last12Hours, CalendarDate }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
@@ -73,7 +73,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "For a requested rolling range, use window_minutes from 1 to 10080. Use cpu_temperature or gpu_temperature for " +
         "temperature, disk_latency or secondary_disk_latency for response times, cpu or gpu for utilization, " +
         "memory for RAM, commit for committed memory as a percentage of the limit, paging for paging reads per second, " +
-        "io for primary disk activity, or secondary_io for the second disk's activity. To compare the two disks, read both. " +
+        "io for primary disk activity, secondary_io for the second disk's activity, or network_receive or network_send " +
+        "for the computer's download or upload rate. To compare the two disks or both network directions, read both. " +
         "For a specific time use local_time as HH:mm for today, yesterday HH:mm for yesterday, or yyyy-MM-ddTHH:mm for a date. " +
         "Use app_crashes for recorded application crashes or hangs. Pass application for recorded failure signatures " +
         "for a named app. WinMon resolves the period from the question. " +
@@ -117,7 +118,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "the previous calendar week, or a rolling seven days. " +
         "For peaks, optionally send metric cpu, memory, gpu, io (primary disk activity), secondary_io (second disk activity), disk_latency, " +
         "secondary_disk_latency, " +
-        "paging, commit, cpu_temperature, gpu_temperature, primary_disk_temperature, secondary_disk_temperature, cpu_performance_limited or gpu_thermal_limited. Omit usage_period. " +
+        "paging, commit, cpu_temperature, gpu_temperature, primary_disk_temperature, secondary_disk_temperature, cpu_performance_limited, gpu_thermal_limited, " +
+        "network_receive or network_send (machine-wide download or upload rate). Omit usage_period. " +
         "App Crashes reads the Windows Application log for the requested period. For app_crashes send scope " +
         "and optionally application for matching crash and hang signatures. " +
         "System Events counts curated Windows System log events by category for the requested period. For system_events send only scope. " +
@@ -149,7 +151,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     [
         "cpu", "memory", "io", "gpu", "network_rate", "network_total", "disk_latency", "secondary_disk_latency",
         "paging", "commit", "cpu_temperature", "gpu_temperature", "secondary_io", "threads", "handles",
-        "primary_disk_temperature", "secondary_disk_temperature", "cpu_performance_limited", "gpu_thermal_limited"
+        "primary_disk_temperature", "secondary_disk_temperature", "cpu_performance_limited", "gpu_thermal_limited",
+        "network_receive", "network_send"
     ];
     private static readonly string[] Periods = ["session", "today", "yesterday", "this_week", "last_seven_days", "last_24_hours", "last_12_hours"];
 

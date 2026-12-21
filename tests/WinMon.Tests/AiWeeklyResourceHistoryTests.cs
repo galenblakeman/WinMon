@@ -65,6 +65,29 @@ public sealed class AiWeeklyResourceHistoryTests
     }
 
     [Test]
+    public async Task NetworkHistoryReportsEachDirectionFromArchiveAndRecentSamples()
+    {
+        var network = new ResourceSample { NetworkId = "eth", NetworkName = "Ethernet" };
+        var archive = new ResourceTrendArchive();
+        archive.Add(new MonitorSample(Now.AddMinutes(-30), 10, [], 0)
+            { Resources = network with { ReceiveBytesPerSecond = 2_000_000, SendBytesPerSecond = 3_000 }, IntervalSeconds = 1 });
+        MonitorSample[] recent =
+        [
+            new(Now.AddMinutes(-2), 10, [], 0)
+                { Resources = network with { ReceiveBytesPerSecond = 500, SendBytesPerSecond = 4_000_000 }, IntervalSeconds = 1 }
+        ];
+
+        var (receive, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, recent, archive,
+            lookbackMinutes: 60, peakMetric: AiSkillMetric.NetworkReceive);
+        var (send, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, recent, archive,
+            lookbackMinutes: 60, peakMetric: AiSkillMetric.NetworkSend);
+
+        Assert.That(receive, Does.StartWith(Strings.History)
+            .And.Contain($"{Strings.FlightRecorderTrendReceive} · Ethernet · {UsageText.Bytes(2_000_000)}/s"));
+        Assert.That(send, Does.Contain($"{Strings.FlightRecorderTrendSend} · Ethernet · {UsageText.Bytes(4_000_000)}/s"));
+    }
+
+    [Test]
     public void SevenDayModelWindowMustMatchTheUserQuestion()
     {
         var request = new AiSkillRequest(AiDataSources.History, AiSkillMetric.Paging, HistoryMinutes: 10_080);

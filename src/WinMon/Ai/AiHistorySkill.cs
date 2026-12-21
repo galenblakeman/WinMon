@@ -65,7 +65,8 @@ internal static class AiHistorySkill
         if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
             AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
             AiSkillMetric.Commit or AiSkillMetric.Gpu or AiSkillMetric.PrimaryDiskTemperature or
-            AiSkillMetric.SecondaryDiskTemperature or AiSkillMetric.CpuPerformanceLimited or AiSkillMetric.GpuThermalLimited)
+            AiSkillMetric.SecondaryDiskTemperature or AiSkillMetric.CpuPerformanceLimited or AiSkillMetric.GpuThermalLimited or
+            AiSkillMetric.NetworkReceive or AiSkillMetric.NetworkSend)
             return await CaptureRollingPeaksAsync(start, end, zone, samples, trends, peakMetric,
                 token, readBackgroundSamples, readBackgroundTrends, addChart: addChart, addLead: addLead).ConfigureAwait(false);
 
@@ -167,6 +168,10 @@ internal static class AiHistorySkill
             AiSkillMetric.GpuThermalLimited => new Metric(
                 CaptureReportText.MetricName(CaptureMetric.GpuThermalLimited, new()), CaptureMetric.GpuThermalLimited,
                 ResourceTrendMetric.GpuThermalLimited),
+            AiSkillMetric.NetworkReceive => new Metric(Strings.FlightRecorderTrendReceive, CaptureMetric.Network,
+                ResourceTrendMetric.Receive, ByteRate),
+            AiSkillMetric.NetworkSend => new Metric(Strings.FlightRecorderTrendSend, CaptureMetric.Network,
+                ResourceTrendMetric.Send, ByteRate),
             _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
         };
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
@@ -225,11 +230,12 @@ internal static class AiHistorySkill
             foreach (var sample in source)
             {
                 if (sample.IsGap || !InRange(sample.Timestamp) ||
-                    CaptureRules.Value(metric.Recent, sample) is not { } value || !ValidValue(value))
+                    metric.Value(sample) is not { } value || !ValidValue(value))
                     continue;
                 var device = metric.Recent switch
                 {
                     CaptureMetric.Gpu or CaptureMetric.GpuThermalLimited => sample.Resources.GpuName,
+                    CaptureMetric.Network => sample.Resources.NetworkName,
                     CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.PrimaryDiskTemperature => sample.Resources.DiskName,
                     CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency or CaptureMetric.SecondaryDiskTemperature => sample.Resources.SecondaryDiskName,
                     _ => ""
@@ -237,7 +243,8 @@ internal static class AiHistorySkill
                 Keep(RollingUsageArchive.CompletedMinuteEnd(sample.Timestamp),
                     new(value, sample.Timestamp, device, background ? null : sample, background,
                         ThermalMetrics.IsThermal(metric.Recent) ? ThermalMetrics.Identity(metric.Recent, sample.Resources) :
-                        metric.Recent == CaptureMetric.Gpu ? sample.Resources.GpuId : device));
+                        metric.Recent == CaptureMetric.Gpu ? sample.Resources.GpuId :
+                        metric.Recent == CaptureMetric.Network ? sample.Resources.NetworkId : device));
                 if (sample.Timestamp > start)
                     sampleCoverage.Add(metric.Recent == CaptureMetric.Cpu ? CpuOnly(sample, start) :
                         sample with
@@ -312,6 +319,11 @@ internal static class AiHistorySkill
             SecondaryDiskName = resources.SecondaryDiskName, SecondaryDiskResponseSeconds = resources.SecondaryDiskResponseSeconds
         },
         CaptureMetric.PagingReadsPerSecond => new() { PagingReadsPerSecond = resources.PagingReadsPerSecond },
+        CaptureMetric.Network => new()
+        {
+            NetworkId = resources.NetworkId, NetworkName = resources.NetworkName,
+            ReceiveBytesPerSecond = resources.ReceiveBytesPerSecond, SendBytesPerSecond = resources.SendBytesPerSecond
+        },
         CaptureMetric.CommitUtilizationPercent => new()
         {
             CommittedBytes = resources.CommittedBytes, CommitLimitBytes = resources.CommitLimitBytes
@@ -682,9 +694,21 @@ internal static class AiHistorySkill
 
     private static string Format(Metric metric, double value) => metric.Unit.Length == 0
         ? Strings.Format(Strings.PercentOneDecimal, value)
+        : metric.Unit == ByteRate ? UsageText.Bytes(value) + "/s"
         : $"{value:0.0} {metric.Unit}";
 
-    private sealed record Metric(string Label, CaptureMetric Recent, ResourceTrendMetric Archived, string Unit = "");
+    private const string ByteRate = "B/s";
+
+    private sealed record Metric(string Label, CaptureMetric Recent, ResourceTrendMetric Archived, string Unit = "")
+    {
+        // CaptureMetric.Network is the busier direction in Mbps; history reports each direction in bytes, as the trend archive does.
+        internal double? Value(MonitorSample sample) => Archived switch
+        {
+            ResourceTrendMetric.Receive => sample.Resources.ReceiveBytesPerSecond,
+            ResourceTrendMetric.Send => sample.Resources.SendBytesPerSecond,
+            _ => CaptureRules.Value(Recent, sample)
+        };
+    }
     private sealed record RollingPeak(double Value, DateTimeOffset? At, string Device, MonitorSample? Sample, bool Background,
         string DeviceId, bool StartsSegment = false);
     private sealed record HistoryEvidence(string Text, bool CoversTime, bool Background, AiReplyChart? Chart,
