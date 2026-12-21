@@ -43,7 +43,7 @@ internal static class StartupInventory
         }
     }
 
-    private static string? ResolveExecutableCandidate(string value)
+    internal static string? ResolveExecutableCandidate(string value)
     {
         var command = Environment.ExpandEnvironmentVariables(value).Trim();
         if (command.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))

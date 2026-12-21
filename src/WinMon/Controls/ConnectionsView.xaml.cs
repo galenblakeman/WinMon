@@ -79,6 +79,7 @@ public partial class ConnectionsView
     internal event Action<bool>? ActionsHiddenChanged;
     internal event Action<ConnectionListSettings>? SettingsChanged;
     internal event Action<string, string>? PropertiesRequested;
+    internal Action<ProcessUsage, bool, string>? PopOutRequested { get; set; }
     internal event Action? TrafficSettingsRequested;
     internal event Action? TrafficSetupDismissRequested;
     internal Func<ProcessUsage, bool>? CanShowInProcesses { get; set; }
@@ -705,6 +706,15 @@ public partial class ConnectionsView
             }
             menu.Items.Add(properties);
             menu.Items.Add(details);
+        }
+
+        if (row.Process is { } selectedProcess && PopOutRequested is { } popOut && selectedProcess.ProcessId > 0)
+        {
+            var grouped = row.Key.StartsWith("image:", StringComparison.OrdinalIgnoreCase);
+            var name = row.Name;
+            var item = ProcessRow.ActionItem(Strings.PopOutMonitor, ButtonIcon.Compact);
+            item.Click += (_, _) => popOut(selectedProcess, grouped, name);
+            menu.Items.Add(item);
         }
 
         var copy = ProcessRow.ActionItem(Strings.CopyTrafficHistory, ButtonIcon.Copy);

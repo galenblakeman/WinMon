@@ -486,7 +486,7 @@ public sealed class ProcessRow : Grid
         Action<ProcessUsage, bool, string>? open)
     {
         if (open is null || process.ProcessId <= 0) return;
-        var name = NameWithMembers(process, DisplayName(process));
+        var name = PopOutName(process);
         var item = ActionItem(Strings.PopOutMonitor, ButtonIcon.Compact);
         item.Click += (_, _) => open(process, grouped, name);
         menu.Items.Add(item);
@@ -495,6 +495,8 @@ public sealed class ProcessRow : Grid
     private static string DisplayName(ProcessUsage usage) =>
         !string.IsNullOrWhiteSpace(usage.AppName) ? usage.AppName
         : !string.IsNullOrWhiteSpace(usage.ProductName) ? usage.ProductName : usage.Name;
+
+    internal static string PopOutName(ProcessUsage usage) => NameWithMembers(usage, DisplayName(usage));
 
     private static string NameWithMembers(ProcessUsage usage, string name) =>
         usage.MemberCount > 1 ? $"{name} ×{usage.MemberCount}" : name;

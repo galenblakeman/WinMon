@@ -16,6 +16,30 @@ namespace WinMon.Tests;
 [SetUICulture("en")]
 public sealed class ConnectionsViewTests
 {
+    [TestCase(@"C:\Apps\sample.exe", true)]
+    [TestCase("", false)]
+    public void PopOutMenuTargetsTheDisplayedExecutableOrLifetime(string path, bool grouped)
+    {
+        var owner = Owner with { ImagePath = path };
+        var view = new ConnectionsView();
+        view.Update(Frame(Tcp), [owner], false);
+        var row = view.DisplayedRows.Single();
+        view.Rows.SelectedItem = row;
+        (ProcessUsage Process, bool Grouped, string Name)? request = null;
+        view.PopOutRequested = (process, grouped, name) => request = (process, grouped, name);
+
+        foreach (var menu in new[] { view.CreateConnectionMenu(row)!, view.CreateMoreMenu()! })
+        {
+            request = null;
+            menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.PopOutMonitor))
+                .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Assert.That(request?.Process, Is.SameAs(owner));
+            Assert.That(request?.Grouped, Is.EqualTo(grouped));
+            Assert.That(PopOutTarget.ForProcess(request!.Value.Process, request.Value.Grouped, request.Value.Name).Kind,
+                Is.EqualTo(grouped ? PopOutTargetKind.App : PopOutTargetKind.Process));
+        }
+    }
+
     [Test]
     public void ProcessNavigationRevealsTheExactExecutableBelowTopAndRestrictiveFilters()
     {

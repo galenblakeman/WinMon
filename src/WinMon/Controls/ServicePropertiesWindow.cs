@@ -6,7 +6,7 @@ namespace WinMon.Controls;
 
 internal sealed class ServicePropertiesWindow : Window
 {
-    internal ServicePropertiesWindow(string name, string detailsText, Action<string> copy)
+    internal ServicePropertiesWindow(string name, string detailsText, Action<string> copy, Action? popOut = null)
     {
         Title = $"{Strings.Properties} — {name}";
         Width = 620;
@@ -29,10 +29,20 @@ internal sealed class ServicePropertiesWindow : Window
         DockPanel.SetDock(heading, Dock.Top);
         layout.Children.Add(heading);
 
+        var footer = new Grid { Margin = new Thickness(0, 16, 0, 0), MinHeight = 32 };
+        footer.ColumnDefinitions.Add(new ColumnDefinition());
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        if (popOut is not null)
+        {
+            var popOutButton = new Button
+                { Content = Strings.PopOutMonitor, HorizontalAlignment = HorizontalAlignment.Left };
+            ButtonIcon.SetData(popOutButton, ButtonIcon.Compact);
+            popOutButton.Click += (_, _) => popOut();
+            footer.Children.Add(popOutButton);
+        }
         var buttons = new StackPanel
         {
             Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 16, 0, 0)
         };
         var copyButton = new Button { Content = Strings.CopyDetails, MinWidth = 110 };
         ButtonIcon.SetData(copyButton, ButtonIcon.Copy);
@@ -46,8 +56,10 @@ internal sealed class ServicePropertiesWindow : Window
         ButtonIcon.SetData(close, ButtonIcon.Cancel);
         close.Click += (_, _) => Close();
         buttons.Children.Add(close);
-        DockPanel.SetDock(buttons, Dock.Bottom);
-        layout.Children.Add(buttons);
+        Grid.SetColumn(buttons, 1);
+        footer.Children.Add(buttons);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        layout.Children.Add(footer);
 
         var details = new TextBox
         {

@@ -664,7 +664,8 @@ public partial class ProcessesView
             OnProcessAction, ShowSuspendedStatus);
         row.ProcessSelected += SelectProcess;
         row.EnableInspectionActions(
-            snapshot => new ProcessPropertiesWindow(snapshot, Copy) { Owner = Window.GetWindow(this) }.ShowDialog(),
+            snapshot => new ProcessPropertiesWindow(snapshot, Copy, popOut: PopOutFromProperties)
+                { Owner = Window.GetWindow(this) }.ShowDialog(),
             CopyDetailsAsync, OpenProcessLocation,
             process => new ProcessDumpDialog(process, () => CanDumpProcess(process)) { Owner = Window.GetWindow(this) }
                 .ShowDialog(),
@@ -811,11 +812,15 @@ public partial class ProcessesView
         switch (action)
         {
             case "properties":
-                new ProcessPropertiesWindow(snapshot, Copy) { Owner = Window.GetWindow(this) }.ShowDialog(); break;
+                new ProcessPropertiesWindow(snapshot, Copy, popOut: PopOutFromProperties)
+                    { Owner = Window.GetWindow(this) }.ShowDialog(); break;
             case "copy": CopyDetailsAsync(snapshot); break;
             case "location": OpenProcessLocation(snapshot.Process); break;
         }
     }
+
+    private void PopOutFromProperties(ProcessDetailsSnapshot snapshot) =>
+        PopOutRequested?.Invoke(snapshot.Process, snapshot.Grouped, ProcessRow.PopOutName(snapshot.Process));
 
     private void OnDestructiveProcessAction(string action, ProcessDetailsSnapshot snapshot)
     {

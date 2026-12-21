@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
@@ -26,6 +27,7 @@ public partial class StartupAppsView : UserControl
     internal event Action? RefreshRequested;
     internal event Action<string>? CopyRequested;
     internal event Action<string, string>? PropertiesRequested;
+    internal Action<PopOutTarget>? PopOutRequested { get; set; }
     internal event Action? ManageRequested;
     internal event Action<int>? StatusFilterChanged;
 
@@ -111,6 +113,8 @@ public partial class StartupAppsView : UserControl
     }
 
     internal StartupEntry? SelectedEntry => (Rows.SelectedItem as DisplayEntry)?.Entry;
+    internal PopOutTarget? SelectedPopOutTarget =>
+        Rows.SelectedItem is DisplayEntry row ? PopOutTargetFor(row) : null;
     internal Action<ContextMenu, StartupEntry>? AddAskAiMenuItems { get; set; }
 
     private void RenderRows(bool selectFirst = true)
@@ -244,10 +248,33 @@ public partial class StartupAppsView : UserControl
             menu.Items.Add(copy);
             menu.Items.Add(new Separator());
         }
+        if (row is not null && PopOutRequested is { } popOut && PopOutTargetFor(row) is { } target)
+        {
+            var item = ProcessRow.ActionItem(Strings.PopOutMonitor, ButtonIcon.Compact);
+            item.Click += (_, _) => popOut(target);
+            menu.Items.Add(item);
+        }
         var manage = ProcessRow.ActionItem(Strings.StartupManageInWindows, ButtonIcon.Cog);
         manage.Click += (_, _) => ManageRequested?.Invoke();
         menu.Items.Add(manage);
         return menu;
+    }
+
+    private static PopOutTarget? PopOutTargetFor(DisplayEntry row)
+    {
+        try
+        {
+            var path = StartupInventory.ResolveExecutableCandidate(row.Entry.Command);
+            return path is not null && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                   Path.IsPathFullyQualified(path)
+                ? PopOutTarget.ForApp(path, row.Name, Path.GetFileName(path))
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+                                   System.Security.SecurityException or System.Runtime.InteropServices.COMException)
+        {
+            return null;
+        }
     }
 
     private void OnRefresh(object sender, RoutedEventArgs e) => RefreshRequested?.Invoke();

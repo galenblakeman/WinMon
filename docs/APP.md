@@ -275,7 +275,7 @@ Hover **Processes**, **Services**, **Usage** or **Connections** for a quick over
 
 ## Watch one target in Pop-out Monitor
 
-Right-click a process in **Individual**, an executable in **Grouped** or **Usage**, or an individual service in **Services**, and choose **Pop-out Monitor**. You can also select a row and choose **More → Pop-out Monitor**. Opening the same target again brings its window forward. Turn on **Always on top** to keep it in view while you work.
+Right-click a process in **Individual**, an executable in **Grouped**, **Usage**, or **Connections**, an individual service in **Services**, or a startup registration with a resolvable executable path in **Startup Apps**, and choose **Pop-out Monitor**. You can also select a row and choose **More → Pop-out Monitor**, or use the button at the lower left of its Properties dialog. Startup registrations whose executable path cannot be resolved do not offer the action. Opening the same target again brings its window forward. Turn on **Always on top** to keep it in view while you work.
 
 Choose a 2-, 10-, or 30-minute chart range. **Pause view** holds the chart and its peaks while the current readings continue to update. CPU and GPU have separate scales, and the Process I/O chart plots reads as a solid line and writes as a dashed line. Process I/O covers files, network and other devices. History restored from a restart checkpoint shows combined I/O. The optional per-process traffic collector provides receive and send rates across adapters.
 

@@ -10,7 +10,8 @@ namespace WinMon.Controls;
 internal sealed class ProcessPropertiesWindow : Window
 {
     internal ProcessPropertiesWindow(ProcessDetailsSnapshot snapshot, Action<string> copy,
-        Func<ProcessDetailsSnapshot, Task<ProcessInspection>>? read = null)
+        Func<ProcessDetailsSnapshot, Task<ProcessInspection>>? read = null,
+        Action<ProcessDetailsSnapshot>? popOut = null)
     {
         Title = $"{Strings.ProcessProperties} — {snapshot.Process.Name}";
         Width = 620;
@@ -34,10 +35,20 @@ internal sealed class ProcessPropertiesWindow : Window
         heading.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
         DockPanel.SetDock(heading, Dock.Top);
         layout.Children.Add(heading);
+        var footer = new Grid { Margin = new Thickness(0, 16, 0, 0), MinHeight = 32 };
+        footer.ColumnDefinitions.Add(new ColumnDefinition());
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        if (popOut is not null && snapshot.Process.ProcessId > 0)
+        {
+            var popOutButton = new Button
+                { Content = Strings.PopOutMonitor, HorizontalAlignment = HorizontalAlignment.Left };
+            ButtonIcon.SetData(popOutButton, ButtonIcon.Compact);
+            popOutButton.Click += (_, _) => popOut(snapshot);
+            footer.Children.Add(popOutButton);
+        }
         var buttons = new StackPanel
         {
             Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 16, 0, 0)
         };
         var current = snapshot;
         var text = current.Format(NeedsInspection(current));
@@ -54,8 +65,10 @@ internal sealed class ProcessPropertiesWindow : Window
         ButtonIcon.SetData(close, ButtonIcon.Cancel);
         close.Click += (_, _) => Close();
         buttons.Children.Add(close);
-        DockPanel.SetDock(buttons, Dock.Bottom);
-        layout.Children.Add(buttons);
+        Grid.SetColumn(buttons, 1);
+        footer.Children.Add(buttons);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        layout.Children.Add(footer);
         var details = new TextBox
         {
             Text = text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, FontSize = 14,

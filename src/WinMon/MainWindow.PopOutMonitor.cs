@@ -12,6 +12,9 @@ public partial class MainWindow
     {
         Processes.PopOutRequested = (process, grouped, name) =>
             OpenPopOutMonitor(PopOutTarget.ForProcess(process, grouped, name));
+        ConnectionView.PopOutRequested = (process, grouped, name) =>
+            OpenPopOutMonitor(PopOutTarget.ForProcess(process, grouped, name));
+        StartupAppsView.PopOutRequested = OpenPopOutMonitor;
         UsageView.PopOutRequested = app =>
             OpenPopOutMonitor(PopOutTarget.ForApp(app.Key, UsageText.DisplayName(app), app.Name));
         ServiceView.PopOutRequested = (service, includeWorkers) =>

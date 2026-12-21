@@ -35,7 +35,11 @@ public partial class MainWindow
         StartupAppsView.ManageRequested += OpenStartupSettings;
         StartupAppsView.CopyRequested += CopyProcessDetails;
         StartupAppsView.PropertiesRequested += (name, details) =>
-            new ServicePropertiesWindow(name, details, CopyProcessDetails) { Owner = this }.ShowDialog();
+        {
+            var target = StartupAppsView.SelectedPopOutTarget;
+            Action? popOut = target is null ? null : () => OpenPopOutMonitor(target);
+            new ServicePropertiesWindow(name, details, CopyProcessDetails, popOut) { Owner = this }.ShowDialog();
+        };
         foreach (var tab in new[] { ProcessesTab, ServicesTab, UsageTab, ConnectionsTab, StartupAppsTab })
             tab.Click += (_, _) => SetActivityPanelCollapsed(false);
         ServiceView.ProcessRequested += process =>
@@ -50,7 +54,14 @@ public partial class MainWindow
         ServiceView.CaptureRuleRequested += async target =>
             await ShowSettingsAsync((true, target));
         ServiceView.PropertiesRequested += (name, details) =>
-            new ServicePropertiesWindow(name, details, CopyProcessDetails) { Owner = this }.ShowDialog();
+        {
+            var service = ServiceView.SelectedService?.Service;
+            var includeWorkers = ServiceView.IncludeWorkers;
+            Action? popOut = service is null ? null : () =>
+                OpenPopOutMonitor(new PopOutTarget(PopOutTargetKind.Service, service.Name, service.DisplayName,
+                    service.Name, IncludeWorkers: includeWorkers));
+            new ServicePropertiesWindow(name, details, CopyProcessDetails, popOut) { Owner = this }.ShowDialog();
+        };
     }
 
     private void SelectActivityView()

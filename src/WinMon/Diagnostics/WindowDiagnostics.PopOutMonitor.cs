@@ -1,7 +1,11 @@
+using System.Net;
+using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Controls;
+using WinMon.Monitoring;
 using WinMon.Preferences;
 
 namespace WinMon.Diagnostics;
@@ -97,6 +101,44 @@ internal sealed partial class WindowDiagnostics
                     throw new InvalidOperationException("Usage and Grouped Processes must open the same monitor.");
                 fromUsage.LeaveOpen = true;
             }
+            fixture.ConnectionsTab.IsChecked = true;
+            fixture.RefreshPresentation();
+            var endpoint = new NetworkConnection(selected.ProcessId, selected.CreationTicks,
+                TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 8080),
+                new IPEndPoint(IPAddress.Parse("203.0.113.1"), 443), TcpState.Established);
+            fixture.ConnectionView.Update(new NetworkConnectionsFrame([endpoint],
+                NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success),
+                fixture.Session.LatestFull!.Processes, false);
+            fixture.ConnectionView.Rows.SelectedItem = fixture.ConnectionView.DisplayedRows.Single();
+            using (var fromConnections = InvokeMonitor(fixture.ConnectionView.CreateMoreMenu()!,
+                       PopOutTargetKind.App))
+            {
+                if (fromConnections.Window != app.Window)
+                    throw new InvalidOperationException("Connections did not reuse the executable monitor.");
+                fromConnections.LeaveOpen = true;
+            }
+            fixture.StartupAppsTab.IsChecked = true;
+            fixture.RefreshPresentation();
+            fixture.StartupAppsView.Update([new StartupEntry("Browser", WindowsStartupSource.UserRun,
+                @"""C:\Apps\browser.exe"" --minimized", "Run")], true);
+            using (var fromStartup = InvokeMonitor(fixture.StartupAppsView.CreateMoreMenu(), PopOutTargetKind.App))
+            {
+                if (fromStartup.Window != app.Window)
+                    throw new InvalidOperationException("Startup Apps did not reuse the executable monitor.");
+                fromStartup.LeaveOpen = true;
+            }
+            var properties = new ServicePropertiesWindow("Browser", "Browser details", _ => { }, () => { })
+                { Owner = fixture };
+            properties.Show();
+            try
+            {
+                await CaptureVisualAsync(properties, Path.Combine(output, "pop-out-properties.png"), 1,
+                    cancellationToken);
+            }
+            finally
+            {
+                properties.Close();
+            }
             window.Preferences = original with { Theme = "Light" };
             window.ApplyTheme();
             app.Window.TwoMinutes.IsChecked = true;
@@ -181,7 +223,8 @@ internal sealed partial class WindowDiagnostics
             var load = i < 0 ? 65 : 7 + 19 * Math.Exp(-Math.Pow((i - 67) / 10d, 2));
             var browser = ServicesScenarioProcess(12000, 20, 0, "browser.exe", load, 1229) with
             {
-                AppName = "Browser", HasAppWindow = true, ThreadCount = 48, HandleCount = 1320,
+                AppName = "Browser", ImagePath = @"C:\Apps\browser.exe", HasAppWindow = true,
+                ThreadCount = 48, HandleCount = 1320,
                 PrivateBytes = 219_886_387, GpuPercent = load / 2,
                 GpuId = "gpu0", GpuEngine = "3D",
                 IoBytesPerSecond = i >= 85 ? 500_000 : load * 72_000,

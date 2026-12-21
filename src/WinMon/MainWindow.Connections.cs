@@ -49,8 +49,15 @@ public partial class MainWindow
         ConnectionView.CopyRequested += details => CopyProcessDetails(ConnectionDetailsAtMoment(details));
         ConnectionView.CopyHistoryRequested += CopyProcessDetails;
         ConnectionView.PropertiesRequested += (name, details) =>
-            new ServicePropertiesWindow(name, ConnectionDetailsAtMoment(details), CopyProcessDetails) { Owner = this }
-                .ShowDialog();
+        {
+            var row = ConnectionView.SelectedConnection;
+            var process = row?.Process;
+            var grouped = row?.Key.StartsWith("image:", StringComparison.OrdinalIgnoreCase) == true;
+            Action? popOut = process is not { ProcessId: > 0 } ? null : () =>
+                OpenPopOutMonitor(PopOutTarget.ForProcess(process, grouped, name));
+            new ServicePropertiesWindow(name, ConnectionDetailsAtMoment(details), CopyProcessDetails, popOut)
+                { Owner = this }.ShowDialog();
+        };
         ConnectionView.PinsChanged +=
             () => _preferences = _preferences with { PinnedConnections = ConnectionView.SavedPins };
         ConnectionView.GroupRequested += members =>

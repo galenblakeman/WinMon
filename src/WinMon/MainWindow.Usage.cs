@@ -19,7 +19,12 @@ public partial class MainWindow
         };
         UsageView.CopyRequested += CopyProcessDetails;
         UsageView.PropertiesRequested += (name, details) =>
-            new ServicePropertiesWindow(name, details, CopyProcessDetails) { Owner = this }.ShowDialog();
+        {
+            var app = UsageView.SelectedApp;
+            Action? popOut = app is null || app.Key == UsageLedger.OtherAppsKey ? null : () =>
+                OpenPopOutMonitor(PopOutTarget.ForApp(app.Key, UsageText.DisplayName(app), app.Name));
+            new ServicePropertiesWindow(name, details, CopyProcessDetails, popOut) { Owner = this }.ShowDialog();
+        };
         UsageView.ResetRequested += ResetUsage;
         UsageView.CanShowInProcesses = app => app.Running > 0 || LastActiveSample(app) is not null;
         UsageView.ShowInProcessesRequested += ShowUsageInProcesses;
