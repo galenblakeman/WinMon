@@ -131,18 +131,7 @@ internal static class SocketWorkload
 
     private static async Task TransferAsync(TcpClient sender, TcpClient receiver, int bytes, CancellationToken token)
     {
-        var read = Task.Run(async () =>
-        {
-            var buffer = new byte[64 * 1024];
-            var remaining = bytes;
-            while (remaining > 0)
-            {
-                var count = await receiver.GetStream()
-                    .ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)), token);
-                if (count == 0) throw new IOException("TCP workload closed before all payload bytes arrived.");
-                remaining -= count;
-            }
-        }, token);
+        var read = ReadExactlyAsync(receiver.GetStream(), bytes, token);
         var payload = new byte[64 * 1024];
         for (var remaining = bytes; remaining > 0;)
         {
@@ -152,6 +141,17 @@ internal static class SocketWorkload
         }
 
         await read;
+    }
+
+    private static async Task ReadExactlyAsync(NetworkStream stream, int bytes, CancellationToken token)
+    {
+        var buffer = new byte[64 * 1024];
+        for (var remaining = bytes; remaining > 0;)
+        {
+            var count = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)), token);
+            if (count == 0) throw new IOException("TCP workload closed before all payload bytes arrived.");
+            remaining -= count;
+        }
     }
 
     private static async Task DatagramsAsync(bool ipv6, int count, int bytes, CancellationToken token)
