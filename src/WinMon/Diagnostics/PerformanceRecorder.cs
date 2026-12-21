@@ -205,6 +205,7 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
                 _folder = folder;
                 if (!run.Reason.HasValue)
                 {
+                    run.GcBaseline = GcDelta.Totals();
                     run.ActiveAt = Stopwatch.GetTimestamp();
                     run.DeadlineAt = run.ActiveAt.Value + (long)(_duration.TotalSeconds * Stopwatch.Frequency);
                     deadline.Change(_duration, Timeout.InfiniteTimeSpan);
@@ -346,5 +347,14 @@ internal sealed partial class PerformanceRecorder : IMonitorPerformanceLog
         public long Dropped;
         public long OmittedAtLimit;
         public PerformanceStopReason? Reason;
+        public GcDelta GcBaseline;
+
+        public GcDelta TakeGcDelta()
+        {
+            var now = GcDelta.Totals();
+            var delta = now.Since(GcBaseline);
+            GcBaseline = now;
+            return delta;
+        }
     }
 }

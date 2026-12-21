@@ -88,6 +88,41 @@ public sealed class PerformanceRecorderTests
     }
 
     [Test]
+    public async Task RecordingAddsGarbageCollectionToSamplesAndTimesCheckpoints()
+    {
+        var recorder = CreateRecorder();
+        Assert.That(await recorder.StartAsync(), Is.True);
+        var generation = recorder.ActiveGeneration;
+        var collector = new CollectorPerformanceObservation(0, CollectorStageOutcome.NotMeasured,
+            0, CollectorStageOutcome.NotMeasured, 0, CollectorStageOutcome.NotMeasured,
+            0, CollectorStageOutcome.NotMeasured, 0, CollectorStageOutcome.NotMeasured);
+        GC.Collect(2, GCCollectionMode.Forced, true);
+        var stamp = Stopwatch.GetTimestamp();
+        recorder.Record(new SamplePerformanceObservation(generation, stamp, 1, stamp, stamp, 0, stamp, 0, collector,
+            0, 0, null, false));
+        var tick = Stopwatch.Frequency / 1000;
+        recorder.Record(new CheckpointPerformanceObservation(generation, stamp, stamp - 30 * tick, stamp - 20 * tick,
+            stamp - 15 * tick, stamp, 1_800, true));
+        Assert.That(await recorder.StopAsync(PerformanceStopReason.User), Is.True);
+
+        var records = ReadRecording();
+        var gc = records[1].GetProperty("gc");
+        var checkpoint = records[2];
+        Assert.Multiple(() =>
+        {
+            Assert.That(gc.GetProperty("gen2Collections").GetInt32(), Is.GreaterThanOrEqualTo(1));
+            Assert.That(gc.GetProperty("pauseMs").GetDouble(), Is.GreaterThanOrEqualTo(0));
+            Assert.That(gc.GetProperty("allocatedBytes").GetInt64(), Is.GreaterThanOrEqualTo(0));
+            Assert.That(checkpoint.GetProperty("kind").GetString(), Is.EqualTo("checkpoint"));
+            Assert.That(checkpoint.GetProperty("snapshotMs").GetDouble(), Is.EqualTo(10).Within(0.01));
+            Assert.That(checkpoint.GetProperty("queueWaitMs").GetDouble(), Is.EqualTo(5).Within(0.01));
+            Assert.That(checkpoint.GetProperty("saveMs").GetDouble(), Is.EqualTo(15).Within(0.01));
+            Assert.That(checkpoint.GetProperty("sampleCount").GetInt32(), Is.EqualTo(1_800));
+            Assert.That(checkpoint.GetProperty("saved").GetBoolean(), Is.True);
+        });
+    }
+
+    [Test]
     public async Task DeadlineFinalizesWithoutIncomingMeasurements()
     {
         var recorder = new PerformanceRecorder(TimeSpan.FromSeconds(1), () => _folder,

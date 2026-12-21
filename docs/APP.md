@@ -547,7 +547,7 @@ WinMon samples once per second and keeps recording while hidden or minimized, wi
 
 If WinMon itself is slow or misses samples, open **File → Preferences → General → Diagnostics**, check **Record performance log**, and save. Reproduce the issue, then clear the checkbox and save to stop. Recording also stops after 30 minutes, at 8 MiB, or when WinMon exits.
 
-Choose **Open performance logs folder** to find the four most recent local recordings. The log measures sampling, dispatcher and dashboard timings. It excludes process names, paths and endpoints.
+Choose **Open performance logs folder** to find the four most recent local recordings. The log measures sampling, dispatcher and dashboard timings, garbage collection pauses and history saves. It excludes process names, paths and endpoints.
 
 ## Updates
 
