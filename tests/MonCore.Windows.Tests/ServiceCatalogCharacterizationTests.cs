@@ -314,7 +314,7 @@ public sealed class ServiceCatalogCharacterizationTests
     private struct WireEntry
     {
         public nint Name, DisplayName;
-        public Native.Status Status;
+        public ServiceControlNative.Status Status;
     }
 
     private static void SetPointer(byte[] buffer, bool name, nint pointer)

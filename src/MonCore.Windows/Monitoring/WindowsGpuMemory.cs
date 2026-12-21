@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Microsoft.Win32.SafeHandles;
 using MonCore.Monitoring;
+using static MonCore.Windows.Monitoring.PdhNative;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -209,7 +209,7 @@ internal sealed class WindowsGpuMemory : IDisposable
 
     private sealed class NativeCounters : ICounters
     {
-        private readonly SafeQuery _query;
+        private readonly PdhNative.Query _query;
         private readonly IntPtr _dedicated, _shared;
 
         public NativeCounters()
@@ -257,29 +257,6 @@ internal sealed class WindowsGpuMemory : IDisposable
         }
     }
 
-    // Created by the P/Invoke marshaller.
-    // ReSharper disable once ClassNeverInstantiated.Local
-    private sealed class SafeQuery() : SafeHandleZeroOrMinusOneIsInvalid(true)
-    {
-        protected override bool ReleaseHandle()
-        {
-            return PdhCloseQuery(handle) == 0;
-        }
-    }
-
     [DllImport("dxgi.dll", ExactSpelling = true)]
     private static extern int CreateDXGIFactory1(ref Guid iid, out IntPtr factory);
-
-    [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern uint PdhOpenQueryW(string? source, UIntPtr userData, out SafeQuery query);
-
-    [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern uint
-        PdhAddEnglishCounterW(SafeQuery query, string path, UIntPtr userData, out IntPtr counter);
-
-    [DllImport("pdh.dll", ExactSpelling = true)]
-    private static extern uint PdhCollectQueryData(SafeQuery query);
-
-    [DllImport("pdh.dll", ExactSpelling = true)]
-    private static extern uint PdhCloseQuery(IntPtr query);
 }

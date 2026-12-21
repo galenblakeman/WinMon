@@ -17,9 +17,9 @@ public sealed class ServiceControlCharacterizationTests
         "start", "query:4", "dispose:service", "dispose:manager"
     ];
 
-    private static Native.Status Status(uint state, uint pid = 42)
+    private static ServiceControlNative.Status Status(uint state, uint pid = 42)
     {
-        return new Native.Status { State = state, ProcessId = pid };
+        return new ServiceControlNative.Status { State = state, ProcessId = pid };
     }
 
     private static Task Execute(Backend backend, string action = "stop", int pid = 42, long token = 100,
@@ -417,10 +417,10 @@ public sealed class ServiceControlCharacterizationTests
 
     private sealed class Backend : Native.IServiceOperations, IDisposable
     {
-        private readonly Native.Status[] _statuses;
+        private readonly ServiceControlNative.Status[] _statuses;
         private readonly ConcurrentQueue<string> _log = new();
 
-        public Backend(params Native.Status[] statuses)
+        public Backend(params ServiceControlNative.Status[] statuses)
         {
             _statuses = statuses;
             Manager = new Handle(this, "manager");
@@ -465,7 +465,7 @@ public sealed class ServiceControlCharacterizationTests
             Record("check:" + ((Handle)handle).Name);
         }
 
-        public Native.Status Query(Native.IServiceHandle service)
+        public ServiceControlNative.Status Query(Native.IServiceHandle service)
         {
             Assert.That(service, Is.SameAs(Service));
             Record("query:" + ++Queries);

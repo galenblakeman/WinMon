@@ -4,7 +4,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Security;
-using Microsoft.Win32.SafeHandles;
 using MonCore.Monitoring;
 
 namespace MonCore.Windows.Monitoring;
@@ -55,14 +54,14 @@ internal sealed class WindowsResourceSampler : IDisposable
     {
         try
         {
-            Check(Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
+            Check(PdhNative.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
             using var query = opened;
             var counter = AddDiskResponseCounter(query, volume);
             if (counter == IntPtr.Zero) return (null, null);
-            Check(Native.PdhCollectQueryData(query));
+            Check(PdhNative.PdhCollectQueryData(query));
             var start = Stopwatch.GetTimestamp();
             await Task.Delay(TimeSpan.FromSeconds(1), token).ConfigureAwait(false);
-            Check(Native.PdhCollectQueryData(query));
+            Check(PdhNative.PdhCollectQueryData(query));
             var value = ReadCounter(counter) * 1000;
             return Stopwatch.GetElapsedTime(start) <= TimeSpan.FromSeconds(5) &&
                    value is >= 0 and < double.PositiveInfinity
@@ -231,7 +230,7 @@ internal sealed class WindowsResourceSampler : IDisposable
             {
                 EnsureQuery(name);
 
-                Check(Native.PdhCollectQueryData(_query));
+                Check(PdhNative.PdhCollectQueryData(_query));
                 var now = Stopwatch.GetTimestamp();
                 var interval = (now - _timestamp) / (double)Stopwatch.Frequency;
                 var valid = _baseline && interval is > 0 and <= 5;
@@ -263,11 +262,11 @@ internal sealed class WindowsResourceSampler : IDisposable
         private void EnsureQuery(string name)
         {
             if (_query is not null) return;
-            Check(Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
+            Check(PdhNative.PdhOpenQueryW(null, UIntPtr.Zero, out var opened));
             _query = opened;
-            Check(Native.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\% Idle Time", UIntPtr.Zero,
+            Check(PdhNative.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\% Idle Time", UIntPtr.Zero,
                 out _idleCounter));
-            Check(Native.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\Disk Bytes/sec", UIntPtr.Zero,
+            Check(PdhNative.PdhAddEnglishCounterW(_query, $@"\LogicalDisk({name})\Disk Bytes/sec", UIntPtr.Zero,
                 out _bytesCounter));
             _readCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Read Bytes/sec");
             _writeCounter = AddOptionalCounter(_query, $@"\LogicalDisk({name})\Disk Write Bytes/sec");
@@ -469,21 +468,21 @@ internal sealed class WindowsResourceSampler : IDisposable
     private static double? ReadCounter(IntPtr counter)
     {
         if (counter == IntPtr.Zero) return null;
-        var code = Native.PdhGetFormattedCounterValue(counter, 0x200 | 0x1000, out _, out var value);
+        var code = PdhNative.PdhGetFormattedCounterValue(counter, 0x200 | 0x1000, out _, out var value);
         return code == 0 && value.Status is 0 or 1 && double.IsFinite(value.Value) && value.Value >= 0
             ? value.Value
             : null;
     }
 
-    private static IntPtr AddOptionalCounter(SafePdhQuery query, string path)
+    private static IntPtr AddOptionalCounter(PdhNative.Query query, string path)
     {
-        var status = Native.PdhAddEnglishCounterW(query, path, UIntPtr.Zero, out var counter);
+        var status = PdhNative.PdhAddEnglishCounterW(query, path, UIntPtr.Zero, out var counter);
         if (status == 0) return counter;
         Trace.TraceWarning("Optional disk counter unavailable ({0}): 0x{1:X8}", path, status);
         return IntPtr.Zero;
     }
 
-    private static IntPtr AddDiskResponseCounter(SafePdhQuery query, string volume)
+    private static IntPtr AddDiskResponseCounter(PdhNative.Query query, string volume)
     {
         return AddOptionalCounter(query, $@"\LogicalDisk({volume})\Avg. Disk sec/Transfer");
     }
@@ -506,16 +505,6 @@ internal sealed class WindowsResourceSampler : IDisposable
     public sealed record NetworkObservation(string Id, long Speed, long Timestamp, long Received, long Sent);
 
     internal sealed record NetworkInterfaceChoice(string Id, bool HasGateway, long Speed);
-
-    // The P/Invoke marshaller constructs this handle for PdhOpenQueryW.
-    // ReSharper disable once ClassNeverInstantiated.Local
-    private sealed class SafePdhQuery() : SafeHandleZeroOrMinusOneIsInvalid(true)
-    {
-        protected override bool ReleaseHandle()
-        {
-            return Native.PdhCloseQuery(handle) == 0;
-        }
-    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MemoryStatus
@@ -542,13 +531,6 @@ internal sealed class WindowsResourceSampler : IDisposable
         public uint HandleCount, ProcessCount, ThreadCount;
     }
 
-    [StructLayout(LayoutKind.Explicit, Size = 16)]
-    private struct CounterValue
-    {
-        [FieldOffset(0)] public uint Status;
-        [FieldOffset(8)] public double Value;
-    }
-
     private static class Native
     {
         [DllImport("kernel32.dll", SetLastError = true)]
@@ -558,22 +540,5 @@ internal sealed class WindowsResourceSampler : IDisposable
         [DllImport("psapi.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool GetPerformanceInfo(ref PerformanceInfo info, uint size);
-
-        [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-        public static extern uint PdhOpenQueryW(string? source, UIntPtr userData, out SafePdhQuery query);
-
-        [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-        public static extern uint PdhAddEnglishCounterW(SafePdhQuery query, string path, UIntPtr userData,
-            out IntPtr counter);
-
-        [DllImport("pdh.dll", ExactSpelling = true)]
-        public static extern uint PdhCollectQueryData(SafePdhQuery query);
-
-        [DllImport("pdh.dll", ExactSpelling = true)]
-        public static extern uint PdhGetFormattedCounterValue(IntPtr counter, uint format, out uint type,
-            out CounterValue value);
-
-        [DllImport("pdh.dll", ExactSpelling = true)]
-        public static extern uint PdhCloseQuery(IntPtr query);
     }
 }

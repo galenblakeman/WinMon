@@ -1,8 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Microsoft.Win32.SafeHandles;
 using MonCore.Monitoring;
+using static MonCore.Windows.Monitoring.ServiceControlNative;
 
 // ReSharper disable ClassNeverInstantiated.Local
 
@@ -117,13 +117,13 @@ public static class WindowsServices
 
         public void CheckHandle(IServiceHandle manager)
         {
-            WindowsServices.CheckHandle((ServiceHandle)manager);
+            WindowsServices.CheckHandle((Handle)manager);
         }
 
         public bool Enumerate(IServiceHandle manager, nint address, int length, out int count, ref uint resume,
             out int error)
         {
-            var success = EnumServicesStatusExW((ServiceHandle)manager, 0, 0x30, 3, address, length,
+            var success = EnumServicesStatusExW((Handle)manager, 0, 0x30, 3, address, length,
                 out _, out count, ref resume, null);
             error = Marshal.GetLastPInvokeError();
             return success;
@@ -229,17 +229,17 @@ public static class WindowsServices
 
         public IServiceHandle OpenService(IServiceHandle manager, string name, uint access)
         {
-            return OpenServiceW((ServiceHandle)manager, name, access);
+            return OpenServiceW((Handle)manager, name, access);
         }
 
         public void CheckHandle(IServiceHandle handle)
         {
-            WindowsServices.CheckHandle((ServiceHandle)handle);
+            WindowsServices.CheckHandle((Handle)handle);
         }
 
         public Status Query(IServiceHandle service)
         {
-            return WindowsServices.Query((ServiceHandle)service);
+            return WindowsServices.Query((Handle)service);
         }
 
         public IServiceProcess OpenProcess(int processId)
@@ -249,13 +249,13 @@ public static class WindowsServices
 
         public void Stop(IServiceHandle service)
         {
-            if (!ControlService((ServiceHandle)service, 1, out _))
+            if (!ControlService((Handle)service, 1, out _))
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
 
         public void Start(IServiceHandle service)
         {
-            if (!StartServiceW((ServiceHandle)service, 0, 0)) throw new Win32Exception(Marshal.GetLastPInvokeError());
+            if (!StartServiceW((Handle)service, 0, 0)) throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
     }
 
@@ -271,30 +271,16 @@ public static class WindowsServices
         }
     }
 
-    private static Status Query(ServiceHandle service)
+    private static Status Query(Handle service)
     {
-        return QueryServiceStatusEx(service, 0, out var status, Marshal.SizeOf<Status>(), out _)
+        return QueryStatus(service, out var status)
             ? status
             : throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
 
-    private static void CheckHandle(ServiceHandle handle)
+    private static void CheckHandle(Handle handle)
     {
         if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastPInvokeError());
-    }
-
-    private sealed class ServiceHandle() : SafeHandleZeroOrMinusOneIsInvalid(true), IServiceHandle
-    {
-        protected override bool ReleaseHandle()
-        {
-            return CloseServiceHandle(handle);
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct Status
-    {
-        public uint Type, State, Controls, ExitCode, ServiceExitCode, Checkpoint, WaitHint, ProcessId, Flags;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -311,30 +297,11 @@ public static class WindowsServices
     }
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern ServiceHandle OpenSCManagerW(string? machine, string? database, uint access);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern ServiceHandle OpenServiceW(ServiceHandle manager, string name, uint access);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool EnumServicesStatusExW(ServiceHandle manager, int level, uint type, uint state,
+    private static extern bool EnumServicesStatusExW(Handle manager, int level, uint type, uint state,
         nint buffer, int bufferSize, out int needed, out int count, ref uint resume, string? group);
 
     [DllImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryServiceStatusEx(ServiceHandle service, int level, out Status status, int size,
-        out int needed);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool ControlService(ServiceHandle service, uint control, out ControlStatus status);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool StartServiceW(ServiceHandle service, int count, nint arguments);
-
-    [DllImport("advapi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseServiceHandle(nint handle);
+    private static extern bool ControlService(Handle service, uint control, out ControlStatus status);
 }

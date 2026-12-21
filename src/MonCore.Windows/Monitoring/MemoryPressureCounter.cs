@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Microsoft.Win32.SafeHandles;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -149,7 +148,7 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
     {
         private const string PagingReadsPath = @"\Memory\Page Reads/sec";
         private static readonly long RetryDelay = 30 * Stopwatch.Frequency;
-        private SafeMemoryPdhQuery? _query;
+        private PdhNative.Query? _query;
 
         private IntPtr _pagingReads,
             _standbyCore,
@@ -169,11 +168,11 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         {
             try
             {
-                var status = Native.PdhOpenQueryW(null, UIntPtr.Zero, out var query);
+                var status = PdhNative.PdhOpenQueryW(null, UIntPtr.Zero, out var query);
                 using (query)
                 {
                     if (status == 0)
-                        _ = Native.PdhAddEnglishCounterW(query, PagingReadsPath, UIntPtr.Zero, out _);
+                        _ = PdhNative.PdhAddEnglishCounterW(query, PagingReadsPath, UIntPtr.Zero, out _);
                 }
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException
@@ -186,7 +185,7 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         public MemoryPressureRaw Collect()
         {
             if (!EnsureQuery()) return default;
-            var status = Native.PdhCollectQueryData(_query!);
+            var status = PdhNative.PdhCollectQueryData(_query!);
             if (status != 0)
             {
                 Fail(status);
@@ -218,7 +217,7 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         {
             if (_query is not null) return true;
             if (Stopwatch.GetTimestamp() < _retryAfter) return false;
-            var status = Native.PdhOpenQueryW(null, UIntPtr.Zero, out var query);
+            var status = PdhNative.PdhOpenQueryW(null, UIntPtr.Zero, out var query);
             if (status != 0)
             {
                 query.Dispose();
@@ -250,9 +249,9 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             _retryAfter = Stopwatch.GetTimestamp() + RetryDelay;
         }
 
-        private static IntPtr AddOptional(SafeMemoryPdhQuery query, string path)
+        private static IntPtr AddOptional(PdhNative.Query query, string path)
         {
-            var status = Native.PdhAddEnglishCounterW(query, path, UIntPtr.Zero, out var counter);
+            var status = PdhNative.PdhAddEnglishCounterW(query, path, UIntPtr.Zero, out var counter);
             if (status == 0) return counter;
             Trace.TraceWarning("Optional PDH counter unavailable ({0}): 0x{1:X8}", path, status);
             return IntPtr.Zero;
@@ -261,7 +260,7 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         private static double? Read(IntPtr counter)
         {
             if (counter == IntPtr.Zero) return null;
-            var status = Native.PdhGetFormattedCounterValue(counter, PdhFmtDouble | PdhFmtNoScale | PdhFmtNoCap100,
+            var status = PdhNative.PdhGetFormattedCounterValue(counter, PdhFmtDouble | PdhFmtNoScale | PdhFmtNoCap100,
                 out _, out var value);
             return status == 0 && value.Status is 0 or 1 && double.IsFinite(value.Value) && value.Value >= 0
                 ? value.Value
@@ -279,7 +278,9 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
 
         internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision)
         {
-            return counter == IntPtr.Zero ? [] : ReadZones(counter, highPrecision, Native.PdhGetFormattedCounterArrayW);
+            return counter == IntPtr.Zero
+                ? []
+                : ReadZones(counter, highPrecision, PdhNative.PdhGetFormattedCounterArrayW);
         }
 
         internal static IReadOnlyList<ThermalZoneRaw> ReadZones(IntPtr counter, bool highPrecision,
@@ -294,7 +295,7 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
             try
             {
                 status = read(counter, PdhFmtDouble, ref bytes, out var count, buffer);
-                if (status != 0 || count > 4096 || (ulong)count * (uint)Marshal.SizeOf<CounterItem>() > bytes)
+                if (status != 0 || count > 4096 || (ulong)count * (uint)Marshal.SizeOf<PdhNative.CounterItem>() > bytes)
                     return [];
                 return DecodeZones(buffer, count, highPrecision);
             }
@@ -307,11 +308,11 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         private static IReadOnlyList<ThermalZoneRaw> DecodeZones(IntPtr buffer, uint count, bool highPrecision)
         {
             var result = new List<ThermalZoneRaw>((int)count);
-            var stride = Marshal.SizeOf<CounterItem>();
+            var stride = Marshal.SizeOf<PdhNative.CounterItem>();
             for (var i = 0; i < count; i++)
             {
                 var item = IntPtr.Add(buffer, checked((int)i * stride));
-                var value = Marshal.PtrToStructure<CounterItem>(item);
+                var value = Marshal.PtrToStructure<PdhNative.CounterItem>(item);
                 if (value.Value.Status is 0 or 1 && double.IsFinite(value.Value.Value))
                     result.Add(new ThermalZoneRaw(Marshal.PtrToStringUni(value.Name) ?? "", value.Value.Value,
                         highPrecision));
@@ -325,51 +326,5 @@ internal sealed class MemoryPressureCounter(IMemoryPressurePdh? pdh = null, Func
         // Preserve unscaled byte/rate values and avoid clipping processor boost at 100.
         private const uint PdhFmtNoScale = 0x00001000;
         private const uint PdhFmtNoCap100 = 0x00008000;
-
-        private sealed class SafeMemoryPdhQuery() : SafeHandleZeroOrMinusOneIsInvalid(true)
-        {
-            protected override bool ReleaseHandle()
-            {
-                return Native.PdhCloseQuery(handle) == 0;
-            }
-        }
-
-        [StructLayout(LayoutKind.Explicit, Size = 16)]
-        private struct CounterValue
-        {
-            [FieldOffset(0)] public uint Status;
-            [FieldOffset(8)] public double Value;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct CounterItem
-        {
-            public IntPtr Name;
-            public CounterValue Value;
-        }
-
-        private static class Native
-        {
-            [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-            internal static extern uint PdhOpenQueryW(string? source, UIntPtr userData, out SafeMemoryPdhQuery query);
-
-            [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-            internal static extern uint PdhAddEnglishCounterW(SafeMemoryPdhQuery query, string path, UIntPtr userData,
-                out IntPtr counter);
-
-            [DllImport("pdh.dll", ExactSpelling = true)]
-            internal static extern uint PdhCollectQueryData(SafeMemoryPdhQuery query);
-
-            [DllImport("pdh.dll", ExactSpelling = true)]
-            internal static extern uint PdhGetFormattedCounterValue(IntPtr counter, uint format, out uint type,
-                out CounterValue value);
-
-            [DllImport("pdh.dll", ExactSpelling = true)]
-            internal static extern uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint bytes,
-                out uint count, IntPtr buffer);
-
-            [DllImport("pdh.dll", ExactSpelling = true)]
-            internal static extern uint PdhCloseQuery(IntPtr query);
-        }
     }
 }

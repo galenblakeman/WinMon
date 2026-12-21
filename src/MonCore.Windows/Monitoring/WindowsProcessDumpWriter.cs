@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using MonCore.Monitoring;
+using static MonCore.Windows.Monitoring.ProcessNative;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -61,15 +62,6 @@ public static class WindowsProcessDumpWriter
             }
         }
     }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit,
-        int pid);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetProcessTimes(SafeProcessHandle process, out long created, out long exited,
-        out long kernel, out long user);
 
     [DllImport("dbghelp.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

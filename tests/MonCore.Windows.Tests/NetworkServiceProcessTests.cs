@@ -30,8 +30,8 @@ public sealed class NetworkServiceProcessTests
         bool managerValid, int openError, bool querySucceeded, uint state, uint processId, int? expectedPid,
         bool unreadable)
     {
-        var manager = new NetworkServiceProcess.Handle(managerValid ? new IntPtr(1) : IntPtr.Zero);
-        var service = new NetworkServiceProcess.Handle(openError == 0 ? new IntPtr(2) : IntPtr.Zero);
+        var manager = new ServiceControlNative.Handle(managerValid ? new IntPtr(1) : IntPtr.Zero);
+        var service = new ServiceControlNative.Handle(openError == 0 ? new IntPtr(2) : IntPtr.Zero);
         var opened = false;
         var queried = false;
         var result = NetworkServiceProcess.Read(() => manager, actual =>
@@ -59,8 +59,8 @@ public sealed class NetworkServiceProcessTests
     [Test]
     public void Read_RejectsAnOutOfRangeProcessIdAndClosesBothHandles()
     {
-        var manager = new NetworkServiceProcess.Handle(new IntPtr(1));
-        var service = new NetworkServiceProcess.Handle(new IntPtr(2));
+        var manager = new ServiceControlNative.Handle(new IntPtr(1));
+        var service = new ServiceControlNative.Handle(new IntPtr(2));
         Assert.Throws<OverflowException>(() => NetworkServiceProcess.Read(() => manager,
             _ => (service, 0), _ => (true, 4, uint.MaxValue)));
         Assert.That(manager.IsClosed, Is.True);

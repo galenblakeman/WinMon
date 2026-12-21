@@ -13,7 +13,7 @@ namespace MonCore.Windows.Monitoring;
 /// <summary>Report the busiest physical GPU engine across all adapters, without vendor dependencies.</summary>
 internal sealed class WindowsGpuSampler : IDisposable
 {
-    private SafeQuery? _query;
+    private PdhNative.Query? _query;
     private IntPtr _counter;
     private CounterBuffer? _engineBuffer;
     private readonly WindowsGpuMemory _memory = new();
@@ -32,10 +32,11 @@ internal sealed class WindowsGpuSampler : IDisposable
     private readonly EngineAggregation _aggregation = new();
     private static readonly SearchValues<char> DecimalDigits = SearchValues.Create("0123456789");
     private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789abcdefABCDEF");
-    private static readonly int ValueOffset = (int)Marshal.OffsetOf<CounterItem>(nameof(CounterItem.Value));
+    private static readonly int ValueOffset =
+        (int)Marshal.OffsetOf<PdhNative.CounterItem>(nameof(PdhNative.CounterItem.Value));
 
-    private WindowsGpuDevice[] _devices = [];
-    private long _devicesRead;
+    internal WindowsGpuDevice[] _devices = [];
+    internal long _devicesRead;
     private string? _deviceId;
 
     internal WindowsGpuSampler(WindowsGpuThermals? thermals = null, Func<uint>? collectEngineData = null,
@@ -174,14 +175,14 @@ internal sealed class WindowsGpuSampler : IDisposable
     {
         if (_query is null)
         {
-            var status = Native.PdhOpenQueryW(null, UIntPtr.Zero, out var opened);
+            var status = PdhNative.PdhOpenQueryW(null, UIntPtr.Zero, out var opened);
             _query = opened;
             Check(status);
-            Check(Native.PdhAddEnglishCounterW(_query, @"\GPU Engine(*)\Utilization Percentage", UIntPtr.Zero,
+            Check(PdhNative.PdhAddEnglishCounterW(_query, @"\GPU Engine(*)\Utilization Percentage", UIntPtr.Zero,
                 out _counter));
         }
 
-        return Native.PdhCollectQueryData(_query);
+        return PdhNative.PdhCollectQueryData(_query);
     }
 
     /// <summary>Busiest physical engine across all adapters, or null when no engine has a valid reading.</summary>
@@ -354,8 +355,8 @@ internal sealed class WindowsGpuSampler : IDisposable
 
     private static long? ReadCreationTime(int pid)
     {
-        using var handle = Native.OpenProcess(0x1000, false, pid);
-        return !handle.IsInvalid && Native.GetProcessTimes(handle, out var created, out _, out _, out _)
+        using var handle = ProcessNative.OpenProcess(0x1000, false, pid);
+        return !handle.IsInvalid && ProcessNative.GetProcessTimes(handle, out var created, out _, out _, out _)
             ? created
             : null;
     }
@@ -391,7 +392,7 @@ internal sealed class WindowsGpuSampler : IDisposable
         {
             uint bytes = 0;
             var status = read is null
-                ? Native.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out _, IntPtr.Zero)
+                ? PdhNative.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out _, IntPtr.Zero)
                 : read(counter, CounterFormat, ref bytes, out _, IntPtr.Zero);
             if (status == 0 && bytes == 0) return DecodeCounters(IntPtr.Zero, 0, 0, known, reusable);
             if (status != MoreData) Check(status);
@@ -403,7 +404,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             {
                 uint count;
                 status = read is null
-                    ? Native.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out count, buffer)
+                    ? PdhNative.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out count, buffer)
                     : read(counter, CounterFormat, ref bytes, out count, buffer);
                 if (status == MoreData) continue;
                 Check(status);
@@ -439,7 +440,7 @@ internal sealed class WindowsGpuSampler : IDisposable
         var buffer = reusable.DangerousGetHandle();
         uint count;
         var status = read is null
-            ? Native.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out count, buffer)
+            ? PdhNative.PdhGetFormattedCounterArrayW(counter, CounterFormat, ref bytes, out count, buffer)
             : read(counter, CounterFormat, ref bytes, out count, buffer);
         if (status == 0)
         {
@@ -456,7 +457,7 @@ internal sealed class WindowsGpuSampler : IDisposable
     private static ArraySegment<EngineCounter> DecodeCounters(IntPtr buffer, uint bytes, uint count,
         Dictionary<string, EngineInstance?>? known, CounterBuffer? reusable)
     {
-        var stride = Marshal.SizeOf<CounterItem>();
+        var stride = Marshal.SizeOf<PdhNative.CounterItem>();
         if ((ulong)count * (uint)stride > bytes) throw new Win32Exception("Invalid GPU counter array.");
         var itemCount = (int)count;
         var result = reusable?.GetItems(itemCount) ?? (itemCount == 0 ? [] : new EngineCounter[itemCount]);
@@ -584,58 +585,5 @@ internal sealed class WindowsGpuSampler : IDisposable
         {
             return new GpuUsage(Adapter, EngineType, Math.Clamp(Total, 0, 100));
         }
-    }
-
-    // The P/Invoke marshaller constructs this handle for PdhOpenQueryW.
-    // ReSharper disable once ClassNeverInstantiated.Local
-    private sealed class SafeQuery() : SafeHandleZeroOrMinusOneIsInvalid(true)
-    {
-        protected override bool ReleaseHandle()
-        {
-            return Native.PdhCloseQuery(handle) == 0;
-        }
-    }
-
-    [StructLayout(LayoutKind.Explicit, Size = 16)]
-    private struct CounterValue
-    {
-        [FieldOffset(0)] public uint Status;
-        [FieldOffset(8)] public double Value;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct CounterItem
-    {
-        public IntPtr Name;
-        public CounterValue Value;
-    }
-
-    private static class Native
-    {
-        [DllImport("kernel32.dll", SetLastError = true)]
-        public static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit,
-            int pid);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool GetProcessTimes(SafeProcessHandle process, out long created, out long exited,
-            out long kernel, out long user);
-
-        [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-        public static extern uint PdhOpenQueryW(string? source, UIntPtr userData, out SafeQuery query);
-
-        [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-        public static extern uint PdhAddEnglishCounterW(SafeQuery query, string path, UIntPtr userData,
-            out IntPtr counter);
-
-        [DllImport("pdh.dll", ExactSpelling = true)]
-        public static extern uint PdhCollectQueryData(SafeQuery query);
-
-        [DllImport("pdh.dll", ExactSpelling = true)]
-        public static extern uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint bytes,
-            out uint count, IntPtr buffer);
-
-        [DllImport("pdh.dll", ExactSpelling = true)]
-        public static extern uint PdhCloseQuery(IntPtr query);
     }
 }

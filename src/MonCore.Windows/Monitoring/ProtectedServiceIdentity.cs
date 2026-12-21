@@ -1,8 +1,8 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
+using static MonCore.Windows.Monitoring.ServiceControlNative;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -111,7 +111,7 @@ internal static class ProtectedServiceIdentity
 
         public IVerificationProcess OpenProcess(uint processId)
         {
-            var process = ProtectedServiceIdentity.OpenProcess(ProcessQueryLimitedInformation, false, processId);
+            var process = ProcessNative.OpenProcess(ProcessQueryLimitedInformation, false, unchecked((int)processId));
             if (!process.IsInvalid) return new NativeVerificationProcess(process);
             var error = Marshal.GetLastWin32Error();
             process.Dispose();
@@ -119,9 +119,9 @@ internal static class ProtectedServiceIdentity
         }
     }
 
-    private sealed class NativeVerificationService(SafeServiceHandle handle) : IVerificationService
+    private sealed class NativeVerificationService(Handle handle) : IVerificationService
     {
-        internal SafeServiceHandle Handle => handle;
+        internal Handle Handle => handle;
 
         public bool IsTrusted(ProtectedServiceEndpoint endpoint)
         {
@@ -131,7 +131,7 @@ internal static class ProtectedServiceIdentity
         public (uint State, uint ProcessId) Status()
         {
             var status = QueryStatus(handle);
-            return (status.CurrentState, status.ProcessId);
+            return (status.State, status.ProcessId);
         }
 
         public void Dispose()
@@ -144,7 +144,7 @@ internal static class ProtectedServiceIdentity
     {
         public bool Times(out long creation, out long exit)
         {
-            return GetProcessTimes(handle, out creation, out exit, out _, out _);
+            return ProcessNative.GetProcessTimes(handle, out creation, out exit, out _, out _);
         }
 
         public bool IsLocalSystem(ProtectedServiceEndpoint endpoint, IVerificationService service)
@@ -174,8 +174,8 @@ internal static class ProtectedServiceIdentity
         return ConfigurationMatches(endpoint, config.ServiceType, config.Account, config.Command);
     }
 
-    private static bool IsLocalSystem(SafeProcessHandle process, ProtectedServiceEndpoint endpoint,
-        SafeServiceHandle service)
+    internal static bool IsLocalSystem(SafeProcessHandle process, ProtectedServiceEndpoint endpoint,
+        Handle service)
     {
         if (OpenProcessToken(process, TokenQuery, out var token) && !token.IsInvalid)
             using (token)
@@ -188,11 +188,11 @@ internal static class ProtectedServiceIdentity
         return Marshal.GetLastWin32Error() is 5 or 1314 && ConfigurationMatches(endpoint, QueryConfiguration(service));
     }
 
-    private static SafeServiceHandle Open(ProtectedServiceEndpoint endpoint, uint access)
+    private static Handle Open(ProtectedServiceEndpoint endpoint, uint access)
     {
-        using var manager = OpenSCManager(null, null, ScManagerConnect);
+        using var manager = OpenSCManagerW(null, null, ScManagerConnect);
         if (manager.IsInvalid) throw new UnauthorizedAccessException("Cannot inspect service manager.");
-        var service = OpenService(manager, endpoint.ServiceName, access);
+        var service = OpenServiceW(manager, endpoint.ServiceName, access);
         if (!service.IsInvalid) return service;
         service.Dispose();
         throw new InvalidOperationException("Privileged WinMon service is not installed or accessible.");
@@ -200,14 +200,14 @@ internal static class ProtectedServiceIdentity
 
     private sealed class NativeStartupScope(ProtectedServiceEndpoint endpoint, uint access) : IServiceStartupScope
     {
-        private readonly SafeServiceHandle _service = Open(endpoint, access);
+        private readonly Handle _service = Open(endpoint, access);
         public bool IsTrusted => ConfigurationMatches(endpoint, QueryConfiguration(_service));
-        public uint State => QueryStatus(_service).CurrentState;
+        public uint State => QueryStatus(_service).State;
         public TimeProvider Clock => TimeProvider.System;
 
         public bool TryStart(out int error)
         {
-            var started = StartService(_service, 0, IntPtr.Zero);
+            var started = StartServiceW(_service, 0, 0);
             error = Marshal.GetLastWin32Error();
             return started;
         }
@@ -218,25 +218,14 @@ internal static class ProtectedServiceIdentity
         }
     }
 
-    private static ServiceStatusProcess QueryStatus(SafeServiceHandle service)
+    private static Status QueryStatus(Handle service)
     {
-        _ = QueryServiceStatusEx(service, 0, IntPtr.Zero, 0, out var size);
-        if (size < Marshal.SizeOf<ServiceStatusProcess>())
-            throw new UnauthorizedAccessException("Cannot query service.");
-        var memory = Marshal.AllocHGlobal(size);
-        try
-        {
-            if (!QueryServiceStatusEx(service, 0, memory, size, out _))
-                throw new UnauthorizedAccessException("Cannot query service.");
-            return Marshal.PtrToStructure<ServiceStatusProcess>(memory);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(memory);
-        }
+        return ServiceControlNative.QueryStatus(service, out var status)
+            ? status
+            : throw new UnauthorizedAccessException("Cannot query service.");
     }
 
-    private static ServiceConfiguration QueryConfiguration(SafeServiceHandle service)
+    private static ServiceConfiguration QueryConfiguration(Handle service)
     {
         _ = QueryServiceConfig(service, IntPtr.Zero, 0, out var bytes);
         if (bytes is 0 or > 8192) throw new UnauthorizedAccessException("Cannot query service configuration.");
@@ -257,20 +246,6 @@ internal static class ProtectedServiceIdentity
         }
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct ServiceStatusProcess
-    {
-        public uint ServiceType,
-            CurrentState,
-            ControlsAccepted,
-            Win32ExitCode,
-            ServiceSpecificExitCode,
-            CheckPoint,
-            WaitHint,
-            ProcessId,
-            ServiceFlags;
-    }
-
     private sealed record ServiceConfiguration(uint ServiceType, string? Account, string? Command);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -282,36 +257,9 @@ internal static class ProtectedServiceIdentity
         public IntPtr Dependencies, ServiceStartName, DisplayName;
     }
 
-    private sealed class SafeServiceHandle : SafeHandleZeroOrMinusOneIsInvalid
-    {
-        public SafeServiceHandle() : base(true)
-        {
-        }
-
-        protected override bool ReleaseHandle()
-        {
-            return CloseServiceHandle(handle);
-        }
-    }
-
-    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern SafeServiceHandle OpenSCManager(string? machine, string? database, uint access);
-
-    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern SafeServiceHandle OpenService(SafeServiceHandle manager, string serviceName, uint access);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool StartService(SafeServiceHandle service, int arguments, IntPtr vectors);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryServiceStatusEx(SafeServiceHandle service, int level, IntPtr memory, int size,
-        out int needed);
-
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryServiceConfig(SafeServiceHandle service, IntPtr memory, uint size, out uint needed);
+    private static extern bool QueryServiceConfig(Handle service, IntPtr memory, uint size, out uint needed);
 
     [DllImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -319,19 +267,6 @@ internal static class ProtectedServiceIdentity
         OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit,
-        uint processId);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetProcessTimes(SafeProcessHandle process, out long creation, out long exit,
-        out long kernel, out long user);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
-
-    [DllImport("advapi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseServiceHandle(IntPtr service);
+    internal static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
 }

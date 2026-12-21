@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Microsoft.Win32.SafeHandles;
+using static MonCore.Windows.Monitoring.ServiceControlNative;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -8,7 +8,7 @@ public static class NetworkServiceProcess
 {
     public static NetworkServiceProcessStatus Read()
     {
-        return Read(OpenManager, OpenService, QueryStatus);
+        return Read(OpenManager, OpenService, QueryProcess);
     }
 
     internal static NetworkServiceProcessStatus Read(Func<Handle> openManager,
@@ -37,49 +37,11 @@ public static class NetworkServiceProcess
         return (service, Marshal.GetLastWin32Error());
     }
 
-    private static (bool Succeeded, uint State, uint ProcessId) QueryStatus(Handle service)
+    private static (bool Succeeded, uint State, uint ProcessId) QueryProcess(Handle service)
     {
-        var succeeded = QueryServiceStatusEx(service, 0, out var status, Marshal.SizeOf<Status>(), out _);
+        var succeeded = QueryStatus(service, out var status);
         return (succeeded, status.State, status.ProcessId);
     }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Status
-    {
-        public uint Type, State, Controls, ExitCode, ServiceExitCode, Checkpoint, WaitHint, ProcessId, Flags;
-    }
-
-    internal sealed class Handle : SafeHandleZeroOrMinusOneIsInvalid
-    {
-        public Handle() : base(true)
-        {
-        }
-
-        internal Handle(IntPtr value) : base(false)
-        {
-            SetHandle(value);
-        }
-
-        protected override bool ReleaseHandle()
-        {
-            return CloseServiceHandle(handle);
-        }
-    }
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern Handle OpenSCManagerW(string? machine, string? database, uint access);
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern Handle OpenServiceW(Handle manager, string name, uint access);
-
-    [DllImport("advapi32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryServiceStatusEx(Handle service, int level, out Status status, int size,
-        out int needed);
-
-    [DllImport("advapi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseServiceHandle(IntPtr service);
 }
 
 /// <param name="ProcessId">The running own-process service PID; null if stopped or unavailable.</param>

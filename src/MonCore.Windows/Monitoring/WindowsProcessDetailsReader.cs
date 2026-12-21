@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 using MonCore.Monitoring;
+using static MonCore.Windows.Monitoring.ProcessNative;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -446,15 +447,6 @@ public static class WindowsProcessDetailsReader
             SignatureSettings = IntPtr.Zero;
         }
     }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit,
-        int processId);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetProcessTimes(SafeProcessHandle process, out long created, out long exited,
-        out long kernel, out long user);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

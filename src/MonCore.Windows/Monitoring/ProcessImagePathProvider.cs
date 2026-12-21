@@ -79,8 +79,8 @@ internal sealed class ProcessImagePathProvider
 
     private string Read(int processId, long created)
     {
-        using var handle = NativeMethods.OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, processId);
-        if (handle.IsInvalid || !NativeMethods.GetProcessTimes(handle, out var actual, out _, out _, out _) ||
+        using var handle = ProcessNative.OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, processId);
+        if (handle.IsInvalid || !ProcessNative.GetProcessTimes(handle, out var actual, out _, out _, out _) ||
             actual != created) return "";
         var length = _pathBuffer.Length;
         return NativeMethods.QueryFullProcessImageNameW(handle, 0, _pathBuffer, ref length)
@@ -159,15 +159,6 @@ internal sealed class ProcessImagePathProvider
 
     private static class NativeMethods
     {
-        [DllImport("kernel32.dll", SetLastError = true)]
-        public static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit,
-            int processId);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool GetProcessTimes(SafeProcessHandle process, out long created, out long exited,
-            out long kernel, out long user);
-
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool QueryFullProcessImageNameW(SafeProcessHandle process, uint flags, [Out] char[] path,

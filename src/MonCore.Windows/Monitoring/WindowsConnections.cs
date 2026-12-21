@@ -2,8 +2,8 @@ using System.ComponentModel;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
-using Microsoft.Win32.SafeHandles;
 using MonCore.Monitoring;
+using static MonCore.Windows.Monitoring.ProcessNative;
 
 namespace MonCore.Windows.Monitoring;
 
@@ -378,15 +378,6 @@ public static class WindowsConnections
                 }
             }
         }
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit,
-            int processId);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetProcessTimes(SafeProcessHandle process, out long creation, out long exit,
-            out long kernel, out long user);
     }
 
     [DllImport("iphlpapi.dll", ExactSpelling = true)]
