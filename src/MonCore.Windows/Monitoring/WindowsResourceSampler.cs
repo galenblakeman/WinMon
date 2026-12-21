@@ -207,11 +207,11 @@ internal sealed class WindowsResourceSampler : IDisposable
     private sealed class DiskCounter
     {
         private string? _name;
-        private SafePdhQuery? _query;
+        private PdhNative.Query? _query;
         private IntPtr _idleCounter, _bytesCounter, _readCounter, _writeCounter, _responseCounter, _queueCounter;
         private bool _baseline;
         private long _timestamp;
-        private readonly DiskSpaceReader _spaceReader = new();
+        private readonly ThrottledRead<(ulong Free, ulong Total)?> _spaceReader = CreateDiskSpaceReader();
 
         public (string Name, double? Active, double? Bytes, double? Read, double? Write,
             double? Response, double? Queue, ulong? Free, ulong? Total) Read(string? name)
@@ -290,66 +290,31 @@ internal sealed class WindowsResourceSampler : IDisposable
         }
     }
 
-    internal sealed class DiskSpaceReader(Func<string, Task<(ulong Free, ulong Total)?>>? read = null)
+    /// <summary>Reads free space every 30 seconds off the sampling thread and keeps it for one missed refresh.</summary>
+    internal static ThrottledRead<(ulong Free, ulong Total)?> CreateDiskSpaceReader(
+        Func<string, Task<(ulong Free, ulong Total)?>>? read = null)
     {
-        private static readonly long RefreshInterval = 30 * Stopwatch.Frequency;
-        private static readonly long MaximumAge = 2 * RefreshInterval;
-        private readonly Func<string, Task<(ulong Free, ulong Total)?>> _read = read ?? StartRead;
-        private Task<(ulong Free, ulong Total)?>? _pending;
-        private (ulong Free, ulong Total)? _space;
-        private long _observedAt;
-        private long _nextRead;
-        private bool _discardPending;
+        return new ThrottledRead<(ulong Free, ulong Total)?>(30 * Stopwatch.Frequency, 60 * Stopwatch.Frequency,
+            read ?? ReadDiskSpace);
+    }
 
-        internal (ulong Free, ulong Total)? Read(string name, long now)
+    private static Task<(ulong Free, ulong Total)?> ReadDiskSpace(string name)
+    {
+        return Task.Run<(ulong, ulong)?>(() =>
         {
-            if (_pending is { IsCompleted: true } finished)
+            try
             {
-                if (finished.IsCompletedSuccessfully && !_discardPending)
-                {
-                    _space = finished.Result;
-                    _observedAt = now;
-                }
-
-                _ = finished.Exception;
-                _pending = null;
-                _discardPending = false;
+                var drive = new DriveInfo(name + "\\");
+                return drive.IsReady
+                    ? ((ulong)Math.Max(0, drive.AvailableFreeSpace), (ulong)Math.Max(0, drive.TotalSize))
+                    : null;
             }
-
-            if (_pending is null && now >= _nextRead)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+                                           or NotSupportedException or SecurityException)
             {
-                _nextRead = now + RefreshInterval;
-                _pending = _read(name);
+                return null;
             }
-
-            return now - _observedAt <= MaximumAge ? _space : null;
-        }
-
-        internal void Reset()
-        {
-            _space = null;
-            _nextRead = 0;
-            _discardPending = _pending is not null;
-        }
-
-        private static Task<(ulong Free, ulong Total)?> StartRead(string name)
-        {
-            return Task.Run<(ulong, ulong)?>(() =>
-            {
-                try
-                {
-                    var drive = new DriveInfo(name + "\\");
-                    return drive.IsReady
-                        ? ((ulong)Math.Max(0, drive.AvailableFreeSpace), (ulong)Math.Max(0, drive.TotalSize))
-                        : null;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
-                                               or NotSupportedException or SecurityException)
-                {
-                    return null;
-                }
-            });
-        }
+        });
     }
 
     private ResourceSample ReadNetwork(ResourceSample result, string? networkInterfaceId)

@@ -12,7 +12,7 @@ public sealed class DiskSpaceReaderTests
     {
         var pending = new TaskCompletionSource<(ulong Free, ulong Total)?>();
         var calls = 0;
-        var reader = new WindowsResourceSampler.DiskSpaceReader(_ => ++calls == 1
+        var reader = WindowsResourceSampler.CreateDiskSpaceReader(_ => ++calls == 1
             ? Task.FromResult<(ulong, ulong)?>((100, 200))
             : pending.Task);
         var second = Stopwatch.Frequency;
@@ -33,7 +33,7 @@ public sealed class DiskSpaceReaderTests
         var previous = new TaskCompletionSource<(ulong Free, ulong Total)?>();
         var current = new TaskCompletionSource<(ulong Free, ulong Total)?>();
         var reads = new List<string>();
-        var reader = new WindowsResourceSampler.DiskSpaceReader(volume =>
+        var reader = WindowsResourceSampler.CreateDiskSpaceReader(volume =>
         {
             reads.Add(volume);
             return volume == "C:" ? previous.Task : current.Task;

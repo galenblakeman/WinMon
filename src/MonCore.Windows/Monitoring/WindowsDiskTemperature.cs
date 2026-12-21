@@ -8,21 +8,15 @@ namespace MonCore.Windows.Monitoring;
 /// <summary>Throttled read-only storage queries for one configured volume.</summary>
 internal sealed class WindowsDiskTemperature
 {
-    private static readonly long Interval = 15 * Stopwatch.Frequency;
-    private static readonly long MaximumAge = 30 * Stopwatch.Frequency;
     private readonly Func<long> _timestamp;
-    private readonly Func<string, Task<(double? Celsius, long ReadAt)>> _startRead;
+    private readonly ThrottledRead<double?> _read;
     private string? _volume;
-    private Task<(double? Celsius, long ReadAt)>? _pending;
-    private long _nextRead;
-    private (double? Celsius, long ReadAt) _last;
-    private bool _discardPending;
 
-    internal WindowsDiskTemperature(Func<long>? timestamp = null,
-        Func<string, Task<(double? Celsius, long ReadAt)>>? startRead = null)
+    internal WindowsDiskTemperature(Func<long>? timestamp = null, Func<string, Task<double?>>? startRead = null)
     {
         _timestamp = timestamp ?? Stopwatch.GetTimestamp;
-        _startRead = startRead ?? StartRead;
+        _read = new ThrottledRead<double?>(15 * Stopwatch.Frequency, 30 * Stopwatch.Frequency,
+            startRead ?? (volume => Task.Run(() => Query(volume))));
     }
 
     internal double? Read(string? volume)
@@ -33,35 +27,13 @@ internal sealed class WindowsDiskTemperature
             _volume = volume;
         }
 
-        var now = _timestamp();
-        if (_pending is { IsCompleted: true } finished)
-        {
-            if (finished.IsCompletedSuccessfully && !_discardPending) _last = finished.Result;
-            _ = finished.Exception;
-            _pending = null;
-            _discardPending = false;
-        }
-
-        if (_pending is null && now >= _nextRead &&
-            volume is { Length: 2 } && char.IsAsciiLetter(volume[0]) && volume[1] == ':')
-        {
-            _nextRead = now + Interval;
-            _pending = _startRead(volume);
-        }
-
-        return now - _last.ReadAt <= MaximumAge ? _last.Celsius : null;
-    }
-
-    private static Task<(double? Celsius, long ReadAt)> StartRead(string volume)
-    {
-        return Task.Run(() => (Query(volume), Stopwatch.GetTimestamp()));
+        var valid = volume is { Length: 2 } && char.IsAsciiLetter(volume[0]) && volume[1] == ':';
+        return _read.Read(valid ? volume : null, _timestamp());
     }
 
     internal void Reset()
     {
-        _last = default;
-        _nextRead = 0;
-        _discardPending = _pending is not null;
+        _read.Reset();
     }
 
     internal static double? Query(string volume)
