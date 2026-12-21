@@ -373,7 +373,7 @@ public partial class ConnectionsView
         return _frame?.Available == true
             ? ConnectionQuery.Build(_frame, _processes, _networkEnabled ? _network : null, _history, _capture,
                 new ConnectionQueryOptions((ConnectionSortMetric)_settings.Sort, appsOnly, search, _networkEnabled,
-                    _settings.TrafficSeconds, Strings.ConnectionsUnknownProcess))
+                    _settings.TrafficSeconds, Strings.ConnectionsUnknownProcess), _trafficTotals)
             : [];
     }
 

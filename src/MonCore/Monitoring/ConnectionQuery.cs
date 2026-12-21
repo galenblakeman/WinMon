@@ -79,6 +79,15 @@ public static class ConnectionQuery
         IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network,
         IReadOnlyList<ConnectionCapture> history, ConnectionCapture? capture, ConnectionQueryOptions? options = null)
     {
+        return Build(frame, processes, network, history, capture, options, null);
+    }
+
+    /// <summary>Builds the rows reusing traffic totals the caller already computed for the same history, capture and period.</summary>
+    internal static IReadOnlyList<ConnectionQueryRow> Build(NetworkConnectionsFrame? frame,
+        IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network,
+        IReadOnlyList<ConnectionCapture> history, ConnectionCapture? capture, ConnectionQueryOptions? options,
+        ConnectionTrafficTotals? knownTotals)
+    {
         ArgumentNullException.ThrowIfNull(processes);
         ArgumentNullException.ThrowIfNull(history);
         options ??= new ConnectionQueryOptions();
@@ -88,7 +97,7 @@ public static class ConnectionQuery
         MergeFlowGroups(network, networkMembers, processes, groups);
         var readings = Readings(network);
         var totals = options.NetworkEnabled
-            ? ConnectionTrafficTotals.Build(history, capture, options.TrafficSeconds)
+            ? knownTotals ?? ConnectionTrafficTotals.Build(history, capture, options.TrafficSeconds)
             : null;
         var effectiveSort = !options.NetworkEnabled && IsTrafficSort(options.Sort)
             ? ConnectionSortMetric.Tcp
