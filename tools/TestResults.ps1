@@ -105,10 +105,8 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
             $expectedSkips["WinMon.Tests/SharedFanSelectionFollowsDraftGpuAndAppliesOnlyOnSave($save)"] = 'Optional sensors require the desktop build.'
         }
         foreach ($name in @('Check_Cancellation_ReturnsFailureWithoutMutation', 'Check_NewSignedCliOffer_ReportsItWithoutWritingFiles',
-                'Check_RejectsRedirectOutsideGitHubOrigins', 'Check_RejectsTamperedSignatureAndProductMismatch',
-                'Check_StaleRelease_ReportsCurrentVersion', 'Install_CleansOnlyOldProductInstallers',
-                'Install_CorruptPayload_DoesNotLaunchAndCleansStaging',
-                'Install_InstalledCopy_VerifiesAndLaunchesMatchingInstaller', 'Install_OversizedChunkedPayload_DoesNotLaunchOrRetainIt',
+                'Check_RejectsTamperedSignatureAndProductMismatch', 'Check_StaleRelease_ReportsCurrentVersion',
+                'Install_CleansOnlyOldProductInstallers', 'Install_InstalledCopy_VerifiesAndLaunchesMatchingInstaller',
                 'Install_PortableCopy_VerifiesMatchingArchiveWithoutLaunchingInstaller', 'Install_StalledPayload_TimesOutWithoutLaunching')) {
             $expectedSkips["WinMon.Cli.Tests/$name"] = 'GitHub updates are disabled for Microsoft Store builds.'
             $expectedSkips["WinMon.Mcp.Tests/$name"] = 'GitHub updates are disabled for Microsoft Store builds.'

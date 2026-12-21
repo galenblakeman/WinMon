@@ -32,7 +32,7 @@ public abstract class ToolInstallationDetectionTestsBase
     [TestCase("invalid-executable", false)]
     public async Task InstallationSelectionRespectsRegistryAndBuildPolicy(string kind, bool installed)
     {
-        if (await AssertStoreBoundaryIfDisabled()) return;
+        RequireGitHubUpdates();
         using var probe = new Probe(Template);
         var directory = Path.Combine(probe.Root, "install");
         object? location = kind == "missing-value" ? null :
@@ -75,7 +75,7 @@ public abstract class ToolInstallationDetectionTestsBase
     [TestCase(true)]
     public async Task ExplicitDetectionOverridePrecedesMissingExecutableOrStorePolicy(bool installed)
     {
-        if (await AssertStoreBoundaryIfDisabled()) return;
+        RequireGitHubUpdates();
         using var probe = new Probe(Template) { Executable = null };
         await probe.AssertSelection(installed, installed);
         Assert.That(probe.ProcessPathCalls, Is.EqualTo(1));
@@ -85,7 +85,7 @@ public abstract class ToolInstallationDetectionTestsBase
     [Test]
     public async Task CheckOnlyOrStoreBuildNeverInvokesInstallationDetection()
     {
-        if (await AssertStoreBoundaryIfDisabled()) return;
+        RequireGitHubUpdates();
         using var probe = new Probe(Template);
         var result = await probe.Run(ToolUpdateAction.Check);
         Assert.That(result, Is.Zero);
@@ -114,7 +114,7 @@ public abstract class ToolInstallationDetectionTestsBase
     public async Task OfferAndRedirectPoliciesPrecedeDetectionOrRespectStorePolicy(string mode, int expected,
         int requests)
     {
-        if (await AssertStoreBoundaryIfDisabled()) return;
+        RequireGitHubUpdates();
         using var probe = new Probe(Template) { Mode = mode };
         Assert.That(await probe.Run(ToolUpdateAction.Check), Is.EqualTo(expected));
         Assert.That(probe.Requests.Count, Is.EqualTo(requests));
@@ -136,7 +136,7 @@ public abstract class ToolInstallationDetectionTestsBase
     public async Task VerifiedInertPayloadsPreserveRetentionAndFakeLauncherCleanup(string mode, bool installed,
         int expected, int launches, bool retained)
     {
-        if (await AssertStoreBoundaryIfDisabled()) return;
+        RequireGitHubUpdates();
         using var probe = new Probe(Template) { Mode = "payload-" + mode };
         var directory = Path.Combine(probe.Root, "registered");
         probe.Executable = Path.Combine(directory, Template.ExecutableName);
@@ -159,7 +159,7 @@ public abstract class ToolInstallationDetectionTestsBase
     [Test]
     public async Task PreCancelledInstallReturns130WithoutHttpDetectionOrStagingOrRespectsStorePolicy()
     {
-        if (await AssertStoreBoundaryIfDisabled()) return;
+        RequireGitHubUpdates();
         using var probe = new Probe(Template);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -176,7 +176,7 @@ public abstract class ToolInstallationDetectionTestsBase
     [TestCase("checksum", "The update checksum is invalid.")]
     public async Task RejectedPayloadsNeverInvokeTheLauncherAndCleanOwnedStaging(string kind, string expectedError)
     {
-        if (await AssertStoreBoundaryIfDisabled()) return;
+        RequireGitHubUpdates();
         using var probe = new Probe(Template) { Mode = "payload-" + kind };
         Assert.That(await probe.Run(ToolUpdateAction.Install), Is.EqualTo(1));
         Assert.That(probe.AssetRequests, Is.EqualTo(new[] { probe.AssetName(false) }));
@@ -186,9 +186,10 @@ public abstract class ToolInstallationDetectionTestsBase
         Assert.That(Directory.GetDirectories(probe.Root), Is.Empty);
     }
 
-    private async Task<bool> AssertStoreBoundaryIfDisabled()
+    [Test]
+    public async Task StoreBuild_RejectsBeforeContactingGitHub()
     {
-        if (UpdatePolicy.GitHubUpdatesEnabled) return false;
+        if (UpdatePolicy.GitHubUpdatesEnabled) Assert.Ignore("This assertion only applies to the Store build.");
         using var probe = new Probe(Template);
         var result = await probe.Run(ToolUpdateAction.Install, true);
         Assert.That(result, Is.EqualTo(1));
@@ -198,7 +199,13 @@ public abstract class ToolInstallationDetectionTestsBase
         Assert.That(probe.Launches, Is.Zero);
         Assert.That(probe.Error.ToString(), Is.Not.Empty);
         Assert.That(Directory.Exists(probe.Root), Is.False);
-        return true;
+    }
+
+    private static void RequireGitHubUpdates()
+    {
+        // The Store build checks its boundary once, in StoreBuild_RejectsBeforeContactingGitHub.
+        if (!UpdatePolicy.GitHubUpdatesEnabled)
+            Assert.Pass("GitHub updates are disabled for Microsoft Store builds.");
     }
 
     private sealed class Probe : IDisposable
