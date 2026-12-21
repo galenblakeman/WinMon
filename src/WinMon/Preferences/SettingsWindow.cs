@@ -1754,21 +1754,10 @@ public sealed partial class SettingsWindow : Window
         SetNetworkMonitoringBusy(true);
         try
         {
-            NetworkMonitoringChangeResult result;
-            try
-            {
-                result = await _changeNetworkMonitoring(enabled, _networkMonitoringCancellation!.Token);
-                if (_networkMonitoringCancellation!.IsCancellationRequested)
-                    result = new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Cancelled);
-            }
-            catch (OperationCanceledException) when (_networkMonitoringCancellation!.IsCancellationRequested)
-            {
-                result = new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Cancelled);
-            }
-            catch
-            {
-                result = new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed);
-            }
+            var result = await GuardServiceChangeAsync(
+                token => _changeNetworkMonitoring(enabled, token), _networkMonitoringCancellation!,
+                new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Cancelled),
+                new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed));
 
             ShowNetworkMonitoringStatus(result.State);
             // The coordinator verifies authorized collection health; warming up is a successful subscription.
@@ -1799,21 +1788,10 @@ public sealed partial class SettingsWindow : Window
         SetNetworkMonitoringBusy(true);
         try
         {
-            NetworkMonitoringChangeResult result;
-            try
-            {
-                result = await _removeNetworkService(_networkMonitoringCancellation!.Token);
-                if (_networkMonitoringCancellation!.IsCancellationRequested)
-                    result = new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Cancelled);
-            }
-            catch (OperationCanceledException) when (_networkMonitoringCancellation!.IsCancellationRequested)
-            {
-                result = new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Cancelled);
-            }
-            catch
-            {
-                result = new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed);
-            }
+            var result = await GuardServiceChangeAsync(
+                _removeNetworkService, _networkMonitoringCancellation!,
+                new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Cancelled),
+                new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed));
 
             ShowNetworkMonitoringStatus(result.Success ? NetworkMonitoringState.Disabled : result.State);
             if (result.Success)
@@ -1862,6 +1840,25 @@ public sealed partial class SettingsWindow : Window
         _removeNetworkMonitoringServiceButton.IsEnabled =
             NetworkSetupBroker.Supported && _removeNetworkService is not null;
         UpdateRepairButton();
+    }
+
+    /// <summary>Runs a service change, reporting a cancelled or thrown change as its result.</summary>
+    private static async Task<T> GuardServiceChangeAsync<T>(Func<CancellationToken, Task<T>> change,
+        CancellationTokenSource cancellation, T cancelled, T failed)
+    {
+        try
+        {
+            var result = await change(cancellation.Token);
+            return cancellation.IsCancellationRequested ? cancelled : result;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return cancelled;
+        }
+        catch
+        {
+            return failed;
+        }
     }
 
     private void SettingsWindow_Closing(object? sender, CancelEventArgs e)
@@ -1928,21 +1925,10 @@ public sealed partial class SettingsWindow : Window
         SetCpuTemperatureMonitoringBusy(true);
         try
         {
-            SensorMonitoringChangeResult result;
-            try
-            {
-                result = await _changeCpuTemperatureMonitoring(enabled, _cpuTemperatureMonitoringCancellation!.Token);
-                if (_cpuTemperatureMonitoringCancellation!.IsCancellationRequested)
-                    result = new SensorMonitoringChangeResult(false, SensorMonitoringState.Cancelled);
-            }
-            catch (OperationCanceledException) when (_cpuTemperatureMonitoringCancellation!.IsCancellationRequested)
-            {
-                result = new SensorMonitoringChangeResult(false, SensorMonitoringState.Cancelled);
-            }
-            catch
-            {
-                result = new SensorMonitoringChangeResult(false, SensorMonitoringState.Failed);
-            }
+            var result = await GuardServiceChangeAsync(
+                token => _changeCpuTemperatureMonitoring(enabled, token), _cpuTemperatureMonitoringCancellation!,
+                new SensorMonitoringChangeResult(false, SensorMonitoringState.Cancelled),
+                new SensorMonitoringChangeResult(false, SensorMonitoringState.Failed));
 
             ShowCpuTemperatureMonitoringStatus(result.State);
             if (!result.Success)
@@ -1970,21 +1956,10 @@ public sealed partial class SettingsWindow : Window
         SetCpuTemperatureMonitoringBusy(true);
         try
         {
-            SensorMonitoringChangeResult result;
-            try
-            {
-                result = await _removeCpuTemperatureService(_cpuTemperatureMonitoringCancellation!.Token);
-                if (_cpuTemperatureMonitoringCancellation!.IsCancellationRequested)
-                    result = new SensorMonitoringChangeResult(false, SensorMonitoringState.Cancelled);
-            }
-            catch (OperationCanceledException) when (_cpuTemperatureMonitoringCancellation!.IsCancellationRequested)
-            {
-                result = new SensorMonitoringChangeResult(false, SensorMonitoringState.Cancelled);
-            }
-            catch
-            {
-                result = new SensorMonitoringChangeResult(false, SensorMonitoringState.Failed);
-            }
+            var result = await GuardServiceChangeAsync(
+                _removeCpuTemperatureService, _cpuTemperatureMonitoringCancellation!,
+                new SensorMonitoringChangeResult(false, SensorMonitoringState.Cancelled),
+                new SensorMonitoringChangeResult(false, SensorMonitoringState.Failed));
 
             ShowCpuTemperatureMonitoringStatus(result.Success ? SensorMonitoringState.Disabled : result.State);
             if (result.Success)
