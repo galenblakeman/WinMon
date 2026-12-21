@@ -181,6 +181,7 @@
             BorderThickness="0"
             ContextMenuOpening="OnServiceMenuOpening"
             Foreground="{DynamicResource Text}"
+            MouseDoubleClick="OnProperties"
             PreviewMouseRightButtonDown="OnRowRightClick"
             ScrollViewer.HorizontalScrollBarVisibility="Auto"
             ScrollViewer.ScrollChanged="OnScrollChanged"

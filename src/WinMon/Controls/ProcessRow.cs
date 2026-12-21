@@ -354,6 +354,16 @@ public sealed class ProcessRow : Grid
     public ProcessRow()
     {
         Height = 36;
+        MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ClickCount != 2 ||
+                e.OriginalSource is DependencyObject source && (ReferenceEquals(source, _pin) || _pin.IsAncestorOf(source)) ||
+                _usage is not { } usage || _properties is null)
+                return;
+            _properties(new ProcessDetailsSnapshot(usage, _grouped, _sampleAt, _historical?.Invoke() == true,
+                !_unavailable, _state, _sampleKey));
+            e.Handled = true;
+        };
         PreviewMouseDown += (_, _) =>
         {
             if (_usage is { } usage) ProcessSelected?.Invoke(usage, _grouped);

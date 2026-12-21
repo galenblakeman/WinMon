@@ -55,6 +55,7 @@
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                  SelectionChanged="OnSelectionChanged" PreviewMouseRightButtonDown="OnRowRightClick"
+                 MouseDoubleClick="OnProperties"
                  ContextMenuOpening="OnMenuOpening">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
