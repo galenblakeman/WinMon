@@ -33,6 +33,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
 {
     private readonly TimeProvider _timeProvider = timeProvider;
     internal Func<string, CancellationToken, Task>? MainFeatureDiagnostics { get; init; }
+    internal Func<string, CancellationToken, Task>? MainDesignFixture { get; init; }
 
     internal WindowDiagnostics(MainWindow window) : this(window, TimeProvider.System)
     {
@@ -330,7 +331,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         var idleCpu = (self.TotalProcessorTime - idleStartCpu).TotalSeconds / idleSeconds /
             Environment.ProcessorCount * 100;
         self.Refresh();
-        await CaptureDesignFixtureAsync(outputDirectory, cancellationToken);
+        await (MainDesignFixture ?? CaptureDesignFixtureAsync)(outputDirectory, cancellationToken);
         var measurementSeconds = _timeProvider.GetElapsedTime(started).TotalSeconds;
         var report = new
         {

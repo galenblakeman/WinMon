@@ -35,6 +35,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var recording = new MainDiagnosticRecording(window);
         var clock = new DiagnosticClock();
         var featureCalls = 0;
+        var designCalls = 0;
         var featureStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finishFeature = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
@@ -56,6 +57,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         await finishFeature.Task.WaitAsync(featureToken);
                         await File.WriteAllTextAsync(Path.Combine(featureOutput, "features.json"),
                             """{"FixtureReport":true}""", featureToken);
+                    },
+                    // DesignDiagnosticPreservesChartsReportsSelectionsAndOriginalWindowLifetime covers the fixture itself.
+                    MainDesignFixture = (designOutput, designToken) =>
+                    {
+                        designCalls++;
+                        Assert.That(designOutput, Is.EqualTo(output));
+                        Assert.That(designToken, Is.EqualTo(token));
+                        Assert.That(File.Exists(Path.Combine(output, "smoke.json")), Is.False);
+                        return Task.CompletedTask;
                     }
                 };
                 var diagnostic = diagnostics.CaptureDiagnosticAsync(output, token);
@@ -109,9 +119,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(scope.TimedOut, Is.False);
             });
             foreach (var name in new[]
-                         { "features.json", "disks.json", "snapshot.json", "light.png", "range-wide-200.png" })
+                         { "features.json", "disks.json", "light.png", "range-wide-200.png" })
                 Assert.That(File.Exists(Path.Combine(_directory, name)), Is.True, name);
             Assert.That(featureCalls, Is.EqualTo(1));
+            Assert.That(designCalls, Is.EqualTo(1));
             using var feature = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "features.json")));
             Assert.That(feature.RootElement.GetProperty("FixtureReport").GetBoolean(), Is.True);
             var images = Directory.GetFiles(_directory, "*.png");
