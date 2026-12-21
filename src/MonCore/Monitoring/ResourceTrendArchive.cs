@@ -153,7 +153,7 @@ public sealed class ResourceTrendArchive
         }
 
         _breakNext = false;
-        Prune(end);
+        Prune(end, clockChanged);
     }
 
     private bool TryAdvanceClock(MonitorSample sample, DateTimeOffset start, DateTimeOffset end, out bool clockChanged)
@@ -355,16 +355,9 @@ public sealed class ResourceTrendArchive
         if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Resource trend archive is too large.");
         await using var compressed = new GZipStream(stream, CompressionMode.Decompress);
         await using var decoded = new MemoryStream();
-        var buffer = new byte[8192];
-        for (;;)
-        {
-            var count = await compressed.ReadAsync(buffer, token);
-            if (count == 0) break;
-            if (decoded.Length > MaximumDecodedBytes - count)
-                throw new InvalidDataException("Resource trend archive expands too large.");
-            await decoded.WriteAsync(buffer.AsMemory(0, count), token);
-        }
-
+        await using (var budget = new BoundedStream(decoded, MaximumDecodedBytes,
+                         "Resource trend archive expands too large."))
+            await compressed.CopyToAsync(budget, token);
         decoded.Position = 0;
         try
         {
@@ -387,36 +380,23 @@ public sealed class ResourceTrendArchive
     {
         Validate(state);
         token.ThrowIfCancellationRequested();
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
+        await AtomicFile.WriteAsync(path, async output =>
         {
-            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                4096, FileOptions.Asynchronous))
-            using (var encoded = new BoundedWriteStream(output, MaximumFileBytes,
-                "Resource trend archive is too large."))
-            {
-                await using (var compressed = new GZipStream(encoded, compressionLevel, true))
-                using (var decoded = new BoundedWriteStream(compressed, MaximumDecodedBytes,
-                           "Resource trend archive expands too large."))
-                    await ResourceTrendJson.WriteAsync(decoded, state, token).ConfigureAwait(false);
-                output.Flush(true); // A renamed file must not be empty or cut short after a power loss.
-            }
-            token.ThrowIfCancellationRequested();
-            File.Move(temporary, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+            using var encoded = new BoundedStream(output, MaximumFileBytes, "Resource trend archive is too large.");
+            await using (var compressed = new GZipStream(encoded, compressionLevel, true))
+            using (var decoded = new BoundedStream(compressed, MaximumDecodedBytes,
+                       "Resource trend archive expands too large."))
+                await ResourceTrendJson.WriteAsync(decoded, state, token).ConfigureAwait(false);
+        }, token).ConfigureAwait(false);
     }
 
-    private void Prune(DateTimeOffset now)
+    private void Prune(DateTimeOffset now, bool clockChanged)
     {
         var oldest = now.UtcDateTime.AddDays(-7).Ticks;
         while (_buckets.Count > 0 && _buckets.First().Key <= oldest - TimeSpan.TicksPerMinute)
             _buckets.Remove(_buckets.First().Key);
-        while (_buckets.Count > 0 && _buckets.Last().Key >= now.UtcTicks + TimeSpan.TicksPerMinute)
+        // Future buckets appear only after the wall clock moves back (Add ignores samples behind a restored archive); Last() walks every bucket.
+        while (clockChanged && _buckets.Count > 0 && _buckets.Last().Key >= now.UtcTicks + TimeSpan.TicksPerMinute)
             _buckets.Remove(_buckets.Last().Key);
         while (_buckets.Count > RetainedMinutes) _buckets.Remove(_buckets.First().Key);
     }

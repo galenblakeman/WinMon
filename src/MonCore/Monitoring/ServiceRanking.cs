@@ -35,19 +35,22 @@ public sealed record ServiceRanking(
     private static ServiceRanking Build(IReadOnlyList<ServiceFrame> history, bool workers, int first, int count,
         Dictionary<string, Totals> groups, Dictionary<(int, long), Totals> processes)
     {
+        var duration = 0d;
         for (var i = first; i < history.Count; i++)
         {
             var frame = history[i];
+            var seconds = ProcessRanking.IntervalWeight(frame.Sample);
+            duration += seconds;
             for (var j = 0; j < frame.Groups.Count; j++)
             {
                 var group = frame.Groups[j];
                 groups.TryGetValue(group.Key, out var groupTotal);
-                groups[group.Key] = groupTotal.Add(frame.Index.Metrics(j, workers));
+                groups[group.Key] = groupTotal.Add(frame.Index.Metrics(j, workers), seconds);
                 foreach (var process in group.Processes)
                 {
                     var key = (process.ProcessId, process.CreationTicks);
                     processes.TryGetValue(key, out var processTotal);
-                    processes[key] = processTotal.Add(process.CpuPercent, process.IoBytesPerSecond);
+                    processes[key] = processTotal.Add(process.CpuPercent, process.IoBytesPerSecond, seconds);
                 }
             }
         }
@@ -60,11 +63,11 @@ public sealed record ServiceRanking(
         {
             var group = latest.Groups[j];
             groupMetrics.Add(group.Key,
-                groups.GetValueOrDefault(group.Key).Average(count, latest.Index.Metrics(j, workers).PrivateBytes));
+                groups.GetValueOrDefault(group.Key).Average(duration, latest.Index.Metrics(j, workers).PrivateBytes));
             foreach (var process in group.Processes)
             {
                 var key = (process.ProcessId, process.CreationTicks);
-                processMetrics.Add(key, processes.GetValueOrDefault(key).Average(count, process.PrivateBytes));
+                processMetrics.Add(key, processes.GetValueOrDefault(key).Average(duration, process.PrivateBytes));
             }
         }
 
@@ -73,22 +76,23 @@ public sealed record ServiceRanking(
 
     private readonly record struct Totals(double Cpu, double Io, bool HasCpu, bool HasIo)
     {
-        public Totals Add(ServiceMetrics metrics)
+        public Totals Add(ServiceMetrics metrics, double seconds)
         {
-            return Add(metrics.Cpu, metrics.Io);
+            return Add(metrics.Cpu, metrics.Io, seconds);
         }
 
-        public Totals Add(double? cpu, double? io)
+        public Totals Add(double? cpu, double? io, double seconds)
         {
-            return new Totals(Cpu + (cpu ?? 0), Io + (io ?? 0),
+            return new Totals(Cpu + (cpu ?? 0) * seconds, Io + (io ?? 0) * seconds,
                 HasCpu || cpu.HasValue, HasIo || io.HasValue);
         }
 
-        // Match ProcessRanking: divide by every interval in the window; no readable I/O remains unavailable.
-        public ServiceMetrics Average(int count, ulong? memory)
+        // Match ProcessRanking: weight each interval by its seconds over the whole window; no readable I/O
+        // remains unavailable.
+        public ServiceMetrics Average(double duration, ulong? memory)
         {
-            return new ServiceMetrics(count > 0 && HasCpu ? Cpu / count : null,
-                memory, count > 0 && HasIo ? Io / count : null);
+            return new ServiceMetrics(duration > 0 && HasCpu ? Cpu / duration : null,
+                memory, duration > 0 && HasIo ? Io / duration : null);
         }
     }
 }

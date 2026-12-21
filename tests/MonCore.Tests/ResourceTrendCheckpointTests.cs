@@ -77,7 +77,7 @@ public sealed class ResourceTrendCheckpointTests
     public async Task StreamingSizeLimitIncludesEveryWriteAndAllowsTheExactBoundary(bool asynchronous)
     {
         using var destination = new MemoryStream();
-        using (var bounded = new BoundedWriteStream(destination, 5, "limit"))
+        using (var bounded = new BoundedStream(destination, 5, "limit"))
         {
             bounded.Write([1, 2]);
             if (asynchronous) await bounded.WriteAsync(new byte[] { 3, 4, 5 });
@@ -92,10 +92,20 @@ public sealed class ResourceTrendCheckpointTests
     }
 
     [Test]
+    public void ReadLimitAllowsTheExactBoundaryAndRejectsOneByteMore()
+    {
+        using var exact = new BoundedStream(new MemoryStream([1, 2, 3, 4, 5]), 5, "limit");
+        Assert.That(new BinaryReader(exact).ReadBytes(10), Has.Length.EqualTo(5));
+
+        using var oversized = new BoundedStream(new MemoryStream([1, 2, 3, 4, 5, 6]), 5, "limit");
+        Assert.That(() => oversized.CopyTo(Stream.Null), Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("limit"));
+    }
+
+    [Test]
     public void EncodedLimitAlsoAppliesWhenGZipWritesItsFinalBlockAndTrailer()
     {
         using var destination = new MemoryStream();
-        using var bounded = new BoundedWriteStream(destination, 20, "encoded limit");
+        using var bounded = new BoundedStream(destination, 20, "encoded limit");
         Assert.ThrowsAsync<InvalidDataException>(async () =>
         {
             await using var gzip = new GZipStream(bounded, CompressionLevel.Fastest, true);
@@ -109,7 +119,7 @@ public sealed class ResourceTrendCheckpointTests
     public void CancelledStreamingWriteDoesNotConsumeTheLimitOrWriteToTheDestination()
     {
         using var destination = new MemoryStream();
-        using var bounded = new BoundedWriteStream(destination, 5, "limit");
+        using var bounded = new BoundedStream(destination, 5, "limit");
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         Assert.ThrowsAsync<OperationCanceledException>(async () =>

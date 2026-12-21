@@ -618,6 +618,7 @@ public sealed class IncidentRecordingTests
     [TestCase("partial-lifecycle")]
     [TestCase("processor-limit")]
     [TestCase("duplicate-traffic")]
+    [TestCase("duplicate-lifetime")]
     [TestCase("span-limit")]
     [TestCase("invalid-process")]
     [TestCase("invalid-owners")]
@@ -653,6 +654,13 @@ public sealed class IncidentRecordingTests
                     Processes = [first.Network!.Processes[0], first.Network.Processes[0]]
                 }
             },
+            "duplicate-lifetime" => first with
+            {
+                Network = first.Network! with
+                {
+                    Processes = [first.Network!.Processes[0], first.Network.Processes[0] with { ImagePath = "other.exe" }]
+                }
+            },
             "span-limit" => first with
             {
                 Sample = sample with
@@ -682,7 +690,7 @@ public sealed class IncidentRecordingTests
         var message = kind switch
         {
             "mixed-clocks" => "Incident observations must be ordered.",
-            "duplicate-traffic" => "Invalid incident traffic or observation limit.",
+            "duplicate-traffic" or "duplicate-lifetime" => "Invalid incident traffic or observation limit.",
             "span-limit" => "Incident span exceeds one day.",
             _ => "Invalid incident observation."
         };

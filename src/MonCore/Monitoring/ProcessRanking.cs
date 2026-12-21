@@ -83,7 +83,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             // Memory and counts are point-in-time readings: exclude processes that exited earlier in the window.
             foreach (var process in window[0].Processes) newest.Add(process.Identity);
             AccumulateWindow(window, totals);
-            var (individual, measuredCpu) = CreateRows(window.Count, duration, totals, newest, groups, policy, sort,
+            var (individual, measuredCpu) = CreateRows(duration, totals, newest, groups, policy, sort,
                 includeInactive);
             var ranked = OrderRows(individual, groups, sort, grouped, includeInactive);
             return new ProcessRanking(ranked, machineCpu, window.Count)
@@ -107,7 +107,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             foreach (var process in window[0].Processes)
                 newest.Add(new ExecutableLifetime(process.Identity, ExecutableForRanking(process, policy)));
             AccumulateExecutableWindow(window, policy, totals);
-            var measuredCpu = CreateExecutableGroups(window.Count, duration, policy, totals, newest, groups);
+            var measuredCpu = CreateExecutableGroups(duration, policy, totals, newest, groups);
             return new ProcessRanking(OrderRows([], groups, sort, true, includeInactive),
                 machineCpu, window.Count) { MeasuredCpuPercent = measuredCpu };
         }
@@ -148,7 +148,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         }
     }
 
-    private static double CreateExecutableGroups(int intervalCount, double duration, ProcessIdentityPolicy policy,
+    private static double CreateExecutableGroups(double duration, ProcessIdentityPolicy policy,
         Dictionary<ExecutableLifetime, WindowTotals> totals, HashSet<ExecutableLifetime> newest,
         Dictionary<string, List<Member>> groups)
     {
@@ -161,7 +161,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
                 ? policy.ExecutableKey(total.Latest!)
                 : key.Executable;
             var members = GetGroupMembers(groups, groupKey);
-            members.Add(total.ToMember(cpu, total.AverageIo(intervalCount), total.AverageGpu(), newest.Contains(key),
+            members.Add(total.ToMember(cpu, total.AverageIo(duration), total.AverageGpu(), newest.Contains(key),
                 cpuAvailable));
         }
 
@@ -229,12 +229,12 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     }
 
     // Fixtures and callers without interval metadata retain the nominal one-second weight.
-    private static double IntervalWeight(MonitorSample sample)
+    internal static double IntervalWeight(MonitorSample sample)
     {
         return sample.IntervalSeconds > 0 && double.IsFinite(sample.IntervalSeconds) ? sample.IntervalSeconds : 1;
     }
 
-    private static (List<ProcessUsage> Rows, double MeasuredCpu) CreateRows(int intervalCount, double duration,
+    private static (List<ProcessUsage> Rows, double MeasuredCpu) CreateRows(double duration,
         Dictionary<ProcessLifetimeIdentity, WindowTotals> totals,
         HashSet<ProcessLifetimeIdentity> newest, Dictionary<string, List<Member>>? groups, ProcessIdentityPolicy policy,
         ProcessSort sort, bool includeInactive)
@@ -246,7 +246,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             var cpu = total.AverageCpu(duration, out var cpuAvailable);
             measuredCpu += cpu;
             // Like CPU, intervals without an entry are idle (compacted) and count as zero.
-            var io = total.AverageIo(intervalCount);
+            var io = total.AverageIo(duration);
             var gpu = total.AverageGpu();
             // Groups need every member, but only each group's busiest member becomes a row.
             if (groups is not null)
@@ -392,9 +392,10 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             return available ? Cpu / seconds : 0;
         }
 
-        public readonly double? AverageIo(int count)
+        // Rates are weighted by interval seconds, like CPU, so a late interval counts for the time it covers.
+        public readonly double? AverageIo(double duration)
         {
-            return IoCount > 0 ? Io / count : null;
+            return IoCount > 0 && duration > 0 ? Io / duration : null;
         }
 
         public readonly double? AverageGpu()
@@ -431,7 +432,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             else CpuUnavailableSeconds += seconds;
             if (process.IoBytesPerSecond is { } io)
             {
-                Io += io;
+                Io += io * seconds;
                 IoCount++;
             }
 

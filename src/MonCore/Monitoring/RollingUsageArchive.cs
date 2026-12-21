@@ -122,7 +122,7 @@ public sealed class RollingUsageArchive
         if (file.Length is <= 0 or > FileBytes) throw new InvalidDataException("Invalid rolling usage archive size.");
         await using var compressed = new GZipStream(file, CompressionMode.Decompress);
         using var decoded = new MemoryStream();
-        using var budget = new BoundedWriteStream(decoded, DecodedBytes, "Rolling usage archive expands beyond its size limit.");
+        using var budget = new BoundedStream(decoded, DecodedBytes, "Rolling usage archive expands beyond its size limit.");
         await compressed.CopyToAsync(budget, token).ConfigureAwait(false);
         decoded.Position = 0;
         var state = await JsonSerializer.DeserializeAsync<State>(decoded, cancellationToken: token).ConfigureAwait(false);
@@ -150,23 +150,12 @@ public sealed class RollingUsageArchive
 
     public static async Task SaveAsync(string path, State state)
     {
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
+        await AtomicFile.WriteAsync(path, async file =>
         {
-            await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                             4096, FileOptions.Asynchronous))
-            {
-                await using (var compressed = new GZipStream(file, CompressionLevel.Fastest, leaveOpen: true))
-                using (var budget = new BoundedWriteStream(compressed, DecodedBytes, "Rolling usage archive exceeds its size limit."))
-                    await JsonSerializer.SerializeAsync(budget, state).ConfigureAwait(false);
-                file.Flush(true); // A renamed file must not be empty or cut short after a power loss.
-                if (file.Length > FileBytes) throw new InvalidDataException("Rolling usage archive exceeds its file size limit.");
-            }
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+            await using (var compressed = new GZipStream(file, CompressionLevel.Fastest, leaveOpen: true))
+            using (var budget = new BoundedStream(compressed, DecodedBytes, "Rolling usage archive exceeds its size limit."))
+                await JsonSerializer.SerializeAsync(budget, state).ConfigureAwait(false);
+            if (file.Length > FileBytes) throw new InvalidDataException("Rolling usage archive exceeds its file size limit.");
+        }).ConfigureAwait(false);
     }
 }

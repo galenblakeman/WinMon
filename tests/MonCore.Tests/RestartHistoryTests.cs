@@ -113,6 +113,21 @@ public sealed class RestartHistoryTests
         Assert.That(File.Exists(path), Is.False);
     }
 
+    [Test]
+    public void NormalRestart_RejectsDamagedHeaderStringLength()
+    {
+        var path = Path.Combine(_directory, RestartHistory.NormalFileName);
+        Assert.That(RestartHistory.SaveNormal(path, "3.3.0", Samples(5), Later(0)), Is.True);
+        var bytes = File.ReadAllBytes(path);
+        // Magic (4) and version (4) precede the version string; five continuation bytes are an invalid 7-bit length.
+        bytes.AsSpan(8, 5).Fill(0xFF);
+        File.WriteAllBytes(path, bytes);
+
+        using (var stream = File.OpenRead(path))
+            Assert.That(RestartHistory.ReadNormalArchive(stream, Later(0)), Is.Null);
+        Assert.That(RestartHistory.ReadNormal(path, Later(0), Anchor.AddSeconds(5), 600), Is.Null);
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void NormalRestart_MissingSnapshotHonorsTemporaryCleanupFlag(bool consume)

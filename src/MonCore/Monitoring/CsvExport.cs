@@ -31,26 +31,12 @@ public static class CsvExport
         IReadOnlyList<ServiceFrame>? services = null, IReadOnlyList<ConnectionCapture>? connections = null,
         UsagePeriod? usagePeriod = null)
     {
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
+        AtomicFile.Write(path, file =>
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
-            using (var writer = new StreamWriter(file, new UTF8Encoding(true), 1 << 16))
-            {
-                WriteRows(writer, kind, samples, apps, usageSince, machineBusyTicks, notAttributedTicks,
-                    services, connections, usagePeriod);
-
-                // Reach the disk before the rename, so a power loss cannot leave the replaced file empty.
-                writer.Flush();
-                file.Flush(true);
-            }
-
-            File.Move(temporary, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+            using var writer = new StreamWriter(file, new UTF8Encoding(true), 1 << 16, leaveOpen: true);
+            WriteRows(writer, kind, samples, apps, usageSince, machineBusyTicks, notAttributedTicks,
+                services, connections, usagePeriod);
+        });
     }
 
     private static void WriteRows(TextWriter writer, CsvExportKind kind, IReadOnlyList<MonitorSample> samples,
@@ -259,8 +245,7 @@ public static class CsvExport
         var unavailable = network.Quality.HasFlag(ProcessNetworkQuality.Unavailable);
         foreach (var reading in network.Processes)
         {
-            var owner = owners.GetValueOrDefault(new ProcessLifetimeIdentity(reading.ProcessId,
-                reading.CreationTicks, ProcessLifetimeIdentity.WindowsFileTime));
+            var owner = owners.GetValueOrDefault(reading.Identity);
             WriteNetworkRow(writer, capture.Sample.Timestamp, quality, reading, owner, unavailable);
         }
     }

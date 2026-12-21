@@ -31,11 +31,13 @@ public static class IncidentTimeline
         var readings = samples.Where(sample => !sample.IsGap)
             .Select(sample => (sample.Timestamp, Value: CaptureRules.Value(metric, sample)))
             .Where(row => row.Value is { } value && double.IsFinite(value)).ToArray();
-        var peak = readings.Length == 0 ? default : readings.MaxBy(row => row.Value);
+        // The same latest-highest rule as the Peak button, so both report one moment when values tie.
+        var peak = Peak(samples, metric);
         var periods = ResourceMeans(ComparisonWindows(samples, selected), metric);
         return new(selected.Timestamp.ToUniversalTime(), samples.Length, samples.Count(sample => sample.IsGap),
             readings.Length, readings.Length == 0 ? null : readings.Average(row => row.Value!.Value),
-            peak.Value, peak.Value.HasValue ? peak.Timestamp.ToUniversalTime() : null, periods[0], periods[1], periods[2]);
+            peak is null ? null : CaptureRules.Value(metric, peak), peak?.Timestamp.ToUniversalTime(),
+            periods[0], periods[1], periods[2]);
     }
 
     /// <summary>Observed sample means in adjacent ten-second windows centered on the selected moment.
@@ -294,14 +296,8 @@ public static class IncidentTimeline
     {
         return metric == CaptureMetric.Network
             ? ProcessReadings(sample, metric, traffic).Select(row => row.Process).ToArray()
-            : sample.Processes.OrderByDescending(process => metric switch
-            {
-                CaptureMetric.Memory => process.WorkingSetBytes,
-                CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency
-                    or CaptureMetric.SecondaryDiskLatency => process.IoBytesPerSecond,
-                CaptureMetric.Gpu => process.GpuPercent,
-                _ => process.ObservedCpuPercent
-            }).ThenBy(process => process.ProcessId).ToArray();
+            : sample.Processes.OrderByDescending(process => ProcessValue(process, metric))
+                .ThenBy(process => process.ProcessId).ToArray();
     }
 
     /// <summary>Compare complete adjacent observations by lifetime; null means changes cannot be inferred.</summary>

@@ -408,7 +408,6 @@ public sealed class ServiceHistory
     {
         return sample is null
             ? _frames.LastOrDefault()
-            : _frames.LastOrDefault(f =>
-                f.Sample.MonotonicTimestamp == sample.MonotonicTimestamp && f.Sample.Timestamp == sample.Timestamp);
+            : _frames.LastOrDefault(f => SampleKey.Of(sample).Matches(f.Sample));
     }
 }

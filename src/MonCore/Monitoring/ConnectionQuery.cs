@@ -261,12 +261,7 @@ public static class ConnectionQuery
         ProcessNetworkFrame? network)
     {
         var readings = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
-        foreach (var reading in network?.Processes ?? [])
-        {
-            var identity = new ProcessLifetimeIdentity(reading.ProcessId, reading.CreationTicks,
-                ProcessLifetimeIdentity.WindowsFileTime);
-            readings.TryAdd(identity, reading);
-        }
+        foreach (var reading in network?.Processes ?? []) readings.TryAdd(reading.Identity, reading);
 
         return readings;
     }
@@ -381,23 +376,29 @@ public static class ConnectionQuery
 
     private static bool Matches(Group group, string query, string unknownProcessName)
     {
+        return Matches(query, group.Members.Append(group.Process).OfType<ProcessUsage>(),
+            group.Entries.Select(entry => (entry.Connection, entry.Process)), group.Flows, unknownProcessName);
+    }
+
+    /// <summary>The Connections search shared by the desktop tab, CLI, MCP and Ask AI.</summary>
+    internal static bool Matches(string query, IEnumerable<ProcessUsage> processes,
+        IEnumerable<(NetworkConnection Connection, ProcessUsage? Process)> entries,
+        IEnumerable<ProcessNetworkFlowReading> flows, string unknownProcessName)
+    {
         if (query.Length == 0) return true;
-        if (group.Members.Append(group.Process).OfType<ProcessUsage>().Any(process =>
+        if (processes.Any(process =>
                 DisplayName(process, unknownProcessName).Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
                 process.ProcessId.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.Ordinal)))
             return true;
-        if (group.Flows.Any(flow => flow.LocalEndpoint.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                    flow.RemoteEndpoint.Contains(query, StringComparison.OrdinalIgnoreCase)))
+        if (flows.Any(flow => flow.LocalEndpoint.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                              flow.RemoteEndpoint.Contains(query, StringComparison.OrdinalIgnoreCase)))
             return true;
-        return group.Entries.Any(entry => query.Length == 0 ||
-                                          DisplayName(entry.Process, unknownProcessName).Contains(query,
-                                              StringComparison.CurrentCultureIgnoreCase) ||
-                                          entry.Connection.ProcessId.ToString(CultureInfo.InvariantCulture)
-                                              .Contains(query, StringComparison.Ordinal) ||
-                                          Endpoint(entry.Connection.LocalEndpoint)
-                                              .Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                          (entry.Connection.RemoteEndpoint is { } remote &&
-                                           Endpoint(remote).Contains(query, StringComparison.OrdinalIgnoreCase)));
+        return entries.Any(entry =>
+            DisplayName(entry.Process, unknownProcessName).Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+            entry.Connection.ProcessId.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.Ordinal) ||
+            Endpoint(entry.Connection.LocalEndpoint).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            (entry.Connection.RemoteEndpoint is { } remote &&
+             Endpoint(remote).Contains(query, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static string DisplayName(ProcessUsage? process, string unknownProcessName = "Unknown process")
@@ -406,7 +407,7 @@ public static class ConnectionQuery
             process?.Name is { Length: > 0 } name ? name : unknownProcessName;
     }
 
-    private static string LifetimeKey(int processId, long? creationTicks)
+    internal static string LifetimeKey(int processId, long? creationTicks)
     {
         return string.Create(CultureInfo.InvariantCulture,
             $"lifetime:{processId}:{creationTicks?.ToString(CultureInfo.InvariantCulture) ?? "?"}");

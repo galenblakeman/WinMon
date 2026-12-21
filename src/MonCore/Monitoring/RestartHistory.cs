@@ -451,14 +451,19 @@ public static class RestartHistory
             return false;
         }
 
-        _ = reader.ReadString();
-        if (reader.ReadString() != token)
+        try
         {
+            _ = reader.ReadString();
+            if (reader.ReadString() == token) return true;
             Reject("another update's token");
-            return false;
+        }
+        catch (FormatException)
+        {
+            // The header is read before the trailer CRC, so a damaged string length is a corrupt file, not a bug.
+            Reject("a damaged header");
         }
 
-        return true;
+        return false;
     }
 
     private static bool TryReadClock(BinaryReader reader, RestartClock clock, bool validateRestart,

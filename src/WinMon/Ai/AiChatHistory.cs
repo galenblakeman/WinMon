@@ -154,7 +154,7 @@ internal sealed class AiChatHistory(string path)
         {
             using (var stream = File.Create(temporary))
             {
-                using var bounded = new BoundedWriteStream(stream, MaximumChatBytes, "Saved chat exceeds its size limit.");
+                using var bounded = new BoundedStream(stream, MaximumChatBytes, "Saved chat exceeds its size limit.");
                 // The bounded summary comes first so listing needs only a small prefix. Older readers ignore it.
                 JsonSerializer.Serialize(bounded, new
                 {

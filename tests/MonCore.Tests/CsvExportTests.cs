@@ -232,6 +232,21 @@ public sealed class CsvExportTests
     }
 
     [Test]
+    public void NetworkTraffic_FindsOwnersOfPortableLifetimes()
+    {
+        var sample = new MonitorSample(Start, 1, [], 0);
+        var owner = new ProcessUsage(42, 123, "worker", 0)
+            { ImagePath = "/usr/bin/worker", LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds };
+        var network = new ProcessNetworkFrame(100, 10, ProcessNetworkQuality.None,
+            [new(42, 123, 1024, 512, null, null) { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds }])
+            { Owners = [owner] };
+        var path = Path.Combine(_directory, "portable-traffic.csv");
+        CsvExport.Write(path, CsvExportKind.NetworkTraffic, [], [], Start, 0, 0,
+            connections: [new(sample, null, [], network)]);
+        Assert.That(File.ReadAllLines(path)[1], Does.Contain(",42,123,worker,/usr/bin/worker,1024,512,"));
+    }
+
+    [Test]
     public void UsagePeriod_ExportsSelectedTotalsWithEndAndCoverage()
     {
         var app = new AppUsage("app", "App", "", "", "", 10_000_000, 20, null, 1, 0, true, null);

@@ -68,6 +68,26 @@ public sealed class ConnectionsViewTests
     }
 
     [Test]
+    public void SearchFindsAFlowEndpointLikeTheSharedQuery()
+    {
+        var owner = Owner with { ImagePath = @"C:\sample.exe" };
+        var network = Network(new ProcessNetworkReading(owner.ProcessId, owner.CreationTicks, 100, 200, 10, 20)) with
+        {
+            Flows =
+            [
+                new ProcessNetworkFlowReading(owner.ProcessId, owner.CreationTicks, TransportProtocol.Udp,
+                    "192.168.1.25:53000", "8.8.8.8:53", 10, 20, 1, 2)
+            ]
+        };
+        var view = new ConnectionsView();
+        view.Update(Frame(Tcp), [owner], false, network, true);
+        view.SearchText = "8.8.8.8";
+        Assert.That(view.DisplayedRows.Select(row => row.Process?.ProcessId), Is.EqualTo(new int?[] { owner.ProcessId }));
+        view.SearchText = "9.9.9.9";
+        Assert.That(view.DisplayedRows, Is.Empty);
+    }
+
+    [Test]
     public void ClearingTheConnectionsQueryRestoresMatchingRows()
     {
         var view = new ConnectionsView();

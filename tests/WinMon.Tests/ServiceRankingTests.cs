@@ -28,6 +28,35 @@ public sealed class ServiceRankingTests
         });
     }
 
+    [Test]
+    public void Rankings_WeightALateIntervalByItsSeconds_LikeProcesses()
+    {
+        // Four intervals of 1, 1, 1 and 1.5 s; the worker is busy only in the late one.
+        var frames = new[] { 1d, 2, 3, 4.5 }.Select((end, i) =>
+        {
+            var busy = i == 3;
+            var frame = Frame(0, P(1, 100, busy ? 10 : 0, busy ? 100 : 0, 1));
+            return frame with
+            {
+                Sample = frame.Sample with
+                {
+                    Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(end), IntervalSeconds = i == 3 ? 1.5 : 1,
+                    MonotonicTimestamp = (long)(end * Stopwatch.Frequency)
+                }
+            };
+        }).ToArray();
+        var services = ServiceRanking.Build(frames, true).Groups["host:1:100"];
+        var processes = ProcessRanking.Rank(frames.Select(f => f.Sample with { Processes = f.Groups[0].Processes })
+            .ToArray(), includeInactive: true).Processes.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(services.Cpu, Is.EqualTo(15 / 4.5).Within(1e-9));
+            Assert.That(services.Io, Is.EqualTo(150 / 4.5).Within(1e-9));
+            Assert.That(services.Cpu, Is.EqualTo(processes.CpuPercent).Within(1e-9));
+            Assert.That(services.Io, Is.EqualTo(processes.IoBytesPerSecond).Within(1e-9));
+        });
+    }
+
     [TestCase("gap")]
     [TestCase("unavailable")]
     [TestCase("cpu")]

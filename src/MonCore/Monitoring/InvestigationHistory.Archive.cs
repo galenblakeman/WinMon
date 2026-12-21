@@ -90,20 +90,16 @@ public sealed partial class InvestigationHistory
             ? frame with { Network = null, Owners = [] } : frame).ToArray();
         ValidateArchive(frames, correlationId);
         var archive = Encode(frames, correlationId);
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
+        AtomicFile.Write(path, file =>
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                using (var compressed = new GZipStream(file, CompressionLevel.Fastest, true))
-                using (var budget = new ArchiveBudget(compressed)) JsonSerializer.Serialize(budget, archive, Json);
-                if (file.Length > MaximumArchiveBytes) throw new InvalidDataException("Investigation archive is too large.");
-                file.Flush(true);
-            }
-            File.Move(temporary, path, true);
-        }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+            using (var compressed = new GZipStream(file, CompressionLevel.Fastest, true))
+            using (var budget = Budget(compressed)) JsonSerializer.Serialize(budget, archive, Json);
+            if (file.Length > MaximumArchiveBytes) throw new InvalidDataException("Investigation archive is too large.");
+        });
     }
+
+    private static BoundedStream Budget(Stream compressed) =>
+        new(compressed, MaximumArchiveDecodedBytes, "Decoded investigation archive is too large.");
 
     /// <summary>Load only observations belonging to the exact resource file. A stale correlation returns null.</summary>
     public static InvestigationHistory? LoadArchive(string path, string correlationId)
@@ -111,7 +107,7 @@ public sealed partial class InvestigationHistory
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         if (file.Length is <= 0 or > MaximumArchiveBytes) throw new InvalidDataException("Invalid investigation archive size.");
         using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        using var budget = new ArchiveBudget(compressed);
+        using var budget = Budget(compressed);
         var archive = JsonSerializer.Deserialize<Archive>(budget, Json) ?? throw new InvalidDataException("Empty investigation archive.");
         if (archive.Version is not (1 or 2) || !ValidCorrelation(archive.CorrelationId)) throw new InvalidDataException("Unsupported investigation archive.");
         if (archive.CorrelationId != correlationId) return null;
@@ -162,31 +158,5 @@ public sealed partial class InvestigationHistory
                 !Rate(item.ReceiveBytesPerSecond) || !Rate(item.SendBytesPerSecond)))) return false;
         return frame.Owners?.All(owner => ValidIdentity(owner.Identity)) != false &&
                frame.Connections?.Connections.All(item => Enum.IsDefined(item.LifetimeDomain)) != false;
-    }
-
-    private sealed class ArchiveBudget(Stream inner) : Stream
-    {
-        private long _count;
-        public override bool CanRead => inner.CanRead;
-        public override bool CanWrite => inner.CanWrite;
-        public override bool CanSeek => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => _count; set => throw new NotSupportedException(); }
-        public override void Flush() => inner.Flush();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
-        public override int Read(Span<byte> buffer)
-        {
-            var read = inner.Read(buffer[..(int)Math.Min(buffer.Length, MaximumArchiveDecodedBytes - _count + 1)]);
-            Count(read); return read;
-        }
-        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
-        public override void Write(ReadOnlySpan<byte> buffer) { Count(buffer.Length); inner.Write(buffer); }
-        private void Count(int count)
-        {
-            _count += count;
-            if (_count > MaximumArchiveDecodedBytes) throw new InvalidDataException("Decoded investigation archive is too large.");
-        }
     }
 }

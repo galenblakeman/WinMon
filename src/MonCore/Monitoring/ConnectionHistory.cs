@@ -15,6 +15,8 @@ public sealed record ConnectionCapture(
 /// <summary>Bounded connection observations for Capture mode, optionally saved with resource history.</summary>
 public sealed class ConnectionHistory
 {
+    // Older captures past the entry budget keep only traffic counters, so period totals still reach back.
+    private readonly Queue<ConnectionCapture> _baselines = [];
     private readonly Queue<ConnectionCapture> _captures = [];
     private readonly int _entryBudget;
     private int _entries;
@@ -32,15 +34,16 @@ public sealed class ConnectionHistory
     public int Capacity { get; private set; }
     public bool WasMemoryLimited { get; private set; }
     public ConnectionCapture? Latest { get; private set; }
-    public ConnectionCapture? Oldest => _captures.TryPeek(out var capture) ? capture : null;
-    public IReadOnlyList<ConnectionCapture> Captures => _captures.ToArray();
+    public ConnectionCapture? Oldest =>
+        _baselines.TryPeek(out var baseline) ? baseline : _captures.TryPeek(out var capture) ? capture : null;
+    public IReadOnlyList<ConnectionCapture> Captures => [.. _baselines, .. _captures];
 
     /// <summary>Returns only an exactly aligned capture; callers must not substitute current live readings.</summary>
     public ConnectionCapture? Find(long monotonicTimestamp)
     {
         return monotonicTimestamp <= 0
             ? null
-            : _captures.FirstOrDefault(capture =>
+            : _baselines.Concat(_captures).FirstOrDefault(capture =>
                 capture.Sample.MonotonicTimestamp == monotonicTimestamp);
     }
 
@@ -50,7 +53,7 @@ public sealed class ConnectionHistory
         ArgumentNullException.ThrowIfNull(sample);
         return sample.MonotonicTimestamp > 0
             ? Find(sample.MonotonicTimestamp)
-            : _captures.FirstOrDefault(capture => ReferenceEquals(capture.Sample, sample));
+            : _baselines.Concat(_captures).FirstOrDefault(capture => ReferenceEquals(capture.Sample, sample));
     }
 
     internal void Resize(int capacity)
@@ -87,16 +90,30 @@ public sealed class ConnectionHistory
 
     private void Trim(MonitorSample? latest)
     {
-        while (_captures.Count > 0 && latest is not null)
+        if (latest is null) return;
+        while (Oldest is { } oldest)
         {
-            var oldest = _captures.Peek();
             var age = latest.MonotonicTimestamp > 0 && oldest.Sample.MonotonicTimestamp > 0
                 ? (latest.MonotonicTimestamp - oldest.Sample.MonotonicTimestamp) / (double)Stopwatch.Frequency
                 : (latest.Timestamp - oldest.Sample.Timestamp).TotalSeconds;
-            if (_captures.Count <= Capacity && age < Capacity && _entries <= _entryBudget) break;
-            WasMemoryLimited |= _entries > _entryBudget;
-            _entries -= EntryCount(oldest.Connections, oldest.Owners, oldest.Network);
-            _captures.Dequeue();
+            var overBudget = _entries > _entryBudget;
+            if (_baselines.Count + _captures.Count <= Capacity && age < Capacity && !overBudget) break;
+            WasMemoryLimited |= overBudget;
+            // Within the window, shed the oldest full capture's endpoints and flows before any traffic baseline.
+            if (overBudget && age < Capacity && _baselines.Count + _captures.Count <= Capacity &&
+                _captures.Count > 1)
+            {
+                var full = _captures.Dequeue();
+                _entries -= EntryCount(full.Connections, full.Owners, full.Network);
+                if (full.Network is not { Processes.Count: > 0 } network) continue;
+                var baseline = new ConnectionCapture(full.Sample, null, [], network with { Flows = [], Owners = [] });
+                _entries += EntryCount(null, [], baseline.Network);
+                _baselines.Enqueue(baseline);
+                continue;
+            }
+
+            var removed = _baselines.Count > 0 ? _baselines.Dequeue() : _captures.Dequeue();
+            _entries -= EntryCount(removed.Connections, removed.Owners, removed.Network);
         }
     }
 

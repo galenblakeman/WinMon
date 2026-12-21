@@ -46,6 +46,31 @@ public sealed class ConnectionQueryTests
     }
 
     [Test]
+    public void TrafficReadingsJoinOwnersByDomain()
+    {
+        var unix = Owner with { ImagePath = "/usr/bin/worker", LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds };
+        var endpoints = new NetworkConnectionsFrame(
+        [
+            new NetworkConnection(42, 100, TransportProtocol.Tcp, new IPEndPoint(IPAddress.Loopback, 5000)),
+            new NetworkConnection(42, 100, TransportProtocol.Udp, new IPEndPoint(IPAddress.Loopback, 5001))
+                { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds }
+        ], NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
+        var network = new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None,
+        [
+            new(42, 100, 1, 1, 1, 1),
+            new(42, 100, 2, 2, 2, 2) { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds }
+        ]);
+
+        var rows = ConnectionQuery.Build(endpoints, [Owner, unix], network, [], null,
+            new ConnectionQueryOptions(NetworkEnabled: true));
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows.Single(row => row.Process == Owner).Network.ReceivedBytes, Is.EqualTo(1));
+            Assert.That(rows.Single(row => row.Process == unix).Network.ReceivedBytes, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
     public void WindowsEndpointSerializationKeepsLegacyShapeWhileUnixWritesDomain()
     {
         var windows = new NetworkConnection(42, 100, TransportProtocol.Udp,

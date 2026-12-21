@@ -482,6 +482,17 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    public void Add_AfterTheClockMovesBack_DropsFutureBuckets()
+    {
+        var archive = new ResourceTrendArchive();
+        archive.Add(Sample(1, 10, DateTimeOffset.UnixEpoch.AddMinutes(5), Stopwatch.Frequency));
+        archive.Add(Sample(1, 20, DateTimeOffset.UnixEpoch.AddSeconds(10), 2 * Stopwatch.Frequency));
+
+        Assert.That(archive.Snapshot(DateTimeOffset.UnixEpoch.AddMinutes(10)).Buckets.Select(bucket => bucket.StartUtc),
+            Is.EqualTo(new[] { DateTimeOffset.UnixEpoch }));
+    }
+
+    [Test]
     public void Add_ExceedsSevenDays_PrunesOldBuckets()
     {
         var archive = new ResourceTrendArchive();

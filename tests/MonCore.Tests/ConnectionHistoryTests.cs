@@ -71,9 +71,36 @@ public sealed class ConnectionHistoryTests
         history.Add(second, Endpoints(1), [], null);
         Assert.Multiple(() =>
         {
-            Assert.That(history.Find(first), Is.Null);
+            Assert.That(history.Find(first)!.Available, Is.False, "Endpoints and owners are shed first.");
+            Assert.That(history.Find(first)!.Owners, Is.Empty);
+            Assert.That(history.Find(first)!.Network!.Processes, Has.Count.EqualTo(1), "The traffic baseline stays.");
             Assert.That(history.Find(second)!.Available, Is.True);
             Assert.That(history.WasMemoryLimited, Is.True);
+        });
+    }
+
+    [Test]
+    public void Add_OverBudgetKeepsTrafficBaselinesSoPeriodTotalsReachBack()
+    {
+        // Each capture holds 3 endpoints, 2 flows and 1 reading; the budget fits two full captures.
+        var history = new ConnectionHistory(entryBudget: 12);
+        for (var second = 1; second <= 10; second++)
+        {
+            var network = new ProcessNetworkFrame(second * Stopwatch.Frequency, Stopwatch.Frequency,
+                ProcessNetworkQuality.None, [new ProcessNetworkReading(42, 1, second * 100, second * 10, 100, 10)])
+                { Flows = [Flow(), Flow()] };
+            history.Add(Sample(second), Endpoints(3), [], network);
+        }
+
+        var totals = ConnectionTrafficTotals.Build(history.Captures, history.Latest, 5);
+        Assert.Multiple(() =>
+        {
+            Assert.That(history.Captures, Has.Count.EqualTo(7), "Two full captures would fit; baselines cost one entry.");
+            Assert.That(history.Captures.Count(capture => capture.Available), Is.LessThan(10));
+            Assert.That(history.Oldest!.Network!.Flows, Is.Empty);
+            Assert.That(totals.CoveredSeconds, Is.EqualTo(5));
+            Assert.That(totals.Processes[new ProcessLifetimeIdentity(42, 1, ProcessLifetimeIdentity.WindowsFileTime)],
+                Is.EqualTo((500L, 50L)));
         });
     }
 

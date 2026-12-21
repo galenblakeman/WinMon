@@ -131,10 +131,10 @@ internal sealed class WindowsGpuThermals(WindowsGpuThermals.IApi? api = null, Fu
         return tenths is >= 10 and <= 1500 ? tenths / 10d : null;
     }
 
-    // Driver power is not utilization; preserve valid values above 100%.
+    // Driver power is not utilization; preserve valid values above 100%, within the range history can save.
     internal static double? Percent(uint tenths)
     {
-        return tenths > 0 ? tenths / 10d : null;
+        return tenths is > 0 and <= 10_000_000 ? tenths / 10d : null;
     }
 
     internal static double? Fan(uint rpm, uint? maximum)

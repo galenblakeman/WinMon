@@ -2,6 +2,7 @@
 // ReSharper disable ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
 
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
@@ -243,15 +244,15 @@ public sealed class ProcessNetworkSession
 
         if (_lastReadings.Count - currentIdentities.Count > MaximumAbsentLifetimes)
             DropLongestAbsent(currentIdentities, snapshot.TimestampQpc, ref quality);
-        foreach (var (identity, reading) in _lastReadings)
+        foreach (var identity in _lastReadings.Keys)
             if (!currentIdentities.Contains(identity))
             {
                 var lifetime = _lifetimes[identity];
                 if (lifetime.AbsentSinceQpc == 0) lifetime.AbsentSinceQpc = snapshot.TimestampQpc;
-                readings.Add(reading with
-                {
-                    ReceiveBytesPerSecond = null, SendBytesPerSecond = null
-                });
+                // Keep the rate-less copy, so every later frame and retained capture shares one instance.
+                ref var reading = ref CollectionsMarshal.GetValueRefOrNullRef(_lastReadings, identity);
+                if (HasRates(reading)) reading = reading with { ReceiveBytesPerSecond = null, SendBytesPerSecond = null };
+                readings.Add(reading);
             }
 
         return (readings, currentIdentities);
@@ -369,6 +370,9 @@ public sealed class ProcessNetworkSession
         _flowTrafficSupported = false;
     }
 
+    private static bool HasRates(ProcessNetworkReading reading) =>
+        reading.ReceiveBytesPerSecond is not null || reading.SendBytesPerSecond is not null;
+
     private ProcessNetworkFrame Frame(ProcessNetworkSnapshot snapshot, ProcessNetworkQuality quality,
         ProcessNetworkQuality flowQuality,
         IEnumerable<ProcessNetworkReading> readings, IEnumerable<ProcessNetworkFlowReading> flows, long nowQpc,
@@ -382,7 +386,7 @@ public sealed class ProcessNetworkSession
         quality = PublishedProcessQuality(quality, stale, freshWindow, warmingUp, forceNoRates);
         var (flowRatesAvailable, adjustedFlowQuality) = FlowRateState(snapshot, flowQuality, ratesAvailable, stale);
         return new ProcessNetworkFrame(snapshot.TimestampQpc, snapshot.Frequency, quality,
-            readings.Select(reading => ratesAvailable && currentLifetimes.Contains(reading.Identity)
+            readings.Select(reading => !HasRates(reading) || ratesAvailable && currentLifetimes.Contains(reading.Identity)
                 ? reading
                 : reading with
                 {

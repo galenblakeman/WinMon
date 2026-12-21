@@ -120,6 +120,12 @@ public sealed class IncidentTimelineTests
         Assert.That(IncidentTimeline.Peak(samples, CaptureMetric.Cpu), Is.SameAs(latest));
         Assert.That(IncidentTimeline.Peak(samples, CaptureMetric.Gpu), Is.Null);
         Assert.That(IncidentTimeline.Peak([], CaptureMetric.Cpu), Is.Null);
+
+        var recording = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+            [.. samples.Select(sample => new IncidentObservation(sample, null, [], null, null))], CaptureMetric.Cpu, 0);
+        var summary = IncidentTimeline.SummarizeResource(recording, CaptureMetric.Cpu);
+        Assert.That((summary.Peak, summary.PeakUtc), Is.EqualTo(((double?)90, (DateTimeOffset?)latest.Timestamp)),
+            "The summary and the Peak button report the same moment.");
     }
 
     [Test]

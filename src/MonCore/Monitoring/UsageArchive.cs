@@ -249,39 +249,25 @@ public sealed class UsageArchive
     {
         Validate(state);
         var days = EncodeNewestDays(state, token);
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
+        await AtomicFile.WriteAsync(path, async stream =>
         {
-            await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                             4096, FileOptions.Asynchronous))
-            using (var writer = new Utf8JsonWriter(stream))
+            await using var writer = new Utf8JsonWriter(stream);
+            writer.WriteStartObject();
+            writer.WriteNumber(nameof(state.SchemaVersion), state.SchemaVersion);
+            writer.WriteString(nameof(state.TimeZoneId), state.TimeZoneId);
+            writer.WriteString(nameof(state.IdentityPolicyId), state.IdentityPolicyId);
+            if (state.LifetimeEpoch is not null) writer.WriteString(nameof(state.LifetimeEpoch), state.LifetimeEpoch);
+            writer.WriteStartArray(nameof(state.Days));
+            while (days.TryPop(out var day))
             {
-                writer.WriteStartObject();
-                writer.WriteNumber(nameof(state.SchemaVersion), state.SchemaVersion);
-                writer.WriteString(nameof(state.TimeZoneId), state.TimeZoneId);
-                writer.WriteString(nameof(state.IdentityPolicyId), state.IdentityPolicyId);
-                if (state.LifetimeEpoch is not null) writer.WriteString(nameof(state.LifetimeEpoch), state.LifetimeEpoch);
-                writer.WriteStartArray(nameof(state.Days));
-                while (days.TryPop(out var day))
-                {
-                    writer.WriteRawValue(day, true);
-                    await writer.FlushAsync(token);
-                }
-
-                writer.WriteEndArray();
-                writer.WriteEndObject();
+                writer.WriteRawValue(day, true);
                 await writer.FlushAsync(token);
-                stream.Flush(true); // A renamed file must not be empty or cut short after a power loss.
             }
 
-            token.ThrowIfCancellationRequested();
-            File.Move(temporary, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+            await writer.FlushAsync(token);
+        }, token);
     }
 
     private static Stack<byte[]> EncodeNewestDays(UsageArchiveState state, CancellationToken token)

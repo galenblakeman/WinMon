@@ -81,6 +81,8 @@ public sealed class TemperatureCollectorTests
             Assert.That(WindowsGpuThermals.Percent(0), Is.Null);
             Assert.That(WindowsGpuThermals.Percent(1001), Is.EqualTo(100.1));
             Assert.That(WindowsGpuThermals.Percent(203), Is.EqualTo(20.3));
+            Assert.That(WindowsGpuThermals.Percent(10_000_000), Is.EqualTo(1_000_000));
+            Assert.That(WindowsGpuThermals.Percent(uint.MaxValue), Is.Null);
         });
     }
 

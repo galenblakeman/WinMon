@@ -55,30 +55,17 @@ public sealed record IncidentRecording(
     public void Save(string path, bool overwrite)
     {
         Validate();
-        var temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!,
-            $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
-        try
+        AtomicFile.Write(path, file =>
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                using (var compressed = new GZipStream(file, CompressionLevel.Fastest, true))
-                using (var bounded = new BoundedStream(compressed))
-                {
-                    JsonSerializer.Serialize(bounded, this with { Version = CurrentVersion },
-                        InvestigationHistory.Json);
-                }
-
-                if (file.Length > MaximumBytes) throw new InvalidDataException("Incident exceeds 64 MiB.");
-                file.Flush(true);
-            }
-
-            File.Move(temporary, path, overwrite);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+            using (var compressed = new GZipStream(file, CompressionLevel.Fastest, true))
+            using (var bounded = new BoundedStream(compressed, MaximumDecodedBytes, DecodedLimitMessage))
+                JsonSerializer.Serialize(bounded, this with { Version = CurrentVersion }, InvestigationHistory.Json);
+            if (file.Length > MaximumBytes) throw new InvalidDataException("Incident exceeds 64 MiB.");
+        }, overwrite, hidden: true);
     }
+
+    // Bound decoded bytes as well as file size so a compressed input cannot exhaust memory.
+    private const string DecodedLimitMessage = "Incident exceeds 256 MiB decoded.";
 
     public static IncidentRecording Load(string path) => Load(path, CancellationToken.None);
 
@@ -88,7 +75,7 @@ public sealed record IncidentRecording(
         using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (file.Length is <= 0 or > MaximumBytes) throw new InvalidDataException("Invalid incident size.");
         using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        using var bounded = new BoundedStream(compressed, cancellationToken);
+        using var bounded = new BoundedStream(compressed, MaximumDecodedBytes, DecodedLimitMessage, cancellationToken);
         var recording = JsonSerializer.Deserialize<IncidentRecording>(bounded, InvestigationHistory.Json)
                         ?? throw new InvalidDataException("Missing incident recording.");
         // Version 1 has no event coverage, even if an unrelated extra JSON property uses that name.
@@ -140,10 +127,14 @@ public sealed record IncidentRecording(
         ValidateSpan();
     }
 
+    // Only native observation sessions keep exec segments of one lifetime apart; the timeline indexes the rest by lifetime.
     private static bool HasDuplicateTrafficLifetimes(ProcessNetworkFrame? network)
     {
-        return network?.Processes.Select(p => (p.Identity, p.ImagePath, p.ExecutableUuid)).Distinct().Count() !=
-               network?.Processes.Count;
+        if (network is null) return false;
+        var count = network.ObservationSessionId == Guid.Empty
+            ? network.Processes.DistinctBy(p => p.Identity).Count()
+            : network.Processes.DistinctBy(p => (p.Identity, p.ImagePath, p.ExecutableUuid)).Count();
+        return count != network.Processes.Count;
     }
 
     private static bool IsAfter(MonitorSample sample, MonitorSample previous)
@@ -346,66 +337,5 @@ public sealed record IncidentRecording(
         if (signature is null) return;
         if (!CrashSignatures.IsValid(signature))
             throw new InvalidDataException("Invalid incident event crash signature.");
-    }
-
-    // Bound decoded bytes as well as file size so a compressed input cannot exhaust memory.
-    private sealed class BoundedStream(Stream inner, CancellationToken cancellationToken = default) : Stream
-    {
-        private long _count;
-        public override bool CanRead => inner.CanRead;
-        public override bool CanWrite => inner.CanWrite;
-        public override bool CanSeek => false;
-        public override long Length => throw new NotSupportedException();
-
-        public override long Position
-        {
-            get => _count;
-            set => throw new NotSupportedException();
-        }
-
-        public override void Flush()
-        {
-            inner.Flush();
-        }
-
-        public override long Seek(long offset, SeekOrigin origin)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override void SetLength(long value)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            return Read(buffer.AsSpan(offset, count));
-        }
-
-        public override int Read(Span<byte> buffer)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var read = inner.Read(buffer[..(int)Math.Min(buffer.Length, MaximumDecodedBytes - _count + 1)]);
-            Count(read);
-            return read;
-        }
-
-        public override void Write(byte[] buffer, int offset, int count)
-        {
-            Write(buffer.AsSpan(offset, count));
-        }
-
-        public override void Write(ReadOnlySpan<byte> buffer)
-        {
-            Count(buffer.Length);
-            inner.Write(buffer);
-        }
-
-        private void Count(int count)
-        {
-            _count += count;
-            if (_count > MaximumDecodedBytes) throw new InvalidDataException("Incident exceeds 256 MiB decoded.");
-        }
     }
 }

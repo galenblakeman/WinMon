@@ -410,7 +410,7 @@ public partial class ConnectionsView
                 ImagePath = pin.ImagePath, AppName = pin.AppName, HasAppWindow = pin.HasAppWindow,
                 LifetimeDomain = pin.LifetimeDomain
             };
-            var key = OwnerKey(saved);
+            var key = ConnectionQuery.OwnerKey(saved);
             pinnedKeys.Add(key);
             var group = groups.FirstOrDefault(group => group.Key == key) ?? new ConnectionGroup(key, [], [], saved);
             if (group.Process is null) group = group with { Process = saved };
@@ -439,18 +439,16 @@ public partial class ConnectionsView
         List<ConnectionDisplayRow> desired)
     {
         if (_historical && _captureTrigger is { } trigger &&
-            groups.FirstOrDefault(group => group.Key == OwnerKey(trigger)) is { } triggering &&
+            groups.FirstOrDefault(group => group.Key == ConnectionQuery.OwnerKey(trigger)) is { } triggering &&
             desired.All(row => row.Key != triggering.Key))
             AddDisplayRow(desired, frame, triggering, false);
     }
 
     private bool MatchesView(ConnectionGroup group, string text)
     {
-        var matched = Matches(group, text) || (group.Entries.Count == 0 &&
-                                               (text.Length == 0 || DisplayName(group.Process).Contains(text,
-                                                    StringComparison.CurrentCultureIgnoreCase) ||
-                                                group.Process!.ProcessId.ToString(CultureInfo.InvariantCulture)
-                                                    .Contains(text, StringComparison.Ordinal)));
+        var matched = ConnectionQuery.Matches(text, group.Members.Append(group.Process).OfType<ProcessUsage>(),
+            group.Entries.Select(entry => (entry.Connection, entry.Process)), GroupFlows(group),
+            Strings.ConnectionsUnknownProcess);
         return matched && (!_settings.AppsOnly || group.Members.Append(group.Process).Any(process =>
             process is not null && (process.HasHadAppWindow || process.HasAppWindow == true)));
     }
@@ -632,6 +630,17 @@ public partial class ConnectionsView
         return value > long.MaxValue - total ? long.MaxValue : total + value;
     }
 
+    // Flows of the group's network members, enumerated only when a search needs them.
+    private IEnumerable<ProcessNetworkFlowReading> GroupFlows(ConnectionGroup group)
+    {
+        if (_network is not { Flows.Count: > 0 } network) yield break;
+        var members = NetworkMembers(group).Select(member => member.Identity).ToHashSet();
+        foreach (var flow in network.Flows)
+            if (members.Contains(new ProcessLifetimeIdentity(flow.ProcessId, flow.CreationTicks,
+                    ProcessLifetimeIdentity.WindowsFileTime)))
+                yield return flow;
+    }
+
     private IReadOnlyList<ProcessUsage> NetworkMembers(ConnectionGroup group)
     {
         var path = group.Members.Append(group.Process).OfType<ProcessUsage>().Select(NetworkOwner)
@@ -700,41 +709,25 @@ public partial class ConnectionsView
             ProcessUsage? owner = null;
             if (connection.ProcessCreationTicks is { } created)
                 owners.TryGetValue(new ProcessLifetimeIdentity(connection.ProcessId, created,
-                    ProcessLifetimeIdentity.WindowsFileTime), out owner);
+                    connection.LifetimeDomain), out owner);
             string groupKey;
             if (owner is { ImagePath.Length: > 0 })
             {
                 if (!executableKeys.TryGetValue(owner.ImagePath, out groupKey!))
                 {
-                    groupKey = "image:" + ProcessRanking.GroupKey(owner).ToUpperInvariant();
+                    groupKey = ConnectionQuery.OwnerKey(owner);
                     executableKeys.Add(owner.ImagePath, groupKey);
                 }
             }
             else
             {
-                groupKey = LifetimeKey(connection.ProcessId, connection.ProcessCreationTicks);
+                groupKey = ConnectionQuery.LifetimeKey(connection.ProcessId, connection.ProcessCreationTicks);
             }
 
             entries[index] = new ConnectionEntry(connection, owner, groupKey);
         }
 
         return entries;
-    }
-
-    private static bool Matches(ConnectionGroup group, string query)
-    {
-        return group.Entries.Any(entry => Matches(entry, query));
-    }
-
-    private static bool Matches(ConnectionEntry entry, string query)
-    {
-        return query.Length == 0 ||
-               DisplayName(entry.Process).Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-               entry.Connection.ProcessId.ToString(CultureInfo.InvariantCulture)
-                   .Contains(query, StringComparison.Ordinal) ||
-               Endpoint(entry.Connection.LocalEndpoint).Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               (entry.Connection.RemoteEndpoint is { } remote &&
-                Endpoint(remote).Contains(query, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string DisplayName(ProcessUsage? process)
@@ -746,19 +739,6 @@ public partial class ConnectionsView
     private static string GroupKey(ConnectionEntry entry)
     {
         return entry.GroupKey;
-    }
-
-    private static string OwnerKey(ProcessUsage owner)
-    {
-        return owner.ImagePath.Length > 0
-            ? "image:" + ProcessRanking.GroupKey(owner).ToUpperInvariant()
-            : LifetimeKey(owner.ProcessId, owner.CreationTicks);
-    }
-
-    private static string LifetimeKey(int pid, long? ticks)
-    {
-        return string.Create(CultureInfo.InvariantCulture,
-            $"lifetime:{pid}:{ticks?.ToString(CultureInfo.InvariantCulture) ?? "?"}");
     }
 
     private ConnectionDisplayRow Row(string key)
@@ -964,8 +944,8 @@ public partial class ConnectionsView
             $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}");
         foreach (var endpoint in row.Connections)
             text.AppendLine($"{endpoint.ProcessId}\t{ProtocolText(endpoint.Protocol)}\t" +
-                            $"{Endpoint(endpoint.LocalEndpoint)}\t" +
-                            $"{(endpoint.RemoteEndpoint is { } remote ? Endpoint(remote) : Strings.MissingReading)}\t" +
+                            $"{ConnectionQuery.Endpoint(endpoint.LocalEndpoint)}\t" +
+                            $"{(endpoint.RemoteEndpoint is { } remote ? ConnectionQuery.Endpoint(remote) : Strings.MissingReading)}\t" +
                             StateText(endpoint.State));
         AppendNetworkDetails(text, row.NetworkSummary);
         return text.ToString();
@@ -1026,13 +1006,6 @@ public partial class ConnectionsView
             ? Strings.Format(Strings.ConnectionsTrafficCoverage, (int)totals.CoveredSeconds) +
               (totals.Incomplete ? Environment.NewLine + Strings.NetworkProcessMonitoringIncomplete : "")
             : Strings.NetworkProcessMonitoringUnavailable);
-    }
-
-    internal static string Endpoint(IPEndPoint endpoint)
-    {
-        return endpoint.AddressFamily == AddressFamily.InterNetworkV6
-            ? $"[{endpoint.Address}]:{endpoint.Port.ToString(CultureInfo.InvariantCulture)}"
-            : $"{endpoint.Address}:{endpoint.Port.ToString(CultureInfo.InvariantCulture)}";
     }
 
     internal static string ProtocolText(TransportProtocol protocol)
