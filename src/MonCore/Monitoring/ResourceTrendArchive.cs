@@ -670,7 +670,13 @@ public sealed class ResourceTrendArchive
 
         public ResourceTrendBucket Freeze(IReadOnlyList<DeviceInfo> devices)
         {
-            if (_snapshot is { } snapshot) return snapshot;
+            var snapshot = _snapshot ??= FreezeValues(devices);
+            // Probe arrays are caller-owned; share the immutable values but give every snapshot its own probes.
+            return _probes is null ? snapshot : snapshot with { NetworkProbes = _probes.Values.ToArray() };
+        }
+
+        private ResourceTrendBucket FreezeValues(IReadOnlyList<DeviceInfo> devices)
+        {
             var values = new Dictionary<ResourceTrendMetric, ResourceTrendValue>(System.Numerics.BitOperations.PopCount(_present));
             for (var index = 0; index < _values.Length; index++)
             {
@@ -687,14 +693,8 @@ public sealed class ResourceTrendArchive
                 });
             }
 
-            var result = new ResourceTrendBucket(StartUtc, new ReadOnlyDictionary<ResourceTrendMetric, ResourceTrendValue>(values))
-                { NetworkProbes = _probes?.Values.ToArray() };
-            // Probe arrays are caller-owned snapshots; never share those mutable arrays between snapshots.
-            if (_probes is null)
-            {
-                ResourceTrendSnapshotEncoding.RegisterImmutable(result);
-                _snapshot = result;
-            }
+            var result = new ResourceTrendBucket(StartUtc, new ReadOnlyDictionary<ResourceTrendMetric, ResourceTrendValue>(values));
+            ResourceTrendSnapshotEncoding.RegisterImmutable(result);
             return result;
         }
 

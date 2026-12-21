@@ -1,5 +1,18 @@
 # WinMon performance history
 
+## Cached trend minutes with network probes (December 21, 2026)
+
+The resource-trend checkpoint takes a `ResourceTrendArchive.Snapshot` on the UI thread once a minute. On the host's 7-day archive it allocated 20.9 MiB and took 11–16 ms per snapshot, which matches the 22–35 ms subscriber time the host performance log showed on the tick before each history save. With **Network probes** on, 7,509 of the 7,510 retained minutes carry probe results, and a minute with probe results was rebuilt on every snapshot so callers would not share its mutable probe array. Each snapshot therefore rebuilt all 157,767 metric values. A minute now caches its immutable values; a probed minute returns a copy of that cached bucket with a new probe array.
+
+Release probe on copies of the host's `resource-trends.json.gz`, three snapshots after the first:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Snapshot time | 11.7–28.6 ms | 1.2–1.4 ms |
+| Allocated per snapshot | 20.9 MiB | 0.6 MiB |
+
+Not changed: the background trend save (about 600 ms and 6 MiB) still serializes every probed minute, because only buckets without probe arrays can reuse their encoded JSON.
+
 ## Fewer allocations in the minute history save (December 21, 2026)
 
 A 13-minute host performance log showed the desktop allocating about 80 MiB in the second of each minute's detailed-history save, with 10–12 gen0 and 3–5 gen1 collections pausing the app for 17–41 ms. Against copies of that host's files, the minute's work allocated 33 MiB in `RestartHistory.SaveNormal`, 21 MiB in the UI-thread `ResourceTrendArchive.Snapshot`, 6 MiB in the trend save and 9 MiB in the Usage export and save. An allocation trace of the history save named three causes: System.Text.Json boxed every `UsageHistory.Observation` struct to read its properties, each investigation chunk allocated a 64 KiB `BufferedStream` buffer that its 64 KiB JSON pieces bypass, and the reused compressed-chunk `MemoryStream` doubled to the largest chunk on every save.

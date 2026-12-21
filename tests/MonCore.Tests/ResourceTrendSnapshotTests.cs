@@ -51,11 +51,14 @@ public sealed class ResourceTrendSnapshotTests
         archive.Add(Reading(1, 10) with { Resources = new() { NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 12) } });
         var before = archive.Snapshot();
         var second = archive.Snapshot();
+        // Probed minutes reuse their frozen values instead of rebuilding them for every snapshot.
+        Assert.That(second.Buckets[0].Values, Is.SameAs(before.Buckets[0].Values));
         before.Buckets[0].NetworkProbes![0] = new("altered.example", 1, 0, 0, 0, null);
         Assert.That(second.Buckets[0].NetworkProbes![0].Target, Is.EqualTo("router.example"));
         archive.Add(Reading(3, 20) with { Resources = new() { NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 18) } });
         var after = archive.Snapshot();
         Assert.That(after.Buckets[0].NetworkProbes![0].Replies, Is.EqualTo(2));
+        Assert.That(after.Buckets[0].Values[ResourceTrendMetric.Cpu].Average, Is.EqualTo(15));
         Assert.That(second.Buckets[0].NetworkProbes![0].Replies, Is.EqualTo(1));
     }
 
