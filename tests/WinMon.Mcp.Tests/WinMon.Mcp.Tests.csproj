@@ -19,5 +19,6 @@
     <Compile Include="../Shared/ToolInstallationDetectionTestsBase.cs" Link="Shared/ToolInstallationDetectionTestsBase.cs" />
     <Compile Include="../Shared/AiMcpParityFixture.cs" Link="Shared/AiMcpParityFixture.cs" />
     <Compile Include="../Shared/TestUpdateSigningKey.cs" Link="Shared/TestUpdateSigningKey.cs" />
+    <Compile Include="../Shared/FakeGitHubRelease.cs" Link="Shared/FakeGitHubRelease.cs" />
   </ItemGroup>
 </Project>

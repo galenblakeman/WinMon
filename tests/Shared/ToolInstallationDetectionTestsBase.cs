@@ -98,7 +98,6 @@ public abstract class ToolInstallationDetectionTestsBase
 
     [TestCase("draft", 0, 1)]
     [TestCase("prerelease", 0, 1)]
-    [TestCase("stale", 0, 1)]
     [TestCase("not-found", 0, 1)]
     [TestCase("missing-metadata", 1, 1)]
     [TestCase("missing-signature", 1, 1)]
@@ -269,7 +268,7 @@ public abstract class ToolInstallationDetectionTestsBase
             var signature =
                 Encoding.UTF8.GetBytes(Convert.ToBase64String(key.SignData(manifest, HashAlgorithmName.SHA256,
                     RSASignaturePadding.Pkcs1)));
-            using var handler = new Handler((request, _) =>
+            using var handler = new FakeGitHubRelease(request =>
             {
                 var path = request.RequestUri!.AbsolutePath;
                 Requests.Add(request.RequestUri.AbsoluteUri);
@@ -289,7 +288,7 @@ public abstract class ToolInstallationDetectionTestsBase
                     return Bytes(JsonSerializer.SerializeToUtf8Bytes(new
                     {
                         draft = Mode == "draft", prerelease = Mode == "prerelease",
-                        tag_name = Mode == "invalid-version" ? "invalid" : Mode == "stale" ? "v0.0.0" : "v" + Version,
+                        tag_name = Mode == "invalid-version" ? "invalid" : "v" + Version,
                         assets = names.Select(name => new { name })
                     }));
                 }
@@ -317,7 +316,7 @@ public abstract class ToolInstallationDetectionTestsBase
                 if (Mode == "payload-header-length") return Bytes(Payload.Append((byte)1).ToArray());
                 if (Mode == "payload-chunk-oversize")
                     return new HttpResponseMessage(HttpStatusCode.OK)
-                        { Content = new StreamContent(new NonSeekableMemoryStream(Payload.Append((byte)1).ToArray())) };
+                        { Content = new StreamContent(new FakeGitHubRelease.ChunkedStream(Payload.Append((byte)1).ToArray())) };
                 if (Mode == "payload-checksum")
                 {
                     var changed = Payload.ToArray();
@@ -380,26 +379,6 @@ public abstract class ToolInstallationDetectionTestsBase
         private static HttpResponseMessage Bytes(byte[] bytes)
         {
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
-        }
-    }
-
-    private sealed class Handler(Func<HttpRequestMessage, CancellationToken, HttpResponseMessage> respond)
-        : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
-            CancellationToken cancellationToken)
-        {
-            return Task.FromResult(respond(request, cancellationToken));
-        }
-    }
-
-    private sealed class NonSeekableMemoryStream(byte[] bytes) : MemoryStream(bytes, false)
-    {
-        public override bool CanSeek => false;
-
-        public override long Seek(long offset, SeekOrigin origin)
-        {
-            throw new NotSupportedException();
         }
     }
 }

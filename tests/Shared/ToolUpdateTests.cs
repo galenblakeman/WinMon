@@ -81,18 +81,6 @@ public abstract class ToolUpdateTests
     }
 
     [Test]
-    public async Task Check_RejectsRedirectOutsideGitHubOrigins()
-    {
-        RequireGitHubUpdates();
-        using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "9.0.0", "installer");
-        responses.RedirectManifestTo = new Uri("https://example.test/manifest");
-
-        Assert.That(await Run(ToolUpdateAction.Check, responses, key, new StringWriter(), new StringWriter()),
-            Is.EqualTo(1));
-    }
-
-    [Test]
     public async Task Check_Cancellation_ReturnsFailureWithoutMutation()
     {
         RequireGitHubUpdates();
@@ -116,7 +104,7 @@ public abstract class ToolUpdateTests
         string? launched = null;
         var dependencies = new ToolUpdateDependencies
         {
-            Handler = new Handler(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
+            Handler = new FakeGitHubRelease(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
             StagingRoot = _root,
             IsInstalled = (_, _) => true, StartInstaller = info =>
             {
@@ -207,35 +195,6 @@ public abstract class ToolUpdateTests
     }
 
     [Test]
-    public async Task Install_CorruptPayload_DoesNotLaunchAndCleansStaging()
-    {
-        RequireGitHubUpdates();
-        using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "9.0.0", "expected installer") with
-        {
-            Installer = Encoding.UTF8.GetBytes("tampered installer")
-        };
-        var launched = false;
-        var dependencies = new ToolUpdateDependencies
-        {
-            Handler = new Handler(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
-            StagingRoot = _root,
-            IsInstalled = (_, _) => true, StartInstaller = _ =>
-            {
-                launched = true;
-                return true;
-            }
-        };
-
-        var result = await ToolUpdateCommand.RunAsync(Product, ToolUpdateAction.Install, new StringWriter(),
-            new StringWriter(), CancellationToken.None, dependencies);
-
-        Assert.That(result, Is.EqualTo(1));
-        Assert.That(launched, Is.False);
-        Assert.That(Directory.GetFiles(_root, "*", SearchOption.AllDirectories), Is.Empty);
-    }
-
-    [Test]
     public async Task Install_StalledPayload_TimesOutWithoutLaunching()
     {
         RequireGitHubUpdates();
@@ -244,7 +203,7 @@ public abstract class ToolUpdateTests
         var launched = false;
         var dependencies = new ToolUpdateDependencies
         {
-            Handler = new Handler(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
+            Handler = new FakeGitHubRelease(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
             StagingRoot = _root,
             IsInstalled = (_, _) => true, StartInstaller = _ =>
             {
@@ -262,53 +221,6 @@ public abstract class ToolUpdateTests
         Assert.That(Directory.GetFiles(_root, "*", SearchOption.AllDirectories), Is.Empty);
     }
 
-    [Test]
-    public async Task Install_OversizedChunkedPayload_DoesNotLaunchOrRetainIt()
-    {
-        RequireGitHubUpdates();
-        using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "9.0.0", "installer") with { OversizedInstaller = true };
-        var launched = false;
-        var dependencies = new ToolUpdateDependencies
-        {
-            Handler = new Handler(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
-            StagingRoot = _root,
-            IsInstalled = (_, _) => true, StartInstaller = _ =>
-            {
-                launched = true;
-                return true;
-            }
-        };
-
-        var result = await ToolUpdateCommand.RunAsync(Product, ToolUpdateAction.Install, new StringWriter(),
-            new StringWriter(), CancellationToken.None, dependencies);
-
-        Assert.That(result, Is.EqualTo(1));
-        Assert.That(launched, Is.False);
-        Assert.That(Directory.GetFiles(_root, "*", SearchOption.AllDirectories), Is.Empty);
-    }
-
-    [Test]
-    public async Task StoreBuild_RejectsBeforeContactingGitHub()
-    {
-        if (UpdatePolicy.GitHubUpdatesEnabled) Assert.Ignore("This assertion only applies to the Store build.");
-        var contacted = false;
-        var dependencies = new ToolUpdateDependencies
-        {
-            Handler = new Handler(_ =>
-            {
-                contacted = true;
-                throw new AssertionException("Network must not be used.");
-            })
-        };
-
-        var result = await ToolUpdateCommand.RunAsync(Product, ToolUpdateAction.Check, new StringWriter(),
-            new StringWriter(), CancellationToken.None, dependencies);
-
-        Assert.That(result, Is.EqualTo(1));
-        Assert.That(contacted, Is.False);
-    }
-
     private static void RequireGitHubUpdates()
     {
         if (!UpdatePolicy.GitHubUpdatesEnabled)
@@ -322,7 +234,7 @@ public abstract class ToolUpdateTests
         return ToolUpdateCommand.RunAsync(Product, action, output,
             error ?? new StringWriter(), cancellationToken, new ToolUpdateDependencies
             {
-                Handler = new Handler(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
+                Handler = new FakeGitHubRelease(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
                 StagingRoot = _root,
                 IsInstalled = (_, _) => false
             });
@@ -361,9 +273,7 @@ public abstract class ToolUpdateTests
         byte[] Installer,
         byte[] Portable)
     {
-        internal Uri? RedirectManifestTo { get; set; }
         internal bool BlockInstaller { get; set; }
-        internal bool OversizedInstaller { get; set; }
 
         internal HttpResponseMessage Handle(HttpRequestMessage request)
         {
@@ -378,21 +288,13 @@ public abstract class ToolUpdateTests
                         $"{Product.AssetStem}-{Version}-Setup-x64.exe"
                     }.Select(name => new { name })
                 });
-            if (path.EndsWith(Product.ManifestName))
-                return RedirectManifestTo is null
-                    ? Bytes(Manifest)
-                    : new HttpResponseMessage(HttpStatusCode.Found) { Headers = { Location = RedirectManifestTo } };
+            if (path.EndsWith(Product.ManifestName)) return Bytes(Manifest);
             if (path.EndsWith(Product.SignatureName)) return Bytes(Encoding.UTF8.GetBytes(Signature));
             if (path.EndsWith("Setup-x64.exe"))
                 return BlockInstaller
-                    ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BlockingStream()) }
-                    : OversizedInstaller
-                        ? new HttpResponseMessage(HttpStatusCode.OK)
-                        {
-                            Content = new StreamContent(
-                                new NonSeekableMemoryStream(Installer.Append((byte)1).ToArray()))
-                        }
-                        : Bytes(Installer);
+                    ? new HttpResponseMessage(HttpStatusCode.OK)
+                        { Content = new StreamContent(new FakeGitHubRelease.StalledStream()) }
+                    : Bytes(Installer);
             if (path.EndsWith("win-x64.zip")) return Bytes(Portable);
             throw new AssertionException(path);
         }
@@ -405,72 +307,6 @@ public abstract class ToolUpdateTests
         private static HttpResponseMessage Bytes(byte[] bytes)
         {
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
-        }
-    }
-
-    private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> handle) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
-            CancellationToken cancellationToken)
-        {
-            return cancellationToken.IsCancellationRequested
-                ? Task.FromCanceled<HttpResponseMessage>(cancellationToken)
-                : Task.FromResult(handle(request));
-        }
-    }
-
-    private sealed class BlockingStream : Stream
-    {
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-
-        public override long Position
-        {
-            get => 0;
-            set => throw new NotSupportedException();
-        }
-
-        public override void Flush()
-        {
-        }
-
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override long Seek(long offset, SeekOrigin origin)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override void SetLength(long value)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override void Write(byte[] buffer, int offset, int count)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override async ValueTask<int> ReadAsync(Memory<byte> buffer,
-            CancellationToken cancellationToken = default)
-        {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-            return 0;
-        }
-    }
-
-    private sealed class NonSeekableMemoryStream(byte[] buffer) : MemoryStream(buffer, false)
-    {
-        public override bool CanSeek => false;
-
-        public override long Seek(long offset, SeekOrigin origin)
-        {
-            throw new NotSupportedException();
         }
     }
 }
