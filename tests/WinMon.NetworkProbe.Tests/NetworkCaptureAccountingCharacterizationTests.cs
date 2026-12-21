@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Parsers.Kernel;
-using Microsoft.Diagnostics.Tracing.Session;
 using NUnit.Framework;
 
 namespace WinMon.NetworkProbe.Tests;
@@ -23,7 +22,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet(pid, 0, clock: false, payload: []);
-        capture.Add(packet.Data, 0, true, false, true);
+        capture.Capture.Add(packet.Data, 0, true, false, true);
         Check(capture.ReadAccounting(), 1, 0);
     }
 
@@ -32,7 +31,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet(version: 0, clock: false, payload: []);
-        capture.Add(packet.Data, 0, true, false, true);
+        capture.Capture.Add(packet.Data, 0, true, false, true);
         Check(capture.ReadAccounting(), 1, 0, unsupported: 1);
     }
 
@@ -42,7 +41,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet(version: (byte)version);
-        capture.Add(packet.Data, 11, true, false, true);
+        capture.Capture.Add(packet.Data, 11, true, false, true);
         Check(capture.ReadAccounting(), 1, 1, rows: [new(Worker, Creation, true, false, true, 11)]);
     }
 
@@ -58,8 +57,8 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet();
-        capture.Add(packet.Data, 10, tcp, ipv6, send);
-        capture.Add(packet.Data, 15, tcp, ipv6, send);
+        capture.Capture.Add(packet.Data, 10, tcp, ipv6, send);
+        capture.Capture.Add(packet.Data, 15, tcp, ipv6, send);
         Check(capture.ReadAccounting(), 2, 1, rows: [new(Worker, Creation, tcp, ipv6, send, 25)]);
     }
 
@@ -74,8 +73,8 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         foreach (var ipv6 in new[] { false, true })
         foreach (var send in new[] { false, true })
         {
-            capture.Add(mismatch.Data, 5, tcp, ipv6, send);
-            capture.Add(shortRepeat.Data, 7, tcp, ipv6, send);
+            capture.Capture.Add(mismatch.Data, 5, tcp, ipv6, send);
+            capture.Capture.Add(shortRepeat.Data, 7, tcp, ipv6, send);
             expected.Add(new(Worker, Creation, tcp, ipv6, send, 12));
         }
 
@@ -89,7 +88,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet(payload: PidBytes(Worker)[..length]);
-        capture.Add(packet.Data, 9, false, true, false);
+        capture.Capture.Add(packet.Data, 9, false, true, false);
         Check(capture.ReadAccounting(), 1, 1, 1, rows: [new(Worker, Creation, false, true, false, 9)]);
     }
 
@@ -99,7 +98,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet(payload: PidBytes(mismatch ? Worker + 1 : Worker), clock: false);
-        capture.Add(packet.Data, 0, true, true, false);
+        capture.Capture.Add(packet.Data, 0, true, true, false);
         Check(capture.ReadAccounting(), 1, 1, mismatch ? 1 : 0, 1);
     }
 
@@ -109,7 +108,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet();
-        capture.Add(packet.Data, size, true, false, true);
+        capture.Capture.Add(packet.Data, size, true, false, true);
         Check(capture.ReadAccounting(), 1, 1, unattributed: 1);
     }
 
@@ -120,7 +119,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     {
         using var capture = new PassiveCapture();
         using var packet = new Packet(timestamp: 1000 + milliseconds);
-        capture.Add(packet.Data, 5, true, false, true);
+        capture.Capture.Add(packet.Data, 5, true, false, true);
         Check(capture.ReadAccounting(), 1, 1, unattributed: milliseconds <= 0 ? 1 : 0,
             rows: milliseconds <= 0 ? [] : [new(Worker, Creation, true, false, true, 5)]);
     }
@@ -129,7 +128,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void NullEventPreservesTheTotalIncrementBeforeItsNullReferenceFailure()
     {
         using var capture = new PassiveCapture();
-        Assert.Throws<NullReferenceException>(() => capture.Add(null!, 1, true, false, true));
+        Assert.Throws<NullReferenceException>(() => capture.Capture.Add(null!, 1, true, false, true));
         Check(capture.ReadAccounting(), 1, 0);
     }
 
@@ -140,7 +139,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         using var packet = new Packet();
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
         {
-            for (var index = 0; index < 250; index++) capture.Add(packet.Data, 1, false, false, true);
+            for (var index = 0; index < 250; index++) capture.Capture.Add(packet.Data, 1, false, false, true);
         })));
         Check(capture.ReadAccounting(), 1000, 1, rows: [new(Worker, Creation, false, false, true, 1000)]);
     }
@@ -172,7 +171,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         return bytes;
     }
 
-    private static void Check(AccountingState actual, long events, int kinds, long mismatches = 0,
+    private static void Check(CaptureSnapshot actual, long events, int kinds, long mismatches = 0,
         long zero = 0, long unsupported = 0, long unattributed = 0, IReadOnlyList<NetworkLedgerRow>? rows = null)
     {
         Assert.Multiple(() =>
@@ -189,60 +188,21 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         });
     }
 
-    private sealed record AccountingState(
-        IReadOnlyList<NetworkLedgerRow> Rows,
-        long NetworkEvents,
-        long UnattributedWorkerEvents,
-        long PayloadPidMismatches,
-        int PayloadKindsChecked,
-        long WorkerStarts,
-        long WorkerStops,
-        long ZeroSizeWorkerEvents,
-        long UnsupportedWorkerEvents);
-
     private sealed class PassiveCapture : IDisposable
     {
-        private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;
-        private readonly TraceEventSession _session;
         internal NetworkCapture Capture { get; } = new(Worker, Creation, Started);
-        internal Action<TraceEvent, int, bool, bool, bool> Add { get; }
 
-        internal PassiveCapture()
+        internal CaptureSnapshot ReadAccounting()
         {
-            // Pinned TraceEvent 3.2.8 defers activation until EnableProvider; never call Start or Source here.
-            _session = (TraceEventSession)typeof(NetworkCapture).GetField("_session", Fields)!.GetValue(Capture)!;
+            // Pass explicit loss totals so the production projection can run without a native session.
+            var snapshot = Capture.Snapshot(Started.AddSeconds(2), default);
             AssertInactive();
-            Add = typeof(NetworkCapture).GetMethod("Add", Fields)!
-                .CreateDelegate<Action<TraceEvent, int, bool, bool, bool>>(Capture);
-        }
-
-        internal AccountingState ReadAccounting()
-        {
-            // Snapshot also queries native EventsLost and requires an active ETW session. Observe the
-            // original Add side effects directly, as the existing collector callback fixtures do.
-            AccountingState state;
-            lock (Read<object>("_gate"))
-            {
-                state = new(Read<NetworkLedger>("_ledger").Snapshot(Started.AddSeconds(2)),
-                    Read<long>("_networkEvents"), Read<long>("_unattributedWorkerEvents"),
-                    Read<long>("_payloadPidMismatches"), Read<HashSet<(bool, bool, bool)>>("_checkedPayloads").Count,
-                    Read<long>("_processStarts"), Read<long>("_processStops"),
-                    Read<long>("_zeroSizeWorkerEvents"), Read<long>("_unsupportedWorkerEvents"));
-            }
-
-            AssertInactive();
-            return state;
-        }
-
-        private T Read<T>(string name)
-        {
-            return (T)typeof(NetworkCapture).GetField(name, Fields)!.GetValue(Capture)!;
+            return snapshot;
         }
 
         internal void AssertInactive()
         {
-            Assert.That(_session.IsActive, Is.False);
-            Assert.That(typeof(NetworkCapture).GetField("_consumer", Fields)!.GetValue(Capture), Is.Null);
+            Assert.That(Capture.SessionIsActive, Is.False);
         }
 
         public void Dispose()

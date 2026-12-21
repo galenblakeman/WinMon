@@ -37,6 +37,7 @@ internal sealed class NetworkCapture : IDisposable
     }
 
     internal string SessionName { get; }
+    internal bool SessionIsActive => _session.IsActive;
 
     internal void Start()
     {
@@ -69,7 +70,7 @@ internal sealed class NetworkCapture : IDisposable
         _consumer = Task.Run(() => source.Process());
     }
 
-    private void Add(TraceEvent data, int size, bool tcp, bool ipv6, bool send)
+    internal void Add(TraceEvent data, int size, bool tcp, bool ipv6, bool send)
     {
         Interlocked.Increment(ref _networkEvents);
         if (data.ProcessID != _workerId) return;
@@ -162,7 +163,7 @@ internal sealed class NetworkCapture : IDisposable
         return Snapshot(completedAt, loss);
     }
 
-    private CaptureSnapshot Snapshot(DateTime timestampUtc, TraceLoss loss)
+    internal CaptureSnapshot Snapshot(DateTime timestampUtc, TraceLoss loss)
     {
         lock (_gate)
         {
