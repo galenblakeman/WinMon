@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Reflection;
 using MonCore.Monitoring;
 using NUnit.Framework;
 
@@ -15,35 +14,9 @@ public sealed class CollectorOwnershipCharacterizationTests
     private static long Birth => Epoch.AddSeconds(1).ToFileTimeUtc();
     private static long Created => 100 + Stopwatch.Frequency;
 
-    private sealed class Probe : EtwNetworkCollector.IProcessOwnerProbe
-    {
-        internal Func<int, long?> Creation = _ => Birth;
-        internal Func<int, ProcessOwner?> Owner = pid => new(pid, Birth, Allowed);
-        internal readonly List<string> Calls = [];
-        internal Exception? CreationError, OwnerError;
-        internal long FailedCreationValue;
-
-        public ProcessCreationStatus ReadCreation(int pid, out long creation)
-        {
-            Calls.Add("creation:" + pid);
-            if (CreationError is not null) throw CreationError;
-            var result = Creation(pid);
-            creation = result ?? FailedCreationValue;
-            return result.HasValue ? ProcessCreationStatus.Running : ProcessCreationStatus.Gone;
-        }
-
-        public bool TryRead(int pid, out ProcessOwner owner)
-        {
-            Calls.Add("owner:" + pid);
-            if (OwnerError is not null) throw OwnerError;
-            owner = Owner(pid)!;
-            return owner is not null;
-        }
-    }
-
     private sealed class Fixture : IAsyncDisposable
     {
-        internal readonly Probe Probe = new();
+        internal readonly CollectorRuntimeFixture.Probe Probe = new() { OwnerRead = pid => new(pid, Birth, Allowed) };
         internal readonly EtwNetworkCollector Collector;
         internal readonly CollectorOwnershipState State;
         internal readonly Func<int, long, long, bool> Ensure;
@@ -52,9 +25,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         {
             Collector = new(allowed.Length == 0 ? [Allowed] : allowed, Probe);
             State = new(Collector, Epoch, lifetimeLimit: lifetimeLimit, attachLedger: ledger);
-            Ensure = typeof(EtwNetworkCollector).GetMethod("EnsureKnown",
-                    BindingFlags.NonPublic | BindingFlags.Instance)!
-                .CreateDelegate<Func<int, long, long, bool>>(Collector);
+            Ensure = Collector.EnsureKnown;
         }
 
         internal bool Register(int pid = 42)
@@ -89,7 +60,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         await using var f = new Fixture();
         var birth = Epoch.AddSeconds(seconds).ToFileTimeUtc();
         var started = 100 + Math.Max(0, seconds) * Stopwatch.Frequency;
-        f.Probe.Owner = pid => new(pid, birth, Allowed);
+        f.Probe.OwnerRead = pid => new(pid, birth, Allowed);
         Assert.That(f.Collector.ResolveAndRegister(42, started + 1, started + 2, true), Is.True);
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(birth, started, started + 2)));
         Assert.That(f.State.RejectedCount, Is.Zero);
@@ -101,9 +72,9 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task InvalidNativeCreationTimeKeepsConversionFailureBeforePublishingState(long birth)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = pid => new(pid, birth, Allowed);
+        f.Probe.OwnerRead = pid => new(pid, birth, Allowed);
         Assert.Throws<ArgumentOutOfRangeException>(() => f.Register());
-        Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
+        Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "owner:42" }));
         Assert.That(f.State.OwnerCount, Is.Zero);
         Assert.That(f.State.RejectedCount, Is.Zero);
         Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
@@ -117,7 +88,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.Collector.ResolveAndRegister(42, 10, 20, observed), Is.False);
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.Empty);
+            Assert.That(f.Probe.Reads, Is.Empty);
             Assert.That(f.State.OwnerCount, Is.Zero);
             Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(20 + Stopwatch.Frequency, true, 0)));
             Assert.That(f.Collector.CoverageReasons,
@@ -133,11 +104,11 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task FailedOwnerProbeMarksOnlyObservedUnretainedTraffic(bool observed)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = _ => null;
+        f.Probe.OwnerRead = _ => null;
         Assert.That(f.Collector.ResolveAndRegister(42, Created + 1, Created + 2, observed), Is.False);
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
+            Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "owner:42" }));
             Assert.That(f.State.Cached(42), Is.Null);
             Assert.That(f.State.Rejected(42),
                 Is.EqualTo(new RejectedOwner(Created + 2 + Stopwatch.Frequency, true, 0)));
@@ -156,12 +127,12 @@ public sealed class CollectorOwnershipCharacterizationTests
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
         f.State.End(42, Created + 10);
-        f.Probe.Owner = _ => null;
-        f.Probe.Calls.Clear();
+        f.Probe.OwnerRead = _ => null;
+        f.Probe.Reads.Clear();
         Assert.That(f.Collector.ResolveAndRegister(42, Created + 5, Created + 20, observed), Is.True);
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
+            Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "owner:42" }));
             Assert.That(f.State.Rejected(42),
                 Is.EqualTo(new RejectedOwner(Created + 20 + Stopwatch.Frequency, true, 0)));
             Assert.That(f.State.Cached(42), Is.Null);
@@ -180,7 +151,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.Collector.ResolveAndRegister(42, Created + delta, Created + 10, true), Is.EqualTo(expected));
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "owner:42" }));
+            Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "owner:42" }));
             Assert.That(f.State.Cached(42),
                 Is.EqualTo(expected ? new CachedOwner(Birth, Created, Created + 10) : null));
             Assert.That(f.State.Rejected(42), Is.Null);
@@ -195,7 +166,7 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task UnprovisionedOwnerVerdictUsesOrdinalSidAndItsCreationToken(string sid)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = pid => new(pid, Birth, sid);
+        f.Probe.OwnerRead = pid => new(pid, Birth, sid);
         Assert.That(f.Register(), Is.False);
         Assert.Multiple(() =>
         {
@@ -214,7 +185,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
         f.State.End(42, Created + 10);
-        f.Probe.Owner = pid => new(pid, Epoch.AddSeconds(2).ToFileTimeUtc(), Other);
+        f.Probe.OwnerRead = pid => new(pid, Epoch.AddSeconds(2).ToFileTimeUtc(), Other);
         Assert.That(f.Collector.ResolveAndRegister(42, Created + 5, Created + 20, true), Is.True);
         Assert.That(f.State.Ledger.Add(42, Created + 5, Created + 20, false, 9), Is.True);
         Assert.Multiple(() =>
@@ -234,12 +205,12 @@ public sealed class CollectorOwnershipCharacterizationTests
     {
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
-        f.Probe.Calls.Clear();
+        f.Probe.Reads.Clear();
         f.Probe.OwnerError = new InvalidOperationException("Full owner probe must not run");
         Assert.That(f.Collector.ResolveAndRegister(42, Created + 3, Created + verifiedDelta, true), Is.True);
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42" }));
+            Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "creation:42" }));
             Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth, Created, Created + verifiedDelta)));
             Assert.That(f.State.OwnerCount, Is.EqualTo(1));
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
@@ -252,10 +223,10 @@ public sealed class CollectorOwnershipCharacterizationTests
     {
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
-        f.Probe.Creation = _ => mismatched ? Birth + 1 : null;
-        f.Probe.Calls.Clear();
+        f.Probe.CreationRead = _ => mismatched ? Birth + 1 : null;
+        f.Probe.Reads.Clear();
         Assert.That(f.Collector.ResolveAndRegister(42, Created + 3, Created + 4, false), Is.True);
-        Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42", "owner:42" }));
+        Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "creation:42", "owner:42" }));
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth, Created, Created + 4)));
         Assert.That(f.State.Ledger.Snapshot(Allowed, Created + 4).IncompleteReasons,
             Is.EqualTo(ProcessNetworkIncompleteReason.None));
@@ -267,16 +238,16 @@ public sealed class CollectorOwnershipCharacterizationTests
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
         var old = f.State.Cached(42);
-        f.Probe.Creation = _ => null;
-        f.Probe.Owner = _ => null;
-        f.Probe.Calls.Clear();
+        f.Probe.CreationRead = _ => null;
+        f.Probe.OwnerRead = _ => null;
+        f.Probe.Reads.Clear();
         Assert.That(f.Collector.ResolveAndRegister(42, Created + 3, Created + 4, true), Is.False);
-        Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42", "owner:42" }));
+        Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "creation:42", "owner:42" }));
         Assert.That(f.State.Cached(42), Is.EqualTo(old));
         Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(Created + 4 + Stopwatch.Frequency, true, 0)));
-        f.Probe.Calls.Clear();
+        f.Probe.Reads.Clear();
         Assert.That(f.Ensure(42, Created + 1, Created + 5), Is.True);
-        Assert.That(f.Probe.Calls, Is.Empty);
+        Assert.That(f.Probe.Reads, Is.Empty);
         Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.OwnershipUnavailable));
     }
 
@@ -288,14 +259,14 @@ public sealed class CollectorOwnershipCharacterizationTests
         var old = f.State.Cached(42);
         var newBirth = Epoch.AddSeconds(2).ToFileTimeUtc();
         var now = Created + Stopwatch.Frequency + 10;
-        f.Probe.Creation = _ => null;
+        f.Probe.CreationRead = _ => null;
         f.Probe.FailedCreationValue = Birth;
-        f.Probe.Owner = pid => new(pid, newBirth, Other);
-        f.Probe.Calls.Clear();
+        f.Probe.OwnerRead = pid => new(pid, newBirth, Other);
+        f.Probe.Reads.Clear();
         Assert.That(f.Collector.ResolveAndRegister(42, now, now, true), Is.False);
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42", "owner:42" }));
+            Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "creation:42", "owner:42" }));
             Assert.That(f.State.Cached(42), Is.EqualTo(old));
             Assert.That(f.State.Rejected(42),
                 Is.EqualTo(new RejectedOwner(now + Stopwatch.Frequency, false, newBirth)));
@@ -310,13 +281,13 @@ public sealed class CollectorOwnershipCharacterizationTests
         Assert.That(f.Register(), Is.True);
         var nextBirth = Epoch.AddSeconds(2).ToFileTimeUtc();
         var nextCreated = Created + Stopwatch.Frequency;
-        f.Probe.Creation = _ => nextBirth;
-        f.Probe.Owner = pid => new(pid, nextBirth, Other);
-        f.Probe.Calls.Clear();
+        f.Probe.CreationRead = _ => nextBirth;
+        f.Probe.OwnerRead = pid => new(pid, nextBirth, Other);
+        f.Probe.Reads.Clear();
         Assert.That(f.Collector.ResolveAndRegister(42, nextCreated + 1, nextCreated + 2, true), Is.True);
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42", "owner:42" }));
+            Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "creation:42", "owner:42" }));
             Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(nextBirth, nextCreated, nextCreated + 2)));
             Assert.That(f.State.Ledger.Add(42, Created + 1, nextCreated + 2, false, 5), Is.True);
             Assert.That(f.State.Ledger.Add(42, nextCreated - 1, nextCreated + 2, false, 100), Is.False);
@@ -363,7 +334,7 @@ public sealed class CollectorOwnershipCharacterizationTests
         await using var f = new Fixture(lifetimeLimit: 1);
         Assert.That(f.Register(retained ? 42 : 41), Is.True);
         f.State.End(retained ? 42 : 41, Created + Stopwatch.Frequency + 20);
-        f.Probe.Owner = pid => new(pid, Epoch.AddSeconds(2).ToFileTimeUtc(), Allowed);
+        f.Probe.OwnerRead = pid => new(pid, Epoch.AddSeconds(2).ToFileTimeUtc(), Allowed);
         var eventQpc = Created + Stopwatch.Frequency + 10;
         Assert.That(f.Collector.ResolveAndRegister(42, eventQpc, eventQpc + 1, true), Is.EqualTo(retained));
         Assert.Multiple(() =>
@@ -403,7 +374,7 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task RejectionExpiryOverflowPrecedesPublishingRejectionOrOwnershipLoss()
     {
         await using var f = new Fixture();
-        f.Probe.Owner = _ => null;
+        f.Probe.OwnerRead = _ => null;
         Assert.Throws<OverflowException>(() => f.Collector.ResolveAndRegister(42, Created + 1, long.MaxValue, true));
         Assert.That(f.State.RejectedCount, Is.Zero);
         Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
@@ -415,7 +386,7 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task RejectedPidCapacityEvictsOnlyTheEarliestVerdictForANewPid(int count, bool replacing)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = _ => null;
+        f.Probe.OwnerRead = _ => null;
         for (var pid = 1; pid <= count; pid++)
             Assert.That(f.Collector.ResolveAndRegister(pid, 1, pid, false), Is.False);
         var candidate = replacing ? 1 : 10000;
@@ -442,15 +413,15 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task EnsureHonorsInclusiveRejectionExpiryBeforeRetryingTheOwner(int delta, bool expected)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = _ => null;
+        f.Probe.OwnerRead = _ => null;
         Assert.That(f.Register(), Is.False);
         var until = Created + 2 + Stopwatch.Frequency;
-        f.Probe.Calls.Clear();
-        f.Probe.Owner = pid => new(pid, Birth, Allowed);
+        f.Probe.Reads.Clear();
+        f.Probe.OwnerRead = pid => new(pid, Birth, Allowed);
         Assert.That(f.Ensure(42, Created + 3, until + delta), Is.EqualTo(expected));
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.EqualTo(expected ? new[] { "owner:42" } : Array.Empty<string>()));
+            Assert.That(f.Probe.Reads, Is.EqualTo(expected ? new[] { "owner:42" } : Array.Empty<string>()));
             Assert.That(f.State.Cached(42),
                 Is.EqualTo(expected ? new CachedOwner(Birth, Created, until + delta) : null));
             Assert.That(f.Collector.CoverageReasons,
@@ -468,10 +439,10 @@ public sealed class CollectorOwnershipCharacterizationTests
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
         if (closed) f.State.End(42, Created + 10);
-        f.Probe.Calls.Clear();
+        f.Probe.Reads.Clear();
         f.Probe.CreationError = f.Probe.OwnerError = new InvalidOperationException("No native read expected");
         Assert.That(f.Ensure(42, Created + (closed ? 5 : 2), Created + 20), Is.True);
-        Assert.That(f.Probe.Calls, Is.Empty);
+        Assert.That(f.Probe.Reads, Is.Empty);
         Assert.That(f.State.Cached(42), Is.EqualTo(closed ? null : new CachedOwner(Birth, Created, Created + 2)));
         Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
     }
@@ -483,9 +454,9 @@ public sealed class CollectorOwnershipCharacterizationTests
     {
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
-        f.Probe.Calls.Clear();
+        f.Probe.Reads.Clear();
         Assert.That(f.Ensure(42, Created + delta, Created + 10), Is.EqualTo(expected));
-        Assert.That(f.Probe.Calls, Is.EqualTo(expected ? Array.Empty<string>() : new[] { "owner:42" }));
+        Assert.That(f.Probe.Reads, Is.EqualTo(expected ? Array.Empty<string>() : new[] { "owner:42" }));
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth, Created, Created + 2)));
         Assert.That(f.Collector.CoverageReasons, Is.EqualTo(expected
             ? ProcessNetworkIncompleteReason.None
@@ -497,7 +468,7 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task PacketBeforeForeignSuccessorMarksCoverageIncomplete(bool cached)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = pid => new(pid, Birth, Other);
+        f.Probe.OwnerRead = pid => new(pid, Birth, Other);
         if (cached) Assert.That(f.Register(), Is.False);
 
         Assert.That(f.Ensure(42, Created - 1, Created + 10), Is.False);
@@ -511,17 +482,17 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task ExpiredForeignVerdictRechecksCreationBeforeReadingTheSid(string verdict)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = pid => new(pid, Birth, Other);
+        f.Probe.OwnerRead = pid => new(pid, Birth, Other);
         Assert.That(f.Register(), Is.False);
         var verified = Created + 3 + Stopwatch.Frequency;
-        f.Probe.Creation = _ => verdict is "failed" or "exited" ? null : verdict == "changed" ? Birth + 1 : Birth;
+        f.Probe.CreationRead = _ => verdict is "failed" or "exited" ? null : verdict == "changed" ? Birth + 1 : Birth;
         if (verdict == "exited") f.Probe.FailedCreationValue = Birth;
-        f.Probe.Owner = pid => new(pid, Birth + 1, Allowed);
-        f.Probe.Calls.Clear();
+        f.Probe.OwnerRead = pid => new(pid, Birth + 1, Allowed);
+        f.Probe.Reads.Clear();
         Assert.That(f.Ensure(42, Created + 3, verified), Is.EqualTo(verdict != "same"));
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls,
+            Assert.That(f.Probe.Reads,
                 Is.EqualTo(verdict == "same" ? new[] { "creation:42" } : new[] { "creation:42", "owner:42" }));
             Assert.That(f.State.Rejected(42),
                 Is.EqualTo(verdict == "same" ? new RejectedOwner(verified + Stopwatch.Frequency, false, Birth) : null));
@@ -534,15 +505,15 @@ public sealed class CollectorOwnershipCharacterizationTests
     public async Task UnexpiredForeignVerdictAvoidsNativeReadsAndDoesNotMarkLoss(int delta)
     {
         await using var f = new Fixture();
-        f.Probe.Owner = pid => new(pid, Birth, Other);
+        f.Probe.OwnerRead = pid => new(pid, Birth, Other);
         Assert.That(f.Register(), Is.False);
         var until = Created + 2 + Stopwatch.Frequency;
-        f.Probe.Calls.Clear();
+        f.Probe.Reads.Clear();
         f.Probe.CreationError = f.Probe.OwnerError = new InvalidOperationException("Unexpired verdict must be reused");
         Assert.That(f.Ensure(42, Created + 3, until + delta), Is.False);
         Assert.Multiple(() =>
         {
-            Assert.That(f.Probe.Calls, Is.Empty);
+            Assert.That(f.Probe.Reads, Is.Empty);
             Assert.That(f.State.Rejected(42), Is.EqualTo(new RejectedOwner(until, false, Birth)));
             Assert.That(f.State.OwnerCount, Is.Zero);
             Assert.That(f.Collector.CoverageReasons, Is.EqualTo(ProcessNetworkIncompleteReason.None));
@@ -555,9 +526,9 @@ public sealed class CollectorOwnershipCharacterizationTests
     {
         await using var f = new Fixture();
         Assert.That(f.Register(), Is.True);
-        f.Probe.Calls.Clear();
+        f.Probe.Reads.Clear();
         Assert.That(f.Ensure(42, Created + 3, Created + 10), Is.True);
-        Assert.That(f.Probe.Calls, Is.EqualTo(new[] { "creation:42" }));
+        Assert.That(f.Probe.Reads, Is.EqualTo(new[] { "creation:42" }));
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth, Created, Created + 10)));
     }
 
@@ -566,7 +537,7 @@ public sealed class CollectorOwnershipCharacterizationTests
     {
         await using var first = new Fixture();
         await using var second = new Fixture();
-        second.Probe.Owner = _ => null;
+        second.Probe.OwnerRead = _ => null;
         Assert.That(first.Register(), Is.True);
         Assert.That(second.Collector.ResolveAndRegister(42, Created + 1, Created + 2, true), Is.False);
         Assert.Multiple(() =>

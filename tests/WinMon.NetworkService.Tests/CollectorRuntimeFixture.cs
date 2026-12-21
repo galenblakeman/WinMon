@@ -216,11 +216,13 @@ internal sealed class CollectorRuntimeFixture : IAsyncDisposable
         internal ProcessCreationStatus FailedCreationStatus = ProcessCreationStatus.Gone;
         internal readonly List<string> Reads = [];
         internal Action? OnOwner, OnCreation;
+        internal Exception? CreationError, OwnerError;
 
         public bool TryRead(int pid, out ProcessOwner owner)
         {
             Reads.Add("owner:" + pid);
             OnOwner?.Invoke();
+            if (OwnerError is not null) throw OwnerError;
             owner = OwnerRead(pid)!;
             return owner is not null;
         }
@@ -229,6 +231,7 @@ internal sealed class CollectorRuntimeFixture : IAsyncDisposable
         {
             Reads.Add("creation:" + pid);
             OnCreation?.Invoke();
+            if (CreationError is not null) throw CreationError;
             var read = CreationRead(pid);
             creation = read ?? FailedCreationValue;
             return read.HasValue ? ProcessCreationStatus.Running : FailedCreationStatus;
