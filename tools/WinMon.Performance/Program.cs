@@ -98,6 +98,16 @@ internal static partial class Program
             return;
         }
 
+        if (args.Contains("--ask-ai-memory"))
+        {
+            // Stopping the sampler ends the window lifetime, which cancels Ask AI requests, so this uses live readings.
+            MeasureAskAiMemory(window, args[0]);
+            window.StopForFixtureAsync().Wait();
+            window.CloseForFixture();
+            app.Shutdown();
+            return;
+        }
+
         // Stop the real sampler, then replace anything it recorded with synthetic history.
         window.StopForFixtureAsync().Wait();
         Flush();
