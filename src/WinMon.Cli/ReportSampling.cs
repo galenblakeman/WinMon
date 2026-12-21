@@ -14,6 +14,13 @@ internal static class ReportSampling
         var traffic = await HeadlessReportRunner.RunAsync(platform.CreateSource, platform.IdentityPolicy, historyLength,
             duration, observe, token, network ? platform.CreateTraffic : null,
             diskTemperatures, interval);
-        return traffic is null ? NetworkTrafficState.NotStarted : Enum.Parse<NetworkTrafficState>(traffic.Value.State);
+        return traffic is null ? NetworkTrafficState.NotStarted : TrafficState(traffic.Value.State);
+    }
+
+    internal static NetworkTrafficState TrafficState(string state)
+    {
+        return Enum.TryParse<NetworkTrafficState>(state, out var parsed) && Enum.IsDefined(parsed)
+            ? parsed
+            : NetworkTrafficState.NotStarted;
     }
 }

@@ -152,16 +152,7 @@ public static class InteractiveMonitor
     private static bool UpdateTrafficStatus(InteractiveState state, HeadlessWatchRuntime runtime)
     {
         if (runtime.TrafficSample is not { } traffic) return false;
-        var status = traffic.State switch
-        {
-            "Connecting" => NetworkTrafficState.Connecting,
-            "WarmingUp" => NetworkTrafficState.WarmingUp,
-            "Active" => NetworkTrafficState.Active,
-            "Incomplete" => NetworkTrafficState.Incomplete,
-            "Unavailable" => NetworkTrafficState.Unavailable,
-            "UpdateRequired" => NetworkTrafficState.UpdateRequired,
-            _ => NetworkTrafficState.NotStarted
-        };
+        var status = ReportSampling.TrafficState(traffic.State);
         if (state.LiveNetworkStatus == status) return false;
         state.NetworkStatus = status;
         return !state.Paused;
