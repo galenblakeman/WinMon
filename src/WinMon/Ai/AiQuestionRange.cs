@@ -27,6 +27,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static readonly Regex UsageTime = new(
         $@"{LastDay}|(?<halfDay>{LastHalfDay})|(?<yesterday>\b(?:yesterday|(?:last|previous)\s+calendar\s+day)\b)|" +
         $@"(?<today>\btoday\b)|(?<week>\bthis week\b)|(?<sevenDays>{LastSevenDays})|" +
+        @"(?<thirtyDays>\b(?:last|past|previous)\s+(?:30|thirty)\s+days\b)|" +
         @"(?<session>\b(?:this session|since\s+(?:(?:the\s+)?(?:start|session start)|(?:WinMon|monitoring)\s+started))\b)",
         Options);
     private static readonly Regex MinuteDuration = new(
@@ -103,6 +104,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         if (period.Groups["today"].Success) return AiUsagePeriod.Today;
         if (period.Groups["week"].Success) return AiUsagePeriod.ThisWeek;
         if (period.Groups["halfDay"].Success) return AiUsagePeriod.Last12Hours;
+        if (period.Groups["thirtyDays"].Success) return AiUsagePeriod.LastThirtyDays;
         return period.Groups["sevenDays"].Success ? AiUsagePeriod.LastSevenDays : AiUsagePeriod.Last24Hours;
     }
 

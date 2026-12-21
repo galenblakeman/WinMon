@@ -25,7 +25,7 @@ internal enum AiSkillMetric
     Paging, Commit, CpuTemperature, GpuTemperature, SecondaryIo, Threads, Handles,
     PrimaryDiskTemperature, SecondaryDiskTemperature, CpuPerformanceLimited, GpuThermalLimited, NetworkReceive, NetworkSend
 }
-internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours, Last12Hours, CalendarDate }
+internal enum AiUsagePeriod { Session, Today, Yesterday, ThisWeek, LastSevenDays, Last24Hours, Last12Hours, LastThirtyDays, CalendarDate }
 internal readonly record struct AiSkillRequest(AiDataSources Sources, AiSkillMetric Metric = AiSkillMetric.Cpu,
     AiUsagePeriod Period = AiUsagePeriod.Session, string? HistoryTime = null, string? Application = null,
     int? HistoryMinutes = null, bool HistoryInterval = false, DateOnly? UsageDate = null, int? ServiceHostPid = null,
@@ -107,7 +107,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Live performance returns a live resource snapshot and top processes ranked by the selected metric. " +
         "App usage returns observed app totals for the requested period, including apps that have exited. " +
         "Pass application to look up one named app instead of a ranking. " +
-        "For the last 12 hours use last_12_hours. For the last day or last 24 hours use last_24_hours. " +
+        "For the last 12 hours use last_12_hours. For the last day or last 24 hours use last_24_hours. For the last 30 days use last_30_days. " +
         "State the requested range and recorded coverage. " +
         "Hardware Info returns hardware inventory. Omit metric and usage_period for hardware_info. " +
         "Network Traffic ranks app uploads and downloads separately. Use metric network_rate or network_total and omit usage_period. " +
@@ -154,7 +154,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "primary_disk_temperature", "secondary_disk_temperature", "cpu_performance_limited", "gpu_thermal_limited",
         "network_receive", "network_send"
     ];
-    private static readonly string[] Periods = ["session", "today", "yesterday", "this_week", "last_seven_days", "last_24_hours", "last_12_hours"];
+    private static readonly string[] Periods = ["session", "today", "yesterday", "this_week", "last_seven_days", "last_24_hours", "last_12_hours", "last_30_days"];
 
     internal const int MaxCalls = 4;
     internal const int MaxRounds = 3;

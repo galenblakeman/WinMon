@@ -186,6 +186,7 @@ internal static class AiSkillData
         AiUsagePeriod.ThisWeek => (today.AddDays(-((7 + (int)today.DayOfWeek -
             (int)CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek) % 7)), today),
         AiUsagePeriod.LastSevenDays => (today.AddDays(-6), today),
+        AiUsagePeriod.LastThirtyDays => (today.AddDays(-29), today),
         _ => throw new ArgumentOutOfRangeException(nameof(period))
     };
 

@@ -140,6 +140,19 @@ public sealed class AiCurrentReadingsTests
         Assert.That(AiSkillData.AppUsage(ledger, Now, archive, Now, AiSkillMetric.Cpu, AiUsagePeriod.Today), Is.Null);
     }
 
+    [Test]
+    public void ThirtyDayUsageIncludesOlderRecordedDays()
+    {
+        var archive = new UsageArchive(TimeZoneInfo.Utc);
+        archive.Add(MakeSample(Now.AddDays(-20), new ProcessUsage(2, 1, "Older app", 80)));
+        archive.Add(MakeSample(Now.AddDays(-40), new ProcessUsage(3, 1, "Expired app", 80)));
+        var ledger = new UsageLedger(Now);
+
+        Assert.That(AiSkillData.AppUsage(ledger, Now, archive, Now, AiSkillMetric.Cpu, AiUsagePeriod.LastSevenDays), Is.Null);
+        Assert.That(AiSkillData.AppUsage(ledger, Now, archive, Now, AiSkillMetric.Cpu, AiUsagePeriod.LastThirtyDays),
+            Does.Contain("Older app").And.Not.Contain("Expired app"));
+    }
+
     private static MonitorSample MakeSample(DateTimeOffset at, params ProcessUsage[] processes) =>
         new(at, 80, processes, 0) { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond * 10 };
 
@@ -185,6 +198,7 @@ public sealed class AiCurrentReadingsTests
     [TestCase("Which apps used the most disk I/O this week?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Io, (int)AiUsagePeriod.ThisWeek)]
     [TestCase("Which apps used the most GPU yesterday?", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Gpu, (int)AiUsagePeriod.Yesterday)]
     [TestCase("Show app usage for the last seven days.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.LastSevenDays)]
+    [TestCase("Show app usage for the past 30 days.", (int)AiDataSources.AppUsage, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.LastThirtyDays)]
     [TestCase("What does a CPU do?", (int)AiDataSources.None, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What can you tell me about my computer hardware?", (int)AiDataSources.HardwareInfo, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
     [TestCase("What GPU do I have?", (int)AiDataSources.HardwareInfo, (int)AiSkillMetric.Cpu, (int)AiUsagePeriod.Session)]
