@@ -1296,20 +1296,9 @@ internal partial class FlightRecorderWindow : Window
         var code = group.Key.ExceptionCode is { } exception
             ? "0x" + exception.ToString("X8", CultureInfo.InvariantCulture)
             : "";
-        var named = ExceptionName(group.Key.ExceptionCode);
+        var named = CrashExceptionText.Name(group.Key.ExceptionCode);
         var exceptionText = named is null ? code : code + " (" + named + ")";
         return string.Join(" · ", new[] { group.Key.Module, exceptionText }.Where(text => !string.IsNullOrEmpty(text)));
-    }
-
-    private static string? ExceptionName(uint? code)
-    {
-        return code switch
-        {
-            0xC0000005 => Strings.FlightRecorderCrashAccessViolation,
-            0xC0000409 => Strings.FlightRecorderCrashStackBufferOverrun,
-            0xE0434352 => Strings.FlightRecorderCrashUnhandledDotNetException,
-            _ => null
-        };
     }
 
     private void OnCrashSelected(object sender, SelectionChangedEventArgs e)

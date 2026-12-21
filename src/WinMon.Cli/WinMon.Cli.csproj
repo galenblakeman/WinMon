@@ -41,6 +41,7 @@
     <Compile Include="../WinMon/Controls/TableMetricText.cs" Link="Formatting/TableMetricText.cs" />
     <Compile Include="../WinMon/Controls/GaugeReadoutText.cs" Link="Formatting/GaugeReadoutText.cs" />
     <Compile Include="../WinMon/Controls/UsageText.Bytes.cs" Link="Formatting/UsageText.Bytes.cs" />
+    <Compile Include="../WinMon/Controls/CrashExceptionText.cs" Link="Formatting/CrashExceptionText.cs" />
     <EmbeddedResource Include="../WinMon/Resources/Strings*.resx" Link="Resources/%(Filename)%(Extension)">
       <LogicalName>WinMon.Resources.%(Filename).resources</LogicalName>
     </EmbeddedResource>

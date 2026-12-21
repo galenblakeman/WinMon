@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Globalization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Headless;
@@ -79,23 +78,14 @@ internal sealed record CrashGroupObservation(
         return new CrashGroupObservation(group.Key.Kind.ToString(), Responses.Text(group.Key.Application),
             group.Key.Application.Length > 512, group.Key.Module is null ? null : Responses.Text(group.Key.Module),
             group.Key.Module?.Length > 512,
-            Hex(group.Key.ExceptionCode), CrashGroups.ExceptionName(group.Key.ExceptionCode), Hex(group.Key.Offset),
+            CrashGroups.Hex(group.Key.ExceptionCode), CrashGroups.ExceptionName(group.Key.ExceptionCode),
+            CrashGroups.Hex(group.Key.Offset),
             group.Count,
             group.FirstTime.ToUniversalTime(), group.LastTime.ToUniversalTime(), group.Versions.Select(version =>
                     new CrashVersionObservation(
                         Responses.Text(version.ApplicationVersion),
                         version.ModuleVersion is null ? null : Responses.Text(version.ModuleVersion), version.Count))
                 .ToArray());
-    }
-
-    private static string? Hex(uint? value)
-    {
-        return value is { } code ? "0x" + code.ToString("X8", CultureInfo.InvariantCulture) : null;
-    }
-
-    private static string? Hex(ulong? value)
-    {
-        return value is { } offset ? "0x" + offset.ToString("X", CultureInfo.InvariantCulture) : null;
     }
 }
 

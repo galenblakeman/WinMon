@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MonCore.Monitoring;
 
 /// <summary>The stable identity of recurring application failures. Versions deliberately do not participate.</summary>
@@ -73,6 +75,18 @@ public static class CrashGroups
 
         return groups.Select(pair => Create(pair.Key, pair.Value)).OrderByDescending(group => group.Count)
             .ThenByDescending(group => group.LastTime).ToArray();
+    }
+
+    /// <summary>Formats an exception code as 0x and eight hex digits.</summary>
+    public static string? Hex(uint? value)
+    {
+        return value is { } code ? "0x" + code.ToString("X8", CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>Formats a module offset as 0x and hex digits.</summary>
+    public static string? Hex(ulong? value)
+    {
+        return value is { } offset ? "0x" + offset.ToString("X", CultureInfo.InvariantCulture) : null;
     }
 
     /// <summary>Returns the short display name for well-known exception codes, if one is defined.</summary>

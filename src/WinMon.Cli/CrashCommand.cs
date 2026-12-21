@@ -5,6 +5,7 @@ using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using Spectre.Console;
+using WinMon.Controls;
 
 namespace WinMon.Cli;
 
@@ -80,8 +81,9 @@ internal sealed record CrashReport(
     internal static CrashEntry Project(CrashGroup group)
     {
         return new CrashEntry(group.Key.Kind.ToString(), SnapshotReport.SafeText(group.Key.Application),
-            group.Key.Module is null ? null : SnapshotReport.SafeText(group.Key.Module), Hex(group.Key.ExceptionCode),
-            CrashGroups.ExceptionName(group.Key.ExceptionCode), Hex(group.Key.Offset), group.Count,
+            group.Key.Module is null ? null : SnapshotReport.SafeText(group.Key.Module),
+            CrashGroups.Hex(group.Key.ExceptionCode), CrashGroups.ExceptionName(group.Key.ExceptionCode),
+            CrashGroups.Hex(group.Key.Offset), group.Count,
             group.FirstTime.ToUniversalTime(),
             group.LastTime.ToUniversalTime(), group.Versions.Select(version => new CrashVersion(
                     SnapshotReport.SafeText(version.ApplicationVersion),
@@ -102,13 +104,9 @@ internal sealed record CrashReport(
             .AddColumn(Strings.CliCrashCount).AddColumn(Strings.CliCrashLatestUtc);
         foreach (var group in report.Groups)
         {
-            var exceptionName = group.ExceptionCode switch
-            {
-                "0xC0000005" => Strings.FlightRecorderCrashAccessViolation,
-                "0xC0000409" => Strings.FlightRecorderCrashStackBufferOverrun,
-                "0xE0434352" => Strings.FlightRecorderCrashUnhandledDotNetException,
-                _ => null
-            };
+            var exceptionName = group.ExceptionCode is { } hex
+                ? CrashExceptionText.Name(uint.Parse(hex.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture))
+                : null;
             var exception = string.Join(" ",
                 new[] { group.ExceptionCode, exceptionName }.Where(value => !string.IsNullOrWhiteSpace(value)));
             var failure = group.Kind == "Hang"
@@ -125,15 +123,5 @@ internal sealed record CrashReport(
             report.Coverage.LimitReached,
             report.Coverage.OldestRetainedApplicationEvent?.ToString("u", CultureInfo.InvariantCulture) ??
             Strings.CliCrashUnknown));
-    }
-
-    internal static string? Hex(uint? value)
-    {
-        return value is { } code ? "0x" + code.ToString("X8", CultureInfo.InvariantCulture) : null;
-    }
-
-    internal static string? Hex(ulong? value)
-    {
-        return value is { } offset ? "0x" + offset.ToString("X", CultureInfo.InvariantCulture) : null;
     }
 }
