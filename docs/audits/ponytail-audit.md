@@ -2,346 +2,479 @@
 
 ## Executive summary
 
-WinMon samples Windows resource and process activity and presents it through a WPF desktop app, CLI, and MCP server. Optional Windows services collect network traffic, hardware readings, and longer-running history. The audit assumed one Windows workstation, roughly one desktop publication per second, two-second background and sensor sampling, multiple bounded diagnostic requests, and up to a full day of minute rollups or a month of daily reports.
+WinMon monitors a workstation through a WPF app, terminal commands and an MCP server. Its optional Windows services collect network, hardware and historical readings. The audit assumed one monitored Windows workstation, regular desktop and service sampling, on-demand diagnostic requests, and occasional developer or release-tool runs.
 
-**31 of 31 .NET projects audited.** One solution contains 28 projects. The package consumer, CPU temperature probe, and WPF performance harness are standalone projects. The review also covered three Inno Setup build targets and the script-driven MSIX package.
+**36 of 36 targets audited.** The repository contains 28 projects in [WinMon.sln](../../WinMon.sln), three standalone project files and one file-based .NET application. The review also covered the three Inno Setup installers and the MSIX build.
 
-| Scope | Discovered | Audited | P1 | P2 | P3 | Total findings |
+| Scope | Discovered | Audited | P1 | P2 | P3 | Total |
 |---|---:|---:|---:|---:|---:|---:|
-| .NET projects | 31 | 31 | 0 | 5 | 3 | 8 |
-| Additional packaging targets | 4 | 4 | 0 | 0 | 1 | 1 |
-| Combined | 35 | 35 | 0 | 5 | 4 | 9 |
+| .NET projects and file-based applications | 32 | 32 | 0 | 2 | 4 | 6 |
+| Packaging targets | 4 | 4 | 0 | 0 | 1 | 1 |
+| **Combined** | **36** | **36** | **0** | **2** | **5** | **7** |
 
-The highest-value changes are to stream large compressed archives directly into the parser, aggregate rolling usage once per app, remove the MCP runtime forwarding layer, and give the WPF fixtures typed access to the behavior they exercise. Installer and setup consolidation can reduce duplicate code while preserving authorization, deployment checks, and product-specific lifecycle behavior.
+The largest user-facing opportunity is the repeated ownership scan in the Ask AI app-port query. The largest test simplification is to have the ETW probe fixtures assert the same snapshot the collector produces. Other opportunities remove repeated work from MCP metadata, the temperature probe and the detached chart benchmark, and bring duplicated probe and installer rules into one place.
 
-**Snapshot.** WinMon 6.4.5, installed and pinned SDK 10.0.405. The review began at `8cc539b9`. It also covered the disk-history change in `396d880e`, which landed during the audit. The working tree contained concurrent diagnostic edits. Findings are anchored to the working-tree source read during the review. Priorities reflect demonstrated impact and the scope of the simplification. Performance benefits are estimates from the code and collection limits.
+The review used WinMon 6.4.5 at commit `5654d4efaa41` with the pinned and installed .NET SDK 10.0.405. Source line numbers refer to that snapshot. The original audit is available in Git at `60dc36e8:docs/audits/ponytail-audit.md`. The remediation record tracks the resolutions for both audits. [Remediation record](ponytail-remediation.md)
 
 ## Project summary
 
 | Project | P1 | P2 | P3 | Total | Status |
 |---|---:|---:|---:|---:|---|
 | Consumer | 0 | 0 | 0 | 0 | Audited |
+| CpuTemperatureProbe | 0 | 0 | 0 | 0 | Audited |
+| MonCore | 0 | 0 | 0 | 0 | Audited |
 | MonCore.Headless | 0 | 0 | 0 | 0 | Audited |
-| MonCore.Mcp | 0 | 0 | 0 | 0 | Audited |
+| MonCore.Headless.Tests | 0 | 0 | 0 | 0 | Audited |
+| MonCore.Mcp | 0 | 0 | 1 | 1 | Audited |
 | MonCore.Terminal | 0 | 0 | 0 | 0 | Audited |
+| MonCore.Tests | 0 | 0 | 0 | 0 | Audited |
 | MonCore.Windows | 0 | 0 | 0 | 0 | Audited |
-| MonCore | 0 | 2 | 0 | 2 | Audited |
+| MonCore.Windows.Tests | 0 | 0 | 0 | 0 | Audited |
+| WinMon | 0 | 1 | 0 | 1 | Audited |
+| WinMon.AppExitHost | 0 | 0 | 0 | 0 | Audited |
 | WinMon.Cli | 0 | 0 | 0 | 0 | Audited |
+| WinMon.Cli.Tests | 0 | 0 | 0 | 0 | Audited |
 | WinMon.CollectionService | 0 | 0 | 0 | 0 | Audited |
 | WinMon.CollectionSetup | 0 | 0 | 0 | 0 | Audited |
-| WinMon.Mcp | 0 | 1 | 0 | 1 | Audited |
-| WinMon.NetworkService | 0 | 0 | 0 | 0 | Audited |
-| WinMon.NetworkSetup | 0 | 0 | 0 | 0 | Audited |
-| WinMon.SensorService | 0 | 0 | 0 | 0 | Audited |
-| WinMon.SensorSetup | 0 | 0 | 0 | 0 | Audited |
-| WinMon | 0 | 0 | 1 | 1 | Audited |
-| MonCore.Headless.Tests | 0 | 0 | 0 | 0 | Audited |
-| MonCore.Tests | 0 | 0 | 0 | 0 | Audited |
-| MonCore.Windows.Tests | 0 | 0 | 0 | 0 | Audited |
-| WinMon.AppExitHost | 0 | 1 | 0 | 1 | Audited |
-| WinMon.Cli.Tests | 0 | 0 | 0 | 0 | Audited |
 | WinMon.CollectionSetup.Tests | 0 | 0 | 0 | 0 | Audited |
+| WinMon.Mcp | 0 | 0 | 0 | 0 | Audited |
 | WinMon.Mcp.Tests | 0 | 0 | 0 | 0 | Audited |
-| WinMon.NetworkProbe.Tests | 0 | 0 | 0 | 0 | Audited |
-| WinMon.NetworkService.Tests | 0 | 0 | 0 | 0 | Audited |
-| WinMon.NetworkSetup.Tests | 0 | 0 | 0 | 0 | Audited |
-| WinMon.SensorService.Tests | 0 | 0 | 0 | 0 | Audited |
-| WinMon.SensorSetup.Tests | 0 | 0 | 0 | 0 | Audited |
-| WinMon.Tests | 0 | 1 | 0 | 1 | Audited |
-| CpuTemperatureProbe | 0 | 0 | 1 | 1 | Audited |
 | WinMon.NetworkProbe | 0 | 0 | 1 | 1 | Audited |
-| WinMon.Performance | 0 | 0 | 0 | 0 | Audited |
-
-| Additional packaging target | P1 | P2 | P3 | Total | Status |
-|---|---:|---:|---:|---:|---|
+| WinMon.NetworkProbe.Tests | 0 | 1 | 0 | 1 | Audited |
+| WinMon.NetworkService | 0 | 0 | 0 | 0 | Audited |
+| WinMon.NetworkService.Tests | 0 | 0 | 0 | 0 | Audited |
+| WinMon.NetworkSetup | 0 | 0 | 0 | 0 | Audited |
+| WinMon.NetworkSetup.Tests | 0 | 0 | 0 | 0 | Audited |
+| WinMon.Performance | 0 | 0 | 1 | 1 | Audited |
+| WinMon.SensorService | 0 | 0 | 0 | 0 | Audited |
+| WinMon.SensorService.Tests | 0 | 0 | 0 | 0 | Audited |
+| WinMon.SensorSetup | 0 | 0 | 0 | 0 | Audited |
+| WinMon.SensorSetup.Tests | 0 | 0 | 0 | 0 | Audited |
+| WinMon.Tests | 0 | 0 | 0 | 0 | Audited |
+| TemperatureProbe | 0 | 0 | 1 | 1 | Audited |
 | WinMon desktop installer | 0 | 0 | 1 | 1 | Audited |
 | WinMon CLI installer | 0 | 0 | 0 | 0 | Audited |
 | WinMon MCP installer | 0 | 0 | 0 | 0 | Audited |
 | WinMon MSIX | 0 | 0 | 0 | 0 | Audited |
+| **Total** | **0** | **2** | **5** | **7** | **36 audited** |
 
 ## Detailed findings by project
 
+**Targets.** P is `net10.0`. W is `net10.0-windows`. W/S adds the conditional `net10.0-windows10.0.17763.0` Store build target. I is Inno Setup for Windows x64. M is MSIX for Windows Desktop x64 with a minimum OS version of 10.0.17763.0. The NUnit stack is Microsoft.NET.Test.Sdk 18.12.0, NUnit 4.6.1 and NUnit3TestAdapter 5.2.0.
+
 ### Consumer
 
-Audited. Reviewed the small entry point, four direct package references, lockfile, local feed, and handoff instructions. The entry point touches a type from each package. The explicit package references and locked dependency graph are part of the package compatibility check. No supported finding. [Program.cs](../../packaging/shared-cli-mcp/consumer/Program.cs#L7), [handoff procedure](../design/SHARED-CLI-MCP.md#L70)
+Locked NuGet consumer fixture. Checked the executable’s use of all four packages and the local-feed validation path. [Project or build entry](../../packaging/shared-cli-mcp/consumer/Consumer.csproj)
 
-### MonCore.Headless
+**Target** P. **Direct dependencies or build inputs** MonCore 3.4.1-macos.4, MonCore.Headless, MonCore.Terminal and MonCore.Mcp 0.1.0-preview.4.
 
-Audited. Reviewed the portable sampling runtime, leases, idle shutdown, ordered reporting, query contracts, capture, and performance observers. Fake sources and Windows implementations provide concrete uses for the provider seams. Collector serialization and waiter cancellation have separate lifecycle requirements. No supported finding.
-
-### MonCore.Mcp
-
-Audited. Reviewed response records, disclosure and freshness gates, and response sizing. Structured and text payload representations serve separate protocol consumers and both contribute to the tested response budget. No supported finding.
-
-### MonCore.Terminal
-
-Audited. Reviewed command actions, navigation, table and chart rendering, terminal text handling, and the live input/render loop against WinMon.Cli call sites. The host callbacks serve the reusable terminal loop and its restoration behavior. No supported finding.
-
-### MonCore.Windows
-
-Audited. Traced Windows frame collection and representative native sampling, protected service communication, and archive paths. Network and sensor protocol surfaces have distinct contracts, endpoints, and bounds. Hardware and sampling interfaces are exercised through fake readers. No supported finding.
-
-### MonCore
-
-Audited. Reviewed sampling, usage and resource history, portable reports, archive bounds, and native-free dependency boundaries.
-
-#### PTA-001 · P2 · Stream compressed archive reads
-
-**Evidence.** The trend and rolling-usage readers decompress into a growing `MemoryStream`, rewind it, and then deserialize. A large valid checkpoint therefore has a full decoded byte buffer in memory while the object model is being allocated. The decoded limits are 64 MiB and 128 MiB respectively. Trend reads reach the desktop, CLI, MCP, and background service. The incident archive already uses a bounded read stream directly over its decompressor. [ResourceTrendArchive.cs:350](../../src/MonCore/Monitoring/ResourceTrendArchive.cs#L350), [RollingUsageArchive.cs:116](../../src/MonCore/Monitoring/RollingUsageArchive.cs#L116), [IncidentRecording.cs:72](../../src/MonCore/Monitoring/IncidentRecording.cs#L72), [BoundedStream.cs:19](../../src/MonCore/Monitoring/BoundedStream.cs#L19)
-
-**Simplification and benefit.** Feed decompressed bytes to the JSON reader through the existing bounded-stream pattern. Add the asynchronous read path to that stream so cancellation remains effective. Preserve compressed and decoded limits, validation, and error handling. Both loaders can delete their full-payload buffer and copy step, reducing temporary allocations on large loads.
-
-**Effort.** About 1 day. **Regression risk.** Medium. Verify legacy and current archives, trailing data, decoded limits, cancellation, and malformed input with the focused archive tests.
-
-#### PTA-002 · P2 · Fold rolling usage into per-app totals in one pass
-
-**Evidence.** A 24-hour query can encounter up to 1,440 minute records with 512 app totals each. `Query` groups all selected totals into per-app buffers, then re-enumerates those groups for CPU, I/O, GPU, and GPU presence. A common case with the same apps active across many minutes retains many references to produce a comparatively small result. The desktop Ask AI path and the MCP rolling-usage tool both use the query. The upper bound is a source-derived limit. [RollingUsageArchive.cs:9](../../src/MonCore/Monitoring/RollingUsageArchive.cs#L9), [RollingUsageArchive.cs:89](../../src/MonCore/Monitoring/RollingUsageArchive.cs#L89), [AiSkillData.cs:98](../../src/WinMon/AI/AiSkillData.cs#L98), [RollingUsageTools.cs:25](../../src/WinMon.Mcp/RollingUsageTools.cs#L25)
-
-**Simplification and benefit.** Accumulate each app's totals, latest display metadata, and GPU presence as its minute is visited. Keep the current case-insensitive identity rule, result order, CPU saturation, and minute coverage. Temporary state then scales primarily with distinct apps, and each app-minute row is processed once.
-
-**Effort.** About 1 day. **Regression risk.** Medium. Compare old and new results across missing GPU readings, repeated app keys, incomplete windows, and the archive's largest supported workload.
-
-### WinMon.Cli
-
-Audited. Reviewed command registration, reports and watch, capture, history, traffic, setup entry points, and shared terminal dependencies. The background coordination separates live terminal input, sampling, and file writes. No supported finding.
-
-### WinMon.CollectionService
-
-Audited. Reviewed SCM startup and shutdown, sample collection, archive sessions, health records, and recent-history checkpoints. The fake sample source exercises timing and failure paths. Background writes preserve sample cadence and bounded shutdown. No supported finding.
-
-### WinMon.CollectionSetup
-
-Audited. Reviewed the NativeAOT helper, linked setup implementation, authorization, deployment and removal behavior, and collection-specific tests. Compile-time settings specialize the helper and preserve standalone deployment. No supported finding.
-
-### WinMon.Mcp
-
-Audited. Reviewed stdio startup, sampling composition, diagnostics and response paths, and representative history, capture, and parity tests.
-
-#### PTA-003 · P2 · Remove the sampling API mirror
-
-**Evidence.** `SamplingOwner` exposes its `HeadlessRuntime` and mirrors 12 of its members without translating inputs, changing results, or enforcing policy. The diagnostic tools and response envelope consume the mirrors. A runtime signature change in a forwarded operation consequently needs a matching edit in this Windows adapter. The host separately needs the owner for service startup and disposal. [SamplingOwner.cs:23](../../src/WinMon.Mcp/SamplingOwner.cs#L23), [DiagnosticTools.cs:13](../../src/WinMon.Mcp/DiagnosticTools.cs#L13), [Responses.cs:33](../../src/WinMon.Mcp/Responses.cs#L33), [Program.cs:68](../../src/WinMon.Mcp/Program.cs#L68)
-
-**Simplification and benefit.** Supply the existing runtime directly to the tools and response builder. Keep the Windows factory and hosted lifecycle in `SamplingOwner`. Delete the forwarding surface and use the portable test runtime for fixtures that only need sampling.
-
-**Effort.** About 1–2 days including fixture migration. **Regression risk.** Medium. Exercise startup, stdio diagnostics, idle restart, cancellation, and single ownership at shutdown.
-
-### WinMon.NetworkService
-
-Audited. Reviewed LocalSystem entry, named-pipe subscriptions, ETW collection and process attribution, and the service tests. The authorization, ETW loss handling, and bounded client lifecycle have concrete roles. No supported finding.
-
-### WinMon.NetworkSetup
-
-Audited. Reviewed the NativeAOT entry, linked source, setup package transaction, handshake, authorization, and rollback. Narrow shared source links keep packaging independent and allow product-specific compilation. No supported finding.
-
-### WinMon.SensorService
-
-Audited. Reviewed the hardware provider, collector/watchdog, pipe protocol, request bounds, and service tests. The provider seam supports deterministic collector tests and isolates native acquisition. The async operations have hardware and shutdown constraints. No supported finding.
-
-### WinMon.SensorSetup
-
-Audited. Reviewed the NativeAOT setup executable, source-linked setup lifecycle, hardware prerequisite, and service policy. The signed setup lifecycle and product-specific input checks justify the separate helper. No supported finding.
-
-### WinMon
-
-Audited. Reviewed WPF startup, sampling and diagnostic wiring, representative controls, Ask AI and archive flows, and the optional setup brokers.
-
-#### PTA-004 · P3 · Use one implementation for staging signed setup assets
-
-**Evidence.** Network and background collection use one extraction method with a selectable asset list. The sensor broker repeats its account access rules, private directory creation, cancellation check per file, and exclusive file creation. A change to the common staging sequence currently needs to reach both implementations. The sensor cancellation fixture exercises extraction on an owned directory. [NetworkSetupBroker.cs:285](../../src/WinMon/Monitoring/NetworkSetupBroker.cs#L285), [SensorSetupBroker.cs:248](../../src/WinMon/Monitoring/SensorSetupBroker.cs#L248), [SensorSetupBrokerTests.cs:163](../../tests/WinMon.Tests/SensorSetupBrokerTests.cs#L163)
-
-**Simplification and benefit.** Share directory creation and resource extraction in one internal helper parameterized by the assets and missing-resource message. Preserve per-product package metadata, timeouts, handshake and cleanup. One implementation owns access rules and exclusive output creation for all three setup paths.
-
-**Effort.** Half a day to 1 day. **Regression risk.** Medium because the files are staged for elevated helpers. Verify cancellation, directory permissions, exclusive creation, and the expected assets in each setup bundle.
-
-### MonCore.Headless.Tests
-
-Audited. Reviewed runtime, observer and query fixtures, shared terminal/MCP contract tests, package references, and fakes. The separate fixtures cover cancellation, temporal ordering, and transport contracts. No supported finding.
-
-### MonCore.Tests
-
-Audited. Reviewed representative sample session, usage and resource archive, persistence, ranking, and boundary tests. Archive fixtures separately cover format compatibility, coverage, and validation. No supported finding in the test project. The focused archive run passed 71 tests.
-
-### MonCore.Windows.Tests
-
-Audited. Reviewed native sampler and hardware fakes, representative archive, protocol and service coverage, and shared test references. The cases with native prerequisites serve separate paths from deterministic tests. No supported finding.
-
-### WinMon.AppExitHost
-
-Audited. Reviewed the child executable entry and diagnostic shutdown fixture against production diagnostics and the launching tests.
-
-#### PTA-005 · P2 · Replace private reflection in the diagnostics child host
-
-**Evidence.** The host chooses a `MainWindow` constructor by parameter count and type, creates a settings store via reflection, detaches a handler by name, and invokes private diagnostic methods by name. A signature change can compile successfully and then break the subprocess fixture at runtime. The fixture's result also reads `SamplingTask` reflectively even though it is already internal. [DiagnosticHost.cs:102](../../tests/WinMon.AppExitHost/DiagnosticHost.cs#L102), [DiagnosticHost.cs:139](../../tests/WinMon.AppExitHost/DiagnosticHost.cs#L139), [MainWindow.Internal.cs:220](../../src/WinMon/MainWindow.Internal.cs#L220), [MonitoringInternals.cs:3](../../src/WinMon/Monitoring/MonitoringInternals.cs#L3)
-
-**Simplification and benefit.** Grant the child host internal access using the existing friend-assembly pattern. Give it a narrow typed diagnostic entry that sets up the isolated window and calls the real diagnostic behavior. Use existing internal fixture state where available. Signature changes become compile-time failures, and the subprocess keeps its independent WPF lifetime.
-
-**Effort.** About 1 day. **Regression risk.** Medium. Rerun the child-process cases for setup failure, recovery, write failure, and service diagnostics.
-
-### WinMon.Cli.Tests
-
-Audited. Reviewed command and model tests, integration boundaries, shared characterization fixtures, and terminal dependencies. Shared fixture sources cover the CLI's linked implementations and its own build variants. No supported finding.
-
-### WinMon.CollectionSetup.Tests
-
-Audited. Reviewed local setup, deployment, argument, request policy, and lifecycle test sources with their helper entry points. The cases cover the collection-specific compilation and native service boundary. No supported finding.
-
-### WinMon.Mcp.Tests
-
-Audited. Reviewed representative tool, protocol, lifecycle, shared parity, and package tests. Their representative data and fake-runtime setup exercise observable response and disclosure contracts. No separate finding. PTA-003 owns any fixture migration caused by the MCP change.
-
-### WinMon.NetworkProbe.Tests
-
-Audited. Reviewed network worker, socket workloads, ETW capture accounting, and report assertions. The focused project run passed 72 tests. No supported finding in the test project.
-
-### WinMon.NetworkService.Tests
-
-Audited. Reviewed service test sources for network routing, attribution, subscription lifecycle and wire behavior. Separate cases represent distinct service behaviors. No supported finding.
-
-### WinMon.NetworkSetup.Tests
-
-Audited. Reviewed setup, package, authorization, and transaction test sources, including linked package and log directory cases. The linked tests run against what this helper actually compiles. No supported finding.
-
-### WinMon.SensorService.Tests
-
-Audited. Reviewed local sensor provider, fake worker, named-pipe, timing, filtering, and recovery tests. Hardware fakes make native failure and watchdog conditions reproducible. No supported finding.
-
-### WinMon.SensorSetup.Tests
-
-Audited. Reviewed local and linked prerequisite, deployment, and policy cases. Linked cases verify the separately compiled sensor helper and its product-specific setup paths. No supported finding.
-
-### WinMon.Tests
-
-Audited. Reviewed representative WPF, live monitoring, archive, setup, shutdown, and tool-window fixtures, plus shared source and friend-assembly configuration.
-
-#### PTA-006 · P2 · Drive WPF characterization tests through typed fixture entry points
-
-**Evidence.** The tool-window tests use private field names to construct states and invoke private updates, including several reflection operations for a single stress-window scenario. The network-initialization tests similarly look up private MainWindow methods and fields. A rename can compile cleanly and break the test at runtime, and the tests can put related fields into a state that normal UI code cannot create as a unit. The app already provides named internal fixture members. [ToolWindowStateCharacterizationTests.cs:181](../../tests/WinMon.Tests/ToolWindowStateCharacterizationTests.cs#L181), [WindowNetworkInitializationCharacterizationTests.cs:133](../../tests/WinMon.Tests/WindowNetworkInitializationCharacterizationTests.cs#L133), [MainWindow.Internal.cs:14](../../src/WinMon/MainWindow.Internal.cs#L14)
-
-**Simplification and benefit.** Prefer existing command, event, and state APIs for the covered behavior. Add narrowly scoped internal fixture entry points where tests need controlled setup, starting with the tool window and network initialization. Replace field-by-field writes with complete state transitions. This shortens tests and makes private implementation changes visible at build time.
-
-**Effort.** About 1–2 days for the cited fixtures. Broader migration can be incremental. **Regression risk.** Medium. Preserve the assertions and each STA/dispatcher requirement while moving the setup.
+No supported finding.
 
 ### CpuTemperatureProbe
 
-Audited. Reviewed argument bounds, provider startup, sample loop, process metrics, and shutdown. This standalone executable references the sensor service's provider.
+Console hardware diagnostic. Reviewed backend selection, sampling, CSV output and process reuse. [Project or build entry](../../tools/CpuTemperatureProbe/CpuTemperatureProbe.csproj)
 
-#### PTA-007 · P3 · Reuse the current-process object for each temperature sample
+**Target** W. **Direct dependencies or build inputs** WinMon.SensorService.
 
-**Evidence.** The loop creates and disposes a new `Process` instance for every sample, although all samples measure the probe itself. A 600-sample invocation repeats that work 600 times. [CpuTemperatureProbe.cs:13](../../tools/CpuTemperatureProbe.cs#L13), [CpuTemperatureProbe.cs:33](../../tools/CpuTemperatureProbe.cs#L33)
+No supported finding.
 
-**Simplification and benefit.** Open one disposable process instance outside the loop and refresh process state at the measurement boundaries. This removes the per-iteration object and disposal overhead from a diagnostic that measures its own CPU and working set.
+### MonCore
 
-**Effort.** Under half a day. **Regression risk.** Low. Check the reported measurement fields and exit behavior on a sensor-equipped machine.
+Portable monitoring types, sampling session, rolling usage, history and archive I/O. Traced frame publication and restore paths, including decode limits, archive compatibility and the restart deadline. [Project or build entry](../../src/MonCore/MonCore.csproj)
+
+**Target** P. **Direct dependencies or build inputs** .NET base libraries.
+
+No supported finding.
+
+### MonCore.Headless
+
+Portable runtime, observation queries, reports and incident capture. Checked CLI and MCP consumers of the shared session and bounded query paths. [Project or build entry](../../src/MonCore.Headless/MonCore.Headless.csproj)
+
+**Target** P. **Direct dependencies or build inputs** MonCore project or pinned package during package builds.
+
+No supported finding.
+
+### MonCore.Headless.Tests
+
+Portable tests for the headless lifecycle, reporting, transport contracts and shared terminal and MCP surfaces. Reviewed scheduler fakes and compatibility tests. [Project or build entry](../../tests/MonCore.Headless.Tests/MonCore.Headless.Tests.csproj)
+
+**Target** P. **Direct dependencies or build inputs** NUnit stack, MonCore.Headless, MonCore.Terminal, MonCore.Mcp, ModelContextProtocol 2.4.0.
+
+No supported finding.
+
+### MonCore.Mcp
+
+Portable MCP envelopes, metadata projection and response budgets. Traced process and resource projection through the Windows host and portable boundary tests. [Project or build entry](../../src/MonCore.Mcp/MonCore.Mcp.csproj)
+
+**Target** P. **Direct dependencies or build inputs** MonCore.Headless project or pinned package during package builds, ModelContextProtocol 2.4.0.
+
+#### PTA-2026-03 · P3 · Return clean metadata strings directly
+
+**Evidence.** `McpText.Safe` copies the bounded span into a string and runs a filtered character concatenation. It does both for ordinary names under 512 characters that contain no controls. A `list_processes` response repeats this work for every name, and optionally for each parent name. [src/MonCore.Mcp/McpObservationModels.cs#L57](../../src/MonCore.Mcp/McpObservationModels.cs#L57), [src/MonCore.Mcp/McpObservationModels.cs#L75](../../src/MonCore.Mcp/McpObservationModels.cs#L75), [src/MonCore.Mcp/McpObservationModels.cs#L155](../../src/MonCore.Mcp/McpObservationModels.cs#L155), [tests/MonCore.Headless.Tests/TransportBoundaryTests.cs#L13](../../tests/MonCore.Headless.Tests/TransportBoundaryTests.cs#L13)
+
+**Simplification.** Scan the bounded span for controls. Return the input for a clean, untruncated string, and copy the bounded span directly if it only needs truncation. Keep the existing truncate-before-filter order, surrogate-boundary handling and `char.IsControl` semantics.
+
+**Expected benefit.** Removes string reconstruction and iterator work from the common process and hardware metadata path. Allocation savings are unmeasured.
+
+**Effort.** 1–2 hours. **Regression risk.** Low. Check clean, control-containing, over-limit and surrogate-boundary inputs using the portable transport tests.
+
+### MonCore.Terminal
+
+Portable terminal formatting, chart, navigation and command primitives. Verified active CLI use of terminal input and presentation code. [Project or build entry](../../src/MonCore.Terminal/MonCore.Terminal.csproj)
+
+**Target** P. **Direct dependencies or build inputs** MonCore project or pinned package during package builds, Spectre.Console 0.57.2, System.CommandLine 2.0.15.
+
+No supported finding.
+
+### MonCore.Tests
+
+Portable session, history, retention and archive tests. Reviewed fake frame sources, archive compatibility and ledger cases. [Project or build entry](../../tests/MonCore.Tests/MonCore.Tests.csproj)
+
+**Target** P. **Direct dependencies or build inputs** NUnit stack, MonCore.
+
+No supported finding.
+
+### MonCore.Windows
+
+Windows sampling and interoperability library. Traced native resource, process and network sources into frame publication. The periodic ping dispatch stays outside the sampler pending evidence that moving native startup onto the sampling path is safe. [Project or build entry](../../src/MonCore.Windows/MonCore.Windows.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** MonCore, MonCore.Headless, System.Management 10.0.15.
+
+No supported finding.
+
+### MonCore.Windows.Tests
+
+Windows adapter and background-collection tests. Reviewed fake native calls, network sampling, checkpoints, recovery and locking. [Project or build entry](../../tests/MonCore.Windows.Tests/MonCore.Windows.Tests.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** NUnit stack, MonCore.Windows, WinMon.CollectionService.
+
+No supported finding.
+
+### WinMon
+
+WPF desktop monitor. Traced application startup, representative view updates, preferences, Ask AI live reads and chat persistence. [Project or build entry](../../src/WinMon/WinMon.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** MonCore, MonCore.Windows, System.ServiceProcess.ServiceController 10.0.15, TraceEvent 3.2.8 in standard builds.
+
+#### PTA-2026-01 · P2 · Index app-port owners once per request
+
+**Evidence.** Every connection scans the full array of matched processes until it finds a compatible PID and lifetime. The Ask AI command captures a live connection frame before filtering it. With 10,000 endpoint rows and 100 matched processes, rows with unrelated PIDs alone can drive close to one million comparisons. The 20-port display cap applies after this work. [src/WinMon/Ai/AiAppPorts.cs#L41](../../src/WinMon/Ai/AiAppPorts.cs#L41), [src/WinMon/Ai/AiAppPorts.cs#L61](../../src/WinMon/Ai/AiAppPorts.cs#L61), [src/WinMon/MainWindow.AskAiReadings.cs#L282](../../src/WinMon/MainWindow.AskAiReadings.cs#L282), [tests/WinMon.Tests/AiAppPortsTests.cs#L20](../../tests/WinMon.Tests/AiAppPortsTests.cs#L20)
+
+**Simplification.** Index the matched processes by PID once. Check creation ticks only among candidates for that PID. Keep the current behavior when one side lacks a usable creation time and when the same PID has several candidates.
+
+**Expected benefit.** Changes the full-owner scan into a lookup per endpoint plus checks for that PID. Reduces CPU work for busy machines and apps with many processes.
+
+**Effort.** 1–2 hours. **Regression risk.** Low to medium. Extend the existing app-port tests with repeated PIDs, missing ticks and many unrelated endpoints.
+
+### WinMon.AppExitHost
+
+Child WPF process for shutdown and diagnostic acceptance. Reviewed typed fixture access, process isolation and sampling shutdown. [Project or build entry](../../tests/WinMon.AppExitHost/WinMon.AppExitHost.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** WinMon.
+
+No supported finding.
+
+### WinMon.Cli
+
+Windows CLI for interactive terminal views, one-shot reports and unattended capture. Traced composition of Windows readers with shared terminal and headless features. [Project or build entry](../../src/WinMon.Cli/WinMon.Cli.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** MonCore.Windows, MonCore.Terminal, Spectre.Console 0.57.2, System.CommandLine 2.0.15, linked desktop setup, update and formatting source.
+
+No supported finding.
+
+### WinMon.Cli.Tests
+
+CLI command, output, capture and terminal tests. Reviewed lifecycle and retention fixtures plus terminal chart and presentation checks. [Project or build entry](../../tests/WinMon.Cli.Tests/WinMon.Cli.Tests.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** NUnit stack, WinMon.Cli.
+
+No supported finding.
+
+### WinMon.CollectionService
+
+Windows service that samples and saves rolling history and minute archives. Traced checkpoint scheduling, serialized writes, shutdown and recovery, with tests in MonCore.Windows.Tests. [Project or build entry](../../src/WinMon.CollectionService/WinMon.CollectionService.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** MonCore.Windows, System.ServiceProcess.ServiceController 10.0.15.
+
+No supported finding.
+
+### WinMon.CollectionSetup
+
+Self-contained Native AOT setup helper for collection. Reviewed the linked setup transaction, install and removal paths and collection-specific data handling. [Project or build entry](../../src/WinMon.CollectionSetup/WinMon.CollectionSetup.csproj)
+
+**Target** W. **Direct dependencies or build inputs** Linked WinMon.NetworkSetup and MonCore.Windows source, win-x64.
+
+No supported finding.
+
+### WinMon.CollectionSetup.Tests
+
+Collection setup protocol, service configuration, rollback, ACL and legacy recovery coverage. Reviewed transaction and recovery fixtures. [Project or build entry](../../tests/WinMon.CollectionSetup.Tests/WinMon.CollectionSetup.Tests.csproj)
+
+**Target** W. **Direct dependencies or build inputs** NUnit stack, WinMon.CollectionSetup.
+
+No supported finding.
+
+### WinMon.Mcp
+
+Windows MCP server over standard I/O. Traced tool registration, sampling lifetime, live and recorded reads and bounded response projection. [Project or build entry](../../src/WinMon.Mcp/WinMon.Mcp.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** MonCore, MonCore.Headless, MonCore.Mcp, MonCore.Windows, ModelContextProtocol 2.4.0, Microsoft.Extensions.Hosting 10.0.15, linked desktop capture, update and resource source.
+
+No supported finding.
+
+### WinMon.Mcp.Tests
+
+Tests for MCP tool contracts, history, failures, output size and field disclosure. Reviewed representative protocol and projection fixtures. [Project or build entry](../../tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** NUnit stack, WinMon.Mcp.
+
+No supported finding.
 
 ### WinMon.NetworkProbe
 
-Audited. Reviewed ETW capture, workload orchestration, worker entry, output and accounting. The network workload tests cover real local socket transfers.
+Development ETW probe with a loopback worker. Traced scenario selection, the worker protocol, byte accounting, loss counters and capture cleanup. [Project or build entry](../../tools/WinMon.NetworkProbe/WinMon.NetworkProbe.csproj)
 
-#### PTA-008 · P3 · Start the probe's TCP read without an extra thread-pool hop
+**Target** W. **Direct dependencies or build inputs** TraceEvent 3.2.8.
 
-**Evidence.** `TransferAsync` schedules the receiver through `Task.Run` even though the receive loop already awaits asynchronous socket reads. Each transfer adds a scheduled work item. The short scenario runs 32 transfers, and the load scenario repeats transfers during its timed window. [SocketWorkload.cs:39](../../tools/WinMon.NetworkProbe/SocketWorkload.cs#L39), [SocketWorkload.cs:52](../../tools/WinMon.NetworkProbe/SocketWorkload.cs#L52), [SocketWorkload.cs:132](../../tools/WinMon.NetworkProbe/SocketWorkload.cs#L132)
+#### PTA-2026-05 · P3 · Define each traffic scenario once
 
-**Simplification and benefit.** Invoke the asynchronous receive method directly before the send loop and await it on completion. This removes the scheduler handoff while retaining concurrent draining and the same transfer checks.
+**Evidence.** The worker infers IP family, protocol and workload from substrings in fixed scenario names. The capture process separately infers family and protocol from those same strings when draining phase bytes and validating totals. The tests implement another version of the name decoding to calculate expected payload sizes. A new name can change which traffic runs or how results are grouped even when the visible scenario list is updated. [tools/WinMon.NetworkProbe/SocketWorkload.cs#L9](../../tools/WinMon.NetworkProbe/SocketWorkload.cs#L9), [tools/WinMon.NetworkProbe/SocketWorkload.cs#L29](../../tools/WinMon.NetworkProbe/SocketWorkload.cs#L29), [tools/WinMon.NetworkProbe/Program.cs#L147](../../tools/WinMon.NetworkProbe/Program.cs#L147), [tools/WinMon.NetworkProbe/Program.cs#L157](../../tools/WinMon.NetworkProbe/Program.cs#L157), [tests/WinMon.NetworkProbe.Tests/SocketWorkloadTests.cs#L34](../../tests/WinMon.NetworkProbe.Tests/SocketWorkloadTests.cs#L34)
 
-**Effort.** Under half a day. **Regression risk.** Low. Verify loopback transfers, short payload accounting, and cancellation or early closure.
+**Simplification.** Use one internal table keyed by the existing scenario name with explicit protocol, address family and workload kind. Keep the worker command strings, ordering and JSON names. Retain independent expected byte counts in tests so the table cannot make the same error in production and assertions.
+
+**Expected benefit.** Removes the repeated naming grammar and makes workload changes explicit in one place.
+
+**Effort.** 2–4 hours. **Regression risk.** Low. The worker command characterization and result validation tests cover names, order, unknown commands and phase totals.
+
+### WinMon.NetworkProbe.Tests
+
+Tests for probe startup, worker commands, accounting and final results. Reviewed the passive native fixture and independent byte expectations. [Project or build entry](../../tests/WinMon.NetworkProbe.Tests/WinMon.NetworkProbe.Tests.csproj)
+
+**Target** W. **Direct dependencies or build inputs** NUnit stack, WinMon.NetworkProbe.
+
+#### PTA-2026-02 · P2 · Use the production projection to assert passive ETW accounting
+
+**Evidence.** `PassiveCapture` calls the private callback through reflection, then rebuilds the capture snapshot by reading the private lock, ledger, counters and checked-payload set through field names. Production already projects these fields under its lock. A field rename breaks the fixture at runtime, and a field wired incorrectly in the production projection can escape the passive cases because they test their own copy. [tests/WinMon.NetworkProbe.Tests/NetworkCaptureAccountingCharacterizationTests.cs#L203](../../tests/WinMon.NetworkProbe.Tests/NetworkCaptureAccountingCharacterizationTests.cs#L203), [tests/WinMon.NetworkProbe.Tests/NetworkCaptureAccountingCharacterizationTests.cs#L219](../../tests/WinMon.NetworkProbe.Tests/NetworkCaptureAccountingCharacterizationTests.cs#L219), [tools/WinMon.NetworkProbe/NetworkCapture.cs#L148](../../tools/WinMon.NetworkProbe/NetworkCapture.cs#L148), [tools/WinMon.NetworkProbe/NetworkCapture.cs#L165](../../tools/WinMon.NetworkProbe/NetworkCapture.cs#L165), [tools/WinMon.NetworkProbe/WinMon.NetworkProbe.csproj#L13](../../tools/WinMon.NetworkProbe/WinMon.NetworkProbe.csproj#L13)
+
+**Simplification.** Use the existing friend assembly to invoke the internal callback and an internal snapshot projection that accepts the explicit timestamp and loss totals it already consumes. Keep the normal snapshot path reading live loss counters. Retain the separate pinned TraceEvent packet fixture and the inactive-session check.
+
+**Expected benefit.** Deletes the test-only accounting record and most first-party field reflection. Runs the same projection under passive tests and native capture.
+
+**Effort.** 2–4 hours. **Regression risk.** Low to medium. Preserve assertions for source inactivity, concurrent accounting, payload PID checks and the test that queries loss before a native session exists.
+
+### WinMon.NetworkService
+
+Windows ETW service. Traced callbacks into the bounded lifetime and traffic ledger, process ownership reconciliation, subscription and cleanup. [Project or build entry](../../src/WinMon.NetworkService/WinMon.NetworkService.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** MonCore.Windows, TraceEvent 3.2.8, System.ServiceProcess.ServiceController 10.0.15.
+
+No supported finding.
+
+### WinMon.NetworkService.Tests
+
+Tests for ETW callbacks, bounded ledger, collector and client lifecycle and named-pipe behavior. Reviewed native fakes and fault cases. [Project or build entry](../../tests/WinMon.NetworkService.Tests/WinMon.NetworkService.Tests.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** NUnit stack, WinMon.NetworkService.
+
+No supported finding.
+
+### WinMon.NetworkSetup
+
+Self-contained Native AOT setup executable. Traced the handshake, package acceptance, setup transaction and commit or rollback. [Project or build entry](../../src/WinMon.NetworkSetup/WinMon.NetworkSetup.csproj)
+
+**Target** W. **Direct dependencies or build inputs** Linked MonCore.Windows source, win-x64.
+
+No supported finding.
+
+### WinMon.NetworkSetup.Tests
+
+Tests for setup handshakes, package validation, authorization, rollback and Windows Service Control Manager integration. [Project or build entry](../../tests/WinMon.NetworkSetup.Tests/WinMon.NetworkSetup.Tests.csproj)
+
+**Target** W. **Direct dependencies or build inputs** NUnit stack, WinMon.NetworkSetup.
+
+No supported finding.
 
 ### WinMon.Performance
 
-Audited. Reviewed benchmark entry, scenario construction, timing and allocation boundaries, native sampling and screenshot paths. Its reflection reaches a WPF framework member for the documented application-lifetime workaround. The harness uses typed internal calls into WinMon. No supported finding. [Program.cs:1006](../../tools/WinMon.Performance/Program.cs#L1006), [benchmark design](../design/STRUCTURE.md#L56)
+WPF performance harness. Reviewed the default and isolated workload dispatch, live/native sampling, fixture history, chart renders, memory and result capture. [Project or build entry](../../tools/WinMon.Performance/WinMon.Performance.csproj)
 
-## Additional packaging target findings
+**Target** W/S. **Direct dependencies or build inputs** WinMon, win-x64.
+
+#### PTA-2026-06 · P3 · Start the detached chart benchmark before dashboard setup
+
+**Evidence.** `--metric-brush-only` opens a dashboard, starts and stops its native sampling, builds 600 synthetic frames, and refreshes the window before measuring fixed chart draws. The measured branch creates its own 120 observations and a detached graph with local brushes. It uses the application resources and thread timer, but never reads the dashboard’s generated history. [tools/WinMon.Performance/Program.cs#L38](../../tools/WinMon.Performance/Program.cs#L38), [tools/WinMon.Performance/Program.cs#L48](../../tools/WinMon.Performance/Program.cs#L48), [tools/WinMon.Performance/Program.cs#L111](../../tools/WinMon.Performance/Program.cs#L111), [tools/WinMon.Performance/Program.cs#L131](../../tools/WinMon.Performance/Program.cs#L131), [tools/WinMon.Performance/Program.cs#L349](../../tools/WinMon.Performance/Program.cs#L349), [docs/DEVELOPMENT.md#L691](../../docs/DEVELOPMENT.md#L691)
+
+**Simplification.** Move the detached mode ahead of `MainWindow` creation and desktop fixture setup once the app resources and thread timing are initialized. Keep the fixed inputs, warm-up, draw checks and PNG export. Preserve the order of the normal full benchmark.
+
+**Expected benefit.** Removes desktop setup and native collector work from the isolated chart run and makes its dependencies explicit.
+
+**Effort.** Half a day. **Regression risk.** Medium. Compare scenario IDs, image hashes and timing behavior before adopting the simplified harness for performance comparisons.
+
+### WinMon.SensorService
+
+Windows hardware-reading service. Traced library access, collector watchdog, selected readings and protected subscription. [Project or build entry](../../src/WinMon.SensorService/WinMon.SensorService.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** MonCore.Windows, LibreHardwareMonitorLib 0.9.6, System.ServiceProcess.ServiceController 10.0.15.
+
+No supported finding.
+
+### WinMon.SensorService.Tests
+
+Tests for native sensor provider, watchdog, failure isolation and subscription behavior. Reviewed lifecycle and timeout fakes. [Project or build entry](../../tests/WinMon.SensorService.Tests/WinMon.SensorService.Tests.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** NUnit stack, WinMon.SensorService.
+
+No supported finding.
+
+### WinMon.SensorSetup
+
+Self-contained Native AOT sensor setup helper. Reviewed shared setup sources, sensor specialization and the optional embedded PawnIO prerequisite. [Project or build entry](../../src/WinMon.SensorSetup/WinMon.SensorSetup.csproj)
+
+**Target** W. **Direct dependencies or build inputs** Linked WinMon.NetworkSetup and MonCore.Windows source, optional pinned PawnIO payload, win-x64.
+
+No supported finding.
+
+### WinMon.SensorSetup.Tests
+
+Tests for sensor specialization, prerequisite checks and linked shared setup cases. Confirmed the result tooling accounts for shared fixtures compiled twice. [Project or build entry](../../tests/WinMon.SensorSetup.Tests/WinMon.SensorSetup.Tests.csproj)
+
+**Target** W. **Direct dependencies or build inputs** NUnit stack, WinMon.SensorSetup, linked WinMon.NetworkSetup.Tests fixtures.
+
+No supported finding.
+
+### WinMon.Tests
+
+Desktop NUnit tests. Reviewed typed WPF fixtures, preference compatibility, Ask AI and port ownership cases, and the separate exit host. [Project or build entry](../../tests/WinMon.Tests/WinMon.Tests.csproj)
+
+**Target** W/S. **Direct dependencies or build inputs** NUnit stack, WinMon, WinMon.SensorSetup, WinMon.AppExitHost.
+
+No supported finding.
+
+### TemperatureProbe
+
+Standalone single-file console probe for processor, thermal zone and GPU readings. Followed the sample loop, optional load, CSV and post-run statistics. [Project or build entry](../../tools/TemperatureProbe.cs)
+
+**Target** W. **Direct dependencies or build inputs** Windows PDH, D3DKMT and power APIs via interop.
+
+#### PTA-2026-04 · P3 · Read processor power once per CSV row
+
+**Evidence.** Three CPU clock columns each call `Power.Read`, and effective MHz can call it a fourth time. Each call allocates a processor array and fills it using `CallNtPowerInformation`. When clocks are changing under the probe’s load phase, related fields in the same row come from different native reads. The same PDH performance counter is also read twice. [tools/TemperatureProbe.cs#L63](../../tools/TemperatureProbe.cs#L63), [tools/TemperatureProbe.cs#L85](../../tools/TemperatureProbe.cs#L85), [tools/TemperatureProbe.cs#L236](../../tools/TemperatureProbe.cs#L236)
+
+**Simplification.** Capture one power array and one performance-counter value after each `pdh.Collect`. Derive average, maximum, minimum limit and effective MHz from those values, preserving blank cells when data is unavailable.
+
+**Expected benefit.** Reduces the number of power queries from three or four per row to one and gives each row one consistent processor snapshot.
+
+**Effort.** 1–2 hours. **Regression risk.** Low. Compare CSV columns and blank values for an idle and a loaded run.
 
 ### WinMon desktop installer
 
-Audited. Reviewed the x64 per-user Inno Setup project, app and optional service payloads, install and uninstall orchestration, and release and migration harnesses.
+Desktop setup and removal. Reviewed release compilation, optional services, destination checks and upgrade and uninstall flow. [Project or build entry](../../packaging/WinMon.iss)
 
-#### PTA-009 · P3 · Share the installer upgrade comparison
+**Target** I. **Direct dependencies or build inputs** Inno Setup 6.7.3, staged desktop and optional signed service payloads.
 
-**Evidence.** All three scripts create their own numeric version parser and identical three-component comparison for the installer downgrade check. Only the registry record used to fetch the installed version varies. A policy change to how the three version components are compared needs the same edit in each script. [WinMon.iss:245](../../packaging/WinMon.iss#L245), [WinMon.Cli.iss:92](../../packaging/WinMon.Cli.iss#L92), [WinMon.Mcp.iss:100](../../packaging/WinMon.Mcp.iss#L100)
+#### PTA-2026-07 · P3 · Share identical installer directory predicates
 
-**Simplification and benefit.** Include one small Pascal Script comparison helper at compile time. Keep each installer's registry identity and install decisions local. This removes two copies and gives the version rule one implementation.
+**Evidence.** The desktop, CLI and MCP installers each define the same case-insensitive directory comparison and reparse-point walk. A maintenance edit to either predicate has three copies to keep in sync. The scripts already share version comparison through an include. [packaging/WinMon.iss#L214](../../packaging/WinMon.iss#L214), [packaging/WinMon.Cli.iss#L64](../../packaging/WinMon.Cli.iss#L64), [packaging/WinMon.Mcp.iss#L72](../../packaging/WinMon.Mcp.iss#L72), [packaging/WinMon.iss#L245](../../packaging/WinMon.iss#L245), [tools/Test-InstallerMigration.ps1#L27](../../tools/Test-InstallerMigration.ps1#L27), [tools/Test-InstallerServices.ps1#L20](../../tools/Test-InstallerServices.ps1#L20), [tools/Test-ServiceUninstall.ps1#L20](../../tools/Test-ServiceUninstall.ps1#L20)
 
-**Effort.** Half a day to 1 day. **Regression risk.** Medium. Some harnesses stage the installer script in an isolated folder. Stage the include with those scripts and verify upgrade, repair, and downgrade behavior across all three packages. [Test-InstallerMigration.ps1:26](../../tools/Test-InstallerMigration.ps1#L26), [Test-InstallerServices.ps1:19](../../tools/Test-InstallerServices.ps1#L19), [Test-ServiceUninstall.ps1:19](../../tools/Test-ServiceUninstall.ps1#L19)
+**Simplification.** Move the identical predicates, their constants and interop declaration into one Inno include. Keep each installer’s separate product registrations, conflicting-file rules and checks at both validation points. Copy the include into the staged migration and service test builds.
+
+**Expected benefit.** One implementation of the common path checks and fewer duplicate lines across the three scripts.
+
+**Effort.** 2–4 hours. **Regression risk.** Medium because it affects all three installers. Compile all three and exercise the focused migration and service installer fixtures after the change.
 
 ### WinMon CLI installer
 
-Audited. Reviewed the x64 per-user setup and CLI payload, optional PATH registration, migration and uninstall ownership. The shared version comparison is counted once in PTA-009. No separate finding.
+CLI setup, owned PATH changes and migration. Reviewed product directory checks, downgrade handling and cleanup. [Project or build entry](../../packaging/WinMon.Cli.iss)
+
+**Target** I. **Direct dependencies or build inputs** Inno Setup 6.7.3, staged CLI publish.
+
+No supported finding.
 
 ### WinMon MCP installer
 
-Audited. Reviewed the x64 per-user setup and server/plugin payload, client registration options and matching uninstall behavior. The shared version comparison is counted once in PTA-009. No separate finding.
+MCP setup and optional client registration. Reviewed product directory checks, registration and uninstall ownership. [Project or build entry](../../packaging/WinMon.Mcp.iss)
+
+**Target** I. **Direct dependencies or build inputs** Inno Setup 6.7.3, staged MCP publish and plugin.
+
+No supported finding.
 
 ### WinMon MSIX
 
-Audited. Reviewed the manifest template, Store-build variant, MakeAppx invocation and the packaging guide. The x64 package targets Windows Desktop from build 17763 and stages the self-contained Store variant. Package identity and startup task settings serve deployment requirements. No supported finding. [AppxManifest.xml:9](../../packaging/msix/AppxManifest.xml#L9), [New-MsixPackage.ps1:60](../../tools/New-MsixPackage.ps1#L60), [MSIX build guide](../../packaging/msix/README.md#build)
+Store packaging. Reviewed the Store publish variant, staged manifest and assets, package validation and submission checks. [Project or build entry](../../packaging/msix/AppxManifest.xml)
+
+**Target** M. **Direct dependencies or build inputs** Windows SDK MakeAppx, win-x64 WinMon Store publish.
+
+No supported finding.
 
 ## Cross-project findings
 
-- **Shared archive cost.** PTA-001 removes a decoded buffer from two MonCore formats used by several entry points. PTA-002 removes a separate aggregation cost shared by the desktop and MCP. Both findings are owned by MonCore.
-- **Composition layers and test access.** PTA-003 removes mirrors across the WinMon.Mcp and MonCore.Headless boundary. PTA-005 and PTA-006 apply the existing typed fixture convention to distinct consumers, the child process and the in-process WPF suite. The host lifecycle and WPF test isolation serve independent responsibilities.
-- **Consolidate mechanics at the narrowest boundary.** PTA-004 shares desktop setup staging. PTA-009 shares a Pascal Script comparison at installer build time. The service helpers already share setup implementation through source links. They retain separately signed, product-specific entry points and compile-time behavior.
+- **Use each transport's existing contract at one boundary.** The probe worker and host can share scenario metadata and preserve their string protocol. Its accounting tests can use the production snapshot projection while retaining independent assertions and synthetic ETW inputs. These are separate changes to scenario dispatch and snapshot testing. [PTA-2026-05](#pta-2026-05--p3--define-each-traffic-scenario-once), [PTA-2026-02](#pta-2026-02--p2--use-the-production-projection-to-assert-passive-etw-accounting)
+- **Share identical installer checks at their current build boundary.** Move the directory predicates into one include. The existing Native AOT setup helpers already share source and retain product-specific deployment, rollback and authorization contracts. [PTA-2026-07](#pta-2026-07--p3--share-identical-installer-directory-predicates), [WinMon.CollectionSetup.csproj](../../src/WinMon.CollectionSetup/WinMon.CollectionSetup.csproj), [WinMon.SensorSetup.csproj](../../src/WinMon.SensorSetup/WinMon.SensorSetup.csproj)
+- **Scope work to the data the consumer needs.** The desktop endpoint filter, MCP string projection, temperature CSV sample and detached WPF benchmark each repeat or initialize work that their output can avoid. Their different ownership and output contracts favor small changes in each existing project.
 
 ## Recommended remediation roadmap
 
-### Quick wins
+### 1. Quick wins
 
-1. PTA-007 and PTA-008 remove per-iteration or per-transfer overhead from the two diagnostic probes. Use the smallest focused workload to confirm equivalent output and cancellation.
-2. PTA-009 centralizes installer version comparison. Update the harnesses that stage their own script copies and exercise the three installer lifecycles.
+- **PTA-2026-03.** Add the clean-string path to MCP projection. Check bounded text behavior and allocation on a representative process response.
+- **PTA-2026-04.** Capture one processor-power sample for each temperature CSV row. Check the existing output columns with and without optional counters.
 
-### High-value simplifications
+### 2. High-value simplifications
 
-1. PTA-001 and PTA-002 remove independent archive costs. Start with the streaming readers, then measure the one-pass rollup on representative and maximum-size archives. Reuse the focused archive fixtures.
-2. PTA-004 gives the network, collection, and sensor setup paths one staging implementation. Confirm the existing permission and output rules before taking the refactor into signed installer verification.
+- **PTA-2026-01.** Index app-port owners by PID. Cover PID reuse and frames with many unrelated endpoints.
+- **PTA-2026-02.** Use the real snapshot projection in the passive probe tests. Keep the native loss and pinned packet fixtures.
 
-### Larger architectural improvements
+### 3. Larger architectural improvements
 
-1. PTA-003 makes Windows MCP tools consume the portable runtime directly. Keep start, stop, and disposal ownership in the host.
-2. PTA-005 and PTA-006 make the diagnostics child host and the highest-friction WPF fixtures compile against typed seams. Migrate one fixture family at a time and preserve the assertions that verify isolation and shutdown.
+- **PTA-2026-05.** Centralize the probe’s scenario metadata while keeping worker commands and JSON stable.
+- **PTA-2026-06.** Separate detached chart workload setup from dashboard and collector setup. Verify the benchmark output and images before using its results for comparisons.
+- **PTA-2026-07.** Share the installer predicates and update staged compiler fixtures together to cover all product installers.
 
 ## Audit coverage
 
-### Project inventory and checklist
+Each checked entry has an inventory record, source or build-entry review, usage or dependency review, and a findings disposition.
 
-Every project in this table has a dedicated audited section above. **Windows / Store** means the project declares `net10.0-windows` normally and `net10.0-windows10.0.17763.0` under `StoreBuild=true`. **NUnit test stack** means Microsoft.NET.Test.Sdk 18.12.0, NUnit 4.6.1 and NUnit3TestAdapter 5.2.0. Listed dependencies emphasize direct project and package references. The project files also define source links, Windows Desktop framework dependencies, embedded resources, and conditional packaging as applicable.
+- [x] [Consumer](../../packaging/shared-cli-mcp/consumer/Consumer.csproj) · Standalone
+- [x] [CpuTemperatureProbe](../../tools/CpuTemperatureProbe/CpuTemperatureProbe.csproj) · Standalone
+- [x] [MonCore](../../src/MonCore/MonCore.csproj) · Solution
+- [x] [MonCore.Headless](../../src/MonCore.Headless/MonCore.Headless.csproj) · Solution
+- [x] [MonCore.Headless.Tests](../../tests/MonCore.Headless.Tests/MonCore.Headless.Tests.csproj) · Solution
+- [x] [MonCore.Mcp](../../src/MonCore.Mcp/MonCore.Mcp.csproj) · Solution
+- [x] [MonCore.Terminal](../../src/MonCore.Terminal/MonCore.Terminal.csproj) · Solution
+- [x] [MonCore.Tests](../../tests/MonCore.Tests/MonCore.Tests.csproj) · Solution
+- [x] [MonCore.Windows](../../src/MonCore.Windows/MonCore.Windows.csproj) · Solution
+- [x] [MonCore.Windows.Tests](../../tests/MonCore.Windows.Tests/MonCore.Windows.Tests.csproj) · Solution
+- [x] [WinMon](../../src/WinMon/WinMon.csproj) · Solution
+- [x] [WinMon.AppExitHost](../../tests/WinMon.AppExitHost/WinMon.AppExitHost.csproj) · Solution
+- [x] [WinMon.Cli](../../src/WinMon.Cli/WinMon.Cli.csproj) · Solution
+- [x] [WinMon.Cli.Tests](../../tests/WinMon.Cli.Tests/WinMon.Cli.Tests.csproj) · Solution
+- [x] [WinMon.CollectionService](../../src/WinMon.CollectionService/WinMon.CollectionService.csproj) · Solution
+- [x] [WinMon.CollectionSetup](../../src/WinMon.CollectionSetup/WinMon.CollectionSetup.csproj) · Solution
+- [x] [WinMon.CollectionSetup.Tests](../../tests/WinMon.CollectionSetup.Tests/WinMon.CollectionSetup.Tests.csproj) · Solution
+- [x] [WinMon.Mcp](../../src/WinMon.Mcp/WinMon.Mcp.csproj) · Solution
+- [x] [WinMon.Mcp.Tests](../../tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj) · Solution
+- [x] [WinMon.NetworkProbe](../../tools/WinMon.NetworkProbe/WinMon.NetworkProbe.csproj) · Solution
+- [x] [WinMon.NetworkProbe.Tests](../../tests/WinMon.NetworkProbe.Tests/WinMon.NetworkProbe.Tests.csproj) · Solution
+- [x] [WinMon.NetworkService](../../src/WinMon.NetworkService/WinMon.NetworkService.csproj) · Solution
+- [x] [WinMon.NetworkService.Tests](../../tests/WinMon.NetworkService.Tests/WinMon.NetworkService.Tests.csproj) · Solution
+- [x] [WinMon.NetworkSetup](../../src/WinMon.NetworkSetup/WinMon.NetworkSetup.csproj) · Solution
+- [x] [WinMon.NetworkSetup.Tests](../../tests/WinMon.NetworkSetup.Tests/WinMon.NetworkSetup.Tests.csproj) · Solution
+- [x] [WinMon.Performance](../../tools/WinMon.Performance/WinMon.Performance.csproj) · Standalone
+- [x] [WinMon.SensorService](../../src/WinMon.SensorService/WinMon.SensorService.csproj) · Solution
+- [x] [WinMon.SensorService.Tests](../../tests/WinMon.SensorService.Tests/WinMon.SensorService.Tests.csproj) · Solution
+- [x] [WinMon.SensorSetup](../../src/WinMon.SensorSetup/WinMon.SensorSetup.csproj) · Solution
+- [x] [WinMon.SensorSetup.Tests](../../tests/WinMon.SensorSetup.Tests/WinMon.SensorSetup.Tests.csproj) · Solution
+- [x] [WinMon.Tests](../../tests/WinMon.Tests/WinMon.Tests.csproj) · Solution
+- [x] [TemperatureProbe](../../tools/TemperatureProbe.cs) · File-based
+- [x] [WinMon desktop installer](../../packaging/WinMon.iss) · Packaging
+- [x] [WinMon CLI installer](../../packaging/WinMon.Cli.iss) · Packaging
+- [x] [WinMon MCP installer](../../packaging/WinMon.Mcp.iss) · Packaging
+- [x] [WinMon MSIX](../../packaging/msix/AppxManifest.xml) · Packaging
 
-| Project | In WinMon.sln | Target framework | Purpose and architecture | Main dependencies |
-|---|---|---|---|---|
-| [Consumer](../../packaging/shared-cli-mcp/consumer/Consumer.csproj) | Standalone | `net10.0` | Locked binary-package compatibility smoke | MonCore 3.4.1-macos.4, MonCore.Headless 0.1.0-preview.4, MonCore.Terminal 0.1.0-preview.4, MonCore.Mcp 0.1.0-preview.4 |
-| [MonCore.Headless](../../src/MonCore.Headless/MonCore.Headless.csproj) | Yes | `net10.0` | Portable on-demand sampling, queries, capture, and archive reading | MonCore, MonCore package variant |
-| [MonCore.Mcp](../../src/MonCore.Mcp/MonCore.Mcp.csproj) | Yes | `net10.0` | Portable MCP models, disclosure policy, and response budgeting | MonCore.Headless, ModelContextProtocol 2.4.0, MonCore.Headless package variant |
-| [MonCore.Terminal](../../src/MonCore.Terminal/MonCore.Terminal.csproj) | Yes | `net10.0` | Portable CLI parsing, terminal layout, and live rendering | MonCore, Spectre.Console 0.57.2, System.CommandLine 2.0.15, MonCore package variant |
-| [MonCore.Windows](../../src/MonCore.Windows/MonCore.Windows.csproj) | Yes | Windows / Store | Windows monitoring, service/IPC adapters, and archive integration | MonCore, MonCore.Headless, System.Management 10.0.15 |
-| [MonCore](../../src/MonCore/MonCore.csproj) | Yes | `net10.0` | Portable monitoring models, sampling, reporting, and persistence | None declared |
-| [WinMon.Cli](../../src/WinMon.Cli/WinMon.Cli.csproj) | Yes | Windows / Store | Windows command-line monitor, reports, watch, setup, and capture | MonCore.Windows, MonCore.Terminal, Spectre.Console 0.57.2, System.CommandLine 2.0.15 |
-| [WinMon.CollectionService](../../src/WinMon.CollectionService/WinMon.CollectionService.csproj) | Yes | Windows / Store | Windows service for continuous sampling and committed archives | MonCore.Windows, System.ServiceProcess.ServiceController 10.0.15 |
-| [WinMon.CollectionSetup](../../src/WinMon.CollectionSetup/WinMon.CollectionSetup.csproj) | Yes | `net10.0-windows` | Elevated background collection setup and removal helper | Linked setup and Windows support sources |
-| [WinMon.Mcp](../../src/WinMon.Mcp/WinMon.Mcp.csproj) | Yes | Windows / Store | Windows MCP stdio host and diagnostic tools | MonCore, MonCore.Headless, MonCore.Mcp, MonCore.Windows, ModelContextProtocol 2.4.0, Microsoft.Extensions.Hosting 10.0.15 |
-| [WinMon.NetworkService](../../src/WinMon.NetworkService/WinMon.NetworkService.csproj) | Yes | Windows / Store | Windows ETW per-process network attribution service | MonCore.Windows, Microsoft.Diagnostics.Tracing.TraceEvent 3.2.8, System.ServiceProcess.ServiceController 10.0.15 |
-| [WinMon.NetworkSetup](../../src/WinMon.NetworkSetup/WinMon.NetworkSetup.csproj) | Yes | `net10.0-windows` | Elevated network service setup and removal helper | Linked setup and Windows support sources |
-| [WinMon.SensorService](../../src/WinMon.SensorService/WinMon.SensorService.csproj) | Yes | Windows / Store | Windows hardware sensor polling and IPC service | MonCore.Windows, LibreHardwareMonitorLib 0.9.6, System.ServiceProcess.ServiceController 10.0.15 |
-| [WinMon.SensorSetup](../../src/WinMon.SensorSetup/WinMon.SensorSetup.csproj) | Yes | `net10.0-windows` | Elevated hardware sensor service setup and removal helper | Linked setup and Windows support sources |
-| [WinMon](../../src/WinMon/WinMon.csproj) | Yes | Windows / Store | WPF desktop monitor, history, tray, and Ask AI | MonCore, MonCore.Windows, System.ServiceProcess.ServiceController 10.0.15, TraceEvent 3.2.8 (non-Store) |
-| [MonCore.Headless.Tests](../../tests/MonCore.Headless.Tests/MonCore.Headless.Tests.csproj) | Yes | `net10.0` | Portable runtime, query, terminal, and MCP contract tests | MonCore.Headless, MonCore.Terminal, MonCore.Mcp, ModelContextProtocol 2.4.0, NUnit test stack |
-| [MonCore.Tests](../../tests/MonCore.Tests/MonCore.Tests.csproj) | Yes | `net10.0` | Portable sampling, history, report, and persistence tests | MonCore, NUnit test stack |
-| [MonCore.Windows.Tests](../../tests/MonCore.Windows.Tests/MonCore.Windows.Tests.csproj) | Yes | Windows / Store | Native collectors, service integration, archives, and Windows adapter tests | MonCore.Windows, WinMon.CollectionService, NUnit test stack |
-| [WinMon.AppExitHost](../../tests/WinMon.AppExitHost/WinMon.AppExitHost.csproj) | Yes | Windows / Store | Child-process WPF shutdown and persistence fixture | WinMon |
-| [WinMon.Cli.Tests](../../tests/WinMon.Cli.Tests/WinMon.Cli.Tests.csproj) | Yes | Windows / Store | CLI parsing, projections, formatting, and installation behavior tests | WinMon.Cli, NUnit test stack |
-| [WinMon.CollectionSetup.Tests](../../tests/WinMon.CollectionSetup.Tests/WinMon.CollectionSetup.Tests.csproj) | Yes | `net10.0-windows` | Background collection setup, policy, and lifecycle tests | WinMon.CollectionSetup, NUnit test stack |
-| [WinMon.Mcp.Tests](../../tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj) | Yes | Windows / Store | MCP tool, serialization, and stdio integration tests | WinMon.Mcp, NUnit test stack |
-| [WinMon.NetworkProbe.Tests](../../tests/WinMon.NetworkProbe.Tests/WinMon.NetworkProbe.Tests.csproj) | Yes | `net10.0-windows` | Network probe parsing, aggregation, and output tests | WinMon.NetworkProbe, NUnit test stack |
-| [WinMon.NetworkService.Tests](../../tests/WinMon.NetworkService.Tests/WinMon.NetworkService.Tests.csproj) | Yes | Windows / Store | ETW attribution, recording, and network service tests | WinMon.NetworkService, NUnit test stack |
-| [WinMon.NetworkSetup.Tests](../../tests/WinMon.NetworkSetup.Tests/WinMon.NetworkSetup.Tests.csproj) | Yes | `net10.0-windows` | Network helper argument, package, and install policy tests | WinMon.NetworkSetup, NUnit test stack |
-| [WinMon.SensorService.Tests](../../tests/WinMon.SensorService.Tests/WinMon.SensorService.Tests.csproj) | Yes | Windows / Store | Sensor filtering, hardware contracts, and service tests | WinMon.SensorService, NUnit test stack |
-| [WinMon.SensorSetup.Tests](../../tests/WinMon.SensorSetup.Tests/WinMon.SensorSetup.Tests.csproj) | Yes | `net10.0-windows` | Sensor helper prerequisite, package, and lifecycle tests | WinMon.SensorSetup, NUnit test stack |
-| [WinMon.Tests](../../tests/WinMon.Tests/WinMon.Tests.csproj) | Yes | Windows / Store | WPF and desktop application behavior tests | WinMon, WinMon.SensorSetup, WinMon.AppExitHost, NUnit test stack |
-| [CpuTemperatureProbe](../../tools/CpuTemperatureProbe/CpuTemperatureProbe.csproj) | Standalone | `net10.0-windows` | Standalone sensor comparison and CPU temperature diagnostic | WinMon.SensorService |
-| [WinMon.NetworkProbe](../../tools/WinMon.NetworkProbe/WinMon.NetworkProbe.csproj) | Yes | `net10.0-windows` | Standalone ETW versus adapter traffic diagnostic | Microsoft.Diagnostics.Tracing.TraceEvent 3.2.8 |
-| [WinMon.Performance](../../tools/WinMon.Performance/WinMon.Performance.csproj) | Standalone | Windows / Store | WPF sampling, frame rendering, and persistence benchmark | WinMon |
+**Reconciliation.** The 31 versioned project files match 28 solution entries and three standalone files. The standalone files are Consumer, CpuTemperatureProbe and WinMon.Performance. TemperatureProbe is separately runnable with file-based SDK directives. The three installer scripts and MSIX packaging script represent four distinct build targets. The shared Inno include and Claude Code registration assets were treated as dependencies of their consuming targets.
 
-### Scope and verification
+**Scope and exclusions.** The active checkout is the source of record. The applicable repository instructions came from the root [AGENTS.md](../../AGENTS.md). Ignored outputs, temporary probe projects, third-party toolchain examples, staged source copies under `artifacts`, and separate Git worktrees are excluded from the project count. The archived [CapturePerf.cs](../../handoff/shared-moncore/6.1.1-shared.2/CapturePerf.cs) was inspected as supporting benchmark evidence. It has no project manifest or runnable file-based dependency declaration in this checkout. Generated resource bodies, historical artifacts and vendored package internals were sampled only where they affected a reviewed call path.
 
-- Reconciled tracked project and solution files against a filesystem inventory and against the audit sections. Read the root [AGENTS.md](../../AGENTS.md). No nested instruction file applied within the audited checkout. Reviewed the repository README, development and release guides, project files, solution, SDK pin, entry points, representative tests, and executable packaging inputs.
-- The inventory covers the maintained checkout. Ignored `artifacts/` and `.artifacts/` contain release snapshots, disposable measurement projects, and separate Git worktrees. Generated `bin/` and `obj/` trees, WPF temporary assembly projects matching `*_wpftmp.csproj`, and tool caches were also excluded. The checked-in package consumer is covered. Its binary feed was inspected through the package references, lockfile, and handoff documentation.
-- Every project received a source review. Large desktop, CLI, MCP, and test trees were sampled around entry points, data and lifecycle boundaries, and evidence for each recommendation. Unrelated controls, every test case, generated strings, binary internals, and third-party implementation sources were outside that depth of review.
-- Focused tests passed for the archive selection in `MonCore.Tests` (71) and `WinMon.NetworkProbe.Tests` (72). The audit did not run the full verification suite, Store build, native/elevated capture, physical-sensor tests, installer/MSIX lifecycle, or live WPF smoke. The proposed changes were reviewed statically. No implementation or configuration edits were made for the audit.
-- Shared findings are counted once under the owning project or packaging target. Effort estimates are for implementation plus focused verification. The report contains no measured savings for the proposed changes.
+**Verification and limitations.** Findings were checked against the active code, call sites, project references and relevant tests. The review focused on entry points, major runtime flows, and the source that supported or ruled out a finding. Individual method bodies and localization entries were sampled by feature and relevance. No tests, benchmark runs, native ETW or hardware runs, packaging builds, or deployments were required to establish these static findings. The expected savings are source-based estimates.
+
+**Verdict.** Fix desktop port ownership lookup first, then remove redundant test projection code before extending the ETW probe.
