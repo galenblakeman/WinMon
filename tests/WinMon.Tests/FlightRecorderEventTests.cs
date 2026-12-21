@@ -52,6 +52,28 @@ public sealed class FlightRecorderEventTests
     }
 
     [Test]
+    public void TrendRangeChoiceIsReportedButTrendRefreshIsNot()
+    {
+        var window = new FlightRecorderWindow([]);
+        try
+        {
+            window.UpdateTrends(null);
+            var changes = new List<bool>();
+            window.TrendRangeChanged += changes.Add;
+
+            window.TrendRange.SelectedIndex = 1;
+            window.UpdateTrends(null);
+            window.TrendRange.SelectedIndex = 0;
+
+            Assert.That(changes, Is.EqualTo(new[] { true, false }));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
     [NonParallelizable]
     public void HistoryNavigation_ReplacingRowsDoesNotLoseAlignmentBindingSources()
     {

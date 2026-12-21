@@ -78,6 +78,7 @@ internal partial class FlightRecorderWindow : Window
     internal event Action<Task>? SaveStarted;
     internal event Action<Task>? SaveFinished;
     internal event Action<bool, double>? EventsSidebarChanged;
+    internal event Action<bool>? TrendRangeChanged;
     internal event Action<AiSpikeSelection>? ExplainSpikeRequested;
     internal Func<string>? CaptureFolder { get; set; }
     internal bool EventsCollapsed { get; private set; }
@@ -487,7 +488,9 @@ internal partial class FlightRecorderWindow : Window
 
     private void OnTrendRangeChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_updatingTrends) UpdateTrendPresentation();
+        if (_updatingTrends) return;
+        UpdateTrendPresentation();
+        TrendRangeChanged?.Invoke(TrendRange.SelectedIndex == 1);
     }
 
     private void OnTrendMetricChanged(object sender, SelectionChangedEventArgs e)

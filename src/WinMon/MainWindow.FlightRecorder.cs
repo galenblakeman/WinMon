@@ -42,6 +42,7 @@ public partial class MainWindow
         };
         recorder.UpdateTrends(_resourceTrends.Snapshot(DateTimeOffset.UtcNow), ResourceTrendNotice);
         if (_preferences.HistoryTrendSevenDays) recorder.TrendRange.SelectedIndex = 1;
+        recorder.TrendRangeChanged += sevenDays => _preferences = _preferences with { HistoryTrendSevenDays = sevenDays };
         if (!_diagnosticMode) recorder.TrendSourceChanged += RefreshResourceTrends;
         recorder.SaveStarted += write => ExportWrites.Add(write);
         recorder.SaveFinished += write => ExportWrites.Remove(write);
