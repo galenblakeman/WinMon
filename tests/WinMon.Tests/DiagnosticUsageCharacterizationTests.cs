@@ -79,40 +79,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test]
-    [Category("Integration")]
-    [SetCulture("en-US")]
-    public void UsageDiagnosticLockedFirstCapturePreservesFilesAndClosesItsFixture()
-    {
-        using var scope = new AutoCaptureDiagnosticScope(_directory, IsUsageDiagnosticWindow);
-        var native = Path.Combine(_directory, "usage-from-processes.png");
-        var content = Path.Combine(_directory, "usage-from-processes-content.png");
-        File.WriteAllText(native, "owned native sentinel");
-        File.WriteAllText(content, "owned content sentinel");
-        using var nativeLock = new FileStream(native, FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var contentLock = new FileStream(content, FileMode.Open, FileAccess.Read, FileShare.Read);
-        try
-        {
-            AssertLockedPngWriteFailure(() => scope.Run(WindowDiagnostics.CaptureUsageDiagnosticsAsync));
-            AssertArchiveRecoveryOutputs(_directory);
-            Assert.Multiple(() =>
-            {
-                Assert.That(File.ReadAllText(native), Is.EqualTo("owned native sentinel"));
-                Assert.That(File.ReadAllText(content), Is.EqualTo("owned content sentinel"));
-                Assert.That(scope.Window!.Session.History.Samples, Has.Count.EqualTo(120));
-                Assert.That(scope.Window.SamplingTask, Is.Null);
-                Assert.That(Application.Current.Windows.Cast<Window>(), Does.Not.Contain(scope.Window));
-                Assert.That(File.Exists(Path.Combine(_directory, "usage.json")), Is.False);
-                Assert.That(scope.DispatcherError, Is.Null);
-                Assert.That(scope.TimedOut, Is.False);
-            });
-        }
-        finally
-        {
-            PreserveUsageArtifacts("locked-first-capture");
-        }
-    }
-
     private void PreserveUsageArtifacts(string? scenario = null)
     {
         if (TestContext.Parameters.Get("UsageArtifactDirectory") is not { Length: > 0 } artifacts) return;

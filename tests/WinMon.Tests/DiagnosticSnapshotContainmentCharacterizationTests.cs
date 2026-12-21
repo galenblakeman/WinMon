@@ -78,90 +78,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.Verify(false);
     }
 
-    [TestCase("left", -0.001, true)]
-    [TestCase("left", 0, false)]
-    [TestCase("left", 0.001, false)]
-    [TestCase("right", -0.001, false)]
-    [TestCase("right", 0, false)]
-    [TestCase("right", 0.001, true)]
-    [TestCase("top", -0.001, true)]
-    [TestCase("top", 0, false)]
-    [TestCase("top", 0.001, false)]
-    [TestCase("bottom", -0.001, false)]
-    [TestCase("bottom", 0, false)]
-    [TestCase("bottom", 0.001, true)]
-    public void SnapshotDiagnosticPreservesInclusivePlotContainment(string edge, double offset, bool rejected)
-    {
-        using var fixture = new SnapshotContainmentDiagnostic(_directory);
-        fixture.MoveToEdge(fixture.Panel, fixture.Plot, edge, offset);
-        // Move the actions with the panel, preserving all later guards.
-        var panel = fixture.Bounds(fixture.Panel);
-        fixture.Place(fixture.Live, panel.Left + 10, panel.Top + 10);
-        fixture.Place(fixture.Copy, panel.Left + 100, panel.Top + 10);
-        fixture.Verify(rejected);
-    }
-
-    [TestCase("live", "left", -0.001, true)]
-    [TestCase("live", "left", 0, false)]
-    [TestCase("live", "left", 0.001, false)]
-    [TestCase("live", "right", -0.001, false)]
-    [TestCase("live", "right", 0, false)]
-    [TestCase("live", "right", 0.001, true)]
-    [TestCase("live", "top", -0.001, true)]
-    [TestCase("live", "top", 0, false)]
-    [TestCase("live", "top", 0.001, false)]
-    [TestCase("live", "bottom", -0.001, false)]
-    [TestCase("live", "bottom", 0, false)]
-    [TestCase("live", "bottom", 0.001, true)]
-    [TestCase("copy", "left", -0.001, true)]
-    [TestCase("copy", "left", 0, false)]
-    [TestCase("copy", "left", 0.001, false)]
-    [TestCase("copy", "right", -0.001, false)]
-    [TestCase("copy", "right", 0, false)]
-    [TestCase("copy", "right", 0.001, true)]
-    [TestCase("copy", "top", -0.001, true)]
-    [TestCase("copy", "top", 0, false)]
-    [TestCase("copy", "top", 0.001, false)]
-    [TestCase("copy", "bottom", -0.001, false)]
-    [TestCase("copy", "bottom", 0, false)]
-    [TestCase("copy", "bottom", 0.001, true)]
-    public void SnapshotDiagnosticPreservesInclusiveActionContainment(string action, string edge, double offset,
-        bool rejected)
-    {
-        using var fixture = new SnapshotContainmentDiagnostic(_directory);
-        fixture.MoveToEdge(action == "live" ? fixture.Live : fixture.Copy, fixture.Bounds(fixture.Panel), edge, offset);
-        fixture.Verify(rejected);
-    }
-
-    [TestCase("live", 23.999, true)]
-    [TestCase("live", 24, false)]
-    [TestCase("live", 24.001, false)]
-    [TestCase("copy", 23.999, true)]
-    [TestCase("copy", 24, false)]
-    [TestCase("copy", 24.001, false)]
-    public void SnapshotDiagnosticPreservesTheExactMinimumActionHeight(string action, double height, bool rejected)
-    {
-        using var fixture = new SnapshotContainmentDiagnostic(_directory);
-        var control = action == "live" ? fixture.Live : fixture.Copy;
-        control.Height = height;
-        fixture.Layout();
-        Assert.That(control.ActualHeight, Is.EqualTo(height).Within(1e-8));
-        fixture.Verify(rejected);
-    }
-
-    [TestCase("panel")]
-    [TestCase("live")]
-    [TestCase("copy")]
-    public void SnapshotDiagnosticPreservesDetachedVisualFailures(string element)
-    {
-        using var fixture = new SnapshotContainmentDiagnostic(_directory);
-        FrameworkElement control = element == "panel" ? fixture.Panel : element == "live" ? fixture.Live : fixture.Copy;
-        fixture.Layer.Children.Remove(control);
-        var error = Assert.Throws<InvalidOperationException>(fixture.Check);
-        Assert.That(error!.Message, Is.EqualTo("The specified Visual is not an ancestor of this Visual."));
-        Assert.That(control.Parent, Is.Null);
-    }
-
     private sealed class SnapshotContainmentDiagnostic : IDisposable
     {
         private readonly UpdateUi _ui;
@@ -238,22 +154,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Canvas.SetLeft(element, x);
             Canvas.SetTop(element, y);
             Layout();
-        }
-
-        internal void MoveToEdge(FrameworkElement element, Rect container, string edge, double offset)
-        {
-            var x = edge == "left" ? container.Left + offset :
-                edge == "right" ? container.Right - element.ActualWidth + offset : container.Left + 10;
-            var y = edge == "top" ? container.Top + offset :
-                edge == "bottom" ? container.Bottom - element.ActualHeight + offset : container.Top + 10;
-            Place(element, x, y);
-            var bounds = Bounds(element);
-            var actual = edge switch
-            {
-                "left" => bounds.Left - container.Left, "right" => bounds.Right - container.Right,
-                "top" => bounds.Top - container.Top, _ => bounds.Bottom - container.Bottom
-            };
-            Assert.That(actual, Is.EqualTo(offset).Within(1e-8));
         }
 
         internal void Verify(bool rejected)

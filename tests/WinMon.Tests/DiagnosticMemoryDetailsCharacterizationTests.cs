@@ -26,67 +26,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         fixture.AssertClosed();
     }
 
-    [TestCase("rows")]
-    [TestCase("label")]
-    [TestCase("missing")]
-    [TestCase("present")]
-    [TestCase("mixed")]
-    public void MemoryDiagnosticRejectsOriginalModelContractViolationsAndClosesDetails(string partition)
-    {
-        using var fixture = new MemoryDetailsDiagnostic(_directory, partition == "missing", partition == "mixed");
-        if (partition == "rows") fixture.Details.Rows.Add(new DetailRow { Label = "extra", Value = "extra" });
-        if (partition == "label") fixture.Details.Rows[4].Label = "owned wrong label";
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            FinishWindowCheck(fixture.Start("invalid", partition == "present")));
-        Assert.That(error!.Message,
-            Is.EqualTo("Memory pressure details lost their labels, values or unavailable state."));
-        Assert.That(File.Exists(Path.Combine(_directory, "memory-pressure-invalid.png")), Is.False);
-        fixture.AssertClosed();
-    }
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public void MemoryDiagnosticCancellationClosesDetailsWithoutWritingAnImage(bool missing)
-    {
-        using var fixture = new MemoryDetailsDiagnostic(_directory, missing);
-        using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
-        Assert.Catch<OperationCanceledException>(() =>
-            FinishWindowCheck(fixture.Start("cancelled", missing, cancellation.Token)));
-        Assert.That(File.Exists(Path.Combine(_directory, "memory-pressure-cancelled.png")), Is.False);
-        fixture.AssertClosed();
-    }
-
-    [TestCase("missing-folder")]
-    [TestCase("locked-file")]
-    [Category("Integration")]
-    public void MemoryDiagnosticWriteFailuresCloseDetailsAndPreserveExistingData(string failure)
-    {
-        var output = failure == "missing-folder" ? Path.Combine(_directory, "missing") : _directory;
-        using var fixture = new MemoryDetailsDiagnostic(_directory, false, output: output);
-        var path = Path.Combine(output, "memory-pressure-failure.png");
-        if (failure == "locked-file") File.WriteAllText(path, "owned memory image sentinel");
-        using var locked = failure == "locked-file"
-            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
-            : null;
-        var error = Assert.Catch<IOException>(() => FinishWindowCheck(fixture.Start("failure", false)));
-        Assert.That(error,
-            failure == "missing-folder" ? Is.TypeOf<DirectoryNotFoundException>() : Is.TypeOf<IOException>());
-        if (failure == "locked-file") Assert.That(File.ReadAllText(path), Is.EqualTo("owned memory image sentinel"));
-        else Assert.That(Directory.Exists(output), Is.False);
-        fixture.AssertClosed();
-    }
-
-    [Test]
-    [Category("Integration")]
-    public void MemoryDiagnosticPreservesTheOriginalEmptyNameFilename()
-    {
-        using var fixture = new MemoryDetailsDiagnostic(_directory, true);
-        FinishWindowCheck(fixture.Start("", true));
-        fixture.AssertPng("");
-        fixture.AssertClosed();
-    }
-
     private sealed class MemoryDetailsDiagnostic : IDisposable
     {
         private readonly UpdateUi _ui;

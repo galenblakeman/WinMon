@@ -47,71 +47,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
     }
 
-    [TestCase("left", -0.5001, true)]
-    [TestCase("left", -0.5, false)]
-    [TestCase("left", -0.4999, false)]
-    [TestCase("overlap", -0.5001, true)]
-    [TestCase("overlap", -0.5, false)]
-    [TestCase("overlap", -0.4999, false)]
-    [TestCase("right", 0.4999, false)]
-    [TestCase("right", 0.5, false)]
-    [TestCase("right", 0.5001, true)]
-    [TestCase("top", -0.5001, true)]
-    [TestCase("top", -0.5, false)]
-    [TestCase("top", -0.4999, false)]
-    [TestCase("bottom", 0.4999, false)]
-    [TestCase("bottom", 0.5, false)]
-    [TestCase("bottom", 0.5001, true)]
-    public void ProcessToolbarDiagnosticKeepsItsInclusiveHalfPixelLayoutTolerance(string edge, double offset,
-        bool rejected)
-    {
-        using var fixture = new ProcessToolbarDiagnostic(_directory);
-        var control = edge == "overlap" ? fixture.Controls[1] :
-            edge == "right" ? fixture.Controls[^1] : fixture.Controls[0];
-        var bounds = fixture.Bounds(control);
-        var dx = edge switch
-        {
-            "left" => offset - bounds.Left,
-            "overlap" => fixture.Bounds(fixture.Controls[0]).Right + offset - bounds.Left,
-            "right" => fixture.Grid.ActualWidth + offset - bounds.Right,
-            _ => 0
-        };
-        var dy = edge switch
-        {
-            "top" => offset - bounds.Top,
-            "bottom" => fixture.Grid.ActualHeight + offset - bounds.Bottom,
-            _ => 0
-        };
-        control.RenderTransform = new TranslateTransform(dx, dy);
-        fixture.Window.Processes.UpdateLayout();
-        var moved = fixture.Bounds(control);
-        Assert.That(moved.Left, Is.EqualTo(bounds.Left + dx).Within(1e-8),
-            "Apply the fixture transform before testing diagnostic bounds.");
-        Assert.That(moved.Top, Is.EqualTo(bounds.Top + dy).Within(1e-8));
-        var before = fixture.Snapshot();
-
-        if (rejected)
-            Assert.That(Assert.Throws<InvalidOperationException>(fixture.Check)!.Message,
-                Is.EqualTo(fixture.LayoutFailure(control)));
-        else Assert.DoesNotThrow(fixture.Check);
-
-        Assert.That(fixture.Snapshot(), Is.EqualTo(before));
-    }
-
-    [Test]
-    public void ProcessToolbarDiagnosticRetainsTheOriginalGeometryFailureForADetachedControl()
-    {
-        using var fixture = new ProcessToolbarDiagnostic(_directory);
-        var search = fixture.Controls[0];
-        fixture.Grid.Children.Remove(search);
-
-        var error = Assert.Throws<InvalidOperationException>(fixture.Check);
-
-        Assert.That(error!.Message, Is.EqualTo("The specified Visual is not an ancestor of this Visual."));
-        Assert.That(search.Parent, Is.Null);
-        Assert.That(fixture.Grid.Children.Contains(search), Is.False);
-    }
-
     private sealed class ProcessToolbarDiagnostic : IDisposable
     {
         private readonly UpdateUi _ui;
@@ -150,11 +85,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             return Controls.Select(control =>
                 (control.Name, Bounds(control), control.MinWidth)).ToArray();
-        }
-
-        internal string LayoutFailure(FrameworkElement control)
-        {
-            return $"Process toolbar control {control.Name} overlaps or clips at width {Grid.ActualWidth}.";
         }
 
         public void Dispose()

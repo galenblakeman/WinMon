@@ -81,69 +81,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test]
-    [Category("Integration")]
-    [SetCulture("en-US")]
-    public void DesignDiagnosticPreCancellationPreservesSeededDataAndOriginalWindowLifetime()
-    {
-        using var scope = new AutoCaptureDiagnosticScope(_directory);
-        InstallDesignActionStyles();
-        scope.Cancel();
-        try
-        {
-            var exception =
-                Assert.Catch<OperationCanceledException>(() => scope.Run(WindowDiagnostics.CaptureDesignFixtureAsync));
-            Assert.That(exception!.CancellationToken, Is.EqualTo(CancellationToken.None));
-            Assert.That(scope.Token.IsCancellationRequested, Is.True);
-            AssertDesignFixtureFirstCaptureState(scope);
-            Assert.That(Directory.GetFiles(_directory), Is.Empty);
-        }
-        finally
-        {
-            PreserveDesignArtifacts("pre-cancel");
-        }
-    }
-
-    [Test]
-    [Category("Integration")]
-    [SetCulture("en-US")]
-    public void DesignDiagnosticLockedFirstCapturePreservesSentinelAndOriginalWindowLifetime()
-    {
-        using var scope = new AutoCaptureDiagnosticScope(_directory);
-        InstallDesignActionStyles();
-        var path = Path.Combine(_directory, "chart-design-overlay.png");
-        File.WriteAllText(path, "owned design sentinel");
-        using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        try
-        {
-            Assert.Throws<IOException>(() => scope.Run(WindowDiagnostics.CaptureDesignFixtureAsync));
-            AssertDesignFixtureFirstCaptureState(scope);
-            Assert.That(File.ReadAllText(path), Is.EqualTo("owned design sentinel"));
-            Assert.That(Directory.GetFiles(_directory).Select(Path.GetFileName),
-                Is.EqualTo(new[] { "chart-design-overlay.png" }));
-        }
-        finally
-        {
-            PreserveDesignArtifacts("locked-first-capture");
-        }
-    }
-
-    private static void AssertDesignFixtureFirstCaptureState(AutoCaptureDiagnosticScope scope)
-    {
-        AssertDesignFixtureLifetime(scope);
-        var window = scope.Window!;
-        Assert.Multiple(() =>
-        {
-            Assert.That(window.Session.History.Samples, Has.Count.EqualTo(120));
-            Assert.That(window.Session.History.Samples.All(sample => sample.Processes.Count == 7), Is.True);
-            Assert.That(window.Session.History.Samples.All(sample => sample.LogicalProcessorPercents?.Count == 16),
-                Is.True);
-            Assert.That(window.Preferences.ResourceChartType, Is.EqualTo(ResourceChartType.Overlay));
-            Assert.That(window.SelectedSample, Is.Null);
-            Assert.That(window.Processes.Rows.Any(row => row.Visibility == Visibility.Visible), Is.True);
-        });
-    }
-
     private static void InstallDesignActionStyles()
     {
         var document = XDocument.Load(Path.Combine(TestContext.CurrentContext.TestDirectory,

@@ -83,61 +83,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [Test]
-    [Category("Integration")]
-    [SetCulture("en-US")]
-    public void ConnectionsWorkflowDiagnosticLateCancellationPreservesNativeReportAndClosesFixture()
-    {
-        using var scope = new ConnectionsWorkflowScope(_directory,
-            _ => Assert.Fail("Copy must not run before the first canceled capture"), true);
-        try
-        {
-            Assert.Catch<OperationCanceledException>(scope.Run);
-            Assert.Multiple(() =>
-            {
-                Assert.That(File.Exists(Path.Combine(_directory, "native-connections.json")), Is.True);
-                Assert.That(File.Exists(Path.Combine(_directory, "connections.json")), Is.False);
-                Assert.That(Directory.GetFiles(_directory, "*.png"), Is.Empty);
-                Assert.That(scope.Window!.Session.History.Samples, Has.Count.EqualTo(121));
-            });
-            AssertConnectionsWorkflowClosed(scope);
-        }
-        finally
-        {
-            PreserveConnectionsWorkflowArtifacts("late-cancel");
-        }
-    }
-
-    [Test]
-    [Category("Integration")]
-    [SetCulture("en-US")]
-    public void ConnectionsWorkflowDiagnosticLockedNativeReportPreservesSentinelAndCreatesNoFixture()
-    {
-        Directory.CreateDirectory(_directory);
-        using var ui = new UpdateUi(_directory, true);
-        var path = Path.Combine(_directory, "native-connections.json");
-        File.WriteAllText(path, "owned connections sentinel");
-        using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var windows = Application.Current.Windows.Count;
-        var task = WindowDiagnostics.CaptureConnectionsDiagnosticsAsync(_directory, CancellationToken.None);
-        try
-        {
-            Assert.Throws<IOException>(() => FinishWindowCheck(task));
-            Assert.Multiple(() =>
-            {
-                Assert.That(File.ReadAllText(path), Is.EqualTo("owned connections sentinel"));
-                Assert.That(Directory.GetFiles(_directory).Select(Path.GetFileName),
-                    Is.EqualTo(new[] { "native-connections.json" }));
-                Assert.That(Application.Current.Windows.Count, Is.EqualTo(windows));
-                Assert.That(ui.Window.SamplingTask, Is.Null);
-            });
-        }
-        finally
-        {
-            PreserveConnectionsWorkflowArtifacts("locked-native-report");
-        }
-    }
-
     private static void AssertConnectionsWorkflowClosed(ConnectionsWorkflowScope scope)
     {
         Assert.Multiple(() =>

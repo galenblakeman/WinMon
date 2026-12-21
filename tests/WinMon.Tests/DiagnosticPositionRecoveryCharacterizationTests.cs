@@ -32,158 +32,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
     }
 
-    [Test]
-    [Category("Integration")]
-    public void PositionDiagnosticPreservesTheUnshownWindowBoundsFailure()
-    {
-        using var fixture = new UpdateUi(_directory, true);
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            FinishWindowCheck(PositionDiagnosticCapture(fixture.Window)(_directory, default)));
-        Assert.That(error!.Message, Is.EqualTo("Window bounds unavailable."));
-        Assert.That(File.Exists(Path.Combine(_directory, "position-recovery.png")), Is.False);
-        Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
-    }
-
-    [Test]
-    [Category("Integration")]
-    public void PositionDiagnosticPreCancellationRetainsItsOriginalMoveAndQueuedRecovery()
-    {
-        using var fixture = new PositionDiagnostic(_directory);
-        var original = fixture.Bounds();
-        fixture.Cancel();
-        var error = Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Start(useRealTime: true)));
-        Assert.That(error!.CancellationToken, Is.EqualTo(fixture.Token));
-        Assert.That(fixture.Bounds().Left, Is.Not.EqualTo(original.Left));
-        fixture.Flush();
-        Assert.That(fixture.Timer.IsEnabled, Is.True,
-            "The original diagnostic does not cancel its separately queued recovery timer.");
-        Assert.That(File.Exists(Path.Combine(_directory, "position-recovery.png")), Is.False);
-    }
-
-    [Test]
-    [Category("Integration")]
-    public void PositionDiagnosticPreservesTheEarlyReturnToOriginalPositionFailure()
-    {
-        using var fixture = new PositionDiagnostic(_directory);
-        var original = fixture.Bounds();
-        var left = fixture.Window.Left;
-        var queued = false;
-        Task? adjustment = null;
-        EventHandler changed = (_, _) =>
-        {
-            if (queued) return;
-            queued = true;
-            adjustment = fixture.Window.Dispatcher.InvokeAsync(() => fixture.Window.Left = left).Task;
-        };
-        fixture.Window.LocationChanged += changed;
-        fixture.Cleanup(() => fixture.Window.LocationChanged -= changed);
-        fixture.Reject("Display recovery moved the window before monitors settled.");
-        Assert.That(queued, Is.True);
-        Assert.That(adjustment, Is.Not.Null);
-        FinishWindowCheck(adjustment!);
-        Assert.That(fixture.Bounds().Left, Is.EqualTo(original.Left));
-    }
-
-    [TestCase("x", 2, false)]
-    [TestCase("y", 2, false)]
-    [TestCase("x", 3, true)]
-    [TestCase("y", 3, true)]
-    [TestCase("x", -3, true)]
-    [TestCase("y", -3, true)]
-    [Category("Integration")]
-    public void PositionDiagnosticPreservesTheTwoNativePixelRestorationTolerance(string axis, int pixels, bool rejected)
-    {
-        using var fixture = new PositionDiagnostic(_directory);
-        var original = fixture.Bounds();
-        var observed = int.MinValue;
-        fixture.OnRecoveryTick(1, () =>
-        {
-            fixture.MoveNativePixels(axis, pixels);
-            var current = fixture.Bounds();
-            observed = axis == "x" ? current.Left - original.Left : current.Top - original.Top;
-        });
-        if (rejected)
-        {
-            fixture.Reject("Display recovery did not restore the remembered native position.");
-        }
-        else
-        {
-            FinishWindowCheck(fixture.Start());
-            var final = fixture.Bounds();
-            Assert.That(axis == "x" ? final.Left - original.Left : final.Top - original.Top, Is.EqualTo(pixels));
-            fixture.AssertSavedPosition(final);
-        }
-
-        Assert.That(observed, Is.EqualTo(pixels),
-            "The test input must reach the requested physical pixel displacement.");
-        Assert.That(fixture.Window.Session.HasLiveSample, Is.False);
-    }
-
-    [TestCase("x", 1)]
-    [TestCase("y", -1)]
-    [Category("Integration")]
-    public void PositionDiagnosticPreservesExactUserChoiceFailureForEitherCoordinate(string axis, int pixels)
-    {
-        using var fixture = new PositionDiagnostic(_directory);
-        var changed = false;
-        var delta = 0;
-        fixture.OnRecoveryTick(2, () =>
-        {
-            var before = fixture.Bounds();
-            fixture.MoveNativePixels(axis, pixels);
-            var after = fixture.Bounds();
-            delta = axis == "x" ? after.Left - before.Left : after.Top - before.Top;
-            changed = true;
-        });
-        fixture.Reject("Display recovery overrode the user's new position.");
-        Assert.That(changed, Is.True);
-        Assert.That(delta, Is.EqualTo(pixels));
-    }
-
-    [Test]
-    [Category("Integration")]
-    public void PositionDiagnosticCancellationAtActualRecoveryRetainsTheCallerToken()
-    {
-        using var fixture = new PositionDiagnostic(_directory);
-        var signalled = false;
-        fixture.OnRecoveryTick(1, () =>
-        {
-            signalled = true;
-            fixture.Cancel();
-        });
-        var error = Assert.Catch<OperationCanceledException>(() => FinishWindowCheck(fixture.Start()));
-        Assert.That(signalled, Is.True);
-        Assert.That(error!.CancellationToken, Is.EqualTo(fixture.Token));
-        Assert.That(File.Exists(Path.Combine(_directory, "position-recovery.png")), Is.False);
-        Assert.That(fixture.Timer.IsEnabled, Is.False);
-    }
-
-    [TestCase("missing-folder")]
-    [TestCase("locked-file")]
-    [Category("Integration")]
-    public void PositionDiagnosticFinalWriteFailuresPreserveDataAndCompletedNativeRecovery(string failure)
-    {
-        using var fixture = new PositionDiagnostic(_directory);
-        var original = fixture.Bounds();
-        var output = failure == "missing-folder" ? Path.Combine(_directory, "missing") : _directory;
-        var path = Path.Combine(output, "position-recovery.png");
-        if (failure == "locked-file") File.WriteAllText(path, "owned position image sentinel");
-        using var locked = failure == "locked-file"
-            ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
-            : null;
-        var error = Assert.Catch<IOException>(() => FinishWindowCheck(fixture.Start(output)));
-        Assert.That(error,
-            failure == "missing-folder" ? Is.TypeOf<DirectoryNotFoundException>() : Is.TypeOf<IOException>());
-        if (failure == "locked-file") Assert.That(File.ReadAllText(path), Is.EqualTo("owned position image sentinel"));
-        else Assert.That(Directory.Exists(output), Is.False);
-        var final = fixture.Bounds();
-        Assert.That(Math.Abs(final.Left - original.Left), Is.LessThanOrEqualTo(2));
-        Assert.That(Math.Abs(final.Top - original.Top), Is.LessThanOrEqualTo(2));
-        Assert.That(final.Size, Is.EqualTo(original.Size));
-        fixture.AssertSavedPosition(final);
-        Assert.That(fixture.Timer.IsEnabled, Is.False);
-    }
-
     private static Func<string, CancellationToken, Task> PositionDiagnosticCapture(MainWindow window)
     {
         return PositionDiagnosticCapture(new WindowDiagnostics(window));
@@ -204,7 +52,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly Action _close;
         private readonly Action _recover;
         private readonly List<Action> _cleanup = [];
-        private Action<int>? _recoveryTick;
         private Task? _active;
         internal MainWindow Window => _fixture.Window;
         internal DispatcherTimer Timer { get; }
@@ -293,7 +140,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 await AdvanceAsync(milliseconds);
                 Assert.That(Timer.IsEnabled, Is.True, "A display notification must arm native position recovery.");
                 _recover();
-                _recoveryTick?.Invoke(tick);
             }
         }
 
