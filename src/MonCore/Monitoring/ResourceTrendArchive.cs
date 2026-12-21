@@ -31,7 +31,8 @@ public enum ResourceTrendMetric
     PrimaryDiskLatency,
     SecondaryDiskLatency,
     CommitUtilizationPercent,
-    PagingReadsPerSecond
+    PagingReadsPerSecond,
+    CpuFanRpm
 }
 
 /// <summary>Why a minute cannot be connected to the preceding resource trend point.</summary>
@@ -92,6 +93,7 @@ public sealed class ResourceTrendArchive
     private const double RetentionSeconds = (RetainedMinutes - 1) * 60d;
     private const double ClockConfirmationSeconds = 60;
     private const double MaximumReading = 1e20;
+    private const double MaximumFanRpm = 30000;
     private static readonly int MetricCount = Enum.GetValues<ResourceTrendMetric>().Length;
     private readonly SortedDictionary<long, MutableBucket> _buckets = [];
     private readonly Dictionary<ResourceTrendMetric, string> _lastDevices = [];
@@ -289,6 +291,7 @@ public sealed class ResourceTrendArchive
     private static double MaximumForMetric(ResourceTrendMetric metric)
     {
         return metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited ? 1 :
+            metric == ResourceTrendMetric.CpuFanRpm ? MaximumFanRpm :
             IsPercentage(metric) ? 100 : MaximumReading;
     }
 
@@ -303,7 +306,7 @@ public sealed class ResourceTrendArchive
     public ResourceTrendArchiveState Snapshot(DateTimeOffset? endUtc = null)
     {
         var end = (endUtc ?? _latestUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
-        return new ResourceTrendArchiveState(3, end, FindBuckets(end.UtcTicks - 7 * TimeSpan.TicksPerDay, end));
+        return new ResourceTrendArchiveState(4, end, FindBuckets(end.UtcTicks - 7 * TimeSpan.TicksPerDay, end));
     }
 
     /// <summary>Gets retained UTC minute buckets intersecting the requested elapsed range.</summary>
@@ -437,7 +440,21 @@ public sealed class ResourceTrendArchive
             var identity = ThermalMetrics.Identity(metric, resources);
             yield return (TrendMetric(metric), reading, identity, ThermalLabel(metric, resources, identity));
         }
+
+        if (CpuFan(resources) is { } fan)
+            yield return (ResourceTrendMetric.CpuFanRpm, fan.Rpm, fan.SensorId ?? fan.Name, fan.Name);
     }
+
+    /// <summary>The first CPU fan the sensor service reports, which the trend records as the CPU fan.</summary>
+    public static HardwareFanReading? CpuFan(ResourceSample resources)
+    {
+        foreach (var fan in resources.HardwareFans)
+            if (fan.IsCpu) return fan;
+        return null;
+    }
+
+    /// <summary>Hardware-sensor readings, hidden with temperatures when sensor charts are off.</summary>
+    public static bool IsSensor(ResourceTrendMetric metric) => IsTemperature(metric) || metric == ResourceTrendMetric.CpuFanRpm;
 
     private static string ThermalLabel(CaptureMetric metric, ResourceSample resources, string identity)
     {
@@ -490,6 +507,7 @@ public sealed class ResourceTrendArchive
     private static bool NeedsDevice(ResourceTrendMetric metric)
     {
         return IsTemperature(metric) || IsDiskLatency(metric) || metric == ResourceTrendMetric.GpuThermalLimited ||
+               metric == ResourceTrendMetric.CpuFanRpm ||
                metric is ResourceTrendMetric.PrimaryDiskActive or ResourceTrendMetric.PrimaryDiskRead
                    or ResourceTrendMetric.PrimaryDiskWrite or
                    ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.SecondaryDiskRead
@@ -525,7 +543,7 @@ public sealed class ResourceTrendArchive
 
     private static bool ValidArchiveHeader(ResourceTrendArchiveState state)
     {
-        return state.SchemaVersion is >= 1 and <= 3 &&
+        return state.SchemaVersion is >= 1 and <= 4 &&
                state.EndUtc.Offset == TimeSpan.Zero && state.Buckets is { Length: <= RetainedMinutes } &&
                !state.Buckets.Any(b => b is null);
     }

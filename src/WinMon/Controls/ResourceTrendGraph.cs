@@ -246,7 +246,8 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     {
         var rail = ResourceTrendArchive.IsDiskLatency(_metric) ? 72 :
             ResourceTrendArchive.IsTemperature(_metric) ||
-            _metric is ResourceTrendMetric.PagingReadsPerSecond or ResourceTrendMetric.Receive ? 64 : 34;
+            _metric is ResourceTrendMetric.PagingReadsPerSecond or ResourceTrendMetric.Receive
+                or ResourceTrendMetric.CpuFanRpm ? 64 : 34;
         return new Rect(rail, 8, Math.Max(0, ActualWidth - rail - 8), Math.Max(0, ActualHeight - 30));
     }
 
@@ -390,6 +391,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                 {
                     ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
                     ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
+                    ResourceTrendMetric.CpuFanRpm => Strings.Format(Strings.TemperatureFanRpmValue, value),
                     ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency =>
                         CaptureReportText.Latency(value),
                     ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or

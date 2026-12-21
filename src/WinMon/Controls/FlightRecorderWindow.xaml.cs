@@ -68,6 +68,7 @@ internal partial class FlightRecorderWindow : Window
         ResourceTrendMetric.Gpu, ResourceTrendMetric.CpuTemperature, ResourceTrendMetric.GpuTemperature,
         ResourceTrendMetric.PrimaryDiskTemperature, ResourceTrendMetric.SecondaryDiskTemperature,
         ResourceTrendMetric.CpuPerformanceLimited, ResourceTrendMetric.GpuThermalLimited,
+        ResourceTrendMetric.CpuFanRpm,
         ResourceTrendMetric.PrimaryDiskLatency, ResourceTrendMetric.SecondaryDiskLatency
     ];
 
@@ -138,7 +139,7 @@ internal partial class FlightRecorderWindow : Window
         _temperatureChartsEnabled = temperatureChartsEnabled;
         _metrics = DetailedMetrics();
         _trendMetrics = AllTrendMetrics
-            .Where(metric => temperatureChartsEnabled || !ResourceTrendArchive.IsTemperature(metric)).ToArray();
+            .Where(metric => temperatureChartsEnabled || !ResourceTrendArchive.IsSensor(metric)).ToArray();
         InitializeComponent();
         ConfigureEventsSidebar(false, 0.5);
         WindowTheme.Attach(this);
@@ -172,7 +173,7 @@ internal partial class FlightRecorderWindow : Window
         var selectedIndex = _index;
         _temperatureChartsEnabled = enabled;
         _metrics = DetailedMetrics();
-        _trendMetrics = AllTrendMetrics.Where(item => enabled || !ResourceTrendArchive.IsTemperature(item)).ToArray();
+        _trendMetrics = AllTrendMetrics.Where(item => enabled || !ResourceTrendArchive.IsSensor(item)).ToArray();
         Metric.ItemsSource = _metrics
             .Select(item => CaptureReportText.MetricName(item, Selection?.Resources ?? new ResourceSample())).ToArray();
         Metric.SelectedIndex = Math.Max(0, Array.IndexOf(_metrics, metric));
@@ -797,6 +798,7 @@ internal partial class FlightRecorderWindow : Window
             ResourceTrendMetric.SecondaryDiskActive => Strings.FlightRecorderTrendSecondaryDisk,
             ResourceTrendMetric.Receive => Strings.Network,
             ResourceTrendMetric.Gpu => Strings.GPU,
+            ResourceTrendMetric.CpuFanRpm => Strings.ExpandedCpuFan,
             _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture) &&
                  (ThermalMetrics.IsThermal(capture) || CaptureRules.IsDiskLatency(capture))
                 ? CaptureReportText.MetricName(capture, new ResourceSample())
@@ -814,6 +816,7 @@ internal partial class FlightRecorderWindow : Window
                 {
                     ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
                     ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
+                    ResourceTrendMetric.CpuFanRpm => Strings.Format(Strings.TemperatureFanRpmValue, value),
                     ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency =>
                         CaptureReportText.Latency(value),
                     ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
@@ -872,6 +875,7 @@ internal partial class FlightRecorderWindow : Window
             ResourceTrendMetric.Gpu => sample.Resources.GpuPercent,
             ResourceTrendMetric.PrimaryDiskLatency => CaptureRules.Value(CaptureMetric.PrimaryDiskLatency, sample),
             ResourceTrendMetric.SecondaryDiskLatency => CaptureRules.Value(CaptureMetric.SecondaryDiskLatency, sample),
+            ResourceTrendMetric.CpuFanRpm => ResourceTrendArchive.CpuFan(sample.Resources)?.Rpm,
             _ => Enum.TryParse<CaptureMetric>(metric.ToString(), out var capture)
                 ? ThermalMetrics.Value(capture, sample.Resources)
                 : null

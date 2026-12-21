@@ -153,6 +153,31 @@ public sealed class ThermalHistoryTests
     }
 
     [Test]
+    public void Trends_RecordTheCpuFanAndBreakWhenItsSensorChanges()
+    {
+        var archive = new ResourceTrendArchive();
+        archive.Add(Sample(1, Resources() with
+        {
+            HardwareFans = [new("System fan", 700, false), new("CPU fan", 1200, true) { SensorId = "fan/0" }]
+        }));
+        archive.Add(Sample(2, Resources() with { HardwareFans = [new("CPU fan", 1800, true) { SensorId = "fan/0" }] }));
+        archive.Add(Sample(61, Resources() with { HardwareFans = [new("Pump", 2400, true) { SensorId = "fan/1" }] }));
+        var buckets = archive.Snapshot().Buckets;
+        var first = buckets[0].Values[ResourceTrendMetric.CpuFanRpm];
+        var second = buckets[1].Values[ResourceTrendMetric.CpuFanRpm];
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Average, Is.EqualTo(1500));
+            Assert.That(first.Maximum, Is.EqualTo(1800));
+            Assert.That(first.DeviceId, Is.EqualTo("fan/0"));
+            Assert.That(first.DeviceLabel, Is.EqualTo("CPU fan"));
+            Assert.That(second.Break, Is.EqualTo(ResourceTrendBreak.ResourceChanged));
+            Assert.That(ResourceTrendArchive.IsSensor(ResourceTrendMetric.CpuFanRpm), Is.True);
+            Assert.That(ResourceTrendArchive.IsThermal(ResourceTrendMetric.CpuFanRpm), Is.False);
+        });
+    }
+
+    [Test]
     public void Trends_RetainEveryTemperatureAndLimitPeakThroughSaveAndRestore()
     {
         var archive = new ResourceTrendArchive();
@@ -179,7 +204,7 @@ public sealed class ThermalHistoryTests
 
             Assert.That(values[ResourceTrendMetric.CpuPerformanceLimited].Average, Is.EqualTo(1));
             Assert.That(values[ResourceTrendMetric.GpuThermalLimited].Average, Is.EqualTo(1));
-            Assert.That(restored.Snapshot().SchemaVersion, Is.EqualTo(3));
+            Assert.That(restored.Snapshot().SchemaVersion, Is.EqualTo(4));
         }
         finally
         {

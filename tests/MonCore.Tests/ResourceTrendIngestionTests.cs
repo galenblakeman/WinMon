@@ -196,7 +196,7 @@ public sealed class ResourceTrendIngestionTests
             var limit = metric is ResourceTrendMetric.Cpu or ResourceTrendMetric.PrimaryDiskActive
                 or ResourceTrendMetric.SecondaryDiskActive or ResourceTrendMetric.Gpu
                 ? 100d
-                : 1e20;
+                : metric == ResourceTrendMetric.CpuFanRpm ? 30000 : 1e20;
             yield return new TestCaseData(metric, 0d, true);
             yield return new TestCaseData(metric, limit, true);
             yield return new TestCaseData(metric,
@@ -228,6 +228,10 @@ public sealed class ResourceTrendIngestionTests
             ResourceTrendMetric.Send => resources with { SendBytesPerSecond = reading },
             ResourceTrendMetric.Gpu => resources with { GpuPercent = reading },
             ResourceTrendMetric.PagingReadsPerSecond => resources with { PagingReadsPerSecond = reading },
+            ResourceTrendMetric.CpuFanRpm => resources with
+            {
+                HardwareFans = reading is { } rpm ? [new HardwareFanReading(label, rpm, true) { SensorId = id }] : []
+            },
             _ => resources
         };
         return Sample(second) with
