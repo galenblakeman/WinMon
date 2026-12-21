@@ -16,9 +16,7 @@ internal static class CrashCommand
         var provider = new WindowsCrashEvidenceProvider(readCrashes);
         var days = new Option<int>("--days") { Description = Strings.CliCrashDays, DefaultValueFactory = _ => 30 };
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter, DefaultValueFactory = _ => "" };
-        var format = new Option<string>("--format")
-            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
-        format.AcceptOnlyFromAmong("table", "json");
+        var format = ReportCommand.Format();
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         days.Validators.Add(result =>
         {

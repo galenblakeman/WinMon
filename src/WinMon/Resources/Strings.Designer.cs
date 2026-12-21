@@ -623,6 +623,7 @@ public static partial class Strings
     public static string CliIncidentDuration => Get(nameof(CliIncidentDuration));
     public static string CliIncidentKeep => Get(nameof(CliIncidentKeep));
     public static string CliIncidentNoTrigger => Get(nameof(CliIncidentNoTrigger));
+    public static string CliIncidentRetentionDeferred => Get(nameof(CliIncidentRetentionDeferred));
     public static string CliIncidentThreshold => Get(nameof(CliIncidentThreshold));
     public static string CliIncidentWatch => Get(nameof(CliIncidentWatch));
     public static string CliIncomplete => Get(nameof(CliIncomplete));
@@ -648,6 +649,7 @@ public static partial class Strings
     public static string CliScaledHistory => Get(nameof(CliScaledHistory));
     public static string CliSettingsHeading => Get(nameof(CliSettingsHeading));
     public static string CliSettingsLoadFailed => Get(nameof(CliSettingsLoadFailed));
+    public static string CliSettingsReadFailed => Get(nameof(CliSettingsReadFailed));
     public static string CliSettingsReset => Get(nameof(CliSettingsReset));
     public static string CliSettingsResetDone => Get(nameof(CliSettingsResetDone));
     public static string CliSettingsSaveFailed => Get(nameof(CliSettingsSaveFailed));

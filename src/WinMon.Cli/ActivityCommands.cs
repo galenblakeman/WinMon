@@ -13,9 +13,7 @@ internal static class ActivityCommands
         TimeProvider samplingClock)
     {
         var platform = new WindowsHeadlessCollectorProvider(createSource);
-        var format = new Option<string>("--format")
-            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
-        format.AcceptOnlyFromAmong("table", "json");
+        var format = ReportCommand.Format();
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter, DefaultValueFactory = _ => "" };
         var top = new Option<int>("--top") { Description = Strings.CliTop, DefaultValueFactory = _ => 20 };
         var duration = new Option<int>("--duration")
@@ -51,12 +49,15 @@ internal static class ActivityCommands
         });
         ReportCommand.SetAction(command, error, async (result, token) =>
         {
-            var frames = await HeadlessCapture.CollectAsync(
-                platform.CreateSource,
-                result.GetValue(duration), samplingClock, token);
-            var samples = new ActivitySamples(name, frames[0].Full.Timestamp);
-            foreach (var frame in frames.Skip(1)) samples.Add(frame);
-            var report = ActivityReport.Create(samples, Array.IndexOf(sorts, result.GetValue(sort)),
+            ActivitySamples? samples = null;
+            await foreach (var frame in HeadlessCapture.ReadAsync(platform.CreateSource,
+                               result.GetValue(duration), samplingClock, token))
+            {
+                if (samples is null) samples = new ActivitySamples(name, frame.Full.Timestamp);
+                else samples.Add(frame);
+            }
+
+            var report = ActivityReport.Create(samples!, Array.IndexOf(sorts, result.GetValue(sort)),
                 result.GetValue(filter)!, result.GetValue(top));
             if (result.GetValue(format) == "json")
                 await output.WriteLineAsync(JsonSerializer.Serialize(report.Data, SnapshotReport.JsonOptions));

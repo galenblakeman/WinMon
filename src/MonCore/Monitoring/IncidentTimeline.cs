@@ -50,9 +50,8 @@ public static class IncidentTimeline
     {
         var windows = ComparisonWindows(samples, selected);
         var resource = ResourceMeans(windows, metric);
-        var processes = windows.Select(window => ThermalMetrics.IsThermal(metric)
-            ? new Dictionary<(ProcessLifetimeIdentity Lifetime, string Path), (ProcessUsage Process, Reading Reading)>()
-            : ProcessMeans(window, metric, traffic)).ToArray();
+        if (!SupportsProcessAttribution(metric)) return new(resource[0], resource[1], resource[2], []);
+        var processes = windows.Select(window => ProcessMeans(window, metric, traffic)).ToArray();
         return new(resource[0], resource[1], resource[2], CompareProcesses(processes));
     }
 
@@ -163,6 +162,12 @@ public static class IncidentTimeline
 
     public readonly record struct ProcessReading(ProcessUsage Process, double? Value);
 
+    public static bool SupportsProcessAttribution(CaptureMetric metric)
+    {
+        return !ThermalMetrics.IsThermal(metric) &&
+               metric is not (CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond);
+    }
+
     /// <summary>Join only the exact captured observation and Windows lifetime; absent traffic stays unknown.</summary>
     public static IReadOnlyList<ProcessReading> ProcessReadings(MonitorSample sample, CaptureMetric metric,
         ConnectionCapture? traffic = null)
@@ -174,7 +179,7 @@ public static class IncidentTimeline
     private static IEnumerable<ProcessReading> ProcessValues(MonitorSample sample, CaptureMetric metric,
         ConnectionCapture? traffic = null)
     {
-        return ThermalMetrics.IsThermal(metric) ? [] :
+        return !SupportsProcessAttribution(metric) ? [] :
             metric == CaptureMetric.Network ? NetworkProcessValues(sample, traffic) :
             ScalarProcessValues(sample, metric);
     }

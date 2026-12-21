@@ -34,7 +34,7 @@ public sealed class CliSettingsStore(string? path = null)
         }
     }
 
-    private CliPreferences Read()
+    internal CliPreferences Read()
     {
         try
         {

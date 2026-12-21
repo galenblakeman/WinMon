@@ -480,6 +480,28 @@ public sealed class CliSettingsTests
         Assert.That(error.ToString(), Is.Empty);
     }
 
+    [TestCase("{bad json")]
+    [TestCase("{\"version\":2}")]
+    [Category("Integration")]
+    public async Task SettingsShowReturnsFailureWithoutPrintingDefaultsWhenReadFails(string content)
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(_store.Path, content);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exit = await CliCommand.Create(output: output, error: error, settingsStore: _store)
+            .Parse(["settings", "show"]).InvokeAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exit, Is.EqualTo(1));
+            Assert.That(output.ToString(), Is.Empty);
+            Assert.That(error.ToString(), Does.Contain(Strings.CliSettingsReadFailed));
+            Assert.That(File.ReadAllText(_store.Path), Is.EqualTo(content));
+        });
+    }
+
     [Test]
     [Category("Integration")]
     public void SavedExecutablePinFollowsRestartAndDoesNotFollowPidReuseByAnotherExecutable()

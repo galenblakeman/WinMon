@@ -3218,4 +3218,6 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Enregistrer les {0} prochaines secondes et sauvegarder un incident localement uniquement si cette condition est remplie : {1}</value></data>
   <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>La condition n’a pas été remplie pendant l’enregistrement. Aucun incident n’a été sauvegardé.</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Choisissez une fenêtre de 1 à 300 secondes, une durée dans cette fenêtre et un seuil de 1 à 100 %.</value></data>
+  <data name="CliSettingsReadFailed" xml:space="preserve"><value>Impossible de lire les paramètres CLI enregistrés.</value></data>
+  <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Un fichier d’incident ouvert retarde le nettoyage. La capture se poursuit et le nettoyage sera retenté.</value></data>
 </root>

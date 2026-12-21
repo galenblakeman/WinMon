@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
 
 namespace MonCore.Headless;
@@ -22,16 +23,30 @@ public static class HeadlessCapture
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentOutOfRangeException.ThrowIfNegative(durationSeconds);
 
-        using var source = createSource();
         var frames = new CapturedFrame[durationSeconds + 1];
-        frames[0] = source.Capture(new SamplingOptions());
-        for (var i = 1; i < frames.Length; i++)
+        var index = 0;
+        await foreach (var frame in ReadAsync(createSource, durationSeconds, clock, cancellationToken)
+                           .ConfigureAwait(false))
+            frames[index++] = frame;
+        return frames;
+    }
+
+    /// <summary>Yields the baseline followed by measured frames without retaining the series.</summary>
+    public static async IAsyncEnumerable<CapturedFrame> ReadAsync(Func<IFrameSource> createSource,
+        int durationSeconds, TimeProvider clock, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(createSource);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentOutOfRangeException.ThrowIfNegative(durationSeconds);
+
+        using var source = createSource();
+        yield return source.Capture(new SamplingOptions());
+        for (var i = 0; i < durationSeconds; i++)
         {
             await Task.Delay(TimeSpan.FromSeconds(1), clock, cancellationToken).ConfigureAwait(false);
-            frames[i] = source.Capture(new SamplingOptions());
+            yield return source.Capture(new SamplingOptions());
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return frames;
     }
 }

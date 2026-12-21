@@ -3206,4 +3206,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>次の {0} 秒間を記録し、次の条件が満たされた場合にのみインシデントをローカルに保存しますか: {1}</value></data>
   <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>記録中に条件が満たされませんでした。インシデントは保存されませんでした。</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>記録時間は 1～300 秒、継続時間はその範囲内、しきい値は 1～100% にしてください。</value></data>
+  <data name="CliSettingsReadFailed" xml:space="preserve"><value>保存済みのCLI設定を読み込めませんでした。</value></data>
+  <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>インシデントファイルが開いているため、整理が遅れています。記録を続けながら、整理を再試行します。</value></data>
 </root>

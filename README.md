@@ -66,7 +66,7 @@ Stress-test your CPU and GPU, and benchmark memory, disk and internet speed from
 
 ## For power users and developers
 
-- **WinMon CLI:** a live terminal dashboard, JSON reports and unattended incident capture. [CLI guide](docs/CLI.md)
+- **WinMon CLI:** a live terminal dashboard, JSON reports and unattended incident capture with automatic rotation. Capture continues while an open bundle delays cleanup. [CLI guide](docs/CLI.md)
 - **WinMon MCP:** ask Codex or Claude Code “Why is my PC slow?” and let it dig through your saved history. [MCP setup](docs/MCP.md)
 
 ![WinMon CLI showing live resource panels and a ranked Processes table](docs/example/example_cli_processes.png)

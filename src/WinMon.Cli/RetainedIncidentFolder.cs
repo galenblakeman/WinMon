@@ -8,16 +8,20 @@ internal sealed class RetainedIncidentFolder : IDisposable
 {
     private const string Prefix = "WinMon-cli-incident-";
     private const string Extension = ".wmincident";
+    private const int SharingViolation = unchecked((int)0x80070020);
     private readonly string _path;
     private readonly int _keep;
     private readonly FileStream _lock;
-    private readonly Queue<string> _retained;
+    private readonly LinkedList<string> _retained;
+    private readonly Action? _warn;
+    private bool _pruneDeferred;
     private long _sequence;
 
-    internal RetainedIncidentFolder(string path, int keep)
+    internal RetainedIncidentFolder(string path, int keep, Action? warn = null)
     {
         _path = path;
         _keep = keep;
+        _warn = warn;
         _lock = new FileStream(Path.Combine(path, ".winmon-cli-incident.lock"),
             FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
         try
@@ -31,7 +35,7 @@ internal sealed class RetainedIncidentFolder : IDisposable
                 .ThenBy(file => file.Path, StringComparer.Ordinal)
                 .ToArray();
             _sequence = existing.LastOrDefault().Sequence;
-            _retained = new Queue<string>(existing.Select(file => file.Path));
+            _retained = new LinkedList<string>(existing.Select(file => file.Path));
             Prune();
         }
         catch
@@ -49,17 +53,32 @@ internal sealed class RetainedIncidentFolder : IDisposable
 
     internal void Retain(string path)
     {
-        _retained.Enqueue(path);
+        _retained.AddLast(path);
         Prune();
     }
 
-    private void Prune()
+    internal void Prune()
     {
-        while (_retained.Count > _keep)
+        var deferred = false;
+        var oldest = _retained.First;
+        for (var expired = _retained.Count - _keep; expired > 0 && oldest is not null; expired--)
         {
-            File.Delete(_retained.Peek());
-            _retained.Dequeue();
+            var next = oldest.Next;
+            try
+            {
+                File.Delete(oldest.Value);
+                _retained.Remove(oldest);
+            }
+            catch (IOException exception) when (exception.HResult == SharingViolation)
+            {
+                deferred = true;
+            }
+
+            oldest = next;
         }
+
+        if (deferred && !_pruneDeferred) _warn?.Invoke();
+        _pruneDeferred = deferred;
     }
 
     private static long Sequence(string path)

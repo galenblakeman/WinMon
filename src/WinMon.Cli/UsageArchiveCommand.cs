@@ -30,9 +30,7 @@ internal static class UsageArchiveCommand
                 !DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
                 result.AddError(Strings.CliArchiveEnding);
         });
-        var format = new Option<string>("--format")
-            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
-        format.AcceptOnlyFromAmong("table", "json");
+        var format = ReportCommand.Format();
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var command = new Command("usage-history", Strings.CliUsageHistory) { file, days, ending, format, noColor };
         ReportCommand.SetAction(command, error, async (result, token) =>

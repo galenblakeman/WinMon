@@ -1,5 +1,16 @@
 # WinMon performance history
 
+## CLI activity frame retention (December 21, 2026)
+
+A Release probe ran `connections --duration 60 --top 1 --format json` before and after the change with a prepared source and an immediate sampling clock. Both versions made 61 captures and produced identical JSON at 100 and 10,000 endpoints per frame. The probe forced a full collection before the next capture and counted prior endpoint arrays still reachable through weak references.
+
+| Prior captures produced | Before | After |
+| ---: | ---: | ---: |
+| 30 | 30 | 1 |
+| 60 | 60 | 1 |
+
+The streaming collector retains the latest endpoint array while the next capture is produced. The probe measures managed retention with synthetic input and excludes native endpoint enumeration and real sampling delays. Raw results and the probe are in `artifacts/cli-audit-retention/`.
+
 ## Bounded Ask AI history and usage rollups (December 21, 2026)
 
 A focused Release-build probe ran five iterations of each workload on the same development machine and recorded median elapsed time and managed allocations. The chat fixture used 100 conversations of 25 turns with a 12,000-character reply and an 8,000-character snapshot per turn. The usage fixture sampled 600 frames with 300 processes per frame, then rolled the recorded minutes into the archive.

@@ -40,9 +40,7 @@ public static class CliCommand
         var sort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => "cpu" };
         sort.AcceptOnlyFromAmong("cpu", "memory", "gpu", "io", "threads", "handles");
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter };
-        var format = new Option<string>("--format")
-            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
-        format.AcceptOnlyFromAmong("table", "json");
+        var format = ReportCommand.Format();
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var snapshot = new Command("snapshot", Strings.CliSnapshot) { top, sort, filter, format, noColor };
         ReportCommand.SetAction(snapshot, error, async (result, token) =>
@@ -73,9 +71,7 @@ public static class CliCommand
 
             return 0;
         });
-        var hardwareFormat = new Option<string>("--format")
-            { Description = Strings.CliFormat, DefaultValueFactory = _ => "table" };
-        hardwareFormat.AcceptOnlyFromAmong("table", "json");
+        var hardwareFormat = ReportCommand.Format();
         var hardwareNoColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
         var identifiers = new Option<bool>("--include-identifiers") { Description = Strings.CliHardwareIdentifiers };
         var hardware = new Command("hardware", Strings.CliHardware) { hardwareFormat, hardwareNoColor, identifiers };

@@ -9,11 +9,7 @@ internal static class SettingsCommands
     {
         var settings = new Command("settings", Strings.CliSettingsHeading);
         var show = new Command("show", Strings.CliSettingsShow);
-        show.SetAction(_ =>
-        {
-            output.WriteLine(
-                CliPreferences.Serialize(store.Load(() => error.WriteLine(Strings.CliSettingsLoadFailed))));
-        });
+        show.SetAction(_ => Show(store, output, error));
         settings.Add(show);
         var reset = new Command("reset", Strings.CliSettingsReset);
         reset.SetAction(_ => Save(store, output, error, _ => { }, true));
@@ -29,6 +25,21 @@ internal static class SettingsCommands
         set.SetAction(result => Save(store, output, error, saved => saved.Network = result.GetValue(network)));
         settings.Add(set);
         return settings;
+    }
+
+    private static int Show(CliSettingsStore store, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            output.WriteLine(CliPreferences.Serialize(store.Read()));
+            return 0;
+        }
+        catch (Exception exception) when (CliSettingsStore.IsSettingsError(exception))
+        {
+            Trace.TraceWarning("CLI settings command failed: {0}", exception);
+            error.WriteLine(Strings.CliSettingsReadFailed);
+            return 1;
+        }
     }
 
     private static int Save(CliSettingsStore store, TextWriter output, TextWriter error,

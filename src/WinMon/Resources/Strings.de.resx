@@ -3218,4 +3218,6 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Die nächsten {0} Sekunden aufzeichnen und nur dann einen Vorfall lokal speichern, wenn diese Bedingung erfüllt ist: {1}</value></data>
   <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>Die Bedingung wurde während der Aufzeichnung nicht erfüllt. Kein Vorfall wurde gespeichert.</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Wählen Sie ein Aufzeichnungsfenster von 1–300 Sekunden, eine Haltedauer innerhalb dieses Fensters und einen Schwellenwert von 1–100 %.</value></data>
+  <data name="CliSettingsReadFailed" xml:space="preserve"><value>Die gespeicherten CLI-Einstellungen konnten nicht gelesen werden.</value></data>
+  <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Eine geöffnete Vorfallsdatei verzögert die Bereinigung. Die Aufzeichnung läuft weiter und die Bereinigung wird erneut versucht.</value></data>
 </root>

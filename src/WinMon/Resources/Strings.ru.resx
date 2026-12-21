@@ -3206,4 +3206,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Записывать следующие {0} секунд и сохранять инцидент локально только при выполнении этого условия: {1}</value></data>
   <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>Во время записи условие не выполнено. Инцидент не сохранён.</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Укажите окно записи от 1 до 300 секунд, длительность в пределах этого окна и порог от 1 до 100%.</value></data>
+  <data name="CliSettingsReadFailed" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки CLI.</value></data>
+  <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Открытый файл инцидента задерживает очистку. Запись продолжится, а очистка будет повторена.</value></data>
 </root>

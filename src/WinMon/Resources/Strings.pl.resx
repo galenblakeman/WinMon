@@ -3206,4 +3206,6 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Rejestrować przez następne {0} sekund i zapisać incydent lokalnie tylko wtedy, gdy ten warunek zostanie spełniony: {1}</value></data>
   <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>Warunek nie został spełniony podczas rejestrowania. Nie zapisano incydentu.</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Wybierz okno od 1 do 300 sekund, czas trwania w tym oknie i próg od 1 do 100%.</value></data>
+  <data name="CliSettingsReadFailed" xml:space="preserve"><value>Nie można odczytać zapisanych ustawień CLI.</value></data>
+  <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Otwarty plik incydentu opóźnia czyszczenie. Rejestrowanie będzie kontynuowane, a czyszczenie zostanie ponowione.</value></data>
 </root>

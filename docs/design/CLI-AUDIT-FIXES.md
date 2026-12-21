@@ -11,3 +11,9 @@ A live settings flush defers for another debounce interval when another writer h
 On `update install`, the CLI and MCP updater each prune their own installer downloads older than seven days. Cleanup leaves recent installers, portable ZIPs and unrelated files in place. The shared implementation also preserves a staged installer held open by another process.
 
 All six audit findings landed. Scope for verification was the affected CLI and MCP tests and a synthetic before-and-after measurement of activity reports. The updater cleanup was exercised with staged files and a simulated release response. See the [performance history](../PERFORMANCE-HISTORY.md#standalone-cli-activity-reports-november-28-2026) for the measurement.
+
+## December 21 follow-up
+
+Incident capture continues when a reader holds an expired bundle open. Rotation protects the newest bundles, prunes other expired bundles, warns once while deletion is blocked, and retries on incoming samples. Incident reports show paging in reads per second and omit process contributors for paging and commit utilization. `settings show` signals a failed read with exit code 1 and empty stdout. Activity reports now aggregate frames as they arrive through the shared sampler, and report commands reuse the existing format option.
+
+Regression cases cover open incident bundles, machine-level paging and commit readings, and unreadable settings. The [activity frame retention probe](../PERFORMANCE-HISTORY.md#cli-activity-frame-retention-december-21-2026) compares the existing and streaming collectors through the Connections command.

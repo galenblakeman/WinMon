@@ -149,7 +149,8 @@ internal static class IncidentCommands
             $"{summary.Sample.Timestamp:O}  {metric}  {ReportCommand.Number(summary.Value)} {ResourceUnit(metric)}");
         await WriteTrigger(recording, samples, output);
         RenderComparison(metric, summary.Comparison, output);
-        RenderContributors(metric, summary.Contributors, output);
+        if (IncidentTimeline.SupportsProcessAttribution(metric))
+            RenderContributors(metric, summary.Contributors, output);
         await WriteEvents(recording.WindowsEvents, summary.Events, output);
     }
 
@@ -235,6 +236,7 @@ internal static class IncidentCommands
         return metric switch
         {
             CaptureMetric.Network => "Mbps",
+            CaptureMetric.PagingReadsPerSecond => "reads/s",
             _ when CaptureRules.IsDiskLatency(metric) => "ms",
             _ when ThermalMetrics.IsTemperature(metric) => "°C",
             _ when ThermalMetrics.IsThermal(metric) => "0/1",
@@ -249,7 +251,7 @@ internal static class IncidentCommands
             CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.Network => "B/s",
             CaptureMetric.Memory => "B",
             _ when CaptureRules.IsDiskLatency(metric) => "B/s",
-            _ when ThermalMetrics.IsThermal(metric) => null,
+            _ when !IncidentTimeline.SupportsProcessAttribution(metric) => null,
             _ => "%"
         };
     }
@@ -260,8 +262,6 @@ internal static class IncidentCommands
         {
             CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => "Mbps",
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MiB",
-            CaptureMetric.CommitUtilizationPercent => "%",
-            CaptureMetric.PagingReadsPerSecond => "reads/s",
             CaptureMetric.NetworkProbeLatency => "ms",
             CaptureMetric.NetworkProbeTimeout => "timeout",
             CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings
@@ -328,18 +328,19 @@ internal static class IncidentCommands
                 false));
             var path = Path.GetFullPath(result.GetValue(folder)!);
             if (!Directory.Exists(path)) throw new DirectoryNotFoundException(Strings.FlightRecorderSaveFolderMissing);
-            await WatchAsync(source, output, path, rule, NeedsNetwork(rule.Metric, result.GetValue(network)),
+            await WatchAsync(source, output, error, path, rule, NeedsNetwork(rule.Metric, result.GetValue(network)),
                 result.GetValue(keep), token);
             return 0;
         });
         return command;
     }
 
-    private static async Task WatchAsync(Func<IFrameSource> source, TextWriter output, string path,
+    private static async Task WatchAsync(Func<IFrameSource> source, TextWriter output, TextWriter error, string path,
         CaptureRuleSetting rule, bool network, int keep, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        using var folder = new RetainedIncidentFolder(path, keep);
+        using var folder = new RetainedIncidentFolder(path, keep,
+            () => error.WriteLine(Strings.CliIncidentRetentionDeferred));
         var collector = new IncidentCollector(rule, true, 0, true);
 
         void Publish(CancellationToken eventsToken)
@@ -364,6 +365,7 @@ internal static class IncidentCommands
         {
             await ReportSampling.Run(source, network, 2, null, (session, sample) =>
             {
+                folder.Prune();
                 if (collector.CaptureHasEnded(SampleKey.Of(sample))) Publish(token);
                 if (collector.Observe(session, sample)) Publish(token);
                 return false;

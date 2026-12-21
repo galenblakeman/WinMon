@@ -85,6 +85,37 @@ public sealed class InvestigationCommandTests
     }
 
     [Test]
+    [Category("Integration")]
+    [TestCase(CaptureMetric.PagingReadsPerSecond, 42, "reads/s")]
+    [TestCase(CaptureMetric.CommitUtilizationPercent, 60, "%")]
+    public async Task IncidentInspectReportsMachineMemoryPressureWithoutProcessAttribution(
+        CaptureMetric metric, double expected, string unit)
+    {
+        using var directory = new FixtureDirectory();
+        var path = directory.File("pressure.wmincident");
+        var sample = Sample(DateTimeOffset.UtcNow, 80) with
+        {
+            Processes = [new ProcessUsage(10, 100, "worker", 40)],
+            Resources = new ResourceSample { PagingReadsPerSecond = 42, CommittedBytes = 60, CommitLimitBytes = 100 }
+        };
+        new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+            [new(sample, null, [], null, null)], CaptureMetric.Cpu, 0).Save(path);
+
+        using var json = await InvokeJson(["incident", "inspect", path, "--metric", metric.ToString(), "--format", "json"]);
+        var report = json.RootElement;
+        var comparison = report.GetProperty("comparison");
+        Assert.Multiple(() =>
+        {
+            Assert.That(report.GetProperty("value").GetDouble(), Is.EqualTo(expected));
+            Assert.That(report.GetProperty("resourceUnit").GetString(), Is.EqualTo(unit));
+            Assert.That(report.GetProperty("contributorUnit").ValueKind, Is.EqualTo(JsonValueKind.Null));
+            Assert.That(report.GetProperty("contributors").GetArrayLength(), Is.Zero);
+            Assert.That(comparison.GetProperty("during").GetProperty("average").GetDouble(), Is.EqualTo(expected));
+            Assert.That(comparison.GetProperty("processes").GetArrayLength(), Is.Zero);
+        });
+    }
+
+    [Test]
     public async Task ThresholdRecordingKeepsLeadAndTailAndSelectsTheTrigger()
     {
         // Synthetic capture ticks advance the incident after the third sample without waiting 15 real seconds.
@@ -187,6 +218,43 @@ public sealed class InvestigationCommandTests
             Assert.That(File.Exists(oldest), Is.False);
             Assert.That(File.ReadAllText(newest), Is.EqualTo("second"));
         });
+    }
+
+    [Test]
+    [Category("Integration")]
+    public void IncidentRetentionRetriesAnOpenBundleAndStillPrunesOtherExpiredBundles()
+    {
+        using var directory = new FixtureDirectory();
+        string open, expired;
+        using (var initial = new RetainedIncidentFolder(directory.Path, 2))
+        {
+            open = initial.NextPath();
+            File.WriteAllText(open, "open");
+            initial.Retain(open);
+            expired = initial.NextPath();
+            File.WriteAllText(expired, "expired");
+            initial.Retain(expired);
+        }
+
+        var warnings = 0;
+        using var reader = File.OpenRead(open);
+        using var restarted = new RetainedIncidentFolder(directory.Path, 1, () => warnings++);
+        var latest = restarted.NextPath();
+        File.WriteAllText(latest, "latest");
+        restarted.Retain(latest);
+        restarted.Prune();
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.Exists(open), Is.True);
+            Assert.That(File.Exists(expired), Is.False);
+            Assert.That(File.Exists(latest), Is.True);
+            Assert.That(warnings, Is.EqualTo(1));
+        });
+
+        reader.Dispose();
+        restarted.Prune();
+        Assert.That(File.Exists(open), Is.False);
+        Assert.That(File.ReadAllText(latest), Is.EqualTo("latest"));
     }
 
     [Test]
