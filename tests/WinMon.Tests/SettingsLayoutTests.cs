@@ -49,6 +49,30 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
+    public void AskAiTranscriptKeepsEarlierLinesAsTheChatGrows()
+    {
+        var preferences = new AiPreferences { Enabled = true, LocalModel = "demo" };
+        var panel = new AskAiPanel();
+        AiMessage question = new("user", "Question"), answer = new("assistant", "Answer") { Incomplete = true };
+        panel.Update(new AiPanelState(preferences, [question, answer], "", "", false, AiDataMode.Off, null));
+        var first = panel.Lines;
+        AiMessage next = new("user", "Next");
+        panel.Update(new AiPanelState(preferences, [question, answer, next], "", "", true, AiDataMode.Off, null));
+        var grown = panel.Lines;
+        panel.Update(new AiPanelState(preferences, [new("user", "Other")], "", "", false, AiDataMode.Off, null));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grown[0], Is.SameAs(first[0]));
+            // The earlier last line is rebuilt: it is no longer the reply that Retry applies to.
+            Assert.That(first[1].CanRetry, Is.True);
+            Assert.That(grown[1].CanRetry, Is.False);
+            Assert.That(grown[2].Text, Is.EqualTo("Next"));
+            Assert.That(panel.Lines.Select(line => line.Text), Is.EqualTo(new[] { "Other" }));
+        });
+    }
+
+    [Test]
     public void AiTokenUsageSettingHidesAndRestoresExistingReplyCounts()
     {
         var section = new AiSettingsSection(new AiPreferences { Enabled = true, LocalModel = "demo" });
@@ -65,13 +89,13 @@ public sealed class SettingsLayoutTests
         var state = new AiPanelState(section.Read(), messages, "Streaming…", "", true, AiDataMode.Off, null);
         panel.Update(state);
         Assert.That(panel.ChatTokenTotal.Visibility, Is.EqualTo(Visibility.Visible));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[1].UsageHeader, Is.Not.Empty);
+        Assert.That(panel.Lines[1].UsageHeader, Is.Not.Empty);
 
         section.ShowTokenUsageCheck.IsChecked = false;
         section.Provider.SelectedValue = AiProvider.Claude;
         Assert.That(section.Read().ShowTokenUsage, Is.False);
         panel.SetTokenUsageVisible(section.Read().ShowTokenUsage);
-        var hidden = (AiChatLine[])panel.Transcript.ItemsSource;
+        var hidden = panel.Lines;
         Assert.Multiple(() =>
         {
             Assert.That(panel.ChatTokenTotal.Visibility, Is.EqualTo(Visibility.Collapsed));
@@ -83,7 +107,7 @@ public sealed class SettingsLayoutTests
 
         section.ShowTokenUsageCheck.IsChecked = true;
         panel.Update(state with { Preferences = section.Read() });
-        var restored = (AiChatLine[])panel.Transcript.ItemsSource;
+        var restored = panel.Lines;
         Assert.Multiple(() =>
         {
             Assert.That(panel.ChatTokenTotal.Text, Is.EqualTo(Strings.Format(Strings.AiUsageChatTotal, 30)));

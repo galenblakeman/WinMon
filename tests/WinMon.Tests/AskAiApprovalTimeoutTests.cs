@@ -61,7 +61,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(pending);
         Assert.That(panel.DataModeAuto.IsChecked, Is.True);
         Assert.That(handler.Payloads.Single(), Does.Contain(process));
-        var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
+        var transcript = panel.Lines;
         Assert.That(transcript[^1].AutoApproval, Is.EqualTo(Strings.Format(Strings.AiAutoSendEvidence, "OpenAI")));
 
         panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -134,7 +134,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(pending);
 
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
-        var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
+        var transcript = panel.Lines;
         if (allowData)
         {
             Assert.That(transcript, Has.Length.EqualTo(2));
@@ -194,7 +194,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(providerToken.IsCancellationRequested, Is.True);
             FinishWindowCheck(pending);
             Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiConnectionProblem));
-            Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData, Does.Contain("47.3%"));
+            Assert.That(panel.Lines[^1].WinMonData, Does.Contain("47.3%"));
         }
         finally
         {

@@ -93,7 +93,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var calls = messages.Single(message => message.TryGetProperty("tool_calls", out _)).GetProperty("tool_calls");
             Assert.That(calls.EnumerateArray().Select(call => call.GetProperty("function").GetProperty("arguments").GetString()),
                 Is.EqualTo(CapacityToolHandler.Scopes.Select(scope => JsonSerializer.Serialize(new { scope }))));
-            var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+            var reply = panel.Lines[^1];
             Assert.That(reply.WinMonData, Is.EqualTo(preview));
         }
         finally

@@ -137,7 +137,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         FinishWindowCheck(pending);
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
-        var charts = ((AiChatLine[])panel.Transcript.ItemsSource)[^1].Charts!.Select(view => view.Chart).ToArray();
+        var charts = panel.Lines[^1].Charts!.Select(view => view.Chart).ToArray();
         Assert.That(charts.Select(chart => chart.Metric),
             Is.EqualTo(new[] { AiChartMetric.PagingReads, AiChartMetric.CommitUtilization, AiChartMetric.GpuUtilization }));
         Assert.That(charts.All(chart => chart.End - chart.Start == TimeSpan.FromDays(7)), Is.True);

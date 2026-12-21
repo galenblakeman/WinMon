@@ -133,7 +133,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _ => throw new InvalidOperationException("The local port lookup tried to read a provider key.")));
 
         Assert.That(handler.Payloads, Is.Empty);
-        var answer = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var answer = panel.Lines[^1];
         Assert.That(answer.Text, Does.Contain("Local port 47993").And.Contain("PortOwnerFixture · PID 1234 · UDP"));
         var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^1];
         Assert.That(saved.WinMonData, Is.EqualTo(answer.Text));
@@ -204,7 +204,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(window.AskAiAsync("What can you tell me about that PID?", client, UnexpectedProviderKey));
 
         Assert.That(handler.Payloads, Is.Empty);
-        var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
+        var transcript = panel.Lines;
         if (reused)
         {
             Assert.That(ui.Field("_aiStatus").GetValue(window),
@@ -242,7 +242,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), UnexpectedProviderKey));
 
         Assert.That(handler.Payloads, Is.Empty);
-        var transcript = (AiChatLine[])panel.Transcript.ItemsSource;
+        var transcript = panel.Lines;
         if (!allowData)
         {
             Assert.That(transcript, Is.Empty);

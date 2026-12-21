@@ -47,7 +47,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
         Assert.That(handler.Payload, Does.Contain("[[chart:cpu-history]]"));
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.Text.Trim(), Is.EqualTo("CPU briefly peaked."));
         var chart = reply.Charts!.Single().Chart;
         Assert.That(chart.Points.Select(point => (point.Value, point.StartsSegment)),
@@ -97,7 +97,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
         Assert.That(handler.Payload!.Contains("[[chart:cpu-temperature]]", StringComparison.Ordinal) &&
             handler.Payload.Contains("[[chart:gpu-temperature]]", StringComparison.Ordinal), Is.True, panel.Status.Text);
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.Charts!.Select(view => view.Chart.Metric), Is.EqualTo(new[]
             { AiChartMetric.CpuTemperature, AiChartMetric.GpuTemperature }));
         var gpu = reply.Charts![1];
@@ -141,10 +141,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (!approve)
         {
             Assert.That(handler.Payload, Is.Null);
-            Assert.That(panel.Transcript.ItemsSource, Is.Empty);
+            Assert.That(panel.Lines, Is.Empty);
             return;
         }
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(handler.Payload, Does.Contain("[[chart:app-usage]]"));
         var chart = reply.Charts!.Single().Chart;
         Assert.That(chart.Metric, Is.EqualTo(AiChartMetric.AppCpuTime));

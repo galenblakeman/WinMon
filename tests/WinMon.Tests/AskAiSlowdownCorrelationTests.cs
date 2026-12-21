@@ -45,7 +45,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         FinishWindowCheck(pending);
         Assert.That(handler.Payloads.Single(), Does.Contain("Meeting app").And.Not.Contain("router.internal"));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData, Is.EqualTo(preview));
+        Assert.That(panel.Lines[^1].WinMonData, Is.EqualTo(preview));
 
         static MonitorSample Sample(DateTimeOffset at, double cpu, NetworkProbeReading? probe = null) =>
             new(at, cpu, [], 0) { IntervalSeconds = 1, Resources = new() { NetworkProbe = probe } };

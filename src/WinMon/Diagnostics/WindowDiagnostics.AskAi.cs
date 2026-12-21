@@ -249,7 +249,7 @@ internal sealed partial class WindowDiagnostics
             await window.AskAiAsync(prompt, new AiClient(http, http), readBackgroundTrends: _ => Task.FromResult(trends),
                     readCrashes: readCrashes)
                 .WaitAsync(token);
-            var line = ((AiChatLine[])panel.Transcript.ItemsSource).LastOrDefault();
+            var line = panel.Lines.LastOrDefault();
             if (line?.Charts is not [{ Chart.Metric: var actual }] || actual != metric)
                 throw new InvalidOperationException($"Ask AI did not attach the {metric} chart.");
 
@@ -600,7 +600,7 @@ internal sealed partial class WindowDiagnostics
     {
         await window.AskAiAsync("What’s the difference between physical and committed memory?", client);
         if (window.AskAiContent.Content is not AskAiPanel panel ||
-            panel.Transcript.ItemsSource is not AiChatLine[] lines || lines.Length != 2 ||
+            panel.Lines is not AiChatLine[] lines || lines.Length != 2 ||
             !lines[1].Text.StartsWith("**Physical memory**", StringComparison.Ordinal) ||
             lines[1].Speaker != "Ollama · demo-resolved" || lines[1].SpeakerTooltip != lines[1].Speaker)
             throw new InvalidOperationException("Ask AI did not show the completed scripted reply.");
@@ -680,7 +680,7 @@ internal sealed partial class WindowDiagnostics
         await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
         if (window.AskAiDock.IsVisible || window.AskAiButton.IsVisible)
             throw new InvalidOperationException("Ask AI remained visible in Compact mode.");
-        if (panel.Transcript.ItemsSource is not AiChatLine[] { Length: 2 } || panel.Status.Text != Strings.AiStopped)
+        if (panel.Lines is not AiChatLine[] { Length: 2 } || panel.Status.Text != Strings.AiStopped)
             throw new InvalidOperationException("Entering Compact mode did not cancel the active reply.");
         window.SetCompactView(false);
         if (window.AskAiDock.IsVisible)
@@ -1172,7 +1172,7 @@ internal sealed partial class WindowDiagnostics
             using var sent = JsonDocument.Parse(handler.Payloads[4]);
             var messages = sent.RootElement.GetProperty("messages");
             if (messages[messages.GetArrayLength() - 1].GetProperty("content").GetString() != snapshot ||
-                panel.Transcript.ItemsSource is not AiChatLine[] lines || lines[^1].WinMonData != snapshot ||
+                panel.Lines is not AiChatLine[] lines || lines[^1].WinMonData != snapshot ||
                 lines[^1].Text != reply)
                 throw new InvalidOperationException("The cloud request or conversation did not use the exact reviewed data.");
 
@@ -1242,7 +1242,7 @@ internal sealed partial class WindowDiagnostics
             var hardwareMessages = hardwareSent.RootElement.GetProperty("messages");
             if (hardwareMessages[hardwareMessages.GetArrayLength() - 1].GetProperty("content").GetString() is not { } content ||
                 !content.EndsWith(hardwarePreview, StringComparison.Ordinal) ||
-                panel.Transcript.ItemsSource is not AiChatLine[] hardwareLines || hardwareLines[^1].WinMonData != hardwarePreview)
+                panel.Lines is not AiChatLine[] hardwareLines || hardwareLines[^1].WinMonData != hardwarePreview)
                 throw new InvalidOperationException("The cloud request or conversation did not use the reviewed hardware data.");
         }
 
@@ -1510,7 +1510,7 @@ internal sealed partial class WindowDiagnostics
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await combinedRequest.WaitAsync(timeout.Token);
             VerifyCombinedContinuation(combinedHandler, combinedPreview);
-            if (panel.Transcript.ItemsSource is not AiChatLine[] lines ||
+            if (panel.Lines is not AiChatLine[] lines ||
                 lines[^1].UsageHeader != Strings.Format(Strings.AiUsageTokens, 24) ||
                 lines[^1].UsageRequests != Strings.Format(Strings.AiUsageRequests, 2))
                 throw new InvalidOperationException("Ask AI did not combine usage from both model requests.");
@@ -1726,7 +1726,7 @@ internal sealed partial class WindowDiagnostics
             }).Task.Unwrap();
             Click(panel.ChatHistory);
             await restore.WaitAsync(token);
-            if (panel.Transcript.ItemsSource is not AiChatLine[] { Length: 4 } saved ||
+            if (panel.Lines is not AiChatLine[] { Length: 4 } saved ||
                 saved[1].WinMonData?.Contains(snapshotFixture, StringComparison.Ordinal) != true)
                 throw new InvalidOperationException("Chat History did not restore the saved transcript and hardware snapshot.");
 

@@ -179,7 +179,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         Ask($"{device} temp today");
         Assert.That(handler.Payloads, Is.Empty);
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text,
+        Assert.That(panel.Lines[^1].Text,
             Does.Contain("0:00:00").And.Contain(Strings.AiHistoryNoReadings));
 
         Ask("what about yesterday?");
@@ -187,7 +187,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
         var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
         Assert.That(prompt, Does.Contain($"{device} temperature yesterday").And.Contain(temperature));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData,
+        Assert.That(panel.Lines[^1].WinMonData,
             Does.Contain(AiHistorySkill.Stamp(new DateTimeOffset(DateTime.Today), TimeZoneInfo.Local))
                 .And.Contain("0:00:04"));
 

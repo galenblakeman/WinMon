@@ -41,6 +41,8 @@ public partial class AskAiPanel : UserControl
 {
     private IReadOnlyList<AiMessage>? _messages;
     private bool _showTokenUsage;
+    private readonly ObservableCollection<AiChatLine> _lines = [];
+    private CultureInfo? _linesCulture;
     private readonly DispatcherTimer _copyFeedbackTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private Button? _copiedButton;
     private AiCaptureDraft? _shownDraft;
@@ -66,9 +68,21 @@ public partial class AskAiPanel : UserControl
     public AskAiPanel()
     {
         InitializeComponent();
+        Transcript.ItemsSource = _lines;
+        // With Auto, every layout first measures the whole chat without the scrollbar and then again with it.
+        // Showing the bar outright while the chat overflows looks the same and measures only what changed.
+        Scroll.ScrollChanged += (_, args) =>
+        {
+            if (args.ExtentHeightChange != 0 || args.ViewportHeightChange != 0)
+                Scroll.VerticalScrollBarVisibility = Scroll.ExtentHeight > Scroll.ViewportHeight
+                    ? ScrollBarVisibility.Visible : ScrollBarVisibility.Auto;
+        };
         _copyFeedbackTimer.Tick += (_, _) => ClearCopyFeedback();
         Unloaded += (_, _) => ClearCopyFeedback();
     }
+
+    /// <summary>A copy of the transcript lines as shown.</summary>
+    internal AiChatLine[] Lines => [.. _lines];
 
     internal void Update(AiPanelState state)
     {
@@ -105,57 +119,86 @@ public partial class AskAiPanel : UserControl
 
     private void UpdateTranscript(IReadOnlyList<AiMessage> messages, bool showTokenUsage)
     {
+        var previous = _messages;
+        var reused = previous is null || _showTokenUsage != showTokenUsage || !Equals(_linesCulture, Strings.Culture)
+            ? 0
+            : ReusableLines(previous, messages);
         _messages = messages;
         _showTokenUsage = showTokenUsage;
+        _linesCulture = Strings.Culture;
         var chatUsage = default(AiTokenUsage);
-        Transcript.ItemsSource = messages.Select((message, index) =>
+        for (var index = 0; index < messages.Count; index++)
         {
-            if (message.Role == "user")
-                return new AiChatLine(Strings.AiYou, message.Content, message.WinMonData, Strings.AiCopyQuestion);
+            if (showTokenUsage && messages[index].Role != "user")
+                chatUsage += messages[index].Usage ?? AiTokenUsage.Unavailable;
+            if (index < reused) continue;
+            var line = CreateLine(messages, index, showTokenUsage);
+            if (index < _lines.Count) _lines[index] = line;
+            else _lines.Add(line);
+        }
 
-            var label = message.Origin is { } origin ? $"{origin.Provider} · {origin.Model}" : null;
-            var autoApproval = message.SnapshotAutoApproval is { } provider
-                ? Strings.Format(Strings.AiAutoSendEvidence, AiPreferences.CloudName(provider))
-                : null;
-            var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
-                Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(messages, index), autoApproval,
-                IsReply: true)
-            {
-                Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray(),
-                RecordedIncidentId = message.RecordedIncidentId,
-                NextSteps = message.Lead is { } lead ? new(ReadNextSteps?.Invoke(lead) ?? []) : null,
-                CanRetry = message.Incomplete && index == messages.Count - 1 && index > 0 && messages[index - 1].Role == "user",
-                ReadingsCollected = message.WinMonData is not null && message.ReadingsAt is { } readAt
-                    ? Strings.Format(Strings.AiReadingsCollected, readAt.LocalDateTime) : null
-            };
-            if (!showTokenUsage) return line;
-
-            chatUsage += message.Usage ?? AiTokenUsage.Unavailable;
-            return message.Usage switch
-            {
-                null => line,
-                { Requests: 0 } => line with { UsageStatus = Strings.AiUsageNoModel },
-                { ReportedRequests: 0 } => line with { UsageStatus = Strings.AiTokenUsageUnavailable },
-                { } usage => line with
-                {
-                    UsageHeader = Strings.Format(usage.IsPartial ? Strings.AiUsageReportedTokens : Strings.AiUsageTokens, usage.Total),
-                    UsageBreakdown = Strings.Format(Strings.AiUsageBreakdown, usage.Input, usage.Output),
-                    UsageRequests = usage.Requests == 1 ? Strings.AiUsageOneRequest :
-                        Strings.Format(Strings.AiUsageRequests, usage.Requests)
-                }
-            };
-        }).ToArray();
+        while (_lines.Count > messages.Count) _lines.RemoveAt(_lines.Count - 1);
         ChatTokenTotal.Text = chatUsage.ReportedRequests == 0 ? "" :
             Strings.Format(chatUsage.IsPartial ? Strings.AiUsageReportedChatTotal : Strings.AiUsageChatTotal, chatUsage.Total);
+    }
+
+    /// <summary>
+    /// Lines before the last depend only on their message and the messages before it. Keeping those lets WPF keep
+    /// their rendered text, instead of laying out the whole chat again each time a question, readings or a reply arrive.
+    /// </summary>
+    private static int ReusableLines(IReadOnlyList<AiMessage> previous, IReadOnlyList<AiMessage> messages)
+    {
+        var shared = 0;
+        var limit = Math.Min(previous.Count, messages.Count) - 1;
+        while (shared < limit && ReferenceEquals(previous[shared], messages[shared])) shared++;
+        return shared;
+    }
+
+    private AiChatLine CreateLine(IReadOnlyList<AiMessage> messages, int index, bool showTokenUsage)
+    {
+        var message = messages[index];
+        if (message.Role == "user")
+            return new AiChatLine(Strings.AiYou, message.Content, message.WinMonData, Strings.AiCopyQuestion);
+
+        var label = message.Origin is { } origin ? $"{origin.Provider} · {origin.Model}" : null;
+        var autoApproval = message.SnapshotAutoApproval is { } provider
+            ? Strings.Format(Strings.AiAutoSendEvidence, AiPreferences.CloudName(provider))
+            : null;
+        var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
+            Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(messages, index), autoApproval,
+            IsReply: true)
+        {
+            Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray(),
+            RecordedIncidentId = message.RecordedIncidentId,
+            NextSteps = message.Lead is { } lead ? new(ReadNextSteps?.Invoke(lead) ?? []) : null,
+            CanRetry = message.Incomplete && index == messages.Count - 1 && index > 0 && messages[index - 1].Role == "user",
+            ReadingsCollected = message.WinMonData is not null && message.ReadingsAt is { } readAt
+                ? Strings.Format(Strings.AiReadingsCollected, readAt.LocalDateTime) : null
+        };
+        if (!showTokenUsage) return line;
+
+        return message.Usage switch
+        {
+            null => line,
+            { Requests: 0 } => line with { UsageStatus = Strings.AiUsageNoModel },
+            { ReportedRequests: 0 } => line with { UsageStatus = Strings.AiTokenUsageUnavailable },
+            { } usage => line with
+            {
+                UsageHeader = Strings.Format(usage.IsPartial ? Strings.AiUsageReportedTokens : Strings.AiUsageTokens, usage.Total),
+                UsageBreakdown = Strings.Format(Strings.AiUsageBreakdown, usage.Input, usage.Output),
+                UsageRequests = usage.Requests == 1 ? Strings.AiUsageOneRequest :
+                    Strings.Format(Strings.AiUsageRequests, usage.Requests)
+            }
+        };
     }
 
     /// <summary>Drops buttons whose target has gone. Buttons that still apply stay in place and keep keyboard focus.</summary>
     internal void RefreshNextSteps()
     {
-        if (_messages is null || ReadNextSteps is null || Transcript.ItemsSource is not AiChatLine[] lines) return;
-        for (var index = 0; index < lines.Length; index++)
+        if (_messages is null || ReadNextSteps is null) return;
+        for (var index = 0; index < _lines.Count; index++)
         {
-            if (lines[index].NextSteps is not { } shown || _messages[index].Lead is not { } lead) continue;
+            if (_lines[index].NextSteps is not { } shown || _messages[index].Lead is not { } lead) continue;
             var current = ReadNextSteps(lead);
             foreach (var gone in shown.Except(current).ToArray()) shown.Remove(gone);
             for (var position = 0; position < current.Length; position++)

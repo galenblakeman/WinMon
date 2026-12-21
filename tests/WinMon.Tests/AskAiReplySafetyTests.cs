@@ -31,7 +31,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var client = new AiClient(http, http);
         FinishWindowCheck(window.AskAiAsync("Tell me a joke", client, _ => "key"));
         FinishWindowCheck(window.AskAiAsync("Compare the last two incidents", client, _ => "key"));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Does.Contain("87.0%"));
+        Assert.That(panel.Lines[^1].Text, Does.Contain("87.0%"));
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
 
         var pending = window.AskAiAsync("Tell me another joke", client, _ => "key");
@@ -73,7 +73,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var panel = OpenApprovalPanel(window);
         using var http = new HttpClient(new CutOffHandler());
         FinishWindowCheck(window.AskAiAsync("Tell me a joke", new AiClient(http, http), _ => "key"));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Is.EqualTo($"Partial\n\n{Strings.AiReplyCutOff}"));
+        Assert.That(panel.Lines[^1].Text, Is.EqualTo($"Partial\n\n{Strings.AiReplyCutOff}"));
 
         var cutOff = Conversation(ui)[^1];
         FinishWindowCheck(window.RetryAskAiAsync(reply: true, new AiClient(http, http), _ => "key"));

@@ -483,7 +483,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var prompt = sent.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
         Assert.That(prompt, Does.Contain(Strings.Format(Strings.AiHistoryMetric, "57.0 °C", "70.0 °C"))
             .And.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:02", "23:59:58")));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData, Does.Contain("Fixture GPU"));
+        Assert.That(panel.Lines[^1].WinMonData, Does.Contain("Fixture GPU"));
     }
 
     [Test]
@@ -510,7 +510,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());
         Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.WinMonData, Does.Contain("CpuPeakApp").And.Contain("DiskPeakApp").And.Contain("65.0 ms"));
         var windowHeading = Strings.AiHistoryWindow.Split("{0}", StringSplitOptions.None)[0];
         var windowLines = reply.WinMonData!.Split('\n')
@@ -553,7 +553,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
         var prompt = sent.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
         Assert.That(prompt, Does.Contain($"{resource} ·").And.Contain("FirstPeakApp").And.Contain("SecondPeakApp"));
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.WinMonData, Does.Contain("FirstPeakApp").And.Contain("SecondPeakApp"));
     }
 }

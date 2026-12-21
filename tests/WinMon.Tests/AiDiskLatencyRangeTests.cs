@@ -149,7 +149,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
         Assert.That(handler.Payload!.Contains("[[chart:primary-disk-latency]]", StringComparison.Ordinal) &&
             handler.Payload.Contains("[[chart:secondary-disk-latency]]", StringComparison.Ordinal), Is.True);
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         var views = reply.Charts!;
         Assert.That(views.Select(view => view.Chart.Metric), Is.EqualTo(new[]
             { AiChartMetric.PrimaryDiskLatency, AiChartMetric.SecondaryDiskLatency }));
@@ -183,7 +183,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         Ask($"{topic} today");
         Assert.That(handler.Payloads, Is.Empty);
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text,
+        Assert.That(panel.Lines[^1].Text,
             Does.Contain("0:00:00").And.Contain(Strings.AiHistoryNoReadings));
 
         Ask("what about yesterday?");
@@ -191,7 +191,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
         var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
         Assert.That(prompt, Does.Contain($"{topic} yesterday").And.Contain(value));
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData,
+        Assert.That(panel.Lines[^1].WinMonData,
             Does.Contain(AiHistorySkill.Stamp(new DateTimeOffset(today), TimeZoneInfo.Local)).And.Contain("0:00:04"));
 
         void Ask(string question) => FinishWindowCheck(window.AskAiAsync(question, client, _ => null,

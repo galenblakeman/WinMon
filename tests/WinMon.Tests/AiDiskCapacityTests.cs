@@ -71,7 +71,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiDiskCapacityNeedsData));
             return;
         }
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.Text, Does.Contain("C:").And.Contain(UsageText.Bytes(5L << 30))
             .And.Contain(Strings.Format(Strings.PercentOneDecimal, 95)));
         Assert.That(reply.WinMonData, Is.EqualTo(reply.Text));

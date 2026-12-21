@@ -91,7 +91,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             FinishWindowCheck(pending);
             Assert.That(handler.Payloads.Single(), Does.Contain("91.0%").And.Not.Contain("private"));
-            Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData, Is.EqualTo(preview));
+            Assert.That(panel.Lines[^1].WinMonData, Is.EqualTo(preview));
         }
         finally
         {
@@ -180,7 +180,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         FinishWindowCheck(window.AskAiAsync($"Compare incident {first} and {second}", client, _ => "key"));
         Assert.That(handler.Payloads, Is.Empty);
-        var choice = ((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text;
+        var choice = panel.Lines[^1].Text;
         Assert.That(choice, Does.Contain(Strings.AiIncidentDifferentMetrics).And.Contain(first).And.Contain(second)
             .And.Contain(Strings.Format(Strings.AiIncidentCommonMetrics, "cpu, memory commit")).And.Not.Contain("99.0%"));
 
@@ -193,7 +193,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         FinishWindowCheck(window.AskAiAsync("Use GPU", client, UnexpectedProviderKey));
         Assert.That(handler.Payloads, Is.Empty);
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text,
+        Assert.That(panel.Lines[^1].Text,
             Does.Contain(Strings.AiIncidentMetricUnavailable)
                 .And.Contain(Strings.Format(Strings.AiIncidentCommonMetrics, "cpu, memory commit")));
 

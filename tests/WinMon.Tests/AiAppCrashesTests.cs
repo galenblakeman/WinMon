@@ -187,7 +187,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(pending);
 
         Assert.That(handler.Payload, Does.Contain("[[chart:app-crashes]]"));
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         var view = reply.Charts!.Single();
         Assert.That(view.Chart.Metric, Is.EqualTo(AiChartMetric.AppCrashCount));
         Assert.That(view.Chart.Points.Select(point => (point.Label, point.Value)),

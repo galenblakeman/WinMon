@@ -63,7 +63,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var search = AiSavedIncidents.Read(_directory, new(5, false, "", null), TimeZoneInfo.Utc, default);
         var id = AiSavedIncidents.IdFor(file);
         Assert.That(search.Text, Does.Contain($"#{id}"));
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.Text, Does.Contain($"#{id}"));
         Assert.That(reply.RecordedIncidentId, Is.EqualTo(id));
         Assert.That(handler.Payloads, Is.Empty);

@@ -35,7 +35,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             new AiClient(http, http), _ => null));
 
         Assert.That(handler.Payloads, Has.Count.EqualTo(1), panel.Status.Text);
-        var snapshot = ((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData;
+        var snapshot = panel.Lines[^1].WinMonData;
         Assert.That(snapshot, Does.Contain($"chrome · {Strings.UsageCpuTime}: {UsageText.CpuTime(6 * TimeSpan.TicksPerSecond)}")
             .And.Contain($"edge · {Strings.UsageCpuTime}: {UsageText.CpuTime(2 * TimeSpan.TicksPerSecond)}"));
     }
@@ -73,7 +73,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         using var request = JsonDocument.Parse(handler.Payloads.Single());
         Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         var usage = $"csc · {Strings.UsageCpuTime}: ";
         Assert.That(reply.WinMonData, Does.Contain(usage + UsageText.CpuTime(7 * TimeSpan.TicksPerSecond))
             .And.Not.Contain(usage + UsageText.CpuTime(2 * TimeSpan.TicksPerSecond)));
@@ -143,7 +143,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (!hasInitialReadings)
         {
             Assert.That(handler.Payloads, Is.Empty);
-            var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+            var reply = panel.Lines[^1];
             Assert.That(reply.Text, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:00", "12:00:00")));
             RecordUsage();
         }
@@ -163,7 +163,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         void AssertSnapshot()
         {
-            var snapshot = ((AiChatLine[])panel.Transcript.ItemsSource)[^1].WinMonData;
+            var snapshot = panel.Lines[^1].WinMonData;
             Assert.That(snapshot, Does.Contain(Window(end))
                 .Or.Contain(Window(RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow))));
             Assert.That(snapshot, Does.Contain(Strings.Format(Strings.AiHistoryDurationCoverage, "0:00:04", "11:59:56"))
@@ -334,8 +334,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
         var prompt = request.RootElement.GetProperty("messages").EnumerateArray().Last().GetProperty("content").GetString();
         Assert.That(prompt, Does.Contain("43%").And.Contain(Strings.AiSystemHealth));
-        Assert.That(panel.Transcript.ItemsSource, Is.InstanceOf<AiChatLine[]>());
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.Text, Is.EqualTo(fallback ? Strings.Format(Strings.AiReadingsWithoutAnalysis, Strings.AiDataUsed) : answer));
         Assert.That(reply.WinMonData, Does.Contain("43%").And.Contain(Strings.AiSystemHealth));
         if (fallback)

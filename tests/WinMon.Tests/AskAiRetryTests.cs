@@ -112,5 +112,5 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     private static AiMessage[] Conversation(UpdateUi ui) => (AiMessage[])ui.Field("_aiConversation").GetValue(ui.Window)!;
-    private static AiChatLine[] Lines(AskAiPanel panel) => (AiChatLine[])panel.Transcript.ItemsSource;
+    private static AiChatLine[] Lines(AskAiPanel panel) => panel.Lines;
 }

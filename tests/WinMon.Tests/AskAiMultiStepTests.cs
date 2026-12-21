@@ -48,7 +48,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(pending);
 
         Assert.That(provider.Payloads, Has.Count.EqualTo(3));
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.Text.Trim(), Is.EqualTo("Worker caused it."));
         Assert.That(reply.WinMonData, Does.Contain("91.0%").And.Contain(Strings.AiProcessHistory));
         Assert.That(reply.Charts, Has.Length.EqualTo(1));
@@ -72,7 +72,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
             readBackgroundTrends: _ => Task.FromResult(trends)));
 
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
+        Assert.That(panel.Lines[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
         var sent = provider.Payloads.Select(payload => JsonSerializer.Deserialize<JsonElement>(payload)).ToArray();
         Assert.That(sent, Has.Length.EqualTo(4));
         for (var index = 1; index < sent.Length; index++)
@@ -113,7 +113,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return ApprovalSample();
         }));
 
-        Assert.That(((AiChatLine[])panel.Transcript.ItemsSource)[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
+        Assert.That(panel.Lines[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
         Assert.That(reads, Is.EqualTo(AiDataTool.MaxQuestionCalls));
         Assert.That(provider.Payloads, Has.Count.EqualTo(4));
         Assert.That(provider.Payloads.Select(payload => payload.Contains("\"tools\"", StringComparison.Ordinal)),
@@ -143,7 +143,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(pending);
         Assert.That(provider.Payloads, Has.Count.EqualTo(2));
         Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiStopped));
-        Assert.That(panel.Transcript.ItemsSource, Is.Empty);
+        Assert.That(panel.Lines, Is.Empty);
     }
 
     [TestCase(true)]
@@ -164,7 +164,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(provider.Payloads, Has.Count.EqualTo(3));
         var last = JsonSerializer.Deserialize<JsonElement>(provider.Payloads[^1]).GetProperty("messages").EnumerateArray().Last();
         Assert.That(last.GetProperty("content").GetString(), Is.EqualTo(Strings.AiClarifyNetworkRange));
-        var reply = ((AiChatLine[])panel.Transcript.ItemsSource)[^1];
+        var reply = panel.Lines[^1];
         Assert.That(reply.Text, Is.EqualTo(Strings.Format(Strings.AiReadingsWithoutAnalysis, Strings.AiDataUsed)));
         Assert.That(reply.WinMonData, Does.Contain("47.3%"));
         Assert.That(panel.Status.Text, Is.EqualTo(rateLimited ? Strings.AiLimit : ""));

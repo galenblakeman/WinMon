@@ -1,5 +1,19 @@
 # WinMon performance history
 
+## Ask AI transcript layout (December 20, 2026)
+
+The `--ask-ai-memory` benchmark now streams each reply in events 20 ms apart and reports UI-thread time per turn. With that, a turn's UI-thread cost grew with chat length: 156 ms at 10 turns and 820 ms at 60. Two causes compounded. Every transcript change replaced `ItemsSource`, so WPF generated every message card again. And the transcript's Auto vertical scrollbar made each layout, ten per second while a reply streams, measure the whole chat once without the scrollbar and again with it. With 120 lines one streaming refresh spent 9.4 ms in layout, against 0.2 ms for an empty chat.
+
+The panel now keeps one collection of lines and replaces only the ones whose message changed. It shows the scrollbar outright while the chat overflows, which renders the same as Auto in that state. Each fix alone left most of the cost. Medians of four alternating Release runs per build:
+
+| UI-thread time per turn | Before | Scrollbar only | Both |
+| --- | ---: | ---: | ---: |
+| 10 turns | 155.8 ms | 131.3 ms | 84.6 ms |
+| 60 turns | 820.0 ms | 579.8 ms | 77.6 ms |
+| 20 turns after New chat | 210.3 ms | 158.8 ms | 75.2 ms |
+
+Process CPU per turn at 60 turns fell from 954 to 125 ms. A line-reuse-only build measured 519–530 ms at 60 turns in four runs. Managed memory at 60 turns was 40.6 MiB before and 38.6 MiB after. First-question cost was unchanged at about 300 ms of UI-thread time. The feature smoke renders differed from the previous run only in live readings and timestamps; its chats do not overflow, so they show no transcript scrollbar.
+
 ## Ask AI prompt routing (December 20, 2026)
 
 Idle profiles showed no memory cost from Ask AI before the panel opens. Three side-by-side pairs of 90-second Release profiles compared `33ee9bf3`, the commit before Ask AI, with the current build. Median private bytes were 62.6 and 62.4 MiB, and the median managed heap was 16.8 and 17.3 MiB.
