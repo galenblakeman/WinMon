@@ -22,7 +22,6 @@
          working set and +80 MiB private, and slower startup, to save about 90 MB on disk. -->
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <Optimize>true</Optimize>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
   <PropertyGroup Condition="'$(StoreBuild)' == 'true'">
@@ -65,7 +64,6 @@
     <Error Condition="!Exists('$(SensorServiceBundleDirectory)\WinMon.SensorSetup.exe') Or !Exists('$(SensorServiceBundleDirectory)\sensor-service.zip') Or !Exists('$(SensorServiceBundleDirectory)\sensor-service-manifest.json') Or !Exists('$(SensorServiceBundleDirectory)\sensor-service-manifest.sig')" Text="Sensor service bundle is incomplete." />
   </Target>
   <ItemGroup>
-    <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
     <AssemblyMetadata Include="License" Value="$(PackageLicenseExpression)" />
   </ItemGroup>
   <ItemGroup>
