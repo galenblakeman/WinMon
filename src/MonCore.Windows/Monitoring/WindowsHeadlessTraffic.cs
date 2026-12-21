@@ -10,17 +10,7 @@ public sealed class WindowsHeadlessTraffic(NetworkTrafficClient client) : IHeadl
         get
         {
             var sample = client.Sample;
-            return new HeadlessTrafficSample(sample.SessionId, sample.Snapshot, sample.State switch
-            {
-                NetworkTrafficState.NotStarted => "NotStarted",
-                NetworkTrafficState.Connecting => "Connecting",
-                NetworkTrafficState.WarmingUp => "WarmingUp",
-                NetworkTrafficState.Active => "Active",
-                NetworkTrafficState.Incomplete => "Incomplete",
-                NetworkTrafficState.Unavailable => "Unavailable",
-                NetworkTrafficState.UpdateRequired => "UpdateRequired",
-                _ => sample.State.ToString()
-            });
+            return new HeadlessTrafficSample(sample.SessionId, sample.Snapshot, sample.State.ToString());
         }
     }
 
