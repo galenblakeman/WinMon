@@ -90,9 +90,7 @@ internal sealed partial class DiagnosticTools
         int maximumSeconds, int maxCaptures, string target, CancellationToken stop)
     {
         var rule = new CaptureRuleSetting(metric, true, threshold, holdSeconds) { Target = target };
-        var rules = new CaptureRules([rule], TimeSpan.FromSeconds(16), Environment.ProcessorCount);
-        var frames = new Queue<PublishedFrame>();
-        CaptureFired? fired = null;
+        var collector = new IncidentCollector(rule, true, 0, true);
         try
         {
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(maximumSeconds), owner.Clock);
@@ -101,32 +99,18 @@ internal sealed partial class DiagnosticTools
             if (metric is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork) owner.EnableTraffic();
             var current = await owner.CurrentAsync(linked.Token).ConfigureAwait(false);
             if (current is null || !owner.IsFresh(current)) throw new InvalidOperationException("No fresh sample.");
-            var sequence = current.Sequence;
-            while (true)
+            await foreach (var frame in owner.ReadFramesAsync(current.Sequence, linked.Token).ConfigureAwait(false))
             {
-                await owner.WaitForChangeAsync(sequence, linked.Token).ConfigureAwait(false);
-                foreach (var frame in owner.ReadAfter(sequence))
+                var sample = frame.Frame.Full;
+                if (!collector.Observe(sample, sample, frame.Frame.Services, frame.Network) ||
+                    collector.TakeRecording() is not { } incident) continue;
+                SaveWatchedIncident(folder, incident);
+                lock (_watchGate)
                 {
-                    sequence = frame.Sequence;
-                    var sample = frame.Frame.Full;
-                    frames.Enqueue(frame);
-                    fired ??= rules.Observe(sample, frame.Frame.Services, frame.Network).FirstOrDefault();
-                    if (fired is null)
+                    if (_watchState.SavedCount >= maxCaptures)
                     {
-                        while (frames.Count > 31) frames.Dequeue();
-                        continue;
-                    }
-                    if ((sample.Timestamp - fired.Fired.Timestamp).TotalSeconds < 15) continue;
-                    SaveWatchedIncident(folder, metric, threshold, holdSeconds, frames, fired);
-                    fired = null;
-                    frames.Clear();
-                    lock (_watchGate)
-                    {
-                        if (_watchState.SavedCount >= maxCaptures)
-                        {
-                            _watchState = _watchState with { Status = "completed" };
-                            return;
-                        }
+                        _watchState = _watchState with { Status = "completed" };
+                        return;
                     }
                 }
             }
@@ -146,15 +130,10 @@ internal sealed partial class DiagnosticTools
         }
     }
 
-    private void SaveWatchedIncident(string folder, CaptureMetric metric, double threshold, int holdSeconds,
-        Queue<PublishedFrame> frames, CaptureFired fired)
+    private void SaveWatchedIncident(string folder, IncidentRecording incident)
     {
         var fileName = $"WinMon-Mcp-{owner.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.wmincident";
-        var samples = frames.ToList();
-        var selected = samples.FindIndex(frame => ReferenceEquals(frame.Frame.Full, fired.Fired));
-        if (selected < 0) throw new InvalidDataException("Missing fired observation.");
-        SaveRecordedIncident(Path.Combine(folder, fileName), ResourceMetric(metric), threshold, holdSeconds,
-            samples, fired, selected);
+        incident.Save(Path.Combine(folder, fileName), false);
         lock (_watchGate)
             _watchState = _watchState with { SavedCount = _watchState.SavedCount + 1, LastFileName = fileName };
     }

@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -45,20 +44,19 @@ internal sealed partial class DiagnosticTools
             var initial = await owner.CurrentAsync(cancellationToken);
             if (initial is null || !owner.IsFresh(initial))
                 return Responses.Result(Responses.Envelope(owner, initial, null));
-            var collected = await CollectIncidentSamplesAsync(initial.Sequence, selected, durationSeconds, threshold,
-                holdSeconds, target?.Trim() ?? "", cancellationToken);
-            if (collected is null) return Historical("incomplete");
+            var rule = new CaptureRuleSetting(selected, true, threshold ?? 0, holdSeconds)
+                { Target = target?.Trim() ?? "" };
+            var collector = await CollectIncidentAsync(initial.Sequence, rule, threshold.HasValue, durationSeconds,
+                cancellationToken);
+            if (collector is null) return Historical("incomplete");
             cancellationToken.ThrowIfCancellationRequested();
-            var (frames, fired) = collected.Value;
-            if (frames.Count == 0 || (threshold.HasValue && fired is null)) return Historical("notObserved");
-            var samples = frames.Select(frame => frame.Frame.Full).ToArray();
-            var resourceMetric = ResourceMetric(selected);
-            var peak = fired?.Fired ?? IncidentTimeline.Peak(samples, resourceMetric);
-            if (peak is null) return Historical("notObserved");
-            var selectedIndex = Array.FindIndex(samples, sample => ReferenceEquals(sample, peak));
-            if (selectedIndex < 0) return Historical("unavailable");
-            return SaveRecordedIncident(filePath, resourceMetric, threshold, holdSeconds, frames, fired,
-                selectedIndex);
+            // Save nothing unless the threshold fired or an untriggered capture saw a valid peak.
+            var incident = collector.CreateRecording();
+            if (incident is null || (incident.Trigger is null &&
+                                     IncidentTimeline.Peak([.. incident.Observations.Select(item => item.Sample)],
+                                         incident.Metric) is null))
+                return Historical("notObserved");
+            return SaveRecordedIncident(filePath, incident);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
                                        ArgumentException or OverflowException)
@@ -73,91 +71,47 @@ internal sealed partial class DiagnosticTools
         selected = default;
         return IsIncidentPath(filePath) && metric is not null &&
                Enum.GetNames<CaptureMetric>().Contains(metric, StringComparer.OrdinalIgnoreCase) &&
-               Enum.TryParse(metric, true, out selected) && HistoricalResourceMetrics.Contains(ResourceMetric(selected)) &&
+               Enum.TryParse(metric, true, out selected) &&
+               HistoricalResourceMetrics.Contains(IncidentCollector.ResourceMetric(selected)) &&
                durationSeconds >= 1 && durationSeconds <= (threshold.HasValue ? 3600 : 300) &&
                holdSeconds is >= 1 and <= 300 && holdSeconds <= durationSeconds &&
-               (threshold is not null || (holdSeconds == 1 && selected == ResourceMetric(selected))) &&
+               (threshold is not null ||
+                (holdSeconds == 1 && selected == IncidentCollector.ResourceMetric(selected))) &&
                (new CaptureRuleSetting(selected, true, threshold ?? 0, holdSeconds).IsTargeted
                    ? threshold.HasValue && target is { Length: > 0 and <= 512 } && target.Trim().Length > 0
                    : string.IsNullOrEmpty(target)) &&
                (threshold is not { } value || (double.IsFinite(value) && ValidCaptureThreshold(selected, value)));
     }
 
-    private static CaptureMetric ResourceMetric(CaptureMetric metric) => metric switch
+    private async Task<IncidentCollector?> CollectIncidentAsync(long sequence, CaptureRuleSetting rule,
+        bool triggered, int durationSeconds, CancellationToken cancellationToken)
     {
-        CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
-        CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => CaptureMetric.Memory,
-        CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => CaptureMetric.Network,
-        _ => metric
-    };
-
-    private async Task<(List<PublishedFrame> Frames, CaptureFired? Fired)?> CollectIncidentSamplesAsync(long sequence,
-        CaptureMetric selected, int durationSeconds, double? threshold, int holdSeconds, string target,
-        CancellationToken cancellationToken)
-    {
-        var frames = new List<PublishedFrame>();
-        var rules = threshold is { } trigger
-            ? new CaptureRules([new CaptureRuleSetting(selected, true, trigger, holdSeconds) { Target = target }],
-                TimeSpan.Zero, Environment.ProcessorCount)
-            : null;
-        CaptureFired? fired = null;
+        var collector = new IncidentCollector(rule, triggered, durationSeconds);
         var start = owner.Now;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(durationSeconds + 2), owner.Clock);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
-        var complete = false;
         try
         {
-            while (!complete)
-            {
-                await owner.WaitForChangeAsync(sequence, linked.Token);
-                foreach (var frame in owner.ReadAfter(sequence))
-                {
-                    sequence = frame.Sequence;
-                    var sample = frame.Frame.Full;
-                    frames.Add(frame);
-                    if (fired is null) fired = rules?.Observe(sample, frame.Frame.Services, frame.Network).FirstOrDefault();
-                    if (threshold.HasValue && fired is null && frames.Count > 31) frames.RemoveAt(0);
-                    if (fired is { } hit &&
-                        (sample.Timestamp - hit.Fired.Timestamp).TotalSeconds >= 15) complete = true;
-                    if (!complete && owner.Seconds(start, frame.ObservedAt) < durationSeconds) continue;
-                    complete = true;
-                    break;
-                }
-            }
+            await foreach (var frame in owner.ReadFramesAsync(sequence, linked.Token))
+                if (collector.Observe(frame.Frame.Full, frame.Frame.Full, frame.Frame.Services, frame.Network) ||
+                    owner.Seconds(start, frame.ObservedAt) >= durationSeconds)
+                    return collector;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return null;
         }
 
-        return (frames, fired);
+        return null;
     }
 
-    private CallToolResult SaveRecordedIncident(string filePath, CaptureMetric selected, double? threshold,
-        int holdSeconds, IReadOnlyList<PublishedFrame> frames, CaptureFired? fired, int selectedIndex)
+    private CallToolResult SaveRecordedIncident(string filePath, IncidentRecording incident)
     {
-        MonitorSample? previous = null;
-        var observations = frames.Select(frame =>
-        {
-            var sample = frame.Frame.Full;
-            var changes = IncidentTimeline.Changes(previous, sample);
-            previous = sample;
-            var network = frame.Network is { AllProcesses: false } captured
-                ? captured with { Flows = [], CurrentFlows = null }
-                : null;
-            return new IncidentObservation(sample, network, network?.Owners ?? [], changes?.Started, changes?.Stopped);
-        }).ToArray();
-        var incident = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
-            observations, selected, selectedIndex)
-        {
-            Trigger = fired is null ? null : new IncidentTrigger(fired.Rule.Metric, threshold!.Value, holdSeconds,
-                fired.Run[^1], fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name)
-        };
         incident.Save(filePath, false);
-        return Historical("ok", new RecordedIncidentResult(Path.GetFileName(filePath), selected.ToString(),
-            observations.First().Sample.Timestamp.ToUniversalTime(),
-            observations.Last().Sample.Timestamp.ToUniversalTime(), observations.Length,
-            observations[selectedIndex].Sample.Timestamp.ToUniversalTime(), fired is not null));
+        var observations = incident.Observations;
+        return Historical("ok", new RecordedIncidentResult(Path.GetFileName(filePath), incident.Metric.ToString(),
+            observations[0].Sample.Timestamp.ToUniversalTime(), observations[^1].Sample.Timestamp.ToUniversalTime(),
+            observations.Length, observations[incident.SelectedIndex].Sample.Timestamp.ToUniversalTime(),
+            incident.Trigger is not null));
     }
 
     private static bool ValidCaptureThreshold(CaptureMetric metric, double value)
