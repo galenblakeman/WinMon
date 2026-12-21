@@ -1,5 +1,25 @@
 # WinMon performance history
 
+## Third Ponytail audit fixes (December 21, 2026)
+
+`tools/WinMon.Performance` compared `b8256d1f` (before the audit fixes) with the fixed tree, alternating four Release runs of each on the same machine and taking the median of the per-run medians. The fixed tree includes the Connections totals reuse (`22eef9b3`). Every pixel hash matched the baseline.
+
+| Scenario | Before ms | After ms | Before KB/frame | After KB/frame |
+| --- | ---: | ---: | ---: | ---: |
+| live-frame | 4.301 | 4.180 | 538.7 | 535.5 |
+| compact-live-frame | 1.436 | 1.174 | 311.6 | 245.7 |
+| pinned-selected-live-frame | 2.706 | 2.596 | 868.4 | 864.3 |
+| services-live-frame | 3.286 | 3.353 | 722.8 | 718.0 |
+| connections-executable-live-frame | 1.971 | 2.045 | 499.1 | 663.0 |
+| connections-network-executable-live-frame | 2.940 | 2.866 | 1,249.1 | 1,321.0 |
+| connections-network-history-executable-frame | 1.802 | 1.742 | 1,225.1 | 1,297.9 |
+| connections-2000-live-frame (`--connections-scale 2000`) | 1.848 | 1.858 | 452.5 | 621.9 |
+| connections-2000-network-history-frame | 1.954 | 2.129 | 756.8 | 883.1 |
+
+Compact mode is 18% faster and allocates 66 KB less per frame because readouts no longer rebuild unchanged limit markers and labels (WA-8). Other main-window scenarios moved within run-to-run noise (−4% to +6%); the first runs before the Connections fix showed the same spread.
+
+The Connections tab now builds its rows with the shared `ConnectionQuery` (WA-1), which also gives rows to apps with traffic but no endpoints. Before the totals reuse, the traffic-history frames allocated about 210 KB more per frame; they now allocate about 73 KB more and take the same time. The executable frames still allocate 120–170 KB more per frame, from the shared query's grouping, with no consistent change in time; the 2,000-endpoint traffic-history frame measured 0.17 ms slower. History save and read times for restart, normal and investigation files stayed within 5%.
+
 ## Background sensors and per-app traffic (December 21, 2026)
 
 A Release probe alternated the previous and updated `WindowsResourceTrendSampler` in separate processes on the same machine, 40 readings each. The updated sampler keeps the processor performance limit, GPU thermals and disk temperatures that the trend archive stores.

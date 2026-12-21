@@ -1,5 +1,169 @@
 # WinMon Ponytail remediation
 
+## December 21 third audit
+
+All 107 findings from the [third audit](ponytail-audit.md) landed: 101 fully and 6 in part. Each finding has its own commit, between `faba9662` and `22eef9b3` on top of `9fa091da`, except where two findings changed the same lines; those commits name every ID they cover. The committed tree was built at each project-group boundary, and all builds had 0 warnings and 0 errors. Only focused tests ran.
+
+| Priority | Findings | Fixed | Partly fixed |
+|---|---:|---:|---:|
+| P1 | 3 | 3 | 0 |
+| P2 | 33 | 30 | 3 |
+| P3 | 71 | 68 | 3 |
+| Total | 107 | 101 | 6 |
+
+### Finding checklist and commits
+
+| Project | Priority | ID | Status and commit | Finding and what remains |
+|---|---|---|---|---|
+| MonCore | P1 | MC-1 | Fixed · `8a02ce23` | The static string pool for restored history grows for the life of the process |
+| MonCore | P2 | MC-2 | Fixed · `9a3eeb1f` | Five copies of gzip and bounded JSON archive I/O with different error contracts |
+| MonCore | P3 | MC-3 | Fixed · `f1b67059` | Windows-only CPU snapshot types live in the portable library |
+| MonCore | P3 | MC-4 | Partly fixed · `c19036bf`, `0707e06e` | Sample-time arithmetic is copied across seven helpers `ConnectionTrafficTotals.Moment` keeps its truncated-millisecond origin (pinned by a characterization test), and `CpuGraph.Moment` stays as a forwarder for its 40 callers. |
+| MonCore | P3 | MC-5 | Fixed · `45efc7d4`, `1b861940` | `ConnectionHistory.Captures` copies the whole history on every read |
+| MonCore | P3 | MC-6 | Fixed · `5ae5b9e6` | Flow identity records are built three times per flow per network tick |
+| MonCore.Windows | P2 | MW-1 | Fixed · `a7ce6d21` | `NetworkServiceIdentity` is an older and weaker copy of `ProtectedServiceIdentity` |
+| MonCore.Windows | P2 | MW-2 | Fixed · `2da428c1` | SCM handle, status struct and imports are declared four times |
+| MonCore.Windows | P3 | MW-3 | Fixed · `2da428c1` | PDH and process-handle imports are pasted into each file |
+| MonCore.Windows | P3 | MW-4 | Fixed · `0d9ef614` | The terminator repeats the control target, and the priority target only forwards |
+| MonCore.Windows | P3 | MW-5 | Fixed · `494e2333` | The throttled background read is implemented twice |
+| MonCore.Windows | P3 | MW-6 | Fixed · `553bf9ac` | Unused protocol members and a duplicated wire limit |
+| MonCore.Windows | P3 | MW-7 | Fixed · `9f62e411` | An enum switch that equals `ToString()` |
+| MonCore.Headless | P2 | MH-1 | Fixed · `11e23999` | Provider contracts with no implementation, no typed consumer or an unused member |
+| MonCore.Headless | P3 | MH-2 | Fixed · `1ebfbd00` | Shared assemblies report version 0.1.0-preview.4 |
+| WinMon | P1 | WA-1 | Fixed · `f430c4d4`, `22eef9b3` | The Connections tab re-implements `ConnectionQuery` and can list different rows |
+| WinMon | P2 | WA-2 | Fixed · `135096e3` | The elevated setup protocol is implemented twice, and the copies have drifted |
+| WinMon | P2 | WA-3 | Fixed · `8c325c2a` | The update check and download are duplicated, and the tool copy ships unused in WinMon.exe |
+| WinMon | P2 | WA-4 | Fixed · `c1d7e1e5` | 74 string resource keys are never used |
+| WinMon | P2 | WA-5 | Partly fixed · `8d29d14c` | Row context-menu and action-bar code is copied across four views Services and Usage keep their routed-row-first menu owner, which `*MenuRoutingCharacterizationTests` require. |
+| WinMon | P2 | WA-6 | Fixed · `8258c628` | Ask AI is a self-contained feature living inside MainWindow |
+| WinMon | P3 | WA-7 | Fixed · `1b2840f3` | CpuGraph scans the whole retained history on every render |
+| WinMon | P3 | WA-8 | Fixed · `28bf381e` | Per-tick code re-applies unchanged resource references |
+| WinMon | P3 | WA-9 | Fixed · `c01b2f2b` | `Strings.Format` allocates an argument array on every call |
+| WinMon | P3 | WA-10 | Fixed · `1b2840f3` | CpuGraph keeps a test-only member and two forwarders |
+| WinMon | P3 | WA-11 | Fixed · `3dd6763a` | RepositoryUrl assembly metadata is emitted twice |
+| WinMon | P3 | WA-12 | Fixed · `08db5b9e` | The network and sensor installer entry points are copied |
+| WinMon | P3 | WA-13 | Fixed · `ef72a5a3` | Service toggle handlers in Settings are copied four times |
+| WinMon | P3 | WA-14 | Fixed · `d3aa4e98` | The `NetworkMonitoringSettings` control is dead |
+| WinMon | P3 | WA-15 | Fixed · `3321b955` | `HardwareInfoReader` overrides the reader through a weak table |
+| WinMon | P3 | WA-16 | Fixed · `c8398e91` | The diagnostic dispatch passes eight mutually exclusive booleans |
+| WinMon | P3 | WA-17 | Fixed · `9fb2c5e9` | Each benchmark page has its own Copy handler and chart text helper |
+| WinMon | P3 | WA-18 | Fixed · `b29addf8` | Duplicate helpers inside the `WindowDiagnostics` partial class |
+| WinMon.Cli | P2 | CLI-1 | Fixed · `08fa23b6` | Service filtering and sorting is implemented three times, and the MCP copy has drifted |
+| WinMon.Cli | P2 | CLI-2 | Fixed · `299ef19d` | Incident collection rules are duplicated between the CLI and MCP |
+| WinMon.Cli | P3 | CLI-3 | Fixed · `a2329f62` | Crash projection, hex formatting and exception names are duplicated |
+| WinMon.Cli | P3 | CLI-4 | Fixed · `7301dac2` | TCP state text is copied from the desktop and held in step by a test |
+| WinMon.Cli | P3 | CLI-5 | Fixed · `351dc321` | Three different ways to build a bounded integer option |
+| WinMon.Cli | P3 | CLI-6 | Fixed · `b8634c6d` | Two parsers for the same traffic state string |
+| WinMon.Cli | P3 | CLI-7 | Fixed · `ab5aa673` | Interactive monitor parameters and members exist only for tests |
+| WinMon.Cli | P3 | CLI-8 | Fixed · `56c3c623` | An unreachable catch, ignored parameters and pass-through helpers |
+| WinMon.Cli | P3 | CLI-9 | Fixed · `520b3095` | The fit-and-pad helper is written twice |
+| WinMon.Cli | P3 | CLI-10 | Fixed · `c88af1eb` | Package references duplicate those of MonCore.Terminal |
+| WinMon.Mcp | P2 | MCP-1 | Fixed · `adb3f466` | `get_rolling_usage` throws on a corrupt archive instead of reporting "unavailable" |
+| WinMon.Mcp | P3 | MCP-2 | Partly fixed · `9cbaf218` | The busy-slot block is repeated in 14 tools Seven tools keep their own slot handling because a worker releases the slot or the busy reply differs. |
+| WinMon.Mcp | P3 | MCP-3 | Fixed · `44638ccd` | The frame-wait loop is copied four times |
+| WinMon.Mcp | P3 | MCP-4 | Fixed · `06cdb5f1` | The usage privacy filter is written three times |
+| WinMon.Mcp | P3 | MCP-5 | Fixed · `a02df5af` | Incident file reads ignore cancellation and keep the slot busy |
+| WinMon.Mcp | P3 | MCP-6 | Fixed · `d96e8e7b` | A string-based identity check duplicates the typed Headless check |
+| WinMon.Mcp | P3 | MCP-7 | Fixed · `c88af1eb` | ModelContextProtocol is referenced twice |
+| WinMon.NetworkService | P2 | NS-1 | Fixed · `a1cf4fa0` | `ServicePolicy` is a test-only pass-through facade |
+| WinMon.NetworkService | P2 | NS-2 | Fixed · `b4a2ded0` | The network and sensor service hosts are copies that have drifted |
+| WinMon.NetworkService | P2 | NS-3 | Fixed · `afe41cd5` | The pipe accept loop and rate limits are duplicated, with different overflow behaviour |
+| WinMon.NetworkService | P3 | NS-4 | Fixed · `94f6530b` | Each process probe allocates 64 KB |
+| WinMon.NetworkService | P3 | NS-5 | Fixed · `460ca409` | The traffic ledger allocates a `Bytes` object per second per flow |
+| WinMon.NetworkService | P3 | NS-6 | Fixed · `9c06ce22` | The return value of `ProcessBatch` is never used |
+| WinMon.NetworkSetup | P2 | NU-1 | Fixed · `e7442163` | A null token on the setup pipe crashes the elevated helper instead of being rejected |
+| WinMon.NetworkSetup | P2 | NU-2 | Fixed · `7027cd7c` | Nine `#if` ladders restate service identity values the helpers already link |
+| WinMon.NetworkSetup | P3 | NU-3 | Fixed · `a307999d` | `ProtectFile` rebuilds the ACL that `ProtectedInstallation.FileSecurity()` returns |
+| WinMon.NetworkSetup | P3 | NU-4 | Fixed · `57d32649` | `Main` has two identical catch blocks |
+| WinMon.SensorService | P3 | SS-1 | Fixed · `8917792e` | Async lambdas inside `Task.Run`, and a third copy of `RunOperationAsync` |
+| WinMon.CollectionService | P3 | CS-1 | Fixed · `02cc0ce6` | A lock guards state that only one flow touches, and every poll copies a dictionary |
+| WinMon.CollectionSetup | P3 | CU-1 | Fixed · `fb717138` | The three setup project files repeat their AOT, security and link settings |
+| WinMon.CollectionSetup | P3 | CU-2 | Fixed · `fc8a78ff` | The shipping elevated helper still recovers a developer-only collector layout |
+| WinMon.NetworkProbe | P3 | NP-1 | Fixed · `19ed8187` | A multi-process lifetime ledger that only ever tracks one process |
+| WinMon.Performance | P2 | PF-1 | Partly fixed · `f17e2abc` | The measurement loop is pasted six times, and the copies measure differently `HistoryLayout.cs` keeps its wall-clock timing, so its numbers stay comparable with its own history. |
+| WinMon.Performance | P3 | PF-2 | Fixed · `4bce1ac3` | The benchmark does not treat warnings as errors |
+| Consumer | P3 | CN-1 | Fixed · `c1417fe4` | The consumer and its checked-in feed are stale, and no script uses them |
+| MonCore.Tests | P2 | MCT-1 | Fixed · `f94c21b8` | File-persistence tests are not tagged Integration |
+| MonCore.Tests | P3 | MCT-2 | Fixed · `1755f808` | Older RestartHistory tests duplicate stricter ones |
+| MonCore.Windows.Tests | P2 | MWT-1 | Fixed · `1005b785` | Private members are bound by string reflection despite `InternalsVisibleTo` |
+| MonCore.Windows.Tests | P2 | MWT-2 | Fixed · `8a8d27b4` | Two copies of the same manual clock and timer |
+| MonCore.Windows.Tests | P2 | MWT-3 | Fixed · `a5dc0417` | Native pipe, process and file tests run in the Unit scope |
+| MonCore.Windows.Tests | P3 | MWT-4 | Fixed · `29f30949` | `ServiceIntegrationTests` repeats existing tests and is misnamed |
+| MonCore.Headless.Tests | P3 | MHT-1 | Fixed · `b26c78c9` | Three near-identical frame-source fakes, one with a counter nothing reads |
+| MonCore.Headless.Tests | P3 | MHT-2 | Fixed · `b26c78c9` | Two `TerminalText` tests duplicate a stronger one |
+| MonCore.Headless.Tests | P3 | MHT-3 | Fixed · `b26c78c9` | The idle-restart test waits a fixed 100 ms on a timer |
+| MonCore.Headless.Tests | P3 | MHT-4 | Fixed · `c88af1eb` | Redundant ModelContextProtocol reference |
+| WinMon.Tests | P1 | WT-1 | Fixed · `1d545415` | More than half of the runtime tests the smoke harness itself |
+| WinMon.Tests | P2 | WT-2 | Fixed · `1d545415` | Tests bind to compiler-generated closure and lambda names |
+| WinMon.Tests | P2 | WT-3 | Partly fixed · `865c0390`, `24f45a85` | Private reflection where AGENTS.md asks for internal members 34 `ui.Field(...)` sites (update, hotkey and position fields) and four private-method calls remain; they need about 15 more named members. |
+| WinMon.Tests | P2 | WT-4 | Fixed · `24f45a85` | 27 fixtures copy the MainWindow setup that `UpdateUi` provides |
+| WinMon.Tests | P2 | WT-5 | Fixed · `24f45a85` | Dispatcher-pump helpers are copied about 20 times, four without a timeout |
+| WinMon.Tests | P3 | WT-6 | Fixed · `24f45a85` | Tree walkers are copied 28 times |
+| WinMon.Tests | P3 | WT-7 | Fixed · `00c4283c` | Manifest verification tests repeat the shared characterization |
+| WinMon.Tests | P3 | WT-8 | Fixed · `1137e185` | An unused binary fixture |
+| WinMon.Tests | P3 | WT-9 | Fixed · `358d26ff` | The largest test project does not treat warnings as errors |
+| WinMon.Tests | P3 | WT-10 | Fixed · `29ba2f35` | A one-second sleep for an assertion that accepts null |
+| tests/Shared (linked sources) | P2 | SH-1 | Fixed · `547c2aba` | Two fake GitHub-release harnesses with overlapping cases |
+| tests/Shared (linked sources) | P3 | SH-2 | Fixed · `1ec52213` | Store builds run the same assertion 43 times |
+| tests/Shared (linked sources) | P3 | SH-3 | Fixed · `135096e3` | Private reflection into the setup brokers |
+| WinMon.Cli.Tests | P2 | CT-1 | Fixed · `d9c574fa` | Opaque SHA-256 fingerprints for 98 views and 200 key groups |
+| WinMon.Mcp.Tests | P2 | MT-1 | Fixed · `8e1efaa2` | The query test harness is copied into four files |
+| WinMon.Mcp.Tests | P3 | MT-2 | Fixed · `e4a80ef8` | Tests pin `NullReferenceException` for `null!` inputs |
+| WinMon.NetworkService.Tests | P2 | NST-1 | Fixed · `049a12df` | About 15 private collector members are reached by reflection |
+| WinMon.NetworkService.Tests | P3 | NST-2 | Fixed · `e11f1e5f` | A second ownership fixture and probe fake |
+| WinMon.NetworkService.Tests | P3 | NST-3 | Fixed · `049a12df` | Tests pin `NullReferenceException` for a null event or address |
+| WinMon.NetworkSetup.Tests | P2 | NUT-1 | Fixed · `e1cd8f02` | Package reflection and the all-throwing host are copied |
+| WinMon.NetworkSetup.Tests | P2 | NUT-2 | Fixed · `886162c9` | Pipe handshake tests duplicate in-memory tests of the same method |
+| WinMon.NetworkSetup.Tests | P3 | NUT-3 | Partly fixed · `51e63725` | Seventeen private members are bound by string reflection Two reflection uses remain: private `LogDirectories` methods and the `NetworkSetupPackage` constructor, both in MonCore.Windows. |
+| WinMon.NetworkSetup.Tests | P3 | NUT-4 | Fixed · `54e087a1` | Tests pin runtime-generated exception details |
+| WinMon.NetworkProbe.Tests | P3 | NPT-1 | Fixed · `049a12df`, `8991f93c` | The synthetic TraceEvent fixture duplicates NetworkService.Tests |
+| WinMon.NetworkProbe.Tests | P3 | NPT-2 | Fixed · `8991f93c` | A test pins an NRE for a null event |
+| WinMon.SensorService.Tests | P3 | SST-1 | Fixed · `2ce94e23` | Fixed sleeps stand in for watchdog conditions |
+| WinMon.SensorSetup.Tests | P3 | SUT-1 | Fixed · `dd0b6ca8` | Seven linked test files exercise no sensor-specific code |
+| WinMon.CollectionSetup.Tests | P2 | CUT-1 | Fixed · `e1cd8f02` | Partial setup hosts fall back to real SCM, registry and ACL operations |
+| Installers (packaging) | P3 | IN-1 | Fixed · `4716fcfe` | Three Inno scripts repeat the downgrade, conflict and PATH-removal code |
+
+Commits that cover more than one finding, because the findings changed the same hunks: `2da428c1`, `a7ce6d21`, `0d9ef614`, `494e2333`, `9c06ce22`, `049a12df`, `8991f93c`, `a307999d`, `886162c9`, `dd0b6ca8`, `c88af1eb`, `299ef19d`, `135096e3`, `547c2aba`, `1b2840f3`, `24f45a85`, `1d545415`, `b26c78c9`. Docs that describe several findings are in `b26c87b7`.
+
+### Behaviour changes
+
+- Connections shows a row for an app with traffic but no open endpoints (WA-1).
+- The Sensor service disconnects a ninth client immediately, like the Network service, and both services allow 15 seconds to stop the listener and 15 more for the collector (NS-2, NS-3).
+- A malformed archive now reports `InvalidDataException` from every gzip JSON reader, and MCP `get_rolling_usage` reports a corrupt file as unavailable instead of failing (MC-2, MCP-1).
+- MCP `list_services` trims its filter and ignores case in display names (CLI-1). MCP incident watches carry lead frames across recurring captures as the CLI does (CLI-2).
+- The shared packages lost `IHeadlessCollectorProvider.Capabilities` and the committed Usage and saved-incident provider readers; MacMon and LnxMon use none of them (MH-1). `TerminalCommandSupport.Count` gained an optional parameter, which is source compatible but not binary compatible.
+- Developer installs marked `unsigned-local-test.txt` are no longer repaired in place (CU-2). This machine's installed collector was already migrated.
+
+### Focused builds and tests
+
+Builds of `WinMon.sln`, the benchmark and the Store app passed with 0 warnings. These focused runs passed:
+
+| Project | Scope | Passed |
+|---|---|---:|
+| MonCore.Tests | Unit | 1,392 |
+| MonCore.Windows.Tests | Unit | 1,034 |
+| MonCore.Headless.Tests | All | 57 |
+| WinMon.NetworkService.Tests | Unit | 259 |
+| WinMon.SensorService.Tests | All | 68 |
+| WinMon.NetworkProbe.Tests | All | 63 |
+| WinMon.NetworkSetup.Tests | Unit | 147 |
+| WinMon.SensorSetup.Tests | Unit | 119 |
+| WinMon.CollectionSetup.Tests | Unit | 76 |
+| WinMon.Cli.Tests | Unit | 1,300 |
+| WinMon.Mcp.Tests | Unit | 1,224 |
+| WinMon.Tests | 58 edited fixtures and `MainWindowWorkflowCharacterizationTests` | 2,181 |
+| WinMon.Tests | Connections fixtures after `22eef9b3` | 171 |
+| WinMon.Tests | Setup, update, Settings, hardware info, benchmark and stress fixtures on the committed tree | 596 |
+| WinMon.Tests | Connections, Services, Usage, startup, readout, compact, chart, gauge, string resource and Ask AI fixtures on the committed tree | 829 of 830 |
+
+Three WinMon.Tests cases fail the same way on `b8256d1f` and are not caused by these fixes: `AskAiMultiStepTests.AskAiKeepsCollectedReadingsWhenALaterRoundFails` (both cases) and `TemperatureChartTests.HistoryHidesTemperatureChartChoicesWhenServiceIsDisabledAndPreservesReadings`. The fixers also ran Integration scopes, `-Store` builds and tests for update and Settings code, and the `feature`, `connections`, `compact`, `services`, `memory-speed`, `disk-speed`, `stress` and `network-speed` smoke modes in their own trees.
+
+Not run: the full suite, `-Smoke all` (WT-1 relies on smoke modes for the harness's own rules), elevated tests, a real elevated setup and `Test-InstallerMigration.ps1`.
+
+### Performance
+
+See [the performance history](../PERFORMANCE-HISTORY.md#third-ponytail-audit-fixes-december-21-2026). Pixel hashes matched. Compact mode is 18% faster. The Connections executable frames allocate 120–170 KB more per frame through the shared query; time is unchanged within noise.
+
 ## December 21 follow-up audit
 
 All seven findings from the [follow-up audit](ponytail-audit.md) were implemented in separate commits. Each was revalidated against `04544376` before editing. The focused runs passed 82 NUnit tests and covered the changed probe, benchmark and installer paths.
