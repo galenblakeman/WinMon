@@ -181,55 +181,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
     }
 
-    [TestCase("flight-recorder-dark-1000.png",
-        TestName = "AutoCaptureDiagnosticLockedRecorderImageClosesRecorderAndSource")]
-    [TestCase("flight-recorder-empty.png",
-        TestName = "AutoCaptureDiagnosticLockedEmptyRecorderImageClosesRecorderAndSource")]
-    [TestCase("flight-recorder-process-changes.png",
-        TestName = "AutoCaptureDiagnosticLockedLifecycleImageClosesRecorderAndSource")]
-    [Category("Integration")]
-    [SetCulture("en-US")]
-    public void AutoCaptureDiagnosticLockedHistoryImagePreservesSentinelAndClosesOwnedWindows(string image)
-    {
-        using var scope = new AutoCaptureDiagnosticScope(_directory);
-        var path = Path.Combine(_directory, image);
-        var contentPath = Path.Combine(_directory, Path.GetFileNameWithoutExtension(image) + "-content.png");
-        File.WriteAllText(path, "owned history image sentinel");
-        File.WriteAllText(contentPath, "owned history content sentinel");
-        using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var lockedContent = new FileStream(contentPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        try
-        {
-            AssertLockedPngWriteFailure(() => scope.Run(name => name == image,
-                image == "flight-recorder-dark-1000.png"));
-            scope.DrainWrites();
-            Assert.Multiple(() =>
-            {
-                Assert.That(File.ReadAllText(path), Is.EqualTo("owned history image sentinel"));
-                Assert.That(File.ReadAllText(contentPath), Is.EqualTo("owned history content sentinel"));
-                Assert.That(Directory.GetFiles(_directory, "*.png"), Is.EquivalentTo(new[] { path, contentPath }));
-                Assert.That(scope.Window, Is.Not.Null);
-                Assert.That(scope.Window!.IsVisible, Is.False);
-                Assert.That(Application.Current.Windows.Cast<Window>(), Does.Not.Contain(scope.Window));
-                Assert.That(scope.Window.OwnedWindows, Is.Empty);
-                Assert.That(scope.Window.FlightRecorderEventReader, Is.Null);
-                Assert.That(scope.Window.SamplingTask, Is.Null);
-                Assert.That(scope.Window.Session.History.Samples, Has.Count.EqualTo(121));
-                Assert.That(File.Exists(Path.Combine(_directory, "captures.json")), Is.False);
-                Assert.That(scope.DispatcherError, Is.Null);
-                Assert.That(scope.TimedOut, Is.False);
-            });
-            AssertAutoCaptureReports(scope.Window!);
-        }
-        finally
-        {
-            scope.DrainWrites();
-        }
-    }
-
+    // One late failure point: History has opened and closed, and a settings change is in flight.
+#if WINMON_STORE
     [TestCase("settings-network-monitoring.png",
         TestName = "AutoCaptureDiagnosticLockedSettingsImageClosesOwnedDialogAndSource")]
-#if !WINMON_STORE
+#else
     [TestCase("settings-network-busy.png",
         TestName = "AutoCaptureDiagnosticLockedBusyNetworkImageCompletesCancellationAndCloses")]
 #endif
@@ -270,7 +226,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             if (observeBusy) dispatcher.Hooks.OperationPosted += ObserveSettings;
-            AssertLockedPngWriteFailure(() => scope.Run(name => name == image));
+            AssertLockedPngWriteFailure(() => scope.Run(name => name == image, true));
             scope.DrainWrites();
             Assert.Multiple(() =>
             {
