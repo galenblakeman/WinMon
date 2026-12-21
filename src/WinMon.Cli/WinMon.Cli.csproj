@@ -31,6 +31,7 @@
     <ProjectReference Include="../MonCore.Terminal/MonCore.Terminal.csproj" />
     <Compile Include="../WinMon/Resources/Strings.Designer.cs" Link="Resources/Strings.Designer.cs" />
     <Compile Include="../WinMon/Monitoring/NetworkSetupBroker.cs" Link="Monitoring/NetworkSetupBroker.cs" />
+    <Compile Include="../WinMon/Monitoring/SetupPackageExtraction.cs" Link="Monitoring/SetupPackageExtraction.cs" />
     <Compile Include="../WinMon/Monitoring/SetupHelperLaunch.cs" Link="Monitoring/SetupHelperLaunch.cs" />
     <Compile Include="../WinMon/Monitoring/ServiceSetupBatch.cs" Link="Monitoring/ServiceSetupBatch.cs" />
     <Compile Include="../WinMon/Updates/ToolUpdateCommand.cs" Link="Updates/ToolUpdateCommand.cs" />
