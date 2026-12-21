@@ -11,7 +11,7 @@ public static partial class Strings
         return ResourceManager.GetString(name, Culture)!;
     }
 
-    public static string Format(string format, params object?[] arguments)
+    public static string Format(string format, params ReadOnlySpan<object?> arguments)
     {
         return string.Format(CultureInfo.CurrentCulture, format, arguments);
     }

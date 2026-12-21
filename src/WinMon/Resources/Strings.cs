@@ -37,7 +37,7 @@ public static partial class Strings
     }
 
     /// <summary>Format localized text using the user's number and date conventions.</summary>
-    public static string Format(string format, params object?[] arguments)
+    public static string Format(string format, params ReadOnlySpan<object?> arguments)
     {
         return string.Format(CultureInfo.CurrentCulture, format, arguments);
     }
