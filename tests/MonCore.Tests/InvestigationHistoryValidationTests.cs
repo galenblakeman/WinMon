@@ -270,6 +270,26 @@ public sealed class InvestigationHistoryValidationTests
     }
 
     [Test]
+    public void Json_WritesUsageObservationsAsTheDefaultConverterDoes()
+    {
+        var owner = new UsageHistory.Owner(new ProcessLifetimeIdentity(7, 70, ProcessLifetimeDomain.WindowsFileTime),
+            "/App", "app\u00e9", "/App", "", "Publisher", true);
+        UsageHistory.Observation[] observations = [new(owner, 1.5, 2048, null), new(owner, 0, 0.25, 3.75)];
+        var plain = new System.Text.Json.JsonSerializerOptions(InvestigationHistory.Json);
+        plain.Converters.Remove(plain.Converters.Single(converter => converter.GetType().Name == "ObservationConverter"));
+
+        var json = System.Text.Json.JsonSerializer.Serialize(observations, InvestigationHistory.Json);
+        var restored = System.Text.Json.JsonSerializer.Deserialize<UsageHistory.Observation[]>(json,
+            InvestigationHistory.Json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(json, Is.EqualTo(System.Text.Json.JsonSerializer.Serialize(observations, plain)));
+            Assert.That(restored, Is.EqualTo(observations));
+        });
+    }
+
+    [Test]
     public void Json_StopsSharingNewStringsOnceThePoolIsFull()
     {
         var options = new System.Text.Json.JsonSerializerOptions

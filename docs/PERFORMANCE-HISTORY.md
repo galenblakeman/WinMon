@@ -1,5 +1,23 @@
 # WinMon performance history
 
+## Fewer allocations in the minute history save (December 21, 2026)
+
+A 13-minute host performance log showed the desktop allocating about 80 MiB in the second of each minute's detailed-history save, with 10–12 gen0 and 3–5 gen1 collections pausing the app for 17–41 ms. Against copies of that host's files, the minute's work allocated 33 MiB in `RestartHistory.SaveNormal`, 21 MiB in the UI-thread `ResourceTrendArchive.Snapshot`, 6 MiB in the trend save and 9 MiB in the Usage export and save. An allocation trace of the history save named three causes: System.Text.Json boxed every `UsageHistory.Observation` struct to read its properties, each investigation chunk allocated a 64 KiB `BufferedStream` buffer that its 64 KiB JSON pieces bypass, and the reused compressed-chunk `MemoryStream` doubled to the largest chunk on every save.
+
+The fix adds a converter that writes and reads observations without boxing and emits the same JSON, gives investigation chunks a 256-byte buffer for their length prefix, and keeps the compressed-chunk buffer between saves when it is 16 MiB or less.
+
+Release probe on the host's 47 MB `history.bin` (2,940 samples), two alternating runs of each build, saves 2–4 of each run:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Allocated per save | 34–35 MiB | 15–16 MiB |
+| Large object heap per save | 8 MiB | 0 |
+| Save time | 520–793 ms | 494–579 ms |
+| Restore read, first of four (median of 3 runs) | 2,200 ms | 2,196 ms |
+| Restore read, warm (median of 9) | 1,679 ms | 1,607 ms |
+
+Not changed: the trend snapshot's 21 MiB on the UI thread, the remaining 64 KiB buffer per sample chunk, the boxed `List<T>` enumerators that System.Text.Json uses for interface-typed lists, and the per-sample thermal JSON arrays.
+
 ## Third Ponytail audit fixes (December 21, 2026)
 
 `tools/WinMon.Performance` compared `b8256d1f` (before the audit fixes) with the fixed tree, alternating four Release runs of each on the same machine and taking the median of the per-run medians. The fixed tree includes the Connections totals reuse (`22eef9b3`). Every pixel hash matched the baseline.

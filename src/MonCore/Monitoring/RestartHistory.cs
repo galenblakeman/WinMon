@@ -129,13 +129,23 @@ public static class RestartHistory
     {
         var header = Header(token, appVersion, clock);
         stream.Write(header);
-        using var buffer = new MemoryStream();
         // Resource-only chunks carry no process inventory and need far less staging space.
         var compressionBufferBytes = samples.Count > 0 && samples.All(sample => sample.ResourceOnly)
             ? 4096 : CompressionBufferBytes;
-        TryWriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
-        var chunks = 1 + WriteSampleChunks(stream, buffer, samples, clock, start, maxBytes, investigation,
-            keepNewestThatFit, compressionBufferBytes);
+        // The compressed chunk buffer grows to the largest chunk; keep it for the next minute's save.
+        var buffer = Interlocked.Exchange(ref _spareChunkBuffer, null) ?? new MemoryStream();
+        int chunks;
+        try
+        {
+            TryWriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
+            chunks = 1 + WriteSampleChunks(stream, buffer, samples, clock, start, maxBytes, investigation,
+                keepNewestThatFit, compressionBufferBytes);
+        }
+        finally
+        {
+            buffer.SetLength(0);
+            if (buffer.Capacity <= MaximumSpareChunkBufferBytes) _spareChunkBuffer = buffer;
+        }
 
         Span<byte> trailer = stackalloc byte[TrailerLength];
         TrailerMagic.CopyTo(trailer);
@@ -165,7 +175,7 @@ public static class RestartHistory
             if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds &&
                 TryWriteSampleChunk(stream, buffer, InvestigationChunk,
                     writer => WriteInvestigation(writer, samples, first, last, investigation, json), maxBytes,
-                    keepNewestThatFit))
+                    keepNewestThatFit, InvestigationBufferBytes))
                 chunks++;
         }
 
@@ -633,6 +643,12 @@ public static class RestartHistory
 
     // Fields are a few bytes each; unbuffered, every one is a separate locked call into the compressor.
     private const int CompressionBufferBytes = 64 * 1024;
+
+    private const int MaximumSpareChunkBufferBytes = 16 * 1024 * 1024;
+    private static MemoryStream? _spareChunkBuffer;
+
+    // Investigation JSON arrives in 64 KiB pieces that bypass the buffer; only its length prefix is buffered.
+    private const int InvestigationBufferBytes = 256;
 
     private static bool TryWriteChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> body,
         long? maximumEnd = null, int compressionBufferBytes = CompressionBufferBytes)

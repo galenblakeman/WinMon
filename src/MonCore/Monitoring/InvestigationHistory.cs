@@ -178,7 +178,8 @@ public sealed partial class InvestigationHistory
         Converters =
         {
             new EndpointConverter(), new SetConverter<ProcessLifetimeIdentity>(),
-            new SetConverter<ProcessNetworkFlowIdentity>(), new LifetimeConverter(), new SharedStringConverter()
+            new SetConverter<ProcessNetworkFlowIdentity>(), new LifetimeConverter(), new SharedStringConverter(),
+            new ObservationConverter()
         }
     };
 
@@ -227,6 +228,52 @@ public sealed partial class InvestigationHistory
             writer.WriteNumber("pid", value.ProcessId);
             writer.WriteNumber("token", value.StartToken);
             writer.WriteNumber("domain", (int)value.Domain);
+            writer.WriteEndObject();
+        }
+    }
+
+    // The default converter boxes each struct to read its properties: about 6 MiB of every desktop history save.
+    private sealed class ObservationConverter : JsonConverter<UsageHistory.Observation>
+    {
+        public override UsageHistory.Observation Read(ref Utf8JsonReader reader, Type type,
+            JsonSerializerOptions options)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("Expected a usage observation.");
+            UsageHistory.Owner? owner = null;
+            double cpuTicks = 0, ioBytes = 0;
+            double? gpuSeconds = null;
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                var property = reader.GetString();
+                reader.Read();
+                switch (property)
+                {
+                    case nameof(UsageHistory.Observation.Owner):
+                        owner = JsonSerializer.Deserialize<UsageHistory.Owner>(ref reader, options);
+                        break;
+                    case nameof(UsageHistory.Observation.CpuTicks): cpuTicks = reader.GetDouble(); break;
+                    case nameof(UsageHistory.Observation.IoBytes): ioBytes = reader.GetDouble(); break;
+                    case nameof(UsageHistory.Observation.GpuSeconds):
+                        gpuSeconds = reader.TokenType == JsonTokenType.Null ? null : reader.GetDouble();
+                        break;
+                    default: reader.Skip(); break;
+                }
+            }
+
+            return new(owner ?? throw new JsonException("Usage observation has no owner."), cpuTicks, ioBytes,
+                gpuSeconds);
+        }
+
+        public override void Write(Utf8JsonWriter writer, UsageHistory.Observation value,
+            JsonSerializerOptions options)
+        {
+            writer.WriteStartObject();
+            writer.WritePropertyName(nameof(value.Owner));
+            JsonSerializer.Serialize(writer, value.Owner, options);
+            writer.WriteNumber(nameof(value.CpuTicks), value.CpuTicks);
+            writer.WriteNumber(nameof(value.IoBytes), value.IoBytes);
+            if (value.GpuSeconds is { } gpuSeconds) writer.WriteNumber(nameof(value.GpuSeconds), gpuSeconds);
+            else writer.WriteNull(nameof(value.GpuSeconds));
             writer.WriteEndObject();
         }
     }
