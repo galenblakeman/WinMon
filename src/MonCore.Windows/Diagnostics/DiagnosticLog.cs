@@ -67,6 +67,10 @@ public sealed class DiagnosticLog : TraceListener
         _writer = Task.Run(WriteAsync);
     }
 
+    /// <summary>Tests that start the real app set this to a folder of their own, so the errors they cause on purpose
+    /// stay out of the user's log. Elevated processes ignore it.</summary>
+    public const string TestFolderVariable = "WINMON_TEST_LOG_FOLDER";
+
     /// <summary>Collect app errors from before preferences load; prefer provisioned ProgramData.</summary>
     public static DiagnosticLog? StartApp()
     {
@@ -87,6 +91,13 @@ public sealed class DiagnosticLog : TraceListener
             var elevated = Attach(new DiagnosticLog(LogDirectories.PrepareElevatedAppPath(), "App"));
             AppFolder = elevated.Folder;
             return elevated;
+        }
+
+        if (Environment.GetEnvironmentVariable(TestFolderVariable) is { Length: > 0 } testFolder)
+        {
+            var test = Attach(new DiagnosticLog(Path.GetFullPath(testFolder), "App"));
+            AppFolder = test.Folder;
+            return test;
         }
 
         return StartOrdinaryApp(LogDirectories.AppPath, LogDirectories.LocalPath, LogDirectories.ValidateAppPath);

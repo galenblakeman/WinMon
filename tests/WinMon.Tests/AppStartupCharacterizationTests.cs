@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MonCore.Windows.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using NUnit.Framework;
@@ -175,6 +176,9 @@ public sealed class AppStartupCharacterizationTests
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
         };
+        // These commands fail on purpose, so their log goes to a folder of the test's own.
+        var logs = Path.Combine(Path.GetTempPath(), $"winmon-test-logs-{Guid.NewGuid():N}");
+        start.Environment[DiagnosticLog.TestFolderVariable] = logs;
         var testAssembly = typeof(AppStartupCharacterizationTests).Assembly.Location;
         foreach (var arg in new[]
                  {
@@ -207,5 +211,13 @@ public sealed class AppStartupCharacterizationTests
         }
 
         Assert.That(child.ExitCode, Is.EqualTo(expected), await error + await output);
+        try
+        {
+            Assert.That(File.ReadAllText(Path.Combine(logs, "winmon.log")), Does.Contain("App.Start"));
+        }
+        finally
+        {
+            Directory.Delete(logs, true);
+        }
     }
 }

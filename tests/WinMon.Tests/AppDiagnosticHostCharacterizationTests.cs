@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MonCore.Windows.Diagnostics;
 using System.Text.Json;
 using NUnit.Framework;
 using WinMon.AppExitHost;
@@ -92,6 +93,7 @@ public sealed class AppDiagnosticHostCharacterizationTests
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
+            start.Environment[DiagnosticLog.TestFolderVariable] = Path.Combine(Path.GetTempPath(), "WinMon.Tests", "Logs");
             foreach (var argument in new[]
                      {
                          "exec", "--runtimeconfig", Path.ChangeExtension(assembly, ".runtimeconfig.json"),
