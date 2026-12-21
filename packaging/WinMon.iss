@@ -242,27 +242,14 @@ begin
   if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{9A78FCFC-CCEE-4D67-9FFB-CA1DA6E1DDE0}_is1', 'InstallLocation', Installed) and SameOrNested(Directory, Installed) then Result := True;
 end;
 
-function NextVersionPart(var Value: String): Integer;
-var Separator: Integer; Part: String;
-begin
-  Separator := Pos('.', Value);
-  if Separator = 0 then begin Part := Value; Value := ''; end
-  else begin Part := Copy(Value, 1, Separator - 1); Delete(Value, 1, Separator); end;
-  Result := StrToIntDef(Part, -1);
-end;
+#include "VersionComparison.iss"
 
 function IsDowngrade: Boolean;
-var Existing, Candidate: String; Index: Integer; OldPart, NewPart: Integer;
+var Existing: String;
 begin
   Result := False;
   if not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{D736D24F-6A1E-4FD4-AC66-790F93DC61B4}_is1', 'DisplayVersion', Existing) then Exit;
-  Candidate := '{#AppVersion}';
-  for Index := 1 to 3 do begin
-    OldPart := NextVersionPart(Existing); NewPart := NextVersionPart(Candidate);
-    if (OldPart < 0) or (NewPart < 0) then Exit;
-    if NewPart < OldPart then begin Result := True; Exit; end;
-    if NewPart > OldPart then Exit;
-  end;
+  Result := IsOlderVersion('{#AppVersion}', Existing);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

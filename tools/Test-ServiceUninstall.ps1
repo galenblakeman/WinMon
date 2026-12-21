@@ -17,6 +17,7 @@ foreach ($file in 'WinMon.exe', 'WinMon.Cli.exe', 'WinMon.Mcp.exe') {
     Set-Content (Join-Path $run "publish/$file") 'Compile-only fixture; never executed.'
 }
 $source = Get-Content (Join-Path $root 'packaging/WinMon.iss') -Raw
+Copy-Item -LiteralPath (Join-Path $root 'packaging/VersionComparison.iss') -Destination $packaging
 $stubs = @'
 var TestCleanupCode, TestCleanupCalls: Integer;
     TestCleanupStarts: Boolean;
