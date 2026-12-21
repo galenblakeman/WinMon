@@ -35,10 +35,11 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
-            await NetworkServiceIdentity.EnsureRunningAsync(timeout.Token).ConfigureAwait(false);
+            await ProtectedServiceIdentity.EnsureRunningAsync(ProtectedServiceEndpoints.Network, timeout.Token)
+                .ConfigureAwait(false);
             pipe = await ConnectProtectedPipeAsync(NetworkServiceProtocol.PipeName, timeout.Token)
                 .ConfigureAwait(false);
-            NetworkServiceIdentity.Verify(pipe.SafePipeHandle);
+            ProtectedServiceIdentity.Verify(ProtectedServiceEndpoints.Network, pipe.SafePipeHandle);
             // The service authenticates the connected Windows token and enforces its provisioned SID list.
             return new NetworkServiceClient(pipe);
         }

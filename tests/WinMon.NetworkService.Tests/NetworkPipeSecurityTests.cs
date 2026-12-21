@@ -136,7 +136,7 @@ public sealed partial class NetworkPipeTests
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => collision.RunAsync(stop.Token));
         await using var client = await first.ConnectAsync();
-        Assert.That(() => NetworkServiceIdentity.Verify(client.SafePipeHandle), Throws.Exception);
+        Assert.That(() => ProtectedServiceIdentity.Verify(ProtectedServiceEndpoints.Network, client.SafePipeHandle), Throws.Exception);
         Assert.That((await ExchangeAsync(client, "status", stop.Token)).Status, Is.EqualTo("ok"));
     }
 

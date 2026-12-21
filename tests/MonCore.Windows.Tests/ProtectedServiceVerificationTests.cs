@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
-using System.Reflection;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using MonCore.Windows.Monitoring;
@@ -14,30 +13,42 @@ public sealed class ProtectedServiceVerificationTests
 {
     private static readonly ProtectedServiceEndpoint Endpoint = ProtectedServiceEndpoints.Sensor;
 
+    private static readonly ProtectedServiceEndpoint[] Endpoints =
+        [ProtectedServiceEndpoints.Network, ProtectedServiceEndpoints.Sensor];
+
     [Test]
+    [NUnit.Framework.Category("Integration")]
     public void LocalSystemCheck_MatchesCurrentProcessIdentity()
     {
         using var process = Process.GetCurrentProcess();
         using var identity = WindowsIdentity.GetCurrent();
-        var method =
-            typeof(ProtectedServiceIdentity).GetMethod("IsLocalSystem", BindingFlags.Static | BindingFlags.NonPublic)!;
-        Assert.That(method.Invoke(null, [process.SafeHandle, Endpoint, null]), Is.EqualTo(identity.IsSystem));
+        Assert.That(ProtectedServiceIdentity.IsLocalSystem(process.SafeHandle, Endpoint, null!),
+            Is.EqualTo(identity.IsSystem));
         Assert.That(process.SafeHandle.IsClosed, Is.False);
     }
 
     [Test]
+    [NUnit.Framework.Category("Integration")]
     public void LocalSystemCheck_RejectsInvalidProcessHandle()
     {
         using var process = new SafeProcessHandle(IntPtr.Zero, false);
-        var method =
-            typeof(ProtectedServiceIdentity).GetMethod("IsLocalSystem", BindingFlags.Static | BindingFlags.NonPublic)!;
-        Assert.That(method.Invoke(null, [process, Endpoint, null]), Is.EqualTo(false));
+        Assert.That(ProtectedServiceIdentity.IsLocalSystem(process, Endpoint, null!), Is.False);
         Assert.That(process.IsClosed, Is.False);
     }
 
     [Test]
     [NUnit.Framework.Category("Integration")]
-    public async Task Verify_DefaultBoundaryRejectsUnrelatedLocalPipe()
+    public void ProcessOpenFailureKeepsItsNativeError()
+    {
+        var failure = Assert.Throws<Win32Exception>(() =>
+            ProtectedServiceIdentity.NativeVerificationOperations.Instance.OpenProcess(0));
+        Assert.That(failure!.NativeErrorCode, Is.EqualTo(87));
+        Assert.That(failure.Message, Does.StartWith("Cannot inspect privileged service process."));
+    }
+
+    [TestCaseSource(nameof(Endpoints))]
+    [NUnit.Framework.Category("Integration")]
+    public async Task Verify_RejectsUnrelatedLocalPipeWithoutReadingIt(ProtectedServiceEndpoint endpoint)
     {
         var name = "WinMon-identity-test-" + Guid.NewGuid().ToString("N");
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -47,10 +58,13 @@ public sealed class ProtectedServiceVerificationTests
         var accepted = server.WaitForConnectionAsync(timeout.Token);
         await client.ConnectAsync(timeout.Token);
         await accepted;
+        Assert.That(ProtectedServiceIdentity.GetNamedPipeServerProcessId(client.SafePipeHandle, out var serverId),
+            Is.True);
+        Assert.That(serverId, Is.EqualTo((uint)Environment.ProcessId));
         Exception? failure = null;
         try
         {
-            ProtectedServiceIdentity.Verify(Endpoint, client.SafePipeHandle);
+            ProtectedServiceIdentity.Verify(endpoint, client.SafePipeHandle);
         }
         catch (UnauthorizedAccessException exception)
         {
@@ -64,6 +78,36 @@ public sealed class ProtectedServiceVerificationTests
         Assert.That(failure, Is.Not.Null);
         Assert.That(client.IsConnected, Is.True);
         Assert.That(client.SafePipeHandle.IsClosed, Is.False);
+        byte[] marker = [19, 41, 73];
+        var received = new byte[marker.Length];
+        var receive = client.ReadExactlyAsync(received, timeout.Token);
+        await server.WriteAsync(marker, timeout.Token);
+        await receive;
+        Assert.That(received, Is.EqualTo(marker));
+    }
+
+    [Test]
+    [NUnit.Framework.Category("Integration")]
+    [Explicit("Requires the running protected WinMon network service and pipe access.")]
+    public async Task InstalledServicePipeIdentityAndScmPidAgreeWithoutProtocolRequests()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var pipe =
+            await NetworkServiceClient.ConnectProtectedPipeAsync(NetworkServiceProtocol.PipeName, timeout.Token);
+        Assert.That(ProtectedServiceIdentity.GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var before), Is.True);
+        Assert.That(before, Is.Not.EqualTo((uint)Environment.ProcessId));
+        Assert.That(before, Is.GreaterThan(0));
+
+        Assert.DoesNotThrow(() => ProtectedServiceIdentity.Verify(ProtectedServiceEndpoints.Network,
+            pipe.SafePipeHandle));
+        var observation = NetworkServiceProcess.Read();
+
+        Assert.That(observation.Unreadable, Is.False);
+        Assert.That(observation.ProcessId, Is.EqualTo(checked((int)before)));
+        Assert.That(ProtectedServiceIdentity.GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var after), Is.True);
+        Assert.That(after, Is.EqualTo(before));
+        Assert.That(pipe.SafePipeHandle.IsClosed, Is.False);
+        Assert.That(pipe.IsConnected, Is.True);
     }
 
     [Test]
@@ -76,6 +120,17 @@ public sealed class ProtectedServiceVerificationTests
             Assert.Throws<UnauthorizedAccessException>(() => ProtectedServiceIdentity.Verify(Endpoint, pipe))!.Message,
             Is.EqualTo("Cannot identify privileged service pipe server."));
         Assert.That(pipe.IsClosed, Is.False);
+    }
+
+    [Test]
+    public void Verify_DefaultBoundaryKeepsInteropErrorsForClosedAndNullPipes()
+    {
+        var closed = new SafePipeHandle(IntPtr.Zero, false);
+        closed.Dispose();
+        Assert.That(Assert.Throws<ObjectDisposedException>(() => ProtectedServiceIdentity.Verify(Endpoint, closed))!
+            .ObjectName, Is.EqualTo("Microsoft.Win32.SafeHandles.SafePipeHandle"));
+        Assert.That(Assert.Throws<ArgumentNullException>(() => ProtectedServiceIdentity.Verify(Endpoint, null!))!
+            .ParamName, Is.EqualTo("pHandle"));
     }
 
     [Test]

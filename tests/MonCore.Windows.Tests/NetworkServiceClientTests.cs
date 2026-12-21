@@ -45,15 +45,18 @@ public sealed class NetworkServiceClientTests
     [Test]
     public void Configuration_RequiresOwnProcessSystemAccountAndExactProtectedCommand()
     {
-        var expected = $"\"{NetworkServiceProtocol.InstalledExecutable}\"";
-        Assert.That(NetworkServiceIdentity.ConfigurationMatches(0x10, "LocalSystem", expected), Is.True);
-        Assert.That(NetworkServiceIdentity.ConfigurationMatches(0x20, "LocalSystem", expected), Is.False);
-        Assert.That(NetworkServiceIdentity.ConfigurationMatches(0x10, "OtherUser", expected), Is.False);
-        Assert.That(NetworkServiceIdentity.ConfigurationMatches(0x10, "LocalSystem", expected + " --command"),
-            Is.False);
-        Assert.That(
-            NetworkServiceIdentity.ConfigurationMatches(0x10, "LocalSystem", "\"C:\\Users\\Public\\service.exe\""),
-            Is.False);
+        var expected = $"\"{ProtectedServiceEndpoints.Network.InstalledServiceExecutable}\"";
+        Assert.That(Matches(0x10, "LocalSystem", expected), Is.True);
+        Assert.That(Matches(0x20, "LocalSystem", expected), Is.False);
+        Assert.That(Matches(0x10, "OtherUser", expected), Is.False);
+        Assert.That(Matches(0x10, "LocalSystem", expected + " --command"), Is.False);
+        Assert.That(Matches(0x10, "LocalSystem", "\"C:\\Users\\Public\\service.exe\""), Is.False);
+
+        static bool Matches(uint type, string account, string command)
+        {
+            return ProtectedServiceIdentity.ConfigurationMatches(ProtectedServiceEndpoints.Network, type, account,
+                command);
+        }
     }
 
     private static ProcessNetworkSnapshot Valid()

@@ -95,7 +95,7 @@ internal static class ProtectedServiceIdentity
         bool IsLocalSystem(ProtectedServiceEndpoint endpoint, IVerificationService service);
     }
 
-    private sealed class NativeVerificationOperations : IVerificationOperations
+    internal sealed class NativeVerificationOperations : IVerificationOperations
     {
         internal static readonly NativeVerificationOperations Instance = new();
 

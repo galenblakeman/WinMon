@@ -403,9 +403,7 @@ public sealed class ServiceStartupCharacterizationTests(bool sensor)
 
         public Task Run()
         {
-            return _endpoint == ProtectedServiceEndpoints.Network
-                ? NetworkServiceIdentity.EnsureRunningAsync(Cancel.Token, Open)
-                : ProtectedServiceIdentity.EnsureRunningAsync(_endpoint, Cancel.Token, Open);
+            return ProtectedServiceIdentity.EnsureRunningAsync(_endpoint, Cancel.Token, Open);
         }
 
         private StartupSession Open(uint access)
