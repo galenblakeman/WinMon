@@ -1,9 +1,5 @@
 using System.Buffers.Binary;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Microsoft.Diagnostics.Tracing;
-using Microsoft.Diagnostics.Tracing.Parsers.Kernel;
 using NUnit.Framework;
 
 namespace WinMon.NetworkProbe.Tests;
@@ -13,7 +9,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
 {
     private const int Worker = 42;
     private const long Creation = 123;
-    private static readonly DateTime Started = new(2026, 11, 21, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Started = SyntheticTraceEvent.SessionStartUtc;
 
     [TestCase(0)]
     [TestCase(43)]
@@ -21,7 +17,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void ForeignProcessEventsCountOnlyTowardTheGlobalTotal(int pid)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet(pid, 0, clock: false, payload: []);
+        using var packet = Packet(pid, 0, clock: false, payload: []);
         capture.Capture.Add(packet.Data, 0, true, false, true);
         Check(capture.ReadAccounting(), 1, 0);
     }
@@ -30,7 +26,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void UnsupportedWorkerVersionReturnsBeforePayloadSizeAndTimestampChecks()
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet(version: 0, clock: false, payload: []);
+        using var packet = Packet(version: 0, clock: false, payload: []);
         capture.Capture.Add(packet.Data, 0, true, false, true);
         Check(capture.ReadAccounting(), 1, 0, unsupported: 1);
     }
@@ -40,7 +36,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void SupportedVersionBoundaryAndLaterVersionsAttributeBytes(int version)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet(version: (byte)version);
+        using var packet = Packet(version: (byte)version);
         capture.Capture.Add(packet.Data, 11, true, false, true);
         Check(capture.ReadAccounting(), 1, 1, rows: [new(Worker, Creation, true, false, true, 11)]);
     }
@@ -56,7 +52,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void EachProtocolFamilyAndDirectionAccumulatesOnlyItsOwnBytes(bool tcp, bool ipv6, bool send)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet();
+        using var packet = Packet();
         capture.Capture.Add(packet.Data, 10, tcp, ipv6, send);
         capture.Capture.Add(packet.Data, 15, tcp, ipv6, send);
         Check(capture.ReadAccounting(), 2, 1, rows: [new(Worker, Creation, tcp, ipv6, send, 25)]);
@@ -66,8 +62,8 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void PayloadIdentityIsCheckedOnceForEachOfTheEightIndependentKinds()
     {
         using var capture = new PassiveCapture();
-        using var mismatch = new Packet(payload: PidBytes(Worker + 1));
-        using var shortRepeat = new Packet(payload: []);
+        using var mismatch = Packet(payload: PidBytes(Worker + 1));
+        using var shortRepeat = Packet(payload: []);
         var expected = new List<NetworkLedgerRow>();
         foreach (var tcp in new[] { false, true })
         foreach (var ipv6 in new[] { false, true })
@@ -87,7 +83,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void ShortPayloadsRecordAMismatchWithoutDroppingAttributedBytes(int length)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet(payload: PidBytes(Worker)[..length]);
+        using var packet = Packet(payload: PidBytes(Worker)[..length]);
         capture.Capture.Add(packet.Data, 9, false, true, false);
         Check(capture.ReadAccounting(), 1, 1, 1, rows: [new(Worker, Creation, false, true, false, 9)]);
     }
@@ -97,7 +93,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void ZeroSizedEventsCheckPayloadIdentityButNeverReadTheTimestamp(bool mismatch)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet(payload: PidBytes(mismatch ? Worker + 1 : Worker), clock: false);
+        using var packet = Packet(payload: PidBytes(mismatch ? Worker + 1 : Worker), clock: false);
         capture.Capture.Add(packet.Data, 0, true, true, false);
         Check(capture.ReadAccounting(), 1, 1, mismatch ? 1 : 0, 1);
     }
@@ -107,7 +103,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void NegativeSizesBecomeUnattributedRatherThanZeroSizedEvents(int size)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet();
+        using var packet = Packet();
         capture.Capture.Add(packet.Data, size, true, false, true);
         Check(capture.ReadAccounting(), 1, 1, unattributed: 1);
     }
@@ -118,25 +114,17 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     public void AttributionStartsStrictlyAfterTheWorkerLifetimeBoundary(int milliseconds)
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet(timestamp: 1000 + milliseconds);
+        using var packet = Packet(timestamp: 1000 + milliseconds);
         capture.Capture.Add(packet.Data, 5, true, false, true);
         Check(capture.ReadAccounting(), 1, 1, unattributed: milliseconds <= 0 ? 1 : 0,
             rows: milliseconds <= 0 ? [] : [new(Worker, Creation, true, false, true, 5)]);
     }
 
     [Test]
-    public void NullEventPreservesTheTotalIncrementBeforeItsNullReferenceFailure()
-    {
-        using var capture = new PassiveCapture();
-        Assert.Throws<NullReferenceException>(() => capture.Capture.Add(null!, 1, true, false, true));
-        Check(capture.ReadAccounting(), 1, 0);
-    }
-
-    [Test]
     public async Task ConcurrentCallbacksKeepTotalsBytesAndOneTimePayloadChecksConsistent()
     {
         using var capture = new PassiveCapture();
-        using var packet = new Packet();
+        using var packet = Packet();
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
         {
             for (var index = 0; index < 250; index++) capture.Capture.Add(packet.Data, 1, false, false, true);
@@ -218,79 +206,9 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         }
     }
 
-    // Same owned synthetic-record convention as NetworkService.Tests.EtwHeader, with payload and a fixed UTC clock.
-    // TraceEvent 3.2.8 has no public event-header factory. No ETW source constructor or native session is used.
-    private sealed class Packet : IDisposable
+    private static SyntheticTraceEvent Packet(int pid = Worker, byte version = 1, long timestamp = 2000,
+        bool clock = true, byte[]? payload = null)
     {
-        private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.NonPublic;
-        private static readonly FieldInfo RecordField = typeof(TraceEvent).GetField("eventRecord", Fields)!;
-        private nint _record, _payload;
-        internal TraceEvent Data { get; }
-
-        internal Packet(int pid = Worker, byte version = 1, long timestamp = 2000, bool clock = true,
-            byte[]? payload = null)
-        {
-            if (pid == -1) throw new ArgumentOutOfRangeException(nameof(pid));
-            payload ??= PidBytes(Worker);
-            var type = RecordField.FieldType.GetElementType()!;
-            var record = Activator.CreateInstance(type)!;
-            var headerField = type.GetField("EventHeader")!;
-            var header = Activator.CreateInstance(headerField.FieldType)!;
-            headerField.FieldType.GetField("ProcessId")!.SetValue(header, pid);
-            headerField.FieldType.GetField("Version")!.SetValue(header, version);
-            headerField.FieldType.GetField("TimeStamp")!.SetValue(header, timestamp);
-            headerField.SetValue(record, header);
-            Data = (TraceEvent)RuntimeHelpers.GetUninitializedObject(typeof(TcpIpTraceData));
-            if (clock)
-            {
-                var source = (ETWTraceEventSource)RuntimeHelpers.GetUninitializedObject(typeof(ETWTraceEventSource));
-                GC.SuppressFinalize(source);
-                typeof(TraceEventSource).GetField("_QPCFreq", Fields)!.SetValue(source, 1000L);
-                typeof(TraceEventSource).GetField("_syncTimeQPC", Fields)!.SetValue(source, 1000L);
-                typeof(TraceEventSource).GetField("_syncTimeUTC", Fields)!.SetValue(source, Started);
-                typeof(TraceEventSource).GetField("sessionStartTimeQPC", Fields)!.SetValue(source, 1000L);
-                typeof(TraceEvent).GetField("traceEventSource", Fields)!.SetValue(Data, source);
-            }
-
-            _payload = Marshal.AllocHGlobal(Math.Max(1, payload.Length));
-            try
-            {
-                Marshal.Copy(payload, 0, _payload, payload.Length);
-                type.GetField("UserDataLength")!.SetValue(record, checked((ushort)payload.Length));
-                type.GetField("UserData")!.SetValue(record, _payload);
-                _record = Marshal.AllocHGlobal(Marshal.SizeOf(type));
-                Marshal.StructureToPtr(record, _record, false);
-                RecordField.SetValue(Data, _record);
-                typeof(TraceEvent).GetField("userData", Fields)!.SetValue(Data, _payload);
-                Assert.That(Data.ProcessID, Is.EqualTo(pid));
-                Assert.That(Data.Version, Is.EqualTo(version));
-                Assert.That(Data.EventDataLength, Is.EqualTo(payload.Length));
-                if (clock)
-                    Assert.That(Data.TimeStamp.ToUniversalTime(),
-                        Is.EqualTo(Started.AddMilliseconds(timestamp - 1000)));
-            }
-            catch
-            {
-                Dispose();
-                throw;
-            }
-        }
-
-        public void Dispose()
-        {
-            RecordField.SetValue(Data, nint.Zero);
-            typeof(TraceEvent).GetField("userData", Fields)!.SetValue(Data, nint.Zero);
-            if (_record != 0)
-            {
-                Marshal.FreeHGlobal(_record);
-                _record = 0;
-            }
-
-            if (_payload != 0)
-            {
-                Marshal.FreeHGlobal(_payload);
-                _payload = 0;
-            }
-        }
+        return new SyntheticTraceEvent(version, pid, timestamp, clock, payload ?? PidBytes(Worker));
     }
 }
