@@ -1,5 +1,17 @@
 # WinMon performance history
 
+## MonCore archive streaming and rolling usage aggregation (December 21, 2026)
+
+A .NET 10.0.405 Release probe compared commit `44ad760d` with the updated MonCore assembly in separate processes. It reused identical fixture files and verified 1,440 restored trend buckets and 512 distinct query results. The rolling fixture holds 1,440 minutes of 512 app totals. The table reports medians from seven GC-separated observations after two warm-ups for each operation. The query was timed separately on the already-loaded archive.
+
+| Workload | Before ms | After ms | Before B | After B |
+| --- | ---: | ---: | ---: | ---: |
+| 1,440 resource-trend buckets, load | 10.857 | 9.094 | 5,901,464 | 3,936,144 |
+| 1,440 × 512 rolling usage totals, load | 927.061 | 540.717 | 522,396,376 | 254,701,248 |
+| 1,440 × 512 rolling usage totals, query | 58.925 | 21.069 | 17,162,320 | 179,336 |
+
+The streaming readers eliminate the full decoded staging buffers. The rolling usage query accumulates by app key rather than allocating groups of app-minute rows. These measurements describe the populated synthetic archives and process-wide managed allocations. The largest reduction is in the query, which allocated about 99% less across 737,280 stored totals.
+
 ## Headless connection lookups and trend output (December 21, 2026)
 
 A .NET 10 Release probe alternated the previous and updated Headless assemblies in separate processes with tiered compilation disabled. It used 5,000 synthetic processes for connection lookups and a populated 60-bucket aggregate for trend output. Recorded result counts, owner PIDs, and final bucket durations matched across versions. The table shows medians across three runs per build, with five timed batches per run.

@@ -92,22 +92,39 @@ public sealed class RollingUsageArchive
         ArgumentOutOfRangeException.ThrowIfGreaterThan(minutesRequested, RetainedMinutes);
         var end = CompletedMinuteEnd(now);
         var start = end.AddMinutes(-minutesRequested);
-        var minutes = _minutes.Values.Where(minute => minute.Start >= start && minute.Start < end).ToArray();
-        if (minutes.Length == 0) return null;
-        var apps = minutes.SelectMany(minute => minute.Apps).GroupBy(app => app.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(group =>
-            {
-                var last = group.Last();
-                var gpu = group.Where(app => app.GpuSeconds.HasValue).Sum(app => app.GpuSeconds);
-                return new AppUsage(group.Key, last.Name, "", last.AppName, "",
-                    (long)Math.Min(long.MaxValue, group.Sum(app => (double)app.CpuTicks)), group.Sum(app => app.IoBytes),
-                    group.Any(app => app.GpuSeconds.HasValue) ? gpu : null, 0, 0, false, null);
-            }).ToArray();
-        var complete = minutes.Length == minutesRequested && minutes.All(minute =>
-            minute.ObservedSeconds >= 59.999 && !minute.Limited);
-        return new UsagePeriod(apps, 0, 0, minutes[0].Start, minutes[^1].Start.AddMinutes(1), complete)
+        var totals = new Dictionary<string, (Total Last, double CpuTicks, double IoBytes, double GpuSeconds, bool HasGpu)>(
+            StringComparer.OrdinalIgnoreCase);
+        var minuteCount = 0;
+        var complete = true;
+        var observedSeconds = 0d;
+        var since = default(DateTimeOffset);
+        var latest = default(DateTimeOffset);
+        foreach (var minute in _minutes.Values)
         {
-            ObservedSeconds = minutes.Sum(minute => minute.ObservedSeconds)
+            if (minute.Start < start || minute.Start >= end) continue;
+            if (minuteCount++ == 0) since = minute.Start;
+            latest = minute.Start.AddMinutes(1);
+            complete &= minute.ObservedSeconds >= 59.999 && !minute.Limited;
+            observedSeconds += minute.ObservedSeconds;
+            foreach (var app in minute.Apps)
+            {
+                totals.TryGetValue(app.Key, out var total);
+                totals[app.Key] = (app, total.CpuTicks + app.CpuTicks, total.IoBytes + app.IoBytes,
+                    total.GpuSeconds + app.GpuSeconds.GetValueOrDefault(), total.HasGpu || app.GpuSeconds.HasValue);
+            }
+        }
+
+        if (minuteCount == 0) return null;
+        var apps = totals.Select(pair =>
+        {
+            var total = pair.Value;
+            return new AppUsage(pair.Key, total.Last.Name, "", total.Last.AppName, "",
+                (long)Math.Min(long.MaxValue, total.CpuTicks), total.IoBytes,
+                total.HasGpu ? total.GpuSeconds : null, 0, 0, false, null);
+        }).ToArray();
+        return new UsagePeriod(apps, 0, 0, since, latest, minuteCount == minutesRequested && complete)
+        {
+            ObservedSeconds = observedSeconds
         };
     }
 
@@ -121,10 +138,8 @@ public sealed class RollingUsageArchive
             4096, FileOptions.Asynchronous);
         if (file.Length is <= 0 or > FileBytes) throw new InvalidDataException("Invalid rolling usage archive size.");
         await using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        using var decoded = new MemoryStream();
-        using var budget = new BoundedStream(decoded, DecodedBytes, "Rolling usage archive expands beyond its size limit.");
-        await compressed.CopyToAsync(budget, token).ConfigureAwait(false);
-        decoded.Position = 0;
+        await using var decoded = new BoundedStream(compressed, DecodedBytes,
+            "Rolling usage archive expands beyond its size limit.");
         var state = await JsonSerializer.DeserializeAsync<State>(decoded, cancellationToken: token).ConfigureAwait(false);
         if (state is not { Version: 1, Minutes.Length: <= RetainedMinutes } ||
             state.Through is { } through && (through != CompletedMinuteEnd(through) || through.UtcTicks < TimeSpan.TicksPerDay))

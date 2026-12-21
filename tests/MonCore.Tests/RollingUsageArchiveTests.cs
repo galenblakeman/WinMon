@@ -69,6 +69,34 @@ public sealed class RollingUsageArchiveTests
     }
 
     [Test]
+    public async Task Query_MergesRepeatedCaseInsensitiveKeysInOneResult()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"rolling-usage-{Guid.NewGuid():N}.json.gz");
+        var state = new RollingUsageArchive.State(1, Start.AddMinutes(2),
+        [
+            new(Start, 60, false, [new("App", "Initial", "Initial app", 10, 1, null)]),
+            new(Start.AddMinutes(1), 60, false, [new("app", "Latest", "Latest app", 20, 2, 3)])
+        ]);
+        try
+        {
+            await RollingUsageArchive.SaveAsync(path, state);
+            var result = (await RollingUsageArchive.LoadAsync(path, CancellationToken.None)).Query(Start.AddMinutes(2), 2)!;
+            var app = result.Apps.Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(app.Key, Is.EqualTo("App"));
+                Assert.That((app.Name, app.AppName), Is.EqualTo(("Latest", "Latest app")));
+                Assert.That((app.CpuTicks, app.IoBytes, app.GpuSeconds), Is.EqualTo((30L, 3d, (double?)3)));
+                Assert.That((result.Complete, result.ObservedSeconds), Is.EqualTo((true, 120d)));
+            });
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
     public void RepeatedWallClockIntervalsDoNotDoubleCountCoverageOrUsage()
     {
         var detailed = new UsageHistory();

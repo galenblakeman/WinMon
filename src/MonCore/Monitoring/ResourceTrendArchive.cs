@@ -354,16 +354,14 @@ public sealed class ResourceTrendArchive
             4096, FileOptions.Asynchronous);
         if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Resource trend archive is too large.");
         await using var compressed = new GZipStream(stream, CompressionMode.Decompress);
-        await using var decoded = new MemoryStream();
-        await using (var budget = new BoundedStream(decoded, MaximumDecodedBytes,
-                         "Resource trend archive expands too large."))
-            await compressed.CopyToAsync(budget, token);
-        decoded.Position = 0;
+        await using var decoded = new BoundedStream(compressed, MaximumDecodedBytes,
+            "Resource trend archive expands too large.");
         try
         {
-            return Restore(
+            var state =
                 await JsonSerializer.DeserializeAsync<ResourceTrendArchiveState>(decoded, cancellationToken: token)
-                ?? throw new InvalidDataException("Empty resource trend archive."));
+                ?? throw new InvalidDataException("Empty resource trend archive.");
+            return Restore(state);
         }
         catch (JsonException ex)
         {

@@ -20,10 +20,17 @@ internal sealed class BoundedStream(Stream inner, long maximumBytes, string limi
     {
         cancellationToken.ThrowIfCancellationRequested();
         // Read one byte past the limit, so an oversized source fails instead of being cut short.
-        var read = inner.Read(buffer[..(int)Math.Min(buffer.Length, maximumBytes - _count + 1)]);
-        _count += read;
-        if (_count > maximumBytes) throw new InvalidDataException(limitMessage);
-        return read;
+        return CountRead(inner.Read(buffer[..MaximumReadLength(buffer.Length)]));
+    }
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken token) =>
+        ReadAsync(buffer.AsMemory(offset, count), token).AsTask();
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        token.ThrowIfCancellationRequested();
+        return CountRead(await inner.ReadAsync(buffer[..MaximumReadLength(buffer.Length)], token).ConfigureAwait(false));
     }
 
     public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
@@ -49,6 +56,15 @@ internal sealed class BoundedStream(Stream inner, long maximumBytes, string limi
     private void CheckLength(int count)
     {
         if (count > maximumBytes - _count) throw new InvalidDataException(limitMessage);
+    }
+
+    private int MaximumReadLength(int bufferLength) => (int)Math.Min(bufferLength, maximumBytes - _count + 1);
+
+    private int CountRead(int count)
+    {
+        _count += count;
+        if (_count > maximumBytes) throw new InvalidDataException(limitMessage);
+        return count;
     }
 
     public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
