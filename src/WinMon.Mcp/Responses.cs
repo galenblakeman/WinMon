@@ -56,6 +56,8 @@ internal static class Responses
         {
             UsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() },
                 usage.Apps.Length / 2),
+            BackgroundTrafficResult traffic => (traffic with { Apps = traffic.Apps.Take(traffic.Apps.Length / 2).ToArray() },
+                traffic.Apps.Length / 2),
             ArchivedUsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() },
                 usage.Apps.Length / 2),
             RollingUsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() },

@@ -39,7 +39,7 @@ public sealed class StdioTests
         {
             "get_system_snapshot", "list_processes", "get_process_details", "sample_performance",
             "get_network_connections",
-            "get_process_network_traffic", "get_hardware_info", "list_crashes", "list_services", "get_usage",
+            "get_process_network_traffic", "get_background_app_traffic", "get_hardware_info", "list_crashes", "list_services", "get_usage",
             "get_performance_history",
             "list_capture_reports", "read_capture_report", "get_usage_history", "list_incident_bundles",
             "read_incident_bundle", "compare_incident_bundles",
