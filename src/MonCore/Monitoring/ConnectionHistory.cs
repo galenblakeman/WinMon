@@ -34,7 +34,10 @@ public sealed class ConnectionHistory
     public ConnectionCapture? Latest { get; private set; }
     public ConnectionCapture? Oldest =>
         _baselines.TryPeek(out var baseline) ? baseline : _captures.TryPeek(out var capture) ? capture : null;
-    public IReadOnlyList<ConnectionCapture> Captures => [.. _baselines, .. _captures];
+    /// <remarks>The copy is shared until history next changes, so one refresh does not copy history repeatedly.</remarks>
+    public IReadOnlyList<ConnectionCapture> Captures => _snapshot ??= [.. _baselines, .. _captures];
+
+    private ConnectionCapture[]? _snapshot;
 
     /// <summary>Returns only an exactly aligned capture; callers must not substitute current live readings.</summary>
     public ConnectionCapture? Find(long monotonicTimestamp)
@@ -82,6 +85,7 @@ public sealed class ConnectionHistory
             ? sample with { Processes = [] } : sample;
         Latest = new ConnectionCapture(retained, connections, owners, network);
         _captures.Enqueue(Latest);
+        _snapshot = null;
         _entries += count;
         Trim(sample);
     }
@@ -95,6 +99,7 @@ public sealed class ConnectionHistory
             var overBudget = _entries > _entryBudget;
             if (_baselines.Count + _captures.Count <= Capacity && age < Capacity && !overBudget) break;
             WasMemoryLimited |= overBudget;
+            _snapshot = null;
             // Within the window, shed the oldest full capture's endpoints and flows before any traffic baseline.
             if (overBudget && age < Capacity && _baselines.Count + _captures.Count <= Capacity &&
                 _captures.Count > 1)
