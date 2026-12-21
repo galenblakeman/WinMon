@@ -44,6 +44,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 var diagnostics = new WindowDiagnostics(window, clock)
                 {
                     DiagnosticRecording = recording.Session,
+                    // Four recording intervals: a sampler blocked by the UI would still leave a one-second gap.
+                    UiStallDuration = TimeSpan.FromSeconds(1),
                     MainFeatureDiagnostics = async (featureOutput, featureToken) =>
                     {
                         featureCalls++;
@@ -304,7 +306,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _sampleRequests = onDemand ? new SemaphoreSlim(0) : null;
             Session = new MonitorSession(() => _source, ReadOptions,
                 drain => window.Dispatcher.BeginInvoke(drain, DispatcherPriority.Background),
-                onDemand ? TimeSpan.FromTicks(1) : null);
+                // The diagnostic waits on real sample arrivals; a quarter-second cadence keeps them short.
+                onDemand ? TimeSpan.FromTicks(1) : TimeSpan.FromMilliseconds(250));
             Session.LiveSampleRecorded += sample =>
             {
                 try

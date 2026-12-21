@@ -179,11 +179,14 @@ internal sealed partial class WindowDiagnostics
         }
     }
 
+    // Sized for one-second sampling; a recording that samples faster can prove the same with a shorter stall.
+    internal TimeSpan UiStallDuration { get; init; } = TimeSpan.FromSeconds(3.5);
+
     private async Task VerifyDiagnosticRecordingDuringUiStallAsync(CancellationToken cancellationToken)
     {
         // A stalled UI thread must not delay capture: intervals stay on schedule and the chart draws no gap.
         var stallCount = window.Session.History.Samples.Count;
-        Thread.Sleep(3500);
+        Thread.Sleep(UiStallDuration);
         // Drain the captures queued during the stall, then require a fresh publication as well.
         await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle, cancellationToken);
         var minimumCount = Math.Max(stallCount + 4, window.Session.History.Samples.Count + 1);
@@ -192,7 +195,9 @@ internal sealed partial class WindowDiagnostics
         var longestInterval = stalled
             .Zip(stalled.Skip(1), (a, b) => (b.MonotonicTimestamp - a.MonotonicTimestamp) / (double)Stopwatch.Frequency)
             .DefaultIfEmpty().Max();
-        if (window.Session.History.Samples.Count < minimumCount || longestInterval > 2.5 ||
+        // A sampler blocked by the UI thread would leave one interval as long as the whole stall.
+        var intervalLimit = UiStallDuration.TotalSeconds * 5 / 7;
+        if (window.Session.History.Samples.Count < minimumCount || longestInterval > intervalLimit ||
             stalled.Skip(1).Any(s => s.IsGap))
             throw new InvalidOperationException(
                 $"A UI stall delayed sampling: {stalled.Length - 1} samples, longest interval {longestInterval:0.00}s.");
