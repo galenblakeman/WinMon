@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using MonCore.Headless;
 using MonCore.Monitoring;
 
 namespace WinMon.Mcp;
@@ -28,16 +29,13 @@ internal sealed partial class DiagnosticTools
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon"),
                 "usage-rolling.json.gz"), cancellationToken);
             var period = archive.Query(end, hours * 60);
-            var apps = period?.Apps.Where(app => app.Key != UsageLedger.OtherAppsKey &&
-                (app.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                 app.AppName.Contains(filter, StringComparison.OrdinalIgnoreCase))).ToArray() ?? [];
-            var selected = UsageQuery.Select(apps, metric, "", false, limit + 1,
-                app => app.AppName.Length > 0 ? app.AppName : app.Name);
-            var rows = selected.Take(limit).Select(app => new RollingUsageEntry(
+            var (apps, truncated) = HeadlessQueries.GetUsage(
+                period?.Apps.Where(app => app.Key != UsageLedger.OtherAppsKey) ?? [], metric, filter, limit);
+            var rows = apps.Select(app => new RollingUsageEntry(
                 Responses.Text(app.Name), Responses.Text(app.AppName), app.CpuTicks, app.IoBytes, app.GpuSeconds)).ToArray();
             return Historical(period is null ? "notObserved" : period.Complete ? "ok" : "partial",
                 new RollingUsageResult(end.AddHours(-hours), end, period?.Since, period?.Latest,
-                    period?.ObservedSeconds ?? 0, period?.Complete ?? false, rows), rows.Length, selected.Count > limit);
+                    period?.ObservedSeconds ?? 0, period?.Complete ?? false, rows), rows.Length, truncated);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or
                                        ArgumentException or OverflowException)

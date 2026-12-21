@@ -42,22 +42,17 @@ internal sealed partial class DiagnosticTools
                 Environment.SpecialFolder.LocalApplicationData), "WinMon", "usage-history.json"), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var (period, observedSeconds) = archive.Query(first, last);
-            // Filter public names only; executable paths must not become a search oracle.
-            var apps = period.Apps.Where(a =>
-                filter.Length == 0 || a.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                a.AppName.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToArray();
-            var entries = UsageQuery.Select(apps, metric, "", false, limit + 1,
-                    a => a.AppName.Length > 0 ? a.AppName : a.Name)
-                .Select(a => new ArchivedUsageEntry(Responses.Text(a.Name), Responses.Text(a.AppName),
-                    a.Name.Length > 512 || a.AppName.Length > 512, a.CpuTicks, a.IoBytes, a.GpuSeconds,
-                    a.Lifetimes, a.LastActive?.Timestamp.ToUniversalTime())).ToArray();
+            var (apps, truncated) = HeadlessQueries.GetUsage(period.Apps, metric, filter, limit);
+            var entries = apps.Select(a => new ArchivedUsageEntry(Responses.Text(a.Name), Responses.Text(a.AppName),
+                a.Name.Length > 512 || a.AppName.Length > 512, a.CpuTicks, a.IoBytes, a.GpuSeconds,
+                a.Lifetimes, a.LastActive?.Timestamp.ToUniversalTime())).ToArray();
             var (retainedFirst, retainedLast) = archive.RetainedDates;
             var data = new ArchivedUsageResult(archive.TimeZoneId, first, last, period.Since.ToUniversalTime(),
                 period.Latest.ToUniversalTime(), retainedFirst, retainedLast, observedSeconds, period.MachineBusyTicks,
-                period.NotAttributedTicks, false, entries.Take(limit).ToArray());
+                period.NotAttributedTicks, false, entries);
             return Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
                 observedSeconds > 0 ? "ok" : "notObserved", "historical", 0, observedSeconds == 0, 0, null,
-                data, entries.Length > limit, Math.Min(entries.Length, limit)));
+                data, truncated, entries.Length));
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
                                        or JsonException or

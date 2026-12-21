@@ -120,15 +120,23 @@ public static partial class HeadlessQueries
     public static UsageObservationQueryResult GetUsage(PublishedUsage usage, int sort, string filter, int limit)
     {
         ArgumentNullException.ThrowIfNull(usage);
+        var (apps, truncated) = GetUsage(usage.Apps, sort, filter, limit);
+        return new UsageObservationQueryResult(usage.Since.ToUniversalTime(), usage.MachineBusyTicks, apps, truncated);
+    }
+
+    /// <summary>Searches only public names, so private executable paths cannot become a search oracle.</summary>
+    public static (IReadOnlyList<AppUsage> Apps, bool Truncated) GetUsage(IEnumerable<AppUsage> apps, int sort,
+        string filter, int limit)
+    {
+        ArgumentNullException.ThrowIfNull(apps);
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-        var apps = usage.Apps.Where(app => filter.Length == 0 ||
+        var matching = apps.Where(app => filter.Length == 0 ||
             app.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
             app.AppName.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToArray();
-        var selected = UsageQuery.Select(apps, sort, "", false, limit + 1,
+        var selected = UsageQuery.Select(matching, sort, "", false, limit + 1,
             app => app.AppName.Length > 0 ? app.AppName : app.Name);
-        return new UsageObservationQueryResult(usage.Since.ToUniversalTime(), usage.MachineBusyTicks,
-            selected.Take(limit).ToArray(), selected.Count > limit);
+        return (selected.Take(limit).ToArray(), selected.Count > limit);
     }
 
     public static PerformanceHistoryQueryResult ReadPerformanceHistory(IReadOnlyList<PublishedFrame> retained,
