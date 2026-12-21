@@ -5,32 +5,29 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Matches the helper build so the shared SetupTestHost guards its sensor-only members. -->
+    <DefineConstants>$(DefineConstants);SENSOR_SETUP</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="NUnit" Version="4.6.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
     <ProjectReference Include="../../src/WinMon.SensorSetup/WinMon.SensorSetup.csproj" />
-    <!-- Exercise shared setup sources in the executable compiled with SENSOR_SETUP. -->
+    <!-- Exercise shared setup sources in the executable compiled with SENSOR_SETUP. Tests of code with no
+         per-service variation run only in WinMon.NetworkSetup.Tests. -->
     <Compile Include="../MonCore.Windows.Tests/NetworkSetupPackageTests.cs;
-                      ../MonCore.Windows.Tests/LogDirectoriesTests.cs;
                       ../MonCore.Windows.Tests/SensorServiceSetupDescriptorTests.cs"
              Link="Shared/%(Filename)%(Extension)" />
-    <Compile Include="../WinMon.NetworkSetup.Tests/AuthorizationPolicyTests.cs;
+    <Compile Include="../WinMon.NetworkSetup.Tests/SetupTestHost.cs;
                       ../WinMon.NetworkSetup.Tests/HandshakeCharacterizationTests.cs;
                       ../WinMon.NetworkSetup.Tests/InstallationRecoveryTests.cs;
                       ../WinMon.NetworkSetup.Tests/InstallRollbackTests.cs;
                       ../WinMon.NetworkSetup.Tests/InstallPreparationCharacterizationTests.cs;
                       ../WinMon.NetworkSetup.Tests/NativeServiceTests.cs;
-                      ../WinMon.NetworkSetup.Tests/NativeServiceGuardCharacterizationTests.cs;
-                      ../WinMon.NetworkSetup.Tests/NativeSecurityInvalidHandleCharacterizationTests.cs;
                       ../WinMon.NetworkSetup.Tests/NativeQueryCharacterizationTests.cs;
                       ../WinMon.NetworkSetup.Tests/PackageExtractionTests.cs;
                       ../WinMon.NetworkSetup.Tests/ArchiveExtractionCharacterizationTests.cs;
                       ../WinMon.NetworkSetup.Tests/PipeRequesterIdentityTests.cs;
-                      ../WinMon.NetworkSetup.Tests/ProtectedInstallationCharacterizationTests.cs;
-                      ../WinMon.NetworkSetup.Tests/ServiceProcessExitTests.cs;
-                      ../WinMon.NetworkSetup.Tests/StoppedServiceCharacterizationTests.cs;
                       ../WinMon.NetworkSetup.Tests/SetupEntryCancellationCharacterizationTests.cs;
                       ../WinMon.NetworkSetup.Tests/SetupEntryPointTests.cs;
                       ../WinMon.NetworkSetup.Tests/SetupLeaseTests.cs;

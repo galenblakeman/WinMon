@@ -88,8 +88,6 @@ function Get-TestSummary([string]$Path, [bool]$Store = $false) {
             'ElevatedSecureFactories_ProtectNewStagingChildrenAndLockImmediately',
             'RecoveryValidatesProtectedTreeBeforeAcceptingMissingFiles',
             'InstalledWinMonConfigurationIsAcceptedWithoutTakingOwnershipOfItsQueryHandle',
-            'AlreadyStoppedServiceReturnsIdempotentlyWithQueryOnlyAccessAndCallerOwnership',
-            'StoppedReadOnlyServicePreservesTheReportedStartFailure',
             'VerifyPublisher_ExtractsAuthenticodeCertificateBeforeRejectingAnotherPublisher')) {
         $expectedSkips["WinMon.SensorSetup.Tests/$name"] = $expectedSkips["WinMon.NetworkSetup.Tests/$name"]
     }
