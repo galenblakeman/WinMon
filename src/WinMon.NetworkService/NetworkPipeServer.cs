@@ -1,7 +1,6 @@
 // Close handles and cancel callbacks synchronously before releasing ownership or continuing shutdown.
 // ReSharper disable MethodHasAsyncOverload
 
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security.Principal;
@@ -20,10 +19,6 @@ internal sealed class NetworkPipeServer(
     TimeProvider? snapshotClock = null,
     Func<bool, NamedPipeServerStream>? createPipe = null)
 {
-    private const int MaximumClients = 8;
-    private readonly SemaphoreSlim _clients = new(MaximumClients, MaximumClients);
-    private readonly ConcurrentDictionary<Task, byte> _handlers = new();
-    private int _firstInstance = 1;
     private readonly string _serverSid = ProtectedServicePipe.GetCurrentSid();
     private readonly TimeProvider _snapshotClock = snapshotClock ?? TimeProvider.System;
 
@@ -35,105 +30,16 @@ internal sealed class NetworkPipeServer(
     {
     }
 
-    internal async Task RunAsync(CancellationToken token)
+    internal Task RunAsync(CancellationToken token)
     {
-        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(token);
-        NamedPipeServerStream? pending = null;
-        try
-        {
-            pending = CreatePipe(); // FIRST_PIPE_INSTANCE anchor: never leave the name unowned while running.
-            while (!token.IsCancellationRequested)
-            {
-                var pipe = pending ?? throw new InvalidOperationException("Network service listener was lost.");
-                try
-                {
-                    await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
-                }
-                catch (IOException) when (!token.IsCancellationRequested)
-                {
-                    // A client that attached and closed before the wait spoils only this instance.
-                    pending = CreatePipe(); // Replace it first so the pipe name stays owned.
-                    pipe.Dispose();
-                    continue;
-                }
-
-                token.ThrowIfCancellationRequested();
-                if (!_clients.Wait(0))
-                {
-                    // Keep the spare instance as the name anchor and close this excess connection.
-                    pipe.Disconnect();
-                    continue;
-                }
-
-                try
-                {
-                    pending = CreatePipe(); // Create the replacement before giving up the connected instance.
-                }
-                catch
-                {
-                    _clients.Release();
-                    throw;
-                }
-
-                var handler = HandleAsync(pipe, stopping.Token);
-                _handlers.TryAdd(handler, 0);
-                _ = handler.ContinueWith(completed => _handlers.TryRemove(completed, out _),
-                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            }
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-        }
-        finally
-        {
-            stopping.Cancel();
-            var handlers = _handlers.Keys.ToArray();
-            try
-            {
-                await Task.WhenAll(handlers).ConfigureAwait(false);
-            }
-            finally
-            {
-                pending?.Dispose();
-            }
-        }
+        return new ProtectedPipeListener(allowedSids, CreatePipe, ServeAsync, "Network").RunAsync(token);
     }
 
-    private async Task HandleAsync(NamedPipeServerStream pipe, CancellationToken stopping)
+    private NamedPipeServerStream CreatePipe(bool firstInstance)
     {
-        try
-        {
-            var sid = ProtectedServicePipe.AuthenticateClient(pipe, allowedSids);
-            await ServeAsync(pipe, sid, stopping).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-        }
-        catch (EndOfStreamException)
-        {
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException
-                                       or InvalidDataException)
-        {
-            Trace.TraceWarning("Network.PipeConnectionRejected: {0}", ex);
-        }
-        catch (Exception ex)
-        {
-            Trace.TraceError("Network pipe request failed: {0}", ex);
-        }
-        finally
-        {
-            pipe.Dispose();
-            _clients.Release();
-        }
-    }
-
-    private NamedPipeServerStream CreatePipe()
-    {
-        var firstInstance = Interlocked.Exchange(ref _firstInstance, 0) == 1;
         return createPipe?.Invoke(firstInstance) ??
-               ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid, MaximumClients,
-                   NetworkServiceProtocol.MaximumMessageBytes, firstInstance);
+               ProtectedServicePipe.CreateServer(pipeName, allowedSids, _serverSid,
+                   ProtectedPipeListener.MaximumClients, NetworkServiceProtocol.MaximumMessageBytes, firstInstance);
     }
 
     private async Task ServeAsync(NamedPipeServerStream pipe, string sid, CancellationToken stopping)
@@ -160,19 +66,7 @@ internal sealed class NetworkPipeServer(
                 var request = await NetworkServiceProtocol.ReadAsync<NetworkServiceRequest>(pipe, timeout.Token,
                     NetworkServiceProtocol.MaximumRequestBytes).ConfigureAwait(false);
                 operation = ClassifyOperation(request.Operation);
-                var receivedAt = Stopwatch.GetTimestamp();
-                if (Stopwatch.GetElapsedTime(requestWindow, receivedAt).TotalSeconds >= 1)
-                {
-                    requestWindow = receivedAt;
-                    requests = 0;
-                }
-
-                if (++requests > 16)
-                {
-                    Trace.TraceWarning("Network.PipeControlRateExceeded requests={0}", requests);
-                    throw new InvalidDataException("Control request rate exceeded.");
-                }
-
+                ProtectedPipeListener.CountRequest(ref requestWindow, ref requests);
                 stage = PipeStage.Write;
                 if (request.Version != NetworkServiceProtocol.Version)
                 {
@@ -273,15 +167,7 @@ internal sealed class NetworkPipeServer(
     private ProcessNetworkSnapshot PrepareSnapshot(string sid, bool allProcesses, bool supportsFlowCounterEpochs,
         Guid subscriptionId, ref long lastSnapshot, ref Guid generation, ref long sequence)
     {
-        var now = _snapshotClock.GetTimestamp();
-        if (lastSnapshot != 0 && _snapshotClock.GetElapsedTime(lastSnapshot, now) < TimeSpan.FromSeconds(1))
-        {
-            Trace.TraceWarning("Network.PipeSnapshotRateExceeded intervalMs={0}",
-                _snapshotClock.GetElapsedTime(lastSnapshot, now).TotalMilliseconds);
-            throw new InvalidDataException("Snapshot request rate exceeded.");
-        }
-
-        lastSnapshot = now;
+        ProtectedPipeListener.CheckSnapshotInterval(_snapshotClock, ref lastSnapshot);
         var current = snapshot(sid, allProcesses);
         if (!supportsFlowCounterEpochs && current.Flows.Any(flow => flow.CounterEpoch != 0))
             current = current with

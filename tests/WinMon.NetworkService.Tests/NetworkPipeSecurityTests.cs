@@ -274,7 +274,7 @@ public sealed partial class NetworkPipeTests
         }
 
         var text = File.ReadAllText(Path.Combine(folder, "winmon.log"));
-        Assert.That(text, Does.Contain("Network.PipeSnapshotRateExceeded intervalMs="));
+        Assert.That(text, Does.Contain("PipeSnapshotRateExceeded intervalMs="));
         Assert.That(text, Does.Contain("operation=Snapshot stage=Snapshot subscribed=True"));
         TestContext.AddTestAttachment(Path.Combine(folder, "winmon.log"));
     }
