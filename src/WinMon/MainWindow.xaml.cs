@@ -356,9 +356,20 @@ public partial class MainWindow
         UpdateChartControls();
         OverallGraph.FocusMetric = _preferences.FocusMetric;
         OverallGraph.TemperatureUnit = _preferences.TemperatureUnit;
-        OverallGraph.MetricLabels = Metrics.Select(metric => metric.Label).ToArray();
+        var metrics = Metrics;
+        if (!SameLabels(OverallGraph.MetricLabels, metrics))
+            OverallGraph.MetricLabels = Array.ConvertAll(metrics, metric => metric.Label);
         OverallGraph.SetResourceData(samples, range, _viewPaused ? null : SelectedSample, _heldChartEnd);
         AutomationProperties.SetName(OverallGraph, ChartAccessibleName(visible));
+
+        static bool SameLabels(string[] labels, MetricReadout[] metrics)
+        {
+            if (labels.Length != metrics.Length) return false;
+            for (var i = 0; i < labels.Length; i++)
+                if (labels[i] != metrics[i].Label)
+                    return false;
+            return true;
+        }
     }
 
     private string ChartAccessibleName(MonitorSample? visible)
@@ -508,17 +519,24 @@ public partial class MainWindow
     {
         var cpuLimited = CpuPerformanceLimitDuration(latest) is not null;
         var gpuLimited = GpuThermalLimited(gpuThermal);
+        var cpuChanged = cpuLimited != (CpuMetric.LimitMarker == MetricLimitMarker.Performance);
         CpuMetric.SetLimitMarker(cpuLimited ? MetricLimitMarker.Performance : MetricLimitMarker.None);
         GpuMetric.SetLimitMarker(gpuLimited ? MetricLimitMarker.Thermal : MetricLimitMarker.None);
         CpuMetricHost.BorderBrush = cpuLimited ? CpuMetric.LimitBrush : Brushes.Transparent;
         foreach (var (source, box, _) in _compactTiles)
             if (source == CpuMetric)
             {
-                box.BorderThickness = cpuLimited ? new Thickness(1) : new Thickness(0, 0, 1, 0);
+                // The limit brush follows the theme, so it is reapplied each tick; the "Line" reference only on change.
                 if (cpuLimited)
+                {
+                    box.BorderThickness = new Thickness(1);
                     box.BorderBrush = CpuMetric.LimitBrush;
-                else
+                }
+                else if (cpuChanged)
+                {
+                    box.BorderThickness = new Thickness(0, 0, 1, 0);
                     box.SetResourceReference(Border.BorderBrushProperty, "Line");
+                }
             }
     }
 

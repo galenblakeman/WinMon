@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Input;
 using WinMon.Controls;
 
@@ -130,8 +129,7 @@ public partial class MainWindow
                 ? new GridLength(1, GridUnitType.Star)
                 : new GridLength(0);
             readout.CopyReadingFrom(source);
-            var value = new TextRange(readout.ValueLabel.ContentStart, readout.ValueLabel.ContentEnd).Text;
-            var name = $"{readout.Label} {value}";
+            var name = $"{readout.Label} {readout.ValueText}";
             if (AutomationProperties.GetName(box) != name) AutomationProperties.SetName(box, name);
             var details = _metricDetails[source];
             var definition = details.Definition + "\n" + details.Peak;

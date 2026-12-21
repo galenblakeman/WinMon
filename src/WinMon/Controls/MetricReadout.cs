@@ -115,6 +115,10 @@ public sealed class MetricReadout : Grid
 
     internal void SetLimitMarker(MetricLimitMarker marker)
     {
+        // The limit brush follows the theme, so refresh it each call; the rest changes only with the marker.
+        _limitIcon.Stroke = LimitBrush;
+        if (marker == MetricLimitMarker.Performance) DetailLabel.Foreground = LimitBrush;
+        if (marker == _limitMarker) return;
         _limitMarker = marker;
         var visible = marker != MetricLimitMarker.None;
         _limitIcon.Data = marker == MetricLimitMarker.Performance
@@ -127,10 +131,7 @@ public sealed class MetricReadout : Grid
                 ? Strings.ThermalLimit
                 : "");
         AutomationProperties.SetHelpText(_limitIcon, AutomationProperties.GetName(_limitIcon));
-        _limitIcon.Stroke = LimitBrush;
-        if (marker == MetricLimitMarker.Performance)
-            DetailLabel.Foreground = LimitBrush;
-        else
+        if (marker != MetricLimitMarker.Performance)
             DetailLabel.SetResourceReference(TextBlock.ForegroundProperty, "Text");
     }
 
@@ -402,14 +403,19 @@ public sealed class MetricReadout : Grid
     internal void CopyReadingFrom(MetricReadout source)
     {
         if (Label != source.Label) Label = source.Label;
-        if (source.ValueLabel.Inlines.Count == 2 && source.ValueLabel.Inlines.FirstInline == source._number &&
-            source.ValueLabel.Inlines.LastInline == source._unit)
+        if (source.ShowsRuns)
             ShowValue(source._number.Text, source._unit.Text.TrimStart());
         else if (ValueLabel.Text != source.ValueLabel.Text)
             ValueLabel.Text = source.ValueLabel.Text;
         if (DetailLabel.Text != source.DetailLabel.Text) DetailLabel.Text = source.DetailLabel.Text;
         SetLimitMarker(source._limitMarker);
     }
+
+    /// <summary>The displayed value as plain text, read without building a TextRange over the label.</summary>
+    internal string ValueText => ShowsRuns ? _number.Text + _unit.Text : ValueLabel.Text;
+
+    private bool ShowsRuns => ValueLabel.Inlines.Count == 2 && ValueLabel.Inlines.FirstInline == _number &&
+                              ValueLabel.Inlines.LastInline == _unit;
 
     private readonly Run _number = new();
     private readonly Run _unit = new() { FontSize = 16 };
