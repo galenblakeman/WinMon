@@ -29,8 +29,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         };
         typeof(MainWindow).GetMethod("OpenPerformanceLogsFolder", LifecycleMembers)!
             .CreateDelegate<Action>(ui.Window)();
-        FinishWindowCheck(requested.Task);
-        FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+        TestDispatcher.Run(() => requested.Task);
+        TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
         var start = requested.Task.Result;
         Assert.That(start.FileName, Is.EqualTo(folder));
         Assert.That(start.UseShellExecute, Is.True);
@@ -48,7 +48,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var change = typeof(MainWindow).GetMethod("ChangeCpuTemperatureMonitoringAsync", LifecycleMembers)!
             .CreateDelegate<Func<bool, CancellationToken, Task<SensorMonitoringChangeResult>>>(ui.Window);
         var unavailable = change(true, default);
-        FinishWindowCheck(unavailable);
+        TestDispatcher.Run(() => unavailable);
         Assert.That(unavailable.Result.State, Is.EqualTo(SensorSetupBroker.Supported
             ? SensorMonitoringState.SetupUnavailable
             : SensorMonitoringState.StoreUnavailable));
@@ -66,20 +66,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             var restore = typeof(MainWindow).GetMethod("StartCpuTemperatureRestore", LifecycleMembers)!
                 .CreateDelegate<Func<CpuTemperatureClient, Task>>(ui.Window);
-            FinishWindowCheck(restore(client));
+            TestDispatcher.Run(() => restore(client));
             Assert.That(restores, Is.EqualTo(1));
             var disabled = change(false, default);
-            FinishWindowCheck(disabled);
+            TestDispatcher.Run(() => disabled);
             Assert.That(disabled.Result.Success, Is.True);
             Assert.That(ui.Window.Preferences.CpuTemperatureMonitoringEnabled, Is.False);
             var saved = new PreferenceStore(Path.Combine(_directory, "settings.json")).LoadAsync();
-            FinishWindowCheck(saved);
+            TestDispatcher.Run(() => saved);
             Assert.That(saved.Result.CpuTemperatureMonitoringEnabled, Is.False);
         }
         finally
         {
             field.SetValue(ui.Window, null);
-            FinishWindowCheck(client.DisposeAsync().AsTask());
+            TestDispatcher.Run(() => client.DisposeAsync().AsTask());
         }
     }
 }

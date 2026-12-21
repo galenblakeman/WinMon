@@ -81,7 +81,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         Assert.That(probe.Heading.Text, Is.EqualTo(expected));
         Assert.That(probe.Window.Title, Is.EqualTo(Strings.ProcessProperties + " — " + snapshot.Process.Name));
         probe.Show();
-        Pump(probe.Ready.Task);
+        TestDispatcher.Run(() => probe.Ready.Task);
         probe.ClickCopy();
         Assert.That(probe.Copies.Single(), Does.Contain(snapshot.Process.Name));
     }
@@ -117,13 +117,13 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         Assert.That(requested, Is.SameAs(Snapshot));
         if (!immediate)
         {
-            Pump(controlled.Started.Task);
+            TestDispatcher.Run(() => controlled.Started.Task);
             Assert.That(probe.Copy.IsEnabled, Is.False);
             if (state == "available") probe.Capture("pending");
-            Pump(Task.Run(() => controlled.Result.TrySetResult(inspection)));
+            TestDispatcher.Run(() => Task.Run(() => controlled.Result.TrySetResult(inspection)));
         }
 
-        Pump(probe.Ready.Task);
+        TestDispatcher.Run(() => probe.Ready.Task);
         var expected = (Snapshot with { Inspection = inspection }).Format();
         Assert.That(probe.Details.Text, Is.EqualTo(expected));
         Assert.That(probe.Details.Text, Does.Not.Contain(Strings.ProcessReadingDetails));
@@ -149,14 +149,14 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         using var controlled = new ControlledReader();
         using var probe = new PropertiesProbe(Snapshot, controlled.Read);
         probe.Show();
-        Pump(controlled.Started.Task);
+        TestDispatcher.Run(() => controlled.Started.Task);
         var pending = probe.Details.Text;
         if (completeInClosedEvent)
             probe.Window.Closed += (_, _) => controlled.Result.TrySetResult(Available);
 
         probe.Close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         if (!completeInClosedEvent) controlled.Result.TrySetResult(Available);
-        Pump(controlled.Delivered.Task);
+        TestDispatcher.Run(() => controlled.Delivered.Task);
 
         Assert.That(probe.Window.IsVisible, Is.False);
         Assert.That(probe.Details.Text, Is.EqualTo(pending));
@@ -175,17 +175,17 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         using var second = new PropertiesProbe(secondSnapshot, secondReader.Read);
         first.Show();
         second.Show();
-        Pump(firstReader.Started.Task);
-        Pump(secondReader.Started.Task);
+        TestDispatcher.Run(() => firstReader.Started.Task);
+        TestDispatcher.Run(() => secondReader.Started.Task);
         var secondInspection = Available with { CommandLine = "second-owned.exe --second" };
 
         secondReader.Result.SetResult(secondInspection);
-        Pump(second.Ready.Task);
+        TestDispatcher.Run(() => second.Ready.Task);
         Assert.That(first.Copy.IsEnabled, Is.False);
         Assert.That(first.Details.Text, Does.Contain(Strings.ProcessReadingDetails));
         second.ClickCopy();
         firstReader.Result.SetResult(Available);
-        Pump(first.Ready.Task);
+        TestDispatcher.Run(() => first.Ready.Task);
         first.ClickCopy();
 
         Assert.That(firstReader.Request, Is.SameAs(Snapshot));
@@ -201,7 +201,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         var original = new InvalidOperationException("Owned copy failure");
         using var probe = new PropertiesProbe(Snapshot, _ => Task.FromResult(Available), _ => throw original);
         probe.Show();
-        Pump(probe.Ready.Task);
+        TestDispatcher.Run(() => probe.Ready.Task);
         var report = probe.Details.Text;
 
         Assert.That(Assert.Throws<InvalidOperationException>(probe.ClickCopy), Is.SameAs(original));
@@ -227,7 +227,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         using var probe = new PropertiesProbe(Snapshot, read);
         Assert.That(Snapshot.Process.ProcessId, Is.Zero);
         probe.Show();
-        Pump(probe.Ready.Task);
+        TestDispatcher.Run(() => probe.Ready.Task);
 
         Assert.That(calls, Is.EqualTo(nullTask ? 1 : 0));
         Assert.That(probe.Details.Text, Is.EqualTo((Snapshot with { Inspection = Unavailable }).Format()));
@@ -263,7 +263,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         public void Dispose()
         {
             Result.TrySetResult(Unavailable);
-            if (Calls > 0) Pump(Delivered.Task);
+            if (Calls > 0) TestDispatcher.Run(() => Delivered.Task);
         }
     }
 
@@ -313,7 +313,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         internal void Show()
         {
             Window.Show();
-            Pump(Loaded.Task);
+            TestDispatcher.Run(() => Loaded.Task);
         }
 
         internal void ClickCopy()
@@ -325,7 +325,7 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         {
             var directory = TestContext.Parameters.Get("PropertiesReadArtifactDirectory", "");
             if (directory.Length == 0) return;
-            Pump(Rendered.Task);
+            TestDispatcher.Run(() => Rendered.Task);
             Window.UpdateLayout();
             Directory.CreateDirectory(directory);
             var image = new RenderTargetBitmap((int)Math.Ceiling(Window.ActualWidth),
@@ -345,18 +345,4 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         }
     }
 
-    private static void Pump(Task task)
-    {
-        var bounded = task.WaitAsync(TimeSpan.FromSeconds(10));
-        if (!bounded.IsCompleted)
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            var frame = new DispatcherFrame();
-            _ = bounded.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-            Dispatcher.PushFrame(frame);
-        }
-
-        bounded.GetAwaiter().GetResult();
-    }
 }

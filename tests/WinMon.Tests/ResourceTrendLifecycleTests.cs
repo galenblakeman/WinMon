@@ -16,56 +16,30 @@ public sealed class ResourceTrendLifecycleTests
 {
     private string _directory = null!;
     private PreferenceStore _store = null!;
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
-    private readonly List<object> _addedResources = [];
 
     [SetUp]
     public void SetUp()
     {
         _directory = Path.Combine(Path.GetTempPath(), "WinMon.Trends-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-            {
-                app.Resources[key] = new Style();
-                _addedResources.Add(key);
-            }
-
-        if (!app.Resources.Contains("TitleBarButtonText"))
-        {
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-            _addedResources.Add("TitleBarButtonText");
-        }
-
-        if (!app.Resources.Contains(typeof(Button)))
-        {
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
-            _addedResources.Add(typeof(Button));
-        }
-
         _store = new PreferenceStore(Path.Combine(_directory, "settings.json"));
-        _window = new MainWindow(false, preferenceStore: _store);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow(false, store: _store);
+        _window = _ui.Window;
     }
 
     [TearDown]
     public void TearDown()
     {
-        _window?.CloseForFixture();
-        foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
-        _addedResources.Clear();
+        _ui?.Dispose();
         if (Directory.Exists(_directory)) Directory.Delete(_directory, true);
     }
 
     [Test]
     public void LiveOnlyRecording_CheckpointReloadAndDisabledPreferencePreserveObservedTotals()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             await _window.LoadResourceTrendsForFixtureAsync();
             var sample = Sample();
@@ -91,7 +65,7 @@ public sealed class ResourceTrendLifecycleTests
     [Test]
     public void Clear_BeforeStartupLoad_WaitsAndCannotRestoreDeletedHistory()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var saved = new ResourceTrendArchive();
             saved.Add(Sample());
@@ -134,7 +108,7 @@ public sealed class ResourceTrendLifecycleTests
     [Test]
     public void Clear_DuringStartupLoad_SharesTheReadAndClearsItsResult()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var saved = new ResourceTrendArchive();
             saved.Add(Sample());
@@ -171,7 +145,7 @@ public sealed class ResourceTrendLifecycleTests
     [Test]
     public void RejectedArchive_IsPreservedUntilExplicitClearThenSavingRecovers()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var rejected = Encoding.UTF8.GetBytes("{\"SchemaVersion\":999,\"Buckets\":[]}");
             await File.WriteAllBytesAsync(_store.ResourceTrendArchivePath, rejected);
@@ -197,7 +171,7 @@ public sealed class ResourceTrendLifecycleTests
     [Test]
     public void WriterContention_KeepsCurrentSessionReadingsWithoutReplacingArchive()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var archive = new ResourceTrendArchive();
             archive.Add(Sample());
@@ -218,7 +192,7 @@ public sealed class ResourceTrendLifecycleTests
     [Test]
     public void Clear_WaitsForPendingCheckpointAndDoesNotResetUsage()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             await _window.LoadResourceTrendsForFixtureAsync();
             _window.RecordResourceTrendForFixture(Sample());
@@ -244,7 +218,7 @@ public sealed class ResourceTrendLifecycleTests
     [Test]
     public void FailedCheckpoint_RetainsMemoryAndReportsUnsavedReadings()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             await _window.LoadResourceTrendsForFixtureAsync();
             _window.RecordResourceTrendForFixture(Sample());
@@ -265,7 +239,7 @@ public sealed class ResourceTrendLifecycleTests
     [Test]
     public void FailedClear_PreservesReadingsAndAllowsALaterCheckpoint()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             await _window.LoadResourceTrendsForFixtureAsync();
             _window.RecordResourceTrendForFixture(Sample());
@@ -277,30 +251,6 @@ public sealed class ResourceTrendLifecycleTests
             await _window.SaveResourceTrendsForFixtureAsync();
             Assert.That(File.Exists(_store.ResourceTrendArchivePath), Is.True);
         });
-    }
-
-    private static void Run(Func<Task> action)
-    {
-        var previousContext = SynchronizationContext.Current;
-        var dispatcher = Dispatcher.CurrentDispatcher;
-        try
-        {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            var task = action();
-            if (!task.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-            }
-
-            task.GetAwaiter().GetResult();
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(previousContext);
-        }
     }
 
     private static MonitorSample Sample()

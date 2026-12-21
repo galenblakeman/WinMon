@@ -218,8 +218,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             {
                 _fixture = new ActionDrawerDiagnostic(directory);
                 InstallDesignActionStyles();
-                typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(Window, true);
+                Window.PreferencesLoaded = true;
                 Window.UpdateLayout();
                 Recording = new MainDiagnosticRecording(Window, true);
             }

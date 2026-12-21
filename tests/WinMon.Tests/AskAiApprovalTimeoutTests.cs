@@ -23,12 +23,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
-        FinishWindowCheck(window.AskAi.AskAiAsync("Tell me a story about a private project.", client, _ => "fixture-key"));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync("Tell me a story about a private project.", client, _ => "fixture-key"));
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
 
         window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Provider = AiProvider.Claude } };
         panel.DataModeAuto.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        FinishWindowCheck(window.AskAi.AskAiAsync("Show disk capacity", client, UnexpectedProviderKey,
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync("Show disk capacity", client, UnexpectedProviderKey,
             readDiskCapacity: _ => [new("R:", 100L << 30, 3L << 30)]));
 
         var pending = window.AskAi.AskAiAsync("Continue the story.", client, _ => "fixture-key");
@@ -37,7 +38,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.ReadingValues.Text, Does.Contain("private project").And.Contain("R:"));
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
         panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
     }
 
@@ -58,14 +59,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.ReadingValues.Text, Does.Contain(process));
         Assert.That(handler.Payloads, Is.Empty);
         panel.DataModeAuto.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(panel.DataModeAuto.IsChecked, Is.True);
         Assert.That(handler.Payloads.Single(), Does.Contain(process));
         var transcript = panel.Lines;
         Assert.That(transcript[^1].AutoApproval, Is.EqualTo(Strings.Format(Strings.AiAutoSendEvidence, "OpenAI")));
 
         panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(Ask());
+        TestDispatcher.Run(() => Ask());
         Assert.That(handler.Payloads, Has.Count.EqualTo(2));
         Assert.That(handler.Payloads[^1], Does.Contain(process));
 
@@ -78,7 +79,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.ApproveReadings.Content, Is.EqualTo(Strings.AiSendChat));
         Assert.That(handler.Payloads, Has.Count.EqualTo(2));
         panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(transfer);
+        TestDispatcher.Run(() => transfer);
         panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         window.Preferences = window.Preferences with { Ai = openAi };
         Assert.That(panel.DataModeAuto.IsChecked, Is.True);
@@ -86,9 +87,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.DataModeOff.IsChecked, Is.True);
         window.Preferences = window.Preferences with { Ai = openAi };
 
-        FinishWindowCheck((Task)ui.Field("_settingsWriteTask").GetValue(window)!);
+        TestDispatcher.Run(() => window._settingsWriteTask);
         var read = window.Store.LoadAsync();
-        FinishWindowCheck(read);
+        TestDispatcher.Run(() => read);
         var saved = read.GetAwaiter().GetResult();
         Assert.That(saved.AiDataSharing?.For(AiProvider.OpenAi), Is.EqualTo(AiDataMode.AutoApprove));
         Assert.That(saved.AiDataSharing?.For(AiProvider.Claude), Is.EqualTo(AiDataMode.Off));
@@ -98,12 +99,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(handler.Payloads, Has.Count.EqualTo(2));
         panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        FinishWindowCheck(reviewed);
+        TestDispatcher.Run(() => reviewed);
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Collapsed));
 
-        FinishWindowCheck(Ask());
+        TestDispatcher.Run(() => Ask());
         Assert.That(handler.Payloads[^1], Does.Not.Contain(process).And.Not.Contain("read_winmon_data"));
-        FinishWindowCheck((Task)ui.Field("_settingsWriteTask").GetValue(window)!);
+        TestDispatcher.Run(() => window._settingsWriteTask);
 
         Task Ask() => window.AskAi.AskAiAsync(question, client, _ => "fixture-key", () =>
             new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 47.3,
@@ -131,7 +132,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(handler.Payloads, Is.Empty);
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
         var transcript = panel.Lines;
@@ -171,19 +172,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             panel.Prompt.Text = question;
             var pending = ui.Window.AskAi.AskAiAsync(question, client, _ => "fixture-key", ApprovalSample, requestClock: clock);
-            FinishWindowCheck(handler.ToolStarted.Task);
+            TestDispatcher.Run(() => handler.ToolStarted.Task);
             clock.Advance(TimeSpan.FromSeconds(119));
             handler.ReturnToolCall.TrySetResult();
-            FinishWindowCheck(reviewOpened.Task);
+            TestDispatcher.Run(() => reviewOpened.Task);
 
             clock.Advance(TimeSpan.FromMinutes(5));
-            FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(handler.Calls, Is.EqualTo(1));
             Assert.That(pending.IsCompleted, Is.False);
 
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            FinishWindowCheck(handler.ContinuationStarted.Task);
+            TestDispatcher.Run(() => handler.ContinuationStarted.Task);
             var providerToken = handler.ContinuationStarted.Task.GetAwaiter().GetResult();
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(handler.Calls, Is.EqualTo(2));
@@ -192,7 +193,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(providerToken.IsCancellationRequested, Is.False);
             clock.Advance(TimeSpan.FromSeconds(1));
             Assert.That(providerToken.IsCancellationRequested, Is.True);
-            FinishWindowCheck(pending);
+            TestDispatcher.Run(() => pending);
             Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiConnectionProblem));
             Assert.That(panel.Lines[^1].WinMonData, Does.Contain("47.3%"));
         }
@@ -218,7 +219,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var pending = ui.Window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "fixture-key",
             ApprovalSample, requestClock: clock);
         clock.Advance(TimeSpan.FromMinutes(5));
-        FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+        TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
 
         Button control;
@@ -229,12 +230,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             case "close": control = panel.CloseChat; break;
             default:
                 panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-                FinishWindowCheck(pending);
+                TestDispatcher.Run(() => pending);
                 AssertCanceled();
                 return;
         }
         control.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         AssertCanceled();
 
         void AssertCanceled()

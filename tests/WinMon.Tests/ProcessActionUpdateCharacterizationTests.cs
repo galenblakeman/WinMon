@@ -55,8 +55,8 @@ public sealed class ProcessActionUpdateCharacterizationTests
             Assert.That(Text(bar, detail).ToolTip, Is.EqualTo(detail));
             Assert.That(Status(bar).Text, Is.EqualTo(historical ? Strings.ProcessHistoricalView : Strings.LiveMode));
             Assert.That(((Border)Status(bar).Parent).Visibility, Is.EqualTo(Visibility.Visible));
-            Assert.That(Descendants(bar).OfType<Image>().Single().Visibility, Is.EqualTo(Visibility.Visible));
-            Assert.That(Descendants(bar).OfType<Image>().Single().Source, Is.SameAs(ProcessIconProvider.Fallback));
+            Assert.That(TestTree.Logical<Image>(bar).Single().Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(TestTree.Logical<Image>(bar).Single().Source, Is.SameAs(ProcessIconProvider.Fallback));
             Assert.That(Button(bar, grouped ? Strings.EndProcessGroup : Strings.EndProcess).IsEnabled,
                 Is.EqualTo(available && !historical && canEnd));
             Assert.That(Button(bar, Strings.Properties).IsEnabled, Is.True);
@@ -87,7 +87,7 @@ public sealed class ProcessActionUpdateCharacterizationTests
         bar.Resources["Line"] = Brushes.Gray;
         bar.Resources["Accent"] = Brushes.Red;
         bar.Update(Snapshot, true, true, true, true);
-        var accent = Descendants(bar).OfType<Border>()
+        var accent = TestTree.Logical<Border>(bar)
             .Single(border => border.CornerRadius == new CornerRadius(3, 0, 0, 3));
         Assert.That(accent.Background, Is.SameAs(Brushes.Red));
         var requests = 0;
@@ -102,7 +102,7 @@ public sealed class ProcessActionUpdateCharacterizationTests
             Assert.That(bar.Detail, Is.Empty);
             Assert.That(Status(bar).Text, Is.EqualTo(Strings.MissingReading));
             Assert.That(((Border)Status(bar).Parent).Visibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That(Descendants(bar).OfType<Image>().Single().Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(TestTree.Logical<Image>(bar).Single().Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(accent.Background, Is.SameAs(Brushes.Gray));
             Assert.That(new[]
                     { Strings.Properties, Strings.CopyDetails, Strings.MoreActions + " ▾", Strings.EndProcess }
@@ -189,28 +189,20 @@ public sealed class ProcessActionUpdateCharacterizationTests
 
     private static Button Button(ProcessActionBar bar, string label)
     {
-        return Descendants(bar).OfType<Button>()
+        return TestTree.Logical<Button>(bar)
             .Single(button => Equals(button.Content, label));
     }
 
     private static TextBlock Text(ProcessActionBar bar, string value)
     {
-        return Descendants(bar).OfType<TextBlock>()
+        return TestTree.Logical<TextBlock>(bar)
             .Single(text => text.Text == value);
     }
 
     private static TextBlock Status(ProcessActionBar bar)
     {
-        return Descendants(bar).OfType<TextBlock>()
+        return TestTree.Logical<TextBlock>(bar)
             .Single(text => text.Parent is Border);
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
-    }
 }

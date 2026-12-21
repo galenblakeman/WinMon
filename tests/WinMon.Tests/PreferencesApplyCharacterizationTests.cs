@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
@@ -20,7 +19,7 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class PreferencesApplyCharacterizationTests
 {
-    private readonly Dictionary<object, object?> _resources = [];
+    private TestMainWindow? _ui;
     private MainWindow? _window;
     private string _directory = null!;
     private PreferenceStore _store = null!;
@@ -40,36 +39,13 @@ public sealed class PreferencesApplyCharacterizationTests
         _directory = Path.Combine(Path.GetTempPath(), "WinMon.PreferencesApply." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
         _store = new PreferenceStore(Path.Combine(_directory, "settings.json"));
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-                app.Resources[key] = new Style();
-        if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
-        if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
     }
 
     [TearDown]
     public void TearDown()
     {
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-            _window = null;
-        }
-
-        var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
-            resources.Remove(key);
-        foreach (var (key, value) in _resources) resources[key] = value;
-        _resources.Clear();
+        _window = null;
+        _ui?.Dispose();
         CultureInfo.CurrentCulture = _formats;
         CultureInfo.CurrentUICulture = _uiCulture;
         CultureInfo.DefaultThreadCurrentUICulture = _defaultUiCulture;
@@ -92,8 +68,8 @@ public sealed class PreferencesApplyCharacterizationTests
 
     private MainWindow Window(PreferenceStore? store = null)
     {
-        _window = new MainWindow(true, preferenceStore: store ?? _store);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow(store: store ?? _store);
+        _window = _ui.Window;
         _window.Preferences = Preferences();
         return _window;
     }
@@ -101,7 +77,7 @@ public sealed class PreferencesApplyCharacterizationTests
     [Test]
     public void ExplicitCredentialRemovalPersistsBothClearedProviderReferences()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var window = Window();
             var opened = window.Preferences;
@@ -128,7 +104,7 @@ public sealed class PreferencesApplyCharacterizationTests
     [TestCase(true)]
     public void SavePersistsTheConfirmedSnapshotAndAppliesDialogFieldsToCurrentChoices(bool reset)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var window = Window();
             var opened = window.Preferences;
@@ -194,7 +170,7 @@ public sealed class PreferencesApplyCharacterizationTests
     [TestCase(true)]
     public void NormalHistoryAndItsTemporaryAreDeletedOnlyWhenRestartHistoryIsDisabled(bool keepHistory)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var window = Window();
             var normal = _store.NormalHistoryPath;
@@ -221,7 +197,7 @@ public sealed class PreferencesApplyCharacterizationTests
     public void ResourceTrendContinuityBreaksExactlyWhenThePreferenceChanges(
         [Values(false, true)] bool wasEnabled, [Values(false, true)] bool enabled)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var window = Window();
             window.Preferences = window.Preferences with { KeepResourceTrends = wasEnabled };
@@ -255,7 +231,7 @@ public sealed class PreferencesApplyCharacterizationTests
     [TestCase("destination-directory")]
     public void SaveFailurePropagatesWithoutPublishingPreferencesOrDeletingHistory(string failure)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var blockedParent = Path.Combine(_directory, "blocked-parent");
             File.WriteAllText(blockedParent, "owned blocker");
@@ -300,7 +276,7 @@ public sealed class PreferencesApplyCharacterizationTests
     [Test]
     public void CancellationBeforeSaveKeepsTheExistingFilePreferencesAndHistory()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var window = Window();
             var before = window.Preferences;
@@ -335,7 +311,7 @@ public sealed class PreferencesApplyCharacterizationTests
     [Test]
     public void NullDiagnosticResultRetainsTheStoreArgumentExceptionAndCurrentState()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var window = Window();
             var before = window.Preferences;
@@ -359,27 +335,4 @@ public sealed class PreferencesApplyCharacterizationTests
         });
     }
 
-    private static void Run(Func<Task> action)
-    {
-        var previous = SynchronizationContext.Current;
-        var dispatcher = Dispatcher.CurrentDispatcher;
-        try
-        {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            var task = action();
-            if (!task.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-            }
-
-            task.GetAwaiter().GetResult();
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(previous);
-        }
-    }
 }

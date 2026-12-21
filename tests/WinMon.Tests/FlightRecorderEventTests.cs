@@ -349,9 +349,9 @@ public sealed class FlightRecorderEventTests
                 window.Width = width;
                 window.Height = height;
                 window.UpdateLayout();
-                var scroll = Descendants<ScrollViewer>(window.Crashes).Single();
+                var scroll = TestTree.Visual<ScrollViewer>(window.Crashes).Single();
                 var row = (ListViewItem)window.Crashes.ItemContainerGenerator.ContainerFromIndex(0);
-                var count = Descendants<TextBlock>(row)
+                var count = TestTree.Visual<TextBlock>(row)
                     .Single(text => text.Text.Contains("× · ", StringComparison.Ordinal));
                 Assert.Multiple(() =>
                 {
@@ -556,16 +556,6 @@ public sealed class FlightRecorderEventTests
         window.Resources["Surface"] = Brushes.Black;
         window.Resources["Text"] = Brushes.White;
         window.Show();
-    }
-
-    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            if (child is T match) yield return match;
-            foreach (var nested in Descendants<T>(child)) yield return nested;
-        }
     }
 
     private static IncidentEventResult Events(string provider, IncidentEventCoverageStatus coverage)

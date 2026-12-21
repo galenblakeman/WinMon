@@ -59,7 +59,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(panel.ReadingValues.Text, Does.Contain("47.3%"));
             Click(approve ? panel.ApproveReadings : panel.DeclineReadings);
-            FinishWindowCheck(pending);
+            TestDispatcher.Run(() => pending);
             Assert.That(provider.Payloads, Has.Count.EqualTo(approve ? 1 : 0));
             if (!approve) Assert.That(Conversation(ui)[^1], Is.SameAs(collected));
         }
@@ -75,7 +75,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
         using var failing = new ScriptedProvider(AiProvider.OpenAi, Says("")) { FinalStatus = HttpStatusCode.TooManyRequests };
         using var http = new HttpClient(failing);
-        FinishWindowCheck(window.AskAi.AskAiAsync("Which processes are using the most CPU right now?", new AiClient(http, http), _ => "key", ApprovalSample));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync("Which processes are using the most CPU right now?", new AiClient(http, http), _ => "key", ApprovalSample));
         Assert.That(Conversation(ui), Is.Empty);
         Assert.That(panel.RetryQuestion.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
 
@@ -99,7 +100,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(provider);
         var pending = ui.Window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
         Click(panel.ApproveReadings);
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(Conversation(ui)[^1].WinMonData, Does.Contain("47.3%"), panel.Status.Text);
     }
 
@@ -107,7 +108,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         var provider = new ScriptedProvider(name, replies);
         using var http = new HttpClient(provider);
-        FinishWindowCheck(ui.Window.AskAi.RetryAskAiAsync(reply, new AiClient(http, http), _ => "key"));
+        TestDispatcher.Run(() => ui.Window.AskAi.RetryAskAiAsync(reply, new AiClient(http, http), _ => "key"));
         return provider;
     }
 

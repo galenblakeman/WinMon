@@ -88,7 +88,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void MetricCaptureDiagnosticWorkflowCapturesBothModesAndRestoresFullView()
     {
         using var fixture = new MetricCaptureDiagnostic(_directory, activate: true);
-        FinishWindowCheck(fixture.Workflow());
+        TestDispatcher.Run(() => fixture.Workflow());
         foreach (var name in new[] { "cpu", "cpu-thermal", "memory", "disk", "gpu" })
         {
             fixture.AssertPng(name, false);
@@ -231,7 +231,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 if (!showWindow) return;
                 Window.Show();
                 if (activate) Window.Activate();
-                FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+                TestDispatcher.Run(() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             }
             catch
             {

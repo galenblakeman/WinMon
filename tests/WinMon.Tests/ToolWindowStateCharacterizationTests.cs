@@ -206,7 +206,7 @@ public sealed class ToolWindowStateCharacterizationTests
                 record(new StressWork(TimeSpan.TicksPerMinute, 2_000_000, 0));
                 return Task.FromResult(StressOutcome.Completed);
             });
-            PumpStressDispatcher(starting);
+            TestDispatcher.Run(() => starting);
             Assert.That(window.Settings.IsEnabled, Is.True);
             Assert.That(window.Footer.CopyButton.IsEnabled, Is.True);
             Assert.That(window.ThroughputHeader.Text,
@@ -231,7 +231,7 @@ public sealed class ToolWindowStateCharacterizationTests
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
             window.CpuMode.IsChecked = true;
             window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            PumpStressDispatcher(WaitForAsync(() =>
+            TestDispatcher.Run(() => WaitForAsync(() =>
                 window.Adapters.ItemsSource is not null && window.ProcessorPreview.ItemsSource is not null));
             Assert.That(window.GpuMode.IsEnabled, Is.EqualTo(window.Adapters.Items.Count > 0));
             window.ClosePage();
@@ -249,21 +249,6 @@ public sealed class ToolWindowStateCharacterizationTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
         while (!condition()) await Task.Delay(20, timeout.Token);
-    }
-
-    private static void PumpStressDispatcher(Task work)
-    {
-        if (!work.IsCompleted)
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            var frame = new DispatcherFrame();
-            work = work.WaitAsync(TimeSpan.FromSeconds(10));
-            _ = work.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            Dispatcher.PushFrame(frame);
-        }
-
-        work.GetAwaiter().GetResult();
     }
 
     [Test]

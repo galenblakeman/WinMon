@@ -43,7 +43,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(FlightRecorderWindow.ListSavedIncidents(_directory, default), Is.Empty);
 
         panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(clock.WaitForDelayAsync(TimeSpan.FromSeconds(60), timeout.Token, 1));
+        TestDispatcher.Run(() => clock.WaitForDelayAsync(TimeSpan.FromSeconds(60), timeout.Token, 1));
         AddRecordingSample(window.Session, prior.AddSeconds(1), 98); // Delivered late from before approval.
         var afterApproval = DateTimeOffset.UtcNow;
         clock.Advance(TimeSpan.FromSeconds(1));
@@ -53,7 +53,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(FlightRecorderWindow.ListSavedIncidents(_directory, default), Is.Empty);
         clock.Advance(TimeSpan.FromSeconds(1));
         AddRecordingSample(window.Session, afterApproval.AddSeconds(59), 100); // Arrived after the deadline.
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         var file = FlightRecorderWindow.ListSavedIncidents(_directory, default).Single();
         var incident = IncidentRecording.Load(file.Path);
@@ -84,18 +84,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         AddRecordingSample(window.Session, DateTimeOffset.UtcNow.AddSeconds(-3), 99);
         var pending = window.AskAi.AskAiAsync("Sample performance for 3 seconds", new AiClient(http, http),
             UnexpectedProviderKey, requestClock: clock);
-        FinishWindowCheck(clock.WaitForDelayAsync(TimeSpan.FromSeconds(3), timeout.Token, 1));
+        TestDispatcher.Run(() => clock.WaitForDelayAsync(TimeSpan.FromSeconds(3), timeout.Token, 1));
         var start = DateTimeOffset.UtcNow;
         clock.Advance(TimeSpan.FromSeconds(1));
         AddRecordingSample(window.Session, start.AddSeconds(1), 71);
         clock.Advance(TimeSpan.FromSeconds(1));
         AddRecordingSample(window.Session, start.AddSeconds(2), 42);
         clock.Advance(TimeSpan.FromSeconds(1));
-        FinishWindowCheck(WaitForPreview());
+        TestDispatcher.Run(() => WaitForPreview());
         Assert.That(panel.ReadingValues.Text, Does.Contain("71.0").And.Not.Contain("99.0"));
         Assert.That(handler.Payloads, Is.Empty);
         panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(handler.Payloads, Is.Empty);
 
         async Task WaitForPreview()
@@ -125,14 +125,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(panel.ReadingValues.Text, Does.Contain("90"));
         panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(clock.WaitForDelayAsync(TimeSpan.FromSeconds(5), timeout.Token, 1));
+        TestDispatcher.Run(() => clock.WaitForDelayAsync(TimeSpan.FromSeconds(5), timeout.Token, 1));
         var start = DateTimeOffset.UtcNow;
         clock.Advance(TimeSpan.FromSeconds(1));
         AddRecordingSample(window.Session, start.AddSeconds(1), 95);
         clock.Advance(TimeSpan.FromSeconds(1));
         AddRecordingSample(window.Session, start.AddSeconds(2), reachesThreshold ? 96 : 40);
         clock.Advance(TimeSpan.FromSeconds(3));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         var files = FlightRecorderWindow.ListSavedIncidents(_directory, default);
         if (reachesThreshold)
         {
@@ -170,9 +170,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             AiSavedMessage.From(new("user", "Record the next 60 seconds")),
             AiSavedMessage.From(new("assistant", "Recording complete") { RecordedIncidentId = id, UsesWinMonContext = true })
         ]);
-        FinishWindowCheck(history.SaveAsync(saved));
+        TestDispatcher.Run(() => history.SaveAsync(saved));
         var read = history.ReadChatAsync(saved.Id);
-        FinishWindowCheck(read);
+        TestDispatcher.Run(() => read);
         var reopened = read.Result!;
         Assert.That(reopened.Messages[^1].Restore().RecordedIncidentId, Is.EqualTo(id));
         window.AskAi.SelectAskAiChat(reopened);
@@ -184,10 +184,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(analyze.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(analyze.IsEnabled, Is.True);
         analyze.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(WaitForAsync(() => panel.ReadingPreview.Visibility == Visibility.Visible));
+        TestDispatcher.Run(() => WaitForAsync(() => panel.ReadingPreview.Visibility == Visibility.Visible));
         Assert.That(panel.ReadingValues.Text, Does.Contain($"#{id}").And.Contain("87.0%").And.Not.Contain("private-recording"));
         panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(WaitForAsync(() => panel.ReadingPreview.Visibility != Visibility.Visible));
+        TestDispatcher.Run(() => WaitForAsync(() => panel.ReadingPreview.Visibility != Visibility.Visible));
 
         static async Task WaitForAsync(Func<bool> condition)
         {
@@ -223,7 +223,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         else
         {
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            FinishWindowCheck(clock.WaitForDelayAsync(TimeSpan.FromSeconds(60), timeout.Token, 1));
+            TestDispatcher.Run(() => clock.WaitForDelayAsync(TimeSpan.FromSeconds(60), timeout.Token, 1));
             if (outcome == "stop")
             {
                 AddRecordingSample(window.Session, DateTimeOffset.UtcNow, 90);
@@ -233,7 +233,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 clock.Advance(TimeSpan.FromSeconds(60));
         }
 
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(panel.Status.Text, Is.EqualTo(outcome switch
         {
             "empty" => Strings.AiRecordingNoReadings,

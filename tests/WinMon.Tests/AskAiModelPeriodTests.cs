@@ -26,7 +26,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var periods = new List<DateTime>();
 
         // A German question gives the cloud model nothing but its own understanding of the period.
-        FinishWindowCheck(window.AskAi.AskAiAsync(cloud ? "Welche Programme sind gestern abgestürzt?" : "Did anything crash yesterday?",
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync(cloud ? "Welche Programme sind gestern abgestürzt?" : "Did anything crash yesterday?",
             new AiClient(http, http), _ => "key", readCrashes: (start, end, _) =>
             {
                 periods.AddRange([start.LocalDateTime, end.LocalDateTime]);

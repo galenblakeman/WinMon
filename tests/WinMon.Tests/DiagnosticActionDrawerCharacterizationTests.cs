@@ -154,7 +154,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new ActionDrawerDiagnostic(_directory);
         var original = fixture.Window.Preferences;
-        FinishWindowCheck(fixture.Run());
+        TestDispatcher.Run(() => fixture.Run());
         fixture.AssertRestored(original);
         foreach (var name in new[] { "open", "collapsed-dark", "collapsed-light" })
         {
@@ -198,7 +198,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 {
                     var process = new ProcessUsage(int.MaxValue - 500, 100, "owned drawer process", 3, 1_048_576)
                         { HasAppWindow = true, ThreadCount = 7, HandleCount = 11 };
-                    FinishWindowCheck(ProcessIconProvider.GetAsync(process));
+                    TestDispatcher.Run(() => ProcessIconProvider.GetAsync(process));
                     Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 7, [process], 0)
                         { Resources = new ResourceSample { ProcessCount = 7, ThreadCount = 70, HandleCount = 700 } });
                     Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(2), 9, [process], 0)

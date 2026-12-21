@@ -150,7 +150,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var scope = ServiceActionOperations.OverrideForTests(operations);
         InvokeServiceAction(ui, "start", whilePending: () =>
         {
-            FinishWindowCheck(entered.Task);
+            TestDispatcher.Run(() => entered.Task);
             Assert.That(ui.Window.ServiceView.Notice.Text, Is.EqualTo(Strings.ServiceActionInProgress));
             InvokeServiceAction(ui, "stop");
             Assert.That(operations.Calls.Count, Is.EqualTo(1));
@@ -177,7 +177,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var scope = ServiceActionOperations.OverrideForTests(operations);
         InvokeServiceAction(ui, "start", whilePending: () =>
         {
-            FinishWindowCheck(entered.Task);
+            TestDispatcher.Run(() => entered.Task);
             Assert.That(operations.Calls.Single().Token, Is.EqualTo(ui.Window.Lifetime.Token));
             Assert.That(ui.Window.ServiceView.Notice.Text, Is.EqualTo(Strings.ServiceActionInProgress));
             ui.Window.Lifetime.Cancel();

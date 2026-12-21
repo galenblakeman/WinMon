@@ -256,7 +256,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 };
                 _window.Show();
                 Flush();
-                Pin = Descendants(View).OfType<Button>()
+                Pin = TestTree.Visual<Button>(View)
                     .Single(button => button.Name == "ServicePin" && button.IsVisible);
                 Check = (typeof(WindowDiagnostics).GetMethod("VerifyServicesScenarioToolbar",
                              BindingFlags.Static | BindingFlags.NonPublic)
@@ -276,7 +276,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal void Flush()
         {
             View.UpdateLayout();
-            FinishWindowCheck(View.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => View.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
         }
 
         internal Rect Bounds(FrameworkElement element)

@@ -21,7 +21,7 @@ public sealed class UsageFrameCharacterizationTests
     private static readonly ProcessUsage Process = new(8123, 100, "example.exe", 20, IoBytesPerSecond: 300)
         { ImagePath = @"C:\Apps\example.exe", GpuPercent = 25 };
 
-    private readonly List<object> _addedResources = [];
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
     private string _directory = null!;
     private PreferenceStore _store = null!;
@@ -32,48 +32,17 @@ public sealed class UsageFrameCharacterizationTests
         _directory = Path.Combine(Path.GetTempPath(), "WinMon.UsageFrames-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
         _store = new PreferenceStore(Path.Combine(_directory, "settings.json"));
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-            {
-                app.Resources[key] = new Style();
-                _addedResources.Add(key);
-            }
 
-        if (!app.Resources.Contains("TitleBarButtonText"))
-        {
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-            _addedResources.Add("TitleBarButtonText");
-        }
-
-        if (!app.Resources.Contains(typeof(Button)))
-        {
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
-            _addedResources.Add(typeof(Button));
-        }
-
-        _window = new MainWindow(false, preferenceStore: _store);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow(false, store: _store);
+        _window = _ui.Window;
         _window.Session.Usage.Reset(Start);
     }
 
     [TearDown]
     public void TearDown()
     {
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-        }
+        _ui?.Dispose();
 
-        foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
-        _addedResources.Clear();
         if (_directory is not null && Directory.Exists(_directory))
         {
             Assert.That(Path.GetDirectoryName(Path.GetFullPath(_directory)),
@@ -384,7 +353,7 @@ public sealed class UsageFrameCharacterizationTests
     [Category("Integration")]
     public void AnArchiveLoadFailureKeepsTheErrorNoticeWithoutDiscardingAnAvailablePeriod()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             await File.WriteAllTextAsync(_store.UsageArchivePath, "invalid archive");
             await _window.LoadUsageArchiveForFixtureAsync();
@@ -400,27 +369,4 @@ public sealed class UsageFrameCharacterizationTests
         });
     }
 
-    private static void Run(Func<Task> action)
-    {
-        var previous = SynchronizationContext.Current;
-        var dispatcher = Dispatcher.CurrentDispatcher;
-        try
-        {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            var task = action();
-            if (!task.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-            }
-
-            task.GetAwaiter().GetResult();
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(previous);
-        }
-    }
 }

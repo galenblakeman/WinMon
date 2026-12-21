@@ -21,7 +21,7 @@ public sealed class StoreBuildTests
             // Store builds have no Updates section, so this leaves the General section showing.
             window.ShowSection(SettingsSection.Updates);
             Assert.That(window.Section == SettingsSection.Updates, Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled));
-            var elements = Descendants(window).ToArray();
+            var elements = TestTree.Logical<DependencyObject>(window).ToArray();
             Assert.That(elements.OfType<CheckBox>().Any(c => Equals(c.Content, Strings.AutomaticallyCheckForUpdates)),
                 Is.EqualTo(UpdatePolicy.GitHubUpdatesEnabled));
             Assert.That(elements.OfType<Button>().Any(c => Equals(c.Content, Strings.CheckForUpdates)),
@@ -30,15 +30,6 @@ public sealed class StoreBuildTests
         finally
         {
             window.Close();
-        }
-    }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
         }
     }
 

@@ -29,10 +29,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     private static void FinishWindowTransfer(UpdateUi ui)
     {
-        FinishWindowCheck(WindowUpdateTransfer(ui) ??
+        TestDispatcher.Run(() => WindowUpdateTransfer(ui) ??
                           throw new AssertionException("Update now did not start its coordinator"));
         // Drain the async-void entry handler's continuation after its tracked coordinator has completed.
-        FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+        TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
     }
 
     [TestCase(false)]
@@ -92,7 +92,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return "99999.1.1";
         });
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         var outstanding = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (pending) ui.Field("_updateDownloadTask").SetValue(ui.Window, outstanding.Task);
         else ui.Window.IsClosing = true;
@@ -133,7 +133,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return version;
         });
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         var beforeReads = reads;
         var ownsGate = true;
         ui.Gate.Wait();
@@ -182,7 +182,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return Path.Combine(_directory, "unpublished-host.exe");
         });
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         for (var attempt = 1; attempt <= 2; attempt++)
         {
             ClickWindowUpdateNow(ui);
@@ -196,7 +196,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Directory.Exists(_directory), Is.False);
         }
 
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         AssertWindowOffer(ui.Window, "99999.1.1");
     }
 
@@ -218,7 +218,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 return Path.Combine(_directory, "unpublished-host.exe");
             });
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         fail = true;
         ClickWindowUpdateNow(ui);
         FinishWindowTransfer(ui);
@@ -247,7 +247,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 return Path.Combine(_directory, "unpublished-host.exe");
             });
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         AssertWindowOffer(ui.Window, version);
         version = "99999.1.2";
         ClickWindowUpdateNow(ui);
@@ -270,7 +270,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var key = TestUpdateSigningKey.Create();
         using var initial = WindowPreStagingClient(ui, key, () => "99999.1.1");
         ui.Attach(initial);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         var response =
             new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
@@ -311,7 +311,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(calls, Is.EqualTo(1));
             Assert.That(Directory.Exists(_directory), Is.False);
             ui.Attach(initial);
-            FinishWindowCheck(ui.Check(false, default));
+            TestDispatcher.Run(() => ui.Check(false, default));
             AssertWindowOffer(ui.Window, "99999.1.1");
         }
         finally
@@ -336,7 +336,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return "99999.1.1";
         });
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         var before = UpdateUiState(ui.Window);
         var beforeReads = reads;
         var ownsGate = true;
@@ -371,7 +371,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var key = TestUpdateSigningKey.Create();
         using var client = WindowPreStagingClient(ui, key, () => "99999.1.1");
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         ui.Gate.Wait();
         try
         {

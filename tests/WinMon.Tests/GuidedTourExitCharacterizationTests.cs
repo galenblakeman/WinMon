@@ -17,7 +17,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new UpdateUi(_directory, diagnostic: true);
         var window = fixture.Window;
-        fixture.Field("_preferencesLoaded").SetValue(window, true);
+        window.PreferencesLoaded = true;
         window.Preferences = window.Preferences with { GaugeStyle = GaugeStyle.Bowl, ActivityPanelRatio = 0.8 };
         window.ActivitySearchBox.Text = "original search";
         window.ApplyTheme();
@@ -51,7 +51,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new UpdateUi(_directory, diagnostic: true);
         var window = fixture.Window;
-        fixture.Field("_preferencesLoaded").SetValue(window, true);
+        window.PreferencesLoaded = true;
         window.ActivitySearchBox.Text = "original search";
         window.ApplyTheme();
         window.Show();
@@ -76,7 +76,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new UpdateUi(_directory, diagnostic: true);
         var window = fixture.Window;
-        fixture.Field("_preferencesLoaded").SetValue(window, true);
+        window.PreferencesLoaded = true;
         window.ApplyTheme();
         window.Show();
         FlightRecorderWindow? original = null;
@@ -113,13 +113,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new UpdateUi(_directory, diagnostic: true);
         var window = fixture.Window;
-        fixture.Field("_preferencesLoaded").SetValue(window, true);
+        window.PreferencesLoaded = true;
         window.ApplyTheme();
         window.Show();
         var topic = window.GuidedTourMenu.Items.OfType<MenuItem>()
             .Single(item => Equals(item.Tag, nameof(MainWindow.TourTopic.Gauges)));
         topic.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        FinishWindowCheck(window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task);
+        TestDispatcher.Run(() => window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle).Task);
         var card = window.ActiveTourCallout!;
         card.NextButton.Focus();
         Assert.That(card.IsKeyboardFocusWithin, Is.True);

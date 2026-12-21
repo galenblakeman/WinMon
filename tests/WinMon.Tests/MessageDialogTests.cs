@@ -19,7 +19,7 @@ public sealed class MessageDialogTests
         var dialog = new MessageDialog("Services", "Example service", confirmation ? "Stop" : null);
         dialog.Resources["Surface"] = Brushes.Navy;
         dialog.Resources["Text"] = Brushes.White;
-        var buttons = Descendants<Button>(dialog.Content).ToArray();
+        var buttons = TestTree.Logical<Button>(dialog.Content).ToArray();
         Assert.Multiple(() =>
         {
             Assert.That(dialog.Background, Is.SameAs(Brushes.Navy));
@@ -42,18 +42,10 @@ public sealed class MessageDialogTests
         dialog.Resources["Text"] = Brushes.White;
         dialog.ContentRendered += (_, _) =>
         {
-            var buttons = Descendants<Button>(dialog.Content).ToArray();
+            var buttons = TestTree.Logical<Button>(dialog.Content).ToArray();
             buttons[accept ? 0 : 1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         };
         Assert.That(dialog.ShowDialog(), Is.EqualTo(accept));
     }
 
-    private static IEnumerable<T> Descendants<T>(object root) where T : DependencyObject
-    {
-        if (root is T match) yield return match;
-        if (root is not DependencyObject parent) yield break;
-        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        foreach (var result in Descendants<T>(child))
-            yield return result;
-    }
 }

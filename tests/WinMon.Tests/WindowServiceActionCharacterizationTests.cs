@@ -122,7 +122,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Assert.That(dialog.Title, Is.EqualTo(Strings.Services));
                         var label = action == "stop" ? Strings.StopService : Strings.RestartService;
                         Assert.That(
-                            SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<TextBlock>()
+                            TestTree.Logical<TextBlock>((DependencyObject)dialog.Content)
                                 .Select(text => text.Text),
                             Is.EqualTo(new[]
                             {
@@ -131,7 +131,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                                     OwnedService.DisplayName)
                             }));
                         Assert.That(
-                            SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>()
+                            TestTree.Logical<Button>((DependencyObject)dialog.Content)
                                 .Select(button => button.Content),
                             Is.EqualTo(new object[] { label, Strings.Cancel }));
                         confirm!(dialog);
@@ -167,8 +167,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             invoke(OwnedService, host, action);
             SynchronizationContext.SetSynchronizationContext(previous);
             whilePending?.Invoke();
-            FinishWindowCheck(context.Completion.Task);
-            FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => context.Completion.Task);
+            TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             if (failure is not null) throw new AssertionException(failure.ToString());
             if (verifyErrors is null) Assert.That(context.Errors, Is.Empty, "Unexpected async-void exception");
             else verifyErrors(context.Errors);
@@ -188,7 +188,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     private static void AcceptServiceConfirmation(MessageDialog dialog)
     {
-        SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>().First()
+        TestTree.Logical<Button>((DependencyObject)dialog.Content).First()
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
@@ -215,7 +215,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var ui = new UpdateUi(_directory);
         ui.Window.ServiceView.SetBusy(false, "Owned previous service notice");
-        InvokeServiceAction(ui, action, dialog => SettingsEntryFlow.Children((DependencyObject)dialog.Content)
+        InvokeServiceAction(ui, action, dialog => TestTree.Logical<DependencyObject>((DependencyObject)dialog.Content)
             .OfType<Button>().Last().RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
         Assert.That(ui.Window.ServiceView.Notice.Text, Is.EqualTo("Owned previous service notice"));
         Assert.That(Directory.Exists(_directory), Is.False);

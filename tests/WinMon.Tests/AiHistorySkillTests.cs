@@ -482,7 +482,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Session.Record(recent, recent);
         using var handler = new UsageReplyHandler(answer: "The recorded GPU temperature rose from 44 to 70 °C.");
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAi.AskAiAsync(AiHistorySkillTests.GpuTemperatureTrendQuestion,
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(AiHistorySkillTests.GpuTemperatureTrendQuestion,
             new AiClient(http, http), _ => null));
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());
@@ -513,7 +513,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Session.Record(diskPeak, diskPeak);
         using var handler = new UsageReplyHandler(answer: "Here are the recorded CPU and disk latency peaks.");
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAi.AskAiAsync(AiHistorySkillTests.CombinedPeakQuestion, new AiClient(http, http), _ => null));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync(AiHistorySkillTests.CombinedPeakQuestion, new AiClient(http, http), _ => null));
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());
         Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
@@ -554,7 +555,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Session.Record(second, second);
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => null));
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => null));
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());
         Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);

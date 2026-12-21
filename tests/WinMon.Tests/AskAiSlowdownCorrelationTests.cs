@@ -43,7 +43,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             .And.Not.Contain("100.0 %").And.Not.Contain("router.internal").And.Not.Contain("other.internal")
             .And.Not.Contain("private"));
         panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(handler.Payloads.Single(), Does.Contain("Meeting app").And.Not.Contain("router.internal"));
         Assert.That(panel.Lines[^1].WinMonData, Is.EqualTo(preview));
 

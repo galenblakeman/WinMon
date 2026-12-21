@@ -20,7 +20,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new PositionDiagnostic(_directory);
         var original = fixture.Bounds();
-        FinishWindowCheck(fixture.Start(useRealTime: true));
+        TestDispatcher.Run(() => fixture.Start(useRealTime: true));
         var final = fixture.Bounds();
         Assert.That(Math.Abs(final.Left - original.Left), Is.LessThanOrEqualTo(2));
         Assert.That(Math.Abs(final.Top - original.Top), Is.LessThanOrEqualTo(2));
@@ -270,7 +270,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
 
             // The second display notification re-arms the three-second timer.
-            await RecoverAsync(300, 1);
+            await RecoverAsync(300);
             await AdvanceAsync(300);
             if (diagnostic.IsCompleted)
             {
@@ -278,7 +278,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 return;
             }
 
-            await RecoverAsync(3000, 2);
+            await RecoverAsync(3000);
             await AdvanceAsync(300);
             await diagnostic;
 
@@ -288,7 +288,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 await FlushAsync();
             }
 
-            async Task RecoverAsync(int milliseconds, int tick)
+            async Task RecoverAsync(int milliseconds)
             {
                 await AdvanceAsync(milliseconds);
                 Assert.That(Timer.IsEnabled, Is.True, "A display notification must arm native position recovery.");
@@ -309,7 +309,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal DrawingRectangle Bounds()
         {
-            return NativeCaptureBounds(Window);
+            Assert.That(ReadPositionRect(new WindowInteropHelper(Window).Handle, out var bounds), Is.True);
+            return DrawingRectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
         }
 
         internal void Cleanup(Action action)
@@ -319,27 +320,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal void Flush()
         {
-            FinishWindowCheck(FlushAsync());
-        }
-
-        internal void OnRecoveryTick(int target, Action action)
-        {
-            _recoveryTick += tick =>
-            {
-                if (tick == target) action();
-            };
-        }
-
-        internal void MoveNativePixels(string axis, int pixels)
-        {
-            var dpi = VisualTreeHelper.GetDpi(Window);
-            if (axis == "x") Window.Left += pixels / dpi.DpiScaleX;
-            else Window.Top += pixels / dpi.DpiScaleY;
+            TestDispatcher.Run(() => FlushAsync());
         }
 
         internal void Reject(string message)
         {
-            var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(Start()));
+            var error = Assert.Throws<InvalidOperationException>(() => TestDispatcher.Run(() => Start()));
             Assert.That(error!.Message, Is.EqualTo(message));
             Assert.That(File.Exists(Path.Combine(_directory, "position-recovery.png")), Is.False);
         }
@@ -380,13 +366,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             if (_active is { IsCompleted: false })
                 try
                 {
-                    FinishWindowCheck(_active);
+                    TestDispatcher.Run(() => _active);
                 }
                 catch (OperationCanceledException)
                 {
                 }
 
-            FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             Assert.That(Timer.IsEnabled, Is.False);
             _fixture.Dispose();
             _shutdown.Dispose();

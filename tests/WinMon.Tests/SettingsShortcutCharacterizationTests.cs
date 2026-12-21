@@ -54,30 +54,21 @@ public sealed partial class SettingsShortcutCharacterizationTests
         return window;
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
-    }
-
     private static TextBox Box(SettingsWindow window)
     {
-        return Descendants(window).OfType<TextBox>()
+        return TestTree.Logical<TextBox>(window)
             .Single(box => AutomationProperties.GetName(box) == Strings.ShowHideWinMon);
     }
 
     private static TextBlock Status(SettingsWindow window)
     {
-        return Descendants(window).OfType<TextBlock>()
+        return TestTree.Logical<TextBlock>(window)
             .Single(text => text.Text == "owned shortcut status");
     }
 
     private static Button Reset(SettingsWindow window)
     {
-        return Descendants(window).OfType<Button>()
+        return TestTree.Logical<Button>(window)
             .Single(button => AutomationProperties.GetName(button) == Strings.RestoreTheDefaultShortcut);
     }
 

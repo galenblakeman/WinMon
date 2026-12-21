@@ -138,7 +138,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var key = TestUpdateSigningKey.Create();
         using var client = WindowReleaseClient(key, () => "99999.1.1");
         var task = client.CheckAsync("1.0.0", default);
-        FinishWindowCheck(task);
+        TestDispatcher.Run(() => task);
         return task.GetAwaiter().GetResult() ??
                throw new AssertionException("The owned signed response must yield an offer");
     }

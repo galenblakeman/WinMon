@@ -90,8 +90,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             SynchronizationContext.SetSynchronizationContext(context);
             ui.Window.ExportMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             SynchronizationContext.SetSynchronizationContext(previous);
-            FinishWindowCheck(context.Completion.Task);
-            FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => context.Completion.Task);
+            TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             if (failure is not null) throw new AssertionException(failure.ToString());
             Assert.That(context.Errors, Is.Empty, "Unexpected async-void export failure");
             Assert.That(observed.Count, Is.EqualTo(exercise is null ? 0 : 1));

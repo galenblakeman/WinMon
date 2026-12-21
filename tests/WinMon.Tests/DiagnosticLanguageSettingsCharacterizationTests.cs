@@ -20,7 +20,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new LanguageSettingsDiagnostic(_directory);
         var original = fixture.Window.Preferences;
         var samples = fixture.Window.Session.History.Samples.ToArray();
-        FinishWindowCheck(fixture.Run());
+        TestDispatcher.Run(() => fixture.Run());
         fixture.AssertHealthy();
         Assert.That(fixture.Window.Preferences, Is.SameAs(original));
         Assert.That(fixture.Window.SelectedSample, Is.Null);
@@ -33,7 +33,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(fixture.Window.SamplingTask, Is.Null);
         Assert.That(fixture.Window.OwnedWindows.OfType<SettingsWindow>(), Is.Empty);
         var load = fixture.Window.Store.LoadAsync();
-        FinishWindowCheck(load);
+        TestDispatcher.Run(() => load);
         Assert.That(load.Result.Language, Is.EqualTo(AppLanguages.SystemDefault));
         Assert.That(fixture.ObservedLanguages, Is.EqualTo(AppLanguages.Choices.Select(choice => choice.Name)
             .Concat(new[] { AppLanguages.SystemDefault, "en" })));

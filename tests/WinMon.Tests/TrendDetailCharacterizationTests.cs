@@ -292,7 +292,7 @@ public sealed class TrendDetailCharacterizationTests
 
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
             Open(window);
-            PumpUntil(() => saveIncident ? window.HistoryMode.SelectedIndex == 0 : window.OpenTrendDetail.IsEnabled);
+            TestDispatcher.PumpUntil(() => saveIncident ? window.HistoryMode.SelectedIndex == 0 : window.OpenTrendDetail.IsEnabled);
 
             if (saveIncident)
             {
@@ -311,26 +311,6 @@ public sealed class TrendDetailCharacterizationTests
             window?.Close();
             folder.Delete(true);
         }
-    }
-
-    private static void PumpUntil(Func<bool> condition)
-    {
-        if (condition()) return;
-        var frame = new DispatcherFrame();
-        var deadline = Stopwatch.StartNew();
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
-        timer.Tick += (_, _) => frame.Continue = !condition() && deadline.Elapsed < TimeSpan.FromSeconds(5);
-        timer.Start();
-        try
-        {
-            Dispatcher.PushFrame(frame);
-        }
-        finally
-        {
-            timer.Stop();
-        }
-
-        Assert.That(condition(), Is.True, "The background incident lookup did not finish.");
     }
 
     [Test]

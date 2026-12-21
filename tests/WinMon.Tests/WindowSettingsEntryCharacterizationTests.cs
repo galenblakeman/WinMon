@@ -29,16 +29,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             ui.Window.Show();
         }
 
-        internal Task? Write => (Task?)_ui.Field("_settingsWriteTask").GetValue(_ui.Window);
+        internal Task? Write => _ui.Window._settingsWriteTask;
         internal int Notices { get; private set; }
-
-        internal static IEnumerable<DependencyObject> Children(DependencyObject root)
-        {
-            yield return root;
-            foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-            foreach (var nested in Children(child))
-                yield return nested;
-        }
 
         private static void SupplyOwnedDiscovery(SettingsWindow dialog)
         {
@@ -110,17 +102,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Notices++;
                         try
                         {
-                            var text = Children((DependencyObject)notice.Content).OfType<TextBlock>()
+                            var text = TestTree.Logical<TextBlock>((DependencyObject)notice.Content)
                                 .Select(block => block.Text).ToArray();
                             Assert.That(expectFailureNotice, Is.True,
                                 "Unexpected Settings notice: " + notice.Title + ": " + string.Join(" | ", text));
                             Assert.That(notice.Owner, Is.SameAs(_ui.Window));
                             Assert.That(notice.Title, Is.EqualTo(Strings.WinMonSettings));
                             Assert.That(
-                                Children((DependencyObject)notice.Content).OfType<TextBlock>()
+                                TestTree.Logical<TextBlock>((DependencyObject)notice.Content)
                                     .Select(text => text.Text),
                                 Is.EqualTo(new[] { Strings.SettingsCouldNotBeSavedCheckAccessToYourLocal }));
-                            Children((DependencyObject)notice.Content).OfType<Button>().Single()
+                            TestTree.Logical<Button>((DependencyObject)notice.Content).Single()
                                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         }
                         catch (Exception error)
@@ -154,8 +146,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 timer.Start();
                 _ui.Window.SettingsMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 if (Write is { } write)
-                    FinishWindowCheck(write.ContinueWith(task => { _ = task.Exception; }, TaskScheduler.Default));
-                FinishWindowCheck(_ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+                    TestDispatcher.Run(() =>
+                        write.ContinueWith(task => { _ = task.Exception; }, TaskScheduler.Default));
+                TestDispatcher.Run(() =>
+                    _ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
                 if (failure is not null) throw new AssertionException(failure.Message + "\n" + traceOutput);
                 Assert.That(prepared.Count, Is.EqualTo(1));
                 Assert.That(Notices, Is.EqualTo(expectFailureNotice ? 1 : 0));
@@ -296,7 +290,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         flow.Open(dialog =>
         {
             ui.Window.IsClosing = true;
-            FinishWindowCheck(dialog.SaveAsync());
+            TestDispatcher.Run(() => dialog.SaveAsync());
         });
         Assert.That(ui.Window.Preferences, Is.SameAs(preferences));
         Assert.That(flow.Write, Is.SameAs(previousWrite));
@@ -317,7 +311,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             dialog.ThemeSelector.SelectedValue = theme;
             dialog.LanguageSelector.SelectedValue = "en";
-            FinishWindowCheck(dialog.SaveAsync());
+            TestDispatcher.Run(() => dialog.SaveAsync());
         });
         Assert.That(flow.Write?.IsCompletedSuccessfully, Is.True);
         var restored = new PreferenceStore(SettingsEntryPath(_directory)).LoadAsync().GetAwaiter().GetResult();
@@ -349,7 +343,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         finally
         {
-            FinishWindowCheck(recorder.StopAsync(PerformanceStopReason.Exit));
+            TestDispatcher.Run(() => recorder.StopAsync(PerformanceStopReason.Exit));
         }
 
         void SaveRecording(bool enabled, PerformanceRecordingState expected)
@@ -357,9 +351,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             flow.Open(dialog =>
             {
                 dialog.PerformanceRecordingCheckBox.IsChecked = enabled;
-                FinishWindowCheck(dialog.SaveAsync());
+                TestDispatcher.Run(() => dialog.SaveAsync());
             });
-            FinishWindowCheck(WaitForSettingsAsync());
+            TestDispatcher.Run(() => WaitForSettingsAsync());
             Assert.That(recorder.GetStatus().State, Is.EqualTo(expected));
         }
 
@@ -380,7 +374,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, true);
         using var flow = new SettingsEntryFlow(ui);
         Directory.CreateDirectory(SettingsEntryPath(_directory));
-        flow.Open(dialog => FinishWindowCheck(dialog.SaveAsync()), true);
+        flow.Open(dialog => TestDispatcher.Run(() => dialog.SaveAsync()), true);
         Assert.That(flow.Write?.IsFaulted, Is.True);
         Assert.That(flow.Write!.Exception!.InnerException, Is.InstanceOf<UnauthorizedAccessException>());
         Assert.That(Directory.Exists(SettingsEntryPath(_directory)), Is.True);
@@ -398,7 +392,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         flow.Open(dialog =>
         {
             ui.Window.Lifetime.Cancel();
-            FinishWindowCheck(dialog.SaveAsync());
+            TestDispatcher.Run(() => dialog.SaveAsync());
         });
         Assert.That(flow.Write?.IsCanceled, Is.True);
         Assert.That(flow.Notices, Is.Zero);

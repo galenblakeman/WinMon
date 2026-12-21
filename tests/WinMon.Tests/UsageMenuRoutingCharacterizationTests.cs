@@ -94,16 +94,6 @@ public sealed class UsageMenuRoutingCharacterizationTests
         return (ListBoxItem)Rows.ItemContainerGenerator.ContainerFromIndex(index);
     }
 
-    private static IEnumerable<T> Children<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T typed) yield return typed;
-            foreach (var descendant in Children<T>(child)) yield return descendant;
-        }
-    }
-
     private static MenuItem Entry(ContextMenu menu, string header)
     {
         return menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, header));
@@ -143,7 +133,7 @@ public sealed class UsageMenuRoutingCharacterizationTests
         UIElement source = sourceKind switch
         {
             "row" => Container(1),
-            "descendant" => Children<TextBlock>(Container(1)).First(),
+            "descendant" => TestTree.Visual<TextBlock>(Container(1)).First(),
             _ => Rows
         };
         string? copied = null;

@@ -202,7 +202,7 @@ public sealed class ProcessActionMenuCharacterizationTests
         Assert.That(reads, Is.EqualTo(2));
         Assert.That(Item(menu, Strings.SuspendProcess).IsEnabled, Is.False);
         Assert.That(Item(menu, Strings.SuspendProcess).ToolTip, Is.EqualTo(Strings.ProcessStillSuspended));
-        Assert.That(Descendants(bar).OfType<TextBlock>().Single(text => text.Parent is Border).Text,
+        Assert.That(TestTree.Logical<TextBlock>(bar).Single(text => text.Parent is Border).Text,
             Is.EqualTo(Strings.ProcessSuspendedByWinMon));
     }
 
@@ -328,12 +328,4 @@ public sealed class ProcessActionMenuCharacterizationTests
         return menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, header));
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var nested in Descendants(child)) yield return nested;
-        }
-    }
 }

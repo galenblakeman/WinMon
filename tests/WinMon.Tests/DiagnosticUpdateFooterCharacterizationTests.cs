@@ -20,7 +20,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         bool previousFooter)
     {
         using var fixture = new UpdateFooterDiagnostic(_directory, theme, height, previousFooter);
-        FinishWindowCheck(fixture.Start());
+        TestDispatcher.Run(() => fixture.Start());
         var expected = new[]
             { "update-footer-dark.png", "update-footer-light.png", "update-footer-short.png", "update-progress.png" };
         Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EquivalentTo(expected));
@@ -287,7 +287,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal void Reject(string message)
         {
-            var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(Start()));
+            var error = Assert.Throws<InvalidOperationException>(() => TestDispatcher.Run(() => Start()));
             Assert.That(error!.Message, Is.EqualTo(message));
         }
 

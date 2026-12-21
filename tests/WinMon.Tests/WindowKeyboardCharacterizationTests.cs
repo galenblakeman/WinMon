@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -22,26 +21,18 @@ public sealed class WindowKeyboardCharacterizationTests
 {
     private const string SetupMode = "KeyboardSetup";
     private const string RoutingOnly = "RoutingOnly";
-    private readonly Dictionary<object, object?> _resources = [];
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
     private static readonly MonitorSample Historical = new(DateTimeOffset.UnixEpoch, 20, [], 0);
 
     [SetUp]
     public void SetUp()
     {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-                app.Resources[key] = new Style();
-        if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
-        if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
-        _window = new MainWindow(true) { ShowInTaskbar = false, Width = 1000, Height = 840 };
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow();
+        _window = _ui.Window;
+        _window.ShowInTaskbar = false;
+        _window.Width = 1000;
+        _window.Height = 840;
         // Routing-only cases use the real XAML bindings and window handlers without showing the window.
         if (!Equals(TestContext.CurrentContext.Test.Properties.Get(SetupMode), RoutingOnly)) _window.ApplyTheme();
     }
@@ -49,19 +40,8 @@ public sealed class WindowKeyboardCharacterizationTests
     [TearDown]
     public void TearDown()
     {
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-        }
+        _ui?.Dispose();
 
-        var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
-            resources.Remove(key);
-        foreach (var (key, value) in _resources) resources[key] = value;
-        _resources.Clear();
     }
 
     private static KeyEventArgs Input(Key key, bool handled = false)

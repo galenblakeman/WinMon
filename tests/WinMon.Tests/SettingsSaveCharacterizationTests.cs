@@ -399,7 +399,7 @@ public sealed partial class SettingsSaveCharacterizationTests
         Assert.That(RunDialog(window, async () =>
         {
             Check(window, SettingsSection.Devices, Strings.NetworkProbesEnable).IsChecked = enabled;
-            var targets = Descendants(window).OfType<TextBox>().Single(control =>
+            var targets = TestTree.Logical<TextBox>(window).Single(control =>
                 AutomationProperties.GetName(control) == Strings.NetworkProbeTargets);
             targets.Text = "router.example, 192.0.2.1, ROUTER.EXAMPLE";
             Assert.That(initial.NetworkProbeTargets, Is.Empty);
@@ -753,28 +753,20 @@ public sealed partial class SettingsSaveCharacterizationTests
     private static ComboBox Selector(SettingsWindow window, SettingsSection section, string name)
     {
         window.ShowSection(section);
-        return Descendants(window).OfType<ComboBox>().Single(control => AutomationProperties.GetName(control) == name);
+        return TestTree.Logical<ComboBox>(window).Single(control => AutomationProperties.GetName(control) == name);
     }
 
     private static CheckBox Check(SettingsWindow window, SettingsSection section, string caption)
     {
         window.ShowSection(section);
-        return Descendants(window).OfType<CheckBox>().Single(control => control.Content as string == caption);
+        return TestTree.Logical<CheckBox>(window).Single(control => control.Content as string == caption);
     }
 
     private static TextBox CaptureField(SettingsWindow window, string format)
     {
-        return Descendants(window.AutoCapture)
+        return TestTree.Logical<DependencyObject>(window.AutoCapture)
             .OfType<TextBox>().Single(control =>
                 AutomationProperties.GetName(control) == Strings.Format(format, Strings.CPU));
-    }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        yield return root;
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        foreach (var nested in Descendants(child))
-            yield return nested;
     }
 
     private static async Task WithNotice(SettingsWindow owner, Func<Task> command, string title, string message,
@@ -793,7 +785,7 @@ public sealed partial class SettingsSaveCharacterizationTests
                 Assert.That(windows[0], Is.TypeOf<MessageDialog>());
                 Assert.That(windows[0].Owner, Is.SameAs(owner));
                 Assert.That(windows[0].Title, Is.EqualTo(title));
-                Assert.That(Descendants(windows[0]).OfType<TextBlock>().Select(block => block.Text),
+                Assert.That(TestTree.Logical<TextBlock>(windows[0]).Select(block => block.Text),
                     Does.Contain(message));
                 seen++;
                 respond?.Invoke((MessageDialog)windows[0]);

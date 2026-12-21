@@ -131,12 +131,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 {
                     Assert.That(dialog.Owner, ui.Window.IsVisible ? Is.SameAs(ui.Window) : Is.Null);
                     Assert.That(dialog.Title, Is.EqualTo(Strings.ExportCsv));
-                    var message = SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<TextBlock>()
+                    var message = TestTree.Logical<TextBlock>((DependencyObject)dialog.Content)
                         .Single().Text;
                     messages.Add(message);
                     Assert.That(expectedNotices, Does.Contain(message));
                     onNotice?.Invoke();
-                    SettingsEntryFlow.Children((DependencyObject)dialog.Content).OfType<Button>().Single()
+                    TestTree.Logical<Button>((DependencyObject)dialog.Content).Single()
                         .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
                 catch (Exception error)
@@ -195,8 +195,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 operations.Release.Set();
             }
 
-            FinishWindowCheck(context.Completion.Task);
-            FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => context.Completion.Task);
+            TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             if (failure is not null) throw new AssertionException(failure.ToString());
             if (verifyErrors is null) Assert.That(context.Errors, Is.Empty);
             else verifyErrors(context.Errors);
@@ -392,13 +392,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             ],
             _ =>
             {
-                FinishWindowCheck(operations.Entered.Task);
+                TestDispatcher.Run(() => operations.Entered.Task);
                 Assert.That(CurrentExportWrites.Count, Is.EqualTo(1));
                 Assert.That(CurrentExportWrites.Single().IsCompleted, Is.False);
                 var joined = join();
                 Assert.That(joined.IsCompleted, Is.False);
                 operations.Release.Set();
-                FinishWindowCheck(joined);
+                TestDispatcher.Run(() => joined);
                 Assert.That(joined.IsCompletedSuccessfully, Is.True);
             });
     }
@@ -414,7 +414,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (fail) operations.WriteAction = _ => throw new IOException("Owned closing write failure");
         InvokeExportWorkflow(ui, operations, whilePending: _ =>
         {
-            FinishWindowCheck(operations.Entered.Task);
+            TestDispatcher.Run(() => operations.Entered.Task);
             ui.Window.IsClosing = true;
         }, showParent: fail);
         Assert.That(operations.Writes.Count, Is.EqualTo(1));
@@ -446,7 +446,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
             _ =>
             {
-                FinishWindowCheck(operations.Entered.Task);
+                TestDispatcher.Run(() => operations.Entered.Task);
                 ui.Window.Lifetime.Cancel();
                 Assert.That(CurrentExportWrites.Single().IsCompleted, Is.False);
                 Assert.That(CurrentExportWrites.Single().IsCanceled, Is.False);
@@ -469,7 +469,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             [Strings.Format(Strings.ExportSaved, Path.Combine(_directory, "owned.csv"))],
             _ =>
             {
-                FinishWindowCheck(operations.Entered.Task);
+                TestDispatcher.Run(() => operations.Entered.Task);
                 var next = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(201), 11, [], 0,
                     MonotonicTimestamp: 201 * Stopwatch.Frequency);
                 ui.Window.Session.Record(next, services: new ServiceFrame(next, []),
@@ -579,7 +579,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (populated)
             archive.Add(UsageExportSample(new DateTimeOffset(day, TimeSpan.Zero).AddHours(12),
                 200 * Stopwatch.Frequency));
-        ui.Field("_usageArchive").SetValue(ui.Window, archive);
+        ui.Window.DailyUsageArchive = archive;
         ui.Window.UsageView.ArchiveScope.SelectedIndex = 1;
         using var operations = CsvOperations(CsvExportKind.UsageTotals);
         InvokeExportWorkflow(ui, operations,
@@ -645,19 +645,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             {
                 try
                 {
-                    FinishWindowCheck(operations.Entered.Task);
+                    TestDispatcher.Run(() => operations.Entered.Task);
                     var first = CurrentExportWrites.Single();
                     var joined = join();
                     Assert.That(joined.IsCompleted, Is.False);
                     begin();
-                    FinishWindowCheck(bothEntered.Task);
+                    TestDispatcher.Run(() => bothEntered.Task);
                     Assert.That(CurrentExportWrites.Count, Is.EqualTo(2));
                     firstRelease.Set();
-                    FinishWindowCheck(first);
-                    FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+                    TestDispatcher.Run(() => first);
+                    TestDispatcher.Run(() =>
+                        ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
                     Assert.That(joined.IsCompleted, Is.False, "The join must recheck and wait for the newer write");
                     secondRelease.Set();
-                    FinishWindowCheck(joined);
+                    TestDispatcher.Run(() => joined);
                 }
                 finally
                 {

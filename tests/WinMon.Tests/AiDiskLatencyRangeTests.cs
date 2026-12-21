@@ -144,7 +144,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(panel.ReadingValues.Text, Does.Contain("4.0 ms").And.Contain("13.0 ms").And.Not.Contain("[[chart:"));
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
         Assert.That(handler.Payload!.Contains("[[chart:primary-disk-latency]]", StringComparison.Ordinal) &&
@@ -194,7 +194,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.Lines[^1].WinMonData,
             Does.Contain(AiHistorySkill.Stamp(new DateTimeOffset(today), TimeZoneInfo.Local)).And.Contain("0:00:04"));
 
-        void Ask(string question) => FinishWindowCheck(window.AskAi.AskAiAsync(question, client, _ => null,
+        void Ask(string question) => TestDispatcher.Run(() => window.AskAi.AskAiAsync(question, client, _ => null,
             readBackgroundTrends: _ => Task.FromResult(trends)));
     }
 }

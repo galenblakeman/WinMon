@@ -516,22 +516,22 @@ public sealed class SettingsLayoutTests
         });
         try
         {
-            var general = Descendants(window).ToArray();
+            var general = TestTree.Logical<DependencyObject>(window).ToArray();
             window.ShowSection(SettingsSection.Appearance);
             var appearanceTab = (TabItem)window.AppearanceTabs.Items[0];
-            var appearance = Descendants(appearanceTab).ToArray();
-            var gauges = Descendants((TabItem)window.AppearanceTabs.Items[1]).ToArray();
-            var palette = Descendants((TabItem)window.AppearanceTabs.Items[2]).ToArray();
+            var appearance = TestTree.Logical<DependencyObject>(appearanceTab).ToArray();
+            var gauges = TestTree.Logical<DependencyObject>((TabItem)window.AppearanceTabs.Items[1]).ToArray();
+            var palette = TestTree.Logical<DependencyObject>((TabItem)window.AppearanceTabs.Items[2]).ToArray();
             window.ShowSection(SettingsSection.Monitoring);
             window.GaugePeakWindowSelector.SelectedIndex = 2;
             var pendingPeakWindow = window.GaugePeakWindowSelector.SelectedItem;
-            var monitoring = Descendants(window).ToArray();
+            var monitoring = TestTree.Logical<DependencyObject>(window).ToArray();
             window.ShowSection(SettingsSection.Devices);
-            var devices = Descendants(window).ToArray();
+            var devices = TestTree.Logical<DependencyObject>(window).ToArray();
             window.ShowSection(SettingsSection.HardwareSensors);
-            var sensors = Descendants(window).ToArray();
+            var sensors = TestTree.Logical<DependencyObject>(window).ToArray();
             window.ShowSection(SettingsSection.ProcessTraffic);
-            var network = Descendants(window).ToArray();
+            var network = TestTree.Logical<DependencyObject>(window).ToArray();
             window.ShowSection(SettingsSection.Monitoring);
             var sensorControls = sensors.OfType<ContentPresenter>().Select(presenter => presenter.Content).ToArray();
             var trafficControls = network.OfType<ContentPresenter>().Select(presenter => presenter.Content).ToArray();
@@ -675,7 +675,7 @@ public sealed class SettingsLayoutTests
                 window.ShowSection(section);
                 content.Measure(new Size(width, 640));
                 content.Arrange(new Rect(0, 0, width, 640));
-                var selectors = Descendants(window).OfType<ComboBox>().ToArray();
+                var selectors = TestTree.Logical<ComboBox>(window).ToArray();
                 Assert.That(selectors, Is.Not.Empty, section.ToString());
                 foreach (var selector in selectors)
                 {
@@ -1114,7 +1114,7 @@ public sealed class SettingsLayoutTests
         });
         try
         {
-            var box = Descendants(window.AutoCapture).OfType<TextBox>().Single(control =>
+            var box = TestTree.Logical<TextBox>(window.AutoCapture).Single(control =>
                 AutomationProperties.GetName(control) ==
                 Strings.Format(Strings.AutoCaptureThresholdFor, Strings.Network));
             Assert.That(double.Parse(box.Text, CultureInfo.CurrentCulture), Is.EqualTo(stored / 8));
@@ -1144,7 +1144,7 @@ public sealed class SettingsLayoutTests
         try
         {
             window.ShowSection(SettingsSection.AutomaticCaptures);
-            var box = Descendants(window.AutoCapture).OfType<TextBox>().First(b => b.Text == "90");
+            var box = TestTree.Logical<TextBox>(window.AutoCapture).First(b => b.Text == "90");
             // NaN fails every range comparison, so only an explicit finiteness check rejects it.
             box.Text = threshold == "NaN" ? CultureInfo.CurrentCulture.NumberFormat.NaNSymbol : threshold;
 
@@ -1169,7 +1169,7 @@ public sealed class SettingsLayoutTests
         var window = Settings(new MonitorPreferences { PrimaryDrive = "C:", SecondaryDrive = null });
         try
         {
-            var rows = Descendants(window.AutoCapture).OfType<CheckBox>()
+            var rows = TestTree.Logical<CheckBox>(window.AutoCapture)
                 .Where(box => box.Content is StackPanel).ToArray();
             var second =
                 rows[CaptureRuleSetting.Defaults.ToList().FindIndex(r => r.Metric == CaptureMetric.SecondaryDisk)];
@@ -1201,7 +1201,7 @@ public sealed class SettingsLayoutTests
         try
         {
             window.ShowSection(SettingsSection.Devices);
-            Assert.That(Descendants(window), Does.Contain(window.NetworkInterfaceSelector));
+            Assert.That(TestTree.Logical<DependencyObject>(window), Does.Contain(window.NetworkInterfaceSelector));
             await window.LoadNetworkInterfacesAsync();
             Assert.Multiple(() =>
             {
@@ -1532,13 +1532,4 @@ public sealed class SettingsLayoutTests
             captureFolder: Path.Combine(Path.GetTempPath(), "WinMon.SettingsLayoutTests"));
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(parent)
-                     .OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
-    }
 }

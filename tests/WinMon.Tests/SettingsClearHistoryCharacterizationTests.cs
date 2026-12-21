@@ -90,8 +90,8 @@ public sealed class SettingsClearHistoryCharacterizationTests
         foreach (var dialog in OwnedDialogs())
             try
             {
-                var buttons = Descendants<Button>(dialog.Content).ToArray();
-                var text = Descendants<TextBlock>(dialog.Content).Single().Text;
+                var buttons = TestTree.Logical<Button>(dialog.Content).ToArray();
+                var text = TestTree.Logical<TextBlock>(dialog.Content).Single().Text;
                 _dialogs.Add((dialog.Title, text, buttons.Select(button => (string)button.Content).ToArray(),
                     buttons[^1].IsDefault && buttons[^1].IsCancel, buttons[0].IsDefault && buttons.Length > 1));
                 if (text == Strings.ClearResourceTrendsConfirm)
@@ -346,12 +346,4 @@ public sealed class SettingsClearHistoryCharacterizationTests
         Assert.That(_dialogs.Select(dialog => dialog.Text), Has.None.Contains("private archive path"));
     }
 
-    private static IEnumerable<T> Descendants<T>(object root) where T : DependencyObject
-    {
-        if (root is T match) yield return match;
-        if (root is not DependencyObject parent) yield break;
-        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        foreach (var result in Descendants<T>(child))
-            yield return result;
-    }
 }

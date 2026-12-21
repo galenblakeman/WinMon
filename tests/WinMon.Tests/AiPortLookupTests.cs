@@ -129,7 +129,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAi.AskAiAsync(resume ? "proceed" : question, new AiClient(http, http),
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(resume ? "proceed" : question, new AiClient(http, http),
             _ => throw new InvalidOperationException("The local port lookup tried to read a provider key.")));
 
         Assert.That(handler.Payloads, Is.Empty);
@@ -165,7 +165,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAi.AskAiAsync("Which app is holding my busy socket open?", new AiClient(http, http), _ => null));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync("Which app is holding my busy socket open?", new AiClient(http, http), _ => null));
 
         var saved = window.AskAi.ConversationForFixture[^1];
         Assert.That(saved.WinMonData, Does.Contain("PortOwnerFixture · PID 1234"));
@@ -187,7 +188,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
-        FinishWindowCheck(window.AskAi.AskAiAsync("What process is using port 47993?", client, UnexpectedProviderKey));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync("What process is using port 47993?", client, UnexpectedProviderKey));
 
         var messages = window.AskAi.ConversationForFixture;
         Assert.That(messages[^1].PortOwner?.Identity, Is.EqualTo(owner.Identity));
@@ -200,7 +202,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             currentOwner = currentOwner with { CreationTicks = 11, Name = "ReplacementFixture" };
         var current = new MonitorSample(DateTimeOffset.UtcNow, 32, [currentOwner], 0);
         window.Session.Record(current, current);
-        FinishWindowCheck(window.AskAi.AskAiAsync("What can you tell me about that PID?", client, UnexpectedProviderKey));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync("What can you tell me about that PID?", client, UnexpectedProviderKey));
 
         Assert.That(handler.Payloads, Is.Empty);
         var transcript = panel.Lines;
@@ -238,7 +241,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAi.AskAiAsync(question, new AiClient(http, http), UnexpectedProviderKey));
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(question, new AiClient(http, http), UnexpectedProviderKey));
 
         Assert.That(handler.Payloads, Is.Empty);
         var transcript = panel.Lines;

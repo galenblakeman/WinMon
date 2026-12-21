@@ -74,7 +74,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     }
                 },
                 readDiskCapacity: _ => [new("R:", 100L << 30, 3L << 30)]);
-            FinishWindowCheck(Task.WhenAny(previewOpened.Task, pending));
+            TestDispatcher.Run(() => Task.WhenAny(previewOpened.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(handler.Payloads, Has.Count.EqualTo(1));
             using var first = JsonDocument.Parse(handler.Payloads[0]);
@@ -87,7 +87,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 .And.Contain("11.5").And.Contain("Capacity GPU").And.Contain(UsageText.Bytes(6L << 30)));
 
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            FinishWindowCheck(pending);
+            TestDispatcher.Run(() => pending);
             using var second = JsonDocument.Parse(handler.Payloads[1]);
             var messages = second.RootElement.GetProperty("messages").EnumerateArray().ToArray();
             var calls = messages.Single(message => message.TryGetProperty("tool_calls", out _)).GetProperty("tool_calls");

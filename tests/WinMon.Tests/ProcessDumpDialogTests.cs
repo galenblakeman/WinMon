@@ -54,7 +54,7 @@ public sealed class ProcessDumpDialogTests
             var pending = ProcessDumpDialog.WhenWritesFinishAsync();
             Assert.That(pending.IsCompleted, Is.False);
             release.Set();
-            PumpUntil(() => pending.IsCompleted && create.IsEnabled);
+            TestDispatcher.PumpUntil(() => pending.IsCompleted && create.IsEnabled);
             var expected = failWrite
                 ? Strings.Format(Strings.ProcessDumpFailed, "Fixture write failed")
                 : Strings.Format(Strings.ProcessDumpSaved, path);
@@ -70,7 +70,7 @@ public sealed class ProcessDumpDialogTests
         finally
         {
             release.Set();
-            if (!create.IsEnabled) PumpUntil(() => create.IsEnabled);
+            if (!create.IsEnabled) TestDispatcher.PumpUntil(() => create.IsEnabled);
             window.Close();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
@@ -116,23 +116,4 @@ public sealed class ProcessDumpDialogTests
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
-    private static void PumpUntil(Func<bool> ready)
-    {
-        if (ready()) return;
-        var elapsed = Stopwatch.StartNew();
-        var frame = new DispatcherFrame();
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(5) };
-        timer.Tick += (_, _) => frame.Continue = !ready() && elapsed.Elapsed < TimeSpan.FromSeconds(5);
-        timer.Start();
-        try
-        {
-            Dispatcher.PushFrame(frame);
-        }
-        finally
-        {
-            timer.Stop();
-        }
-
-        Assert.That(ready(), Is.True, "The dump dialog did not finish its simulated write.");
-    }
 }

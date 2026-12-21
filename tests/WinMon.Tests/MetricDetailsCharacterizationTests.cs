@@ -22,7 +22,7 @@ public sealed class MetricDetailsCharacterizationTests
 {
     private const ulong GiB = 1_073_741_824;
     private static readonly DateTimeOffset Start = new(2025, 2, 11, 12, 0, 0, TimeSpan.Zero);
-    private readonly List<object> _addedResources = [];
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
     private static string Dash => Strings.MissingReading;
 
@@ -73,48 +73,16 @@ public sealed class MetricDetailsCharacterizationTests
     [SetUp]
     public void SetUp()
     {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-            {
-                app.Resources[key] = new Style();
-                _addedResources.Add(key);
-            }
-
-        if (!app.Resources.Contains("TitleBarButtonText"))
-        {
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-            _addedResources.Add("TitleBarButtonText");
-        }
-
-        if (!app.Resources.Contains(typeof(Button)))
-        {
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
-            _addedResources.Add(typeof(Button));
-        }
-
-        _window = new MainWindow(true);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow();
+        _window = _ui.Window;
         _window.Preferences = _window.Preferences with { PrimaryDrive = "C:", SecondaryDrive = "D:" };
     }
 
     [TearDown]
     public void TearDown()
     {
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-        }
+        _ui?.Dispose();
 
-        foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
-        _addedResources.Clear();
     }
 
     private MetricReadout Metric(string name)

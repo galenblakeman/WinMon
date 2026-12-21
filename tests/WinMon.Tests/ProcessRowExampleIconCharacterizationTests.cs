@@ -43,40 +43,11 @@ public sealed class ProcessRowExampleIconCharacterizationTests
             Is.SameAs(ProcessIconProvider.Fallback));
     }
 
-    private static void Run(Func<Task> action)
-    {
-        var previous = SynchronizationContext.Current;
-        var dispatcher = Dispatcher.CurrentDispatcher;
-        var timer = new DispatcherTimer(DispatcherPriority.Send, dispatcher) { Interval = TimeSpan.FromSeconds(10) };
-        try
-        {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            var task = action();
-            if (!task.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                timer.Tick += (_, _) => frame.Continue = false;
-                _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                timer.Start();
-                Dispatcher.PushFrame(frame);
-            }
-
-            Assert.That(task.IsCompleted, Is.True, "Example icon did not finish within the dispatcher bound");
-            task.GetAwaiter().GetResult();
-        }
-        finally
-        {
-            timer.Stop();
-            SynchronizationContext.SetSynchronizationContext(previous);
-        }
-    }
-
     [TestCase(null)]
     [TestCase("")]
     public void ExampleIconWithoutUsageReturnsBeforeReadingThePath(string? path)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var row = new ProcessRow();
             var sentinel = Sentinel(11);
@@ -93,7 +64,7 @@ public sealed class ProcessRowExampleIconCharacterizationTests
     [TestCase(true)]
     public void ExampleIconWaitsForDispatcherIdleBeforeReplacingTheCurrentImage(bool missingPath)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var usage = Usage();
             Warm(usage);
@@ -118,7 +89,7 @@ public sealed class ProcessRowExampleIconCharacterizationTests
     [TestCase(true)]
     public void ExampleIconDoesNotOverwriteARowReassignedToAnotherProcessLifetime(bool changePid)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var first = Usage();
             var replacement = changePid ? Usage(int.MaxValue) : Usage(creation: 81002);
@@ -144,7 +115,7 @@ public sealed class ProcessRowExampleIconCharacterizationTests
     [TestCase(true)]
     public void ExampleIconStillAppliesWhenOnlyMetadataOrGroupingChangesWithinTheSameLifetime(bool grouped)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var first = Usage();
             Warm(first);
@@ -165,7 +136,7 @@ public sealed class ProcessRowExampleIconCharacterizationTests
     [Test]
     public void ExampleIconWithUsagePreservesTheNullPathExceptionAndExistingImage()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var usage = Usage();
             Warm(usage);
@@ -185,7 +156,7 @@ public sealed class ProcessRowExampleIconCharacterizationTests
     [TestCase(true)]
     public void ExampleIconAfterAFailedRowUpdateKeepsTheNullableLifetimeGuard(bool finishUpdateWhilePending)
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var usage = Usage(creation: 81003);
             Warm(usage);

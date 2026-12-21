@@ -95,7 +95,7 @@ public sealed class ActionDrawerTests
         ProcessDetailsSnapshot? captured = null;
         bar.ActionRequested += (_, snapshot) => captured = snapshot;
         drawer.SetCollapsed(false);
-        LogicalButtons(bar).Single(b => Equals(b.Content, Strings.CopyDetails))
+        TestTree.Logical<Button>(bar).Single(b => Equals(b.Content, Strings.CopyDetails))
             .RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         Assert.That(captured?.Process.ProcessId, Is.EqualTo(999));
     }
@@ -114,12 +114,4 @@ public sealed class ActionDrawerTests
         return element.DesiredSize.Height;
     }
 
-    private static IEnumerable<Button> LogicalButtons(DependencyObject element)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
-            if (child is Button button) yield return button;
-            else
-                foreach (var nested in LogicalButtons(child))
-                    yield return nested;
-    }
 }

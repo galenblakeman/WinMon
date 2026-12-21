@@ -19,7 +19,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         File.WriteAllText(path, "owned untouched marker");
         var before = RestartState(ui.Window);
 
-        FinishWindowCheck(RestartRestore(ui.Window)());
+        TestDispatcher.Run(() => RestartRestore(ui.Window)());
 
         Assert.That(RestartState(ui.Window), Is.EqualTo(before));
         Assert.That(File.ReadAllText(path), Is.EqualTo("owned untouched marker"));
@@ -169,33 +169,25 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         // Restore real process input before dispatching/awaiting: the method has captured its local source tuple.
         Assert.That(UpdateRuntime.RestartHistory, Is.Null);
-        FinishWindowCheck(task);
+        TestDispatcher.Run(() => task);
     }
 
     // Existing post-validation process input, not a mutable dependency/provider override. The filtered test
     // host runs this nonparallel STA fixture alone; no production startup or update polling is launched.
     private sealed class RestartArgumentInput : IDisposable
     {
-        private static readonly FieldInfo Token =
-            typeof(UpdateRuntime).GetField("_resultToken", BindingFlags.Static | BindingFlags.NonPublic)!;
-
-        private static readonly FieldInfo Directory =
-            typeof(UpdateRuntime).GetField("_resultDirectory", BindingFlags.Static | BindingFlags.NonPublic)!;
-
-        private readonly object? _token = Token.GetValue(null), _directory = Directory.GetValue(null);
+        private readonly (string? Token, string? Directory) _saved = UpdateRuntime.ResultForFixture;
 
         internal RestartArgumentInput(string? directory, string? token)
         {
-            Assert.That(_token, Is.Null, "Dedicated host must not replace an existing process restart input.");
-            Assert.That(_directory, Is.Null);
-            Directory.SetValue(null, directory);
-            Token.SetValue(null, token);
+            Assert.That(_saved.Token, Is.Null, "Dedicated host must not replace an existing process restart input.");
+            Assert.That(_saved.Directory, Is.Null);
+            UpdateRuntime.ResultForFixture = (token, directory);
         }
 
         public void Dispose()
         {
-            Token.SetValue(null, _token);
-            Directory.SetValue(null, _directory);
+            UpdateRuntime.ResultForFixture = _saved;
         }
     }
 #endif

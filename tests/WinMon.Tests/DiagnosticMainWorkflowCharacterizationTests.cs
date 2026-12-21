@@ -27,8 +27,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         InstallDesignActionStyles();
         InstallMainDiagnosticTooltipStyle();
         var window = fixture.Window;
-        typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(window, true);
+        window.PreferencesLoaded = true;
         window.Width = 1400;
         window.UpdateLayout();
         var originalWindows = Application.Current.Windows.Cast<Window>().ToArray();
@@ -383,7 +382,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _disposed = true;
             Session.Close();
             _stop.Cancel();
-            FinishWindowCheck(_run);
+            TestDispatcher.Run(() => _run);
             _sampleRequests?.Dispose();
             _stop.Dispose();
         }

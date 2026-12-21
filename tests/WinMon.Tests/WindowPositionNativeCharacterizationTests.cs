@@ -77,7 +77,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal void Flush()
         {
-            FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
         }
 
         public void Dispose()

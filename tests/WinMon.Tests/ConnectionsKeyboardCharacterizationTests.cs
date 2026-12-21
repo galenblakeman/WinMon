@@ -163,7 +163,7 @@ public sealed class ConnectionsKeyboardCharacterizationTests
     {
         var view = View();
         Layout(view);
-        var button = Descendants(view.Rows).OfType<Button>().Single();
+        var button = TestTree.Visual<Button>(view.Rows).Single();
         var requests = 0;
         view.PropertiesRequested += (_, _) => requests++;
         var input = KeyEvent(key);
@@ -182,7 +182,7 @@ public sealed class ConnectionsKeyboardCharacterizationTests
     {
         var view = View();
         Layout(view);
-        var label = Descendants(view.Rows).OfType<TextBlock>().Single(text => text.Text == "Viewer");
+        var label = TestTree.Visual<TextBlock>(view.Rows).Single(text => text.Text == "Viewer");
         var details = new List<string>();
         view.PropertiesRequested += (_, text) => details.Add(text);
         var input = KeyEvent();
@@ -251,16 +251,6 @@ public sealed class ConnectionsKeyboardCharacterizationTests
         view.Measure(new Size(1000, 700));
         view.Arrange(new Rect(0, 0, 1000, 700));
         view.UpdateLayout();
-    }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
     }
 
     private sealed class WindowlessInputSource : PresentationSource

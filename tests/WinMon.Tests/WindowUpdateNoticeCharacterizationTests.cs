@@ -35,15 +35,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void WindowUpdateNoticePollsOnceUnlessThisIsAnExpectedRestart(bool expectedRestart)
     {
         using var ui = new UpdateUi(_directory, true);
-        var tokenField = typeof(UpdateRuntime).GetField("_resultToken", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var prior = tokenField.GetValue(null);
+        var prior = UpdateRuntime.ResultForFixture;
         try
         {
-            tokenField.SetValue(null, expectedRestart ? Guid.NewGuid().ToString("N") : null);
+            UpdateRuntime.ResultForFixture =
+                (expectedRestart ? Guid.NewGuid().ToString("N") : null, prior.Directory);
             var calls = 0;
             var waits = 0;
             var hidden = new List<string>();
-            FinishWindowCheck(ui.Window.PollCompletedUpdateNoticeAsync(
+            TestDispatcher.Run(() => ui.Window.PollCompletedUpdateNoticeAsync(
                 () => ++calls == 1 ? null : "Owned completed update",
                 _ =>
                 {
@@ -62,7 +62,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         finally
         {
-            tokenField.SetValue(null, prior);
+            UpdateRuntime.ResultForFixture = prior;
         }
     }
 
@@ -74,13 +74,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         bool canceled)
     {
         using var ui = new UpdateUi(_directory, true);
-        var tokenField = typeof(UpdateRuntime).GetField("_resultToken", BindingFlags.Static | BindingFlags.NonPublic)
-                         ?? throw new InvalidOperationException("Missing update restart identity");
-        var priorToken = tokenField.GetValue(null);
+        var priorToken = UpdateRuntime.ResultForFixture;
         var lifetime = (CancellationTokenSource)ui.Field("_updateLifetime").GetValue(ui.Window)!;
         try
         {
-            tokenField.SetValue(null, expectedRestart ? Guid.NewGuid().ToString("N") : null);
+            UpdateRuntime.ResultForFixture =
+                (expectedRestart ? Guid.NewGuid().ToString("N") : null, priorToken.Directory);
             Assert.That(UpdateRuntime.IsExpectedRestart, Is.EqualTo(expectedRestart));
             ui.Window.IsClosing = true;
             if (canceled) lifetime.Cancel();
@@ -108,7 +107,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         finally
         {
-            tokenField.SetValue(null, priorToken);
+            UpdateRuntime.ResultForFixture = priorToken;
         }
     }
 }

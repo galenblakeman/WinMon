@@ -17,39 +17,15 @@ namespace WinMon.Tests;
 public sealed class TrayStatusCharacterizationTests
 {
     private static readonly DateTimeOffset Start = DateTimeOffset.UnixEpoch.AddDays(1);
-    private readonly List<object> _addedResources = [];
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
     private Forms.NotifyIcon _tray = null!;
 
     [SetUp]
     public void SetUp()
     {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-            {
-                app.Resources[key] = new Style();
-                _addedResources.Add(key);
-            }
-
-        if (!app.Resources.Contains("TitleBarButtonText"))
-        {
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-            _addedResources.Add("TitleBarButtonText");
-        }
-
-        if (!app.Resources.Contains(typeof(Button)))
-        {
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
-            _addedResources.Add(typeof(Button));
-        }
-
-        _window = new MainWindow(true);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow();
+        _window = _ui.Window;
         _tray = new Forms.NotifyIcon { Visible = false };
         _window.Tray = _tray;
     }
@@ -60,15 +36,10 @@ public sealed class TrayStatusCharacterizationTests
         if (_window is not null)
         {
             _window.Tray = null;
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
+            _ui?.Dispose();
         }
 
         _tray?.Dispose();
-        foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
-        _addedResources.Clear();
     }
 
     private static MonitorSample Sample(double? cpu, int second = 0)

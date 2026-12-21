@@ -17,7 +17,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void MemoryDiagnosticCapturesAvailableOrMissingPressureReadingsAndClosesDetails(bool missing)
     {
         using var fixture = new MemoryDetailsDiagnostic(_directory, missing);
-        FinishWindowCheck(fixture.Start("readings", missing));
+        TestDispatcher.Run(() => fixture.Start("readings", missing));
         var expected = missing
             ? Enumerable.Repeat(Strings.MissingReading, 5).ToArray()
             : new[] { "18.5/s", "3.0 GiB", "768.0 MiB", "512.0 MiB", "1.0 GiB" };

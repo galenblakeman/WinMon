@@ -138,7 +138,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var before = Application.Current.Windows.Cast<Window>().ToArray();
         try
         {
-            FinishWindowCheck(RecoverArchiveDiagnostic(output, token));
+            TestDispatcher.Run(() => RecoverArchiveDiagnostic(output, token));
         }
         finally
         {
@@ -154,7 +154,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         AssertRejectedDiagnosticArchive(output, true);
         var store = ArchiveDiagnosticStore(output, "rejected-write");
         var load = UsageArchive.LoadAsync(store.UsageArchivePath);
-        FinishWindowCheck(load);
+        TestDispatcher.Run(() => load);
         var archive = load.GetAwaiter().GetResult();
         Assert.That(archive.Export().Days, Is.Empty,
             "The rejected infinite GPU total must not replace the saved empty archive.");

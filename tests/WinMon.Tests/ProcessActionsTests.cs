@@ -317,7 +317,7 @@ public sealed class ProcessActionsTests
         window.Show();
         Assert.That(reads, Is.EqualTo(1));
         Assert.That(
-            Descendants(window).OfType<Button>().Single(button => Equals(button.Content, Strings.CopyDetails))
+            TestTree.Visual<Button>(window).Single(button => Equals(button.Content, Strings.CopyDetails))
                 .IsEnabled,
             Is.False);
         window.Close();
@@ -325,16 +325,6 @@ public sealed class ProcessActionsTests
             new ProcessSignature(ProcessSignatureStatus.Unavailable, null)));
         await Task.Yield();
         Assert.That(window.IsVisible, Is.False);
-    }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
     }
 
     [Test]

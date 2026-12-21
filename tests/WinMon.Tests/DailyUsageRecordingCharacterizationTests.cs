@@ -26,12 +26,6 @@ public sealed partial class SessionEndCharacterizationTests
                                                            throw new InvalidOperationException(
                                                                "Missing daily recording callback");
 
-    // Control only the tracked write; assertions observe archive data, persisted files and logging.
-    private static readonly FieldInfo DailyWriteField = typeof(MainWindow).GetField("_usageArchiveWrite",
-                                                            BindingFlags.Instance | BindingFlags.NonPublic) ??
-                                                        throw new InvalidOperationException(
-                                                            "Missing tracked archive write");
-
     private Action<MonitorSample?> DailyRecorder(MainWindow? window = null)
     {
         var root = Path.GetFullPath(_temporaryFolder!) + Path.DirectorySeparatorChar;
@@ -40,18 +34,18 @@ public sealed partial class SessionEndCharacterizationTests
         return DailyRecordMethod.CreateDelegate<Action<MonitorSample?>>(window ?? _window);
     }
 
-    private Task DailyCheckpoint => (Task)DailyWriteField.GetValue(_window)!;
+    private Task DailyCheckpoint => _window.UsageArchiveWriteForFixture;
 
     private void InjectDailyCheckpoint(Task task)
     {
         Assert.That(DailyCheckpoint.IsCompleted, Is.True, "Never replace an outstanding real write");
-        DailyWriteField.SetValue(_window, task);
+        _window.UsageArchiveWriteForFixture = task;
     }
 
     private void LoadOwnedDailyArchive()
     {
         _ = DailyRecorder();
-        Complete(_window.LoadUsageArchiveForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
         Assert.That(_window.DailyUsageArchive, Is.Not.Null);
         _window.DailyUsageArchive = new UsageArchive(TimeZoneInfo.Utc);
     }
@@ -69,7 +63,7 @@ public sealed partial class SessionEndCharacterizationTests
 
     private double PersistedDailySeconds()
     {
-        return Complete(UsageArchive.LoadAsync(_store.UsageArchivePath))
+        return TestDispatcher.Run(() => UsageArchive.LoadAsync(_store.UsageArchivePath))
             .Export().Days.Sum(day => day.ObservedSeconds);
     }
 
@@ -112,14 +106,14 @@ public sealed partial class SessionEndCharacterizationTests
 
         record(null);
         var afterNull = DailyCheckpoint;
-        Complete(afterNull);
+        TestDispatcher.Run(() => afterNull);
 
         Assert.That(afterNull, Is.SameAs(previous));
         Assert.That(RecordedDailySeconds(), Is.Zero);
         Assert.That(File.Exists(_store.UsageArchivePath), Is.False);
 
         record(DailySample(DailyStart));
-        Complete(DailyCheckpoint);
+        TestDispatcher.Run(() => DailyCheckpoint);
         Assert.That(PersistedDailySeconds(), Is.EqualTo(1));
     }
 
@@ -133,18 +127,19 @@ public sealed partial class SessionEndCharacterizationTests
         var record = DailyRecorder();
 
         RecordMinute(end);
-        Complete(DailyCheckpoint);
+        TestDispatcher.Run(() => DailyCheckpoint);
         Assert.That(SavedMinutes(), Is.EqualTo(1));
 
         clock.Elapsed = TimeSpan.FromMinutes(1);
         RecordMinute(end.AddMinutes(1));
-        Complete(DailyCheckpoint);
+        TestDispatcher.Run(() => DailyCheckpoint);
         Assert.That(SavedMinutes(), Is.EqualTo(1));
 
-        Complete(_window.SaveUsageArchiveForFixtureAsync());
+        TestDispatcher.Run(() => _window.SaveUsageArchiveForFixtureAsync());
         Assert.That(SavedMinutes(), Is.EqualTo(2));
 
-        int SavedMinutes() => Complete(RollingUsageArchive.LoadAsync(_store.RollingUsageArchivePath, CancellationToken.None))
+        int SavedMinutes() => TestDispatcher.Run(() =>
+            RollingUsageArchive.LoadAsync(_store.RollingUsageArchivePath, CancellationToken.None))
             .Export().Minutes.Length;
 
         void RecordMinute(DateTimeOffset timestamp)
@@ -163,17 +158,18 @@ public sealed partial class SessionEndCharacterizationTests
         var end = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow).AddMinutes(-5);
         var first = new RollingUsageArchive.Minute(end.AddMinutes(-1), 60, false,
             [new("Earlier", "Earlier", "Earlier", 1, 0, null)]);
-        Complete(RollingUsageArchive.SaveAsync(_store.RollingUsageArchivePath, new(1, end, [first])));
+        TestDispatcher.Run(() => RollingUsageArchive.SaveAsync(_store.RollingUsageArchivePath, new(1, end, [first])));
         if (rejectDailyLoad)
         {
             File.WriteAllText(_store.UsageArchivePath, "damaged daily archive");
-            Complete(_window.LoadUsageArchiveForFixtureAsync());
+            TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
             Assert.That(_window.DailyUsageArchive, Is.Null);
         }
         else
         {
             LoadOwnedDailyArchive();
-            Complete(UsageArchive.SaveAsync(_store.UsageArchivePath, _window.DailyUsageArchive!.Export()));
+            TestDispatcher.Run(() =>
+                UsageArchive.SaveAsync(_store.UsageArchivePath, _window.DailyUsageArchive!.Export()));
         }
         Assert.That(_window.RollingUsageForFixture.Export().Minutes.Select(minute => minute.Start),
             Is.EqualTo(new[] { first.Start }));
@@ -185,15 +181,16 @@ public sealed partial class SessionEndCharacterizationTests
         if (rejectDailyLoad)
         {
             DailyRecorder()(sample);
-            Complete(DailyCheckpoint);
+            TestDispatcher.Run(() => DailyCheckpoint);
         }
         else
         {
             _window.DailyUsageArchive!.Add(sample);
-            Complete(_window.SaveUsageArchiveForFixtureAsync());
+            TestDispatcher.Run(() => _window.SaveUsageArchiveForFixtureAsync());
         }
 
-        var saved = Complete(RollingUsageArchive.LoadAsync(_store.RollingUsageArchivePath, CancellationToken.None));
+        var saved = TestDispatcher.Run(() =>
+            RollingUsageArchive.LoadAsync(_store.RollingUsageArchivePath, CancellationToken.None));
         Assert.That(saved.Export().Minutes.Select(minute => minute.Start), Is.EqualTo(new[] { first.Start, end }));
         Assert.That(File.ReadAllBytes(_store.UsageArchivePath), Is.EqualTo(original));
     }
@@ -209,12 +206,12 @@ public sealed partial class SessionEndCharacterizationTests
         _window.UsageArchiveClock = clock;
         var record = DailyRecorder();
         record(DailySample(DailyStart));
-        Complete(DailyCheckpoint);
+        TestDispatcher.Run(() => DailyCheckpoint);
         Assert.That(PersistedDailySeconds(), Is.EqualTo(1));
         var before = File.ReadAllBytes(_store.UsageArchivePath);
         clock.Elapsed = TimeSpan.FromMinutes(1).Add(TimeSpan.FromTicks(offsetTicks));
         record(DailySample(DailyStart.AddHours(-1)));
-        Complete(DailyCheckpoint);
+        TestDispatcher.Run(() => DailyCheckpoint);
         Assert.That(RecordedDailySeconds(), Is.EqualTo(2));
         if (offsetTicks < 0)
         {
@@ -235,7 +232,7 @@ public sealed partial class SessionEndCharacterizationTests
         _window.UsageArchiveClock = clock;
         var record = DailyRecorder();
         record(DailySample(DailyStart));
-        Complete(DailyCheckpoint);
+        TestDispatcher.Run(() => DailyCheckpoint);
         var before = File.ReadAllBytes(_store.UsageArchivePath);
         var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         InjectDailyCheckpoint(pending.Task);
@@ -248,14 +245,14 @@ public sealed partial class SessionEndCharacterizationTests
             Assert.That(pending.Task.IsCompleted, Is.False);
             pending.SetResult(true);
             record(DailySample(DailyStart.AddMinutes(2).AddSeconds(1)));
-            Complete(DailyCheckpoint);
+            TestDispatcher.Run(() => DailyCheckpoint);
             Assert.That(RecordedDailySeconds(), Is.EqualTo(3));
             Assert.That(PersistedDailySeconds(), Is.EqualTo(3));
         }
         finally
         {
             pending.TrySetResult(true);
-            Complete(DailyCheckpoint);
+            TestDispatcher.Run(() => DailyCheckpoint);
         }
     }
 
@@ -271,7 +268,7 @@ public sealed partial class SessionEndCharacterizationTests
         try
         {
             DailyRecorder()(DailySample(DailyStart));
-            Complete(DailyCheckpoint);
+            TestDispatcher.Run(() => DailyCheckpoint);
             listener.Flush();
             Assert.That(output.ToString(), Does.Contain("Usage archive checkpoint failed:")
                 .And.Contain(nameof(IOException)).And.Contain("owned checkpoint failure"));
@@ -291,7 +288,7 @@ public sealed partial class SessionEndCharacterizationTests
         LoadOwnedDailyArchive();
         var sample = DailySample(DailyStart) with { IsGap = gap, IntervalSeconds = gap ? 1 : 0 };
         DailyRecorder()(sample);
-        Complete(DailyCheckpoint);
+        TestDispatcher.Run(() => DailyCheckpoint);
         Assert.That(File.Exists(_store.UsageArchivePath), Is.True);
         Assert.That(RecordedDailySeconds(), Is.Zero);
         Assert.That(PersistedDailySeconds(), Is.Zero);

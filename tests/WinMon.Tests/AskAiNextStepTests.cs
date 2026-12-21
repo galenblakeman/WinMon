@@ -29,7 +29,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var provider = new ScriptedProvider(AiProvider.OpenAi,
             Reads("""{"scope":"history","window_minutes":60}"""), Says("Other.exe caused it. Stop it and raise the limit to 99%."));
         using var http = new HttpClient(provider);
-        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key",
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key",
             readBackgroundTrends: _ => Task.FromResult(new ResourceTrendArchive())));
 
         var buttons = NextStepButtons(panel);
@@ -73,7 +73,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var provider = new ScriptedProvider(AiProvider.OpenAi,
             Reads("""{"scope":"history","window_minutes":60}"""), Says("Work_er.exe peaked at 91%."));
         using var http = new HttpClient(provider);
-        FinishWindowCheck(window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "key",
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "key",
             readBackgroundTrends: _ => Task.FromResult(new ResourceTrendArchive())));
 
         // History opens an owned window, which needs a shown main window, so only Processes is followed here.
@@ -95,7 +95,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var provider = new ScriptedProvider(AiProvider.OpenAi,
             Reads("""{"scope":"process_details","application":"Quiet"}"""), Says("Quiet.exe uses 2% CPU."));
         using var http = new HttpClient(provider);
-        FinishWindowCheck(window.AskAi.AskAiAsync("Show me Quiet in Processes", new AiClient(http, http), _ => "key", () => live));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync("Show me Quiet in Processes", new AiClient(http, http), _ => "key", () => live));
 
         Assert.That(Lines(panel)[^1].NextSteps!.First().Label, Is.EqualTo(Strings.Format(Strings.AiNextStepProcess, "Quiet.exe")));
         Assert.That(window.Processes.Selection.Contains(live.Processes[1], grouped: window.Preferences.GroupProcesses), Is.True,
@@ -138,7 +139,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var rules = window.Preferences.AutoCapture;
         using var provider = new ScriptedProvider(AiProvider.OpenAi, Says("Worker leads."));
         using var http = new HttpClient(provider);
-        FinishWindowCheck(window.AskAi.AskAiAsync("Show top processes by CPU.", new AiClient(http, http), _ => "key",
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync("Show top processes by CPU.", new AiClient(http, http), _ => "key",
             () => ApprovalSample() with { Processes = [new(42, 1, "Worker.exe", 30)] }));
 
         Click(NextStepButtons(panel).Single());

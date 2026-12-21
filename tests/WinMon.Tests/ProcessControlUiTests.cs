@@ -22,7 +22,7 @@ public sealed class ProcessControlUiTests
     {
         var dialog = new ProcessAffinityDialog(0b0011, 0b0111, false);
         dialog.Resources["Text"] = Brushes.Lime;
-        var choices = Descendants(dialog).OfType<CheckBox>().ToArray();
+        var choices = TestTree.Logical<CheckBox>(dialog).ToArray();
         Assert.That(choices.All(choice => Equals(choice.Foreground, Brushes.Lime)), Is.True);
         Assert.That(choices.Select(choice => choice.IsChecked), Is.EqualTo(new bool?[] { true, true, false }));
         FindButton(dialog, Strings.AllProcessors).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -37,7 +37,7 @@ public sealed class ProcessControlUiTests
         var dialog = new ProcessAffinityDialog(1, 3, true);
         Assert.Multiple(() =>
         {
-            Assert.That(Descendants(dialog).OfType<CheckBox>().All(choice => !choice.IsEnabled), Is.True);
+            Assert.That(TestTree.Logical<CheckBox>(dialog).All(choice => !choice.IsEnabled), Is.True);
             Assert.That(FindButton(dialog, Strings.AllProcessors).IsEnabled, Is.False);
             Assert.That(FindButton(dialog, Strings.NoProcessors).IsEnabled, Is.False);
         });
@@ -131,15 +131,7 @@ public sealed class ProcessControlUiTests
 
     private static Button FindButton(DependencyObject root, string content)
     {
-        return Descendants(root).OfType<Button>().Single(button => Equals(button.Content, content));
+        return TestTree.Logical<Button>(root).Single(button => Equals(button.Content, content));
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
-    }
 }

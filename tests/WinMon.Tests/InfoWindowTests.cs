@@ -35,23 +35,13 @@ public sealed class InfoWindowTests
                 section.Measure(new Size(550, 500));
                 section.Arrange(new Rect(0, 0, 550, 500));
                 section.UpdateLayout();
-                var label = VisualDescendants(section).OfType<TextBlock>().Single(text => text.Text == "CPU");
+                var label = TestTree.Visual<TextBlock>(section).Single(text => text.Text == "CPU");
                 Assert.That(((SolidColorBrush)label.Foreground).Color, Is.EqualTo(brush.Color));
             }
         }
         finally
         {
             window.Close();
-        }
-    }
-
-    private static IEnumerable<DependencyObject> VisualDescendants(DependencyObject parent)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            yield return child;
-            foreach (var nested in VisualDescendants(child)) yield return nested;
         }
     }
 
@@ -144,12 +134,12 @@ public sealed class InfoWindowTests
                 var steps = article.Children.OfType<HeaderedContentControl>().ToArray();
                 Assert.That(steps.Select(step => step.Header), Is.EqualTo(new[] { "1", "2" }));
                 Assert.That(steps.Select(step => (string)step.Content), Has.All.Not.Empty.And.All.Not.Contains("\n"));
-                Assert.That(Descendants(article).OfType<Button>().Select(button => (string)button.Content),
+                Assert.That(TestTree.Logical<Button>(article).Select(button => (string)button.Content),
                     Has.All.Not.Empty);
             }
 
-            Assert.That(Descendants((StackPanel)topics[5].Tag), Does.Contain(window.ChartsDiagram));
-            Assert.That(Descendants((StackPanel)topics[10].Tag).OfType<Button>()
+            Assert.That(TestTree.Logical<DependencyObject>((StackPanel)topics[5].Tag), Does.Contain(window.ChartsDiagram));
+            Assert.That(TestTree.Logical<Button>((StackPanel)topics[10].Tag)
                     .Select(button => (button.Tag, button.Content)),
                 Is.EqualTo(new[]
                     { ((object)"Capture", (object)Strings.GuideShowCapture), ("Export", Strings.GuideShowExport) }));
@@ -167,7 +157,7 @@ public sealed class InfoWindowTests
         var closed = false;
         window.Closed += (_, _) => closed = true;
         var article = (StackPanel)((ListBoxItem)window.GuideTopics.SelectedItem).Tag;
-        Descendants(article).OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        TestTree.Logical<Button>(article).Single().RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         Assert.That(closed, Is.True);
         Assert.That(window.SelectedAction, Is.EqualTo("History"));
     }
@@ -300,23 +290,7 @@ public sealed class InfoWindowTests
             Assert.That(window.CheckButton.IsEnabled, Is.False);
             if (closeEarly) window.Close();
             release.SetResult();
-            var frame = new DispatcherFrame();
-            var deadline = DateTime.UtcNow.AddSeconds(10);
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
-            timer.Tick += (_, _) =>
-            {
-                if (check.IsCompleted || DateTime.UtcNow > deadline) frame.Continue = false;
-            };
-            timer.Start();
-            try
-            {
-                Dispatcher.PushFrame(frame);
-            }
-            finally
-            {
-                timer.Stop();
-            }
-
+            TestDispatcher.PumpUntil(() => check.IsCompleted);
             Assert.That(check.IsCompletedSuccessfully, Is.True);
             Assert.That(window.UpdateStatusText.Text, Is.EqualTo(closeEarly ? Strings.UpdateChecking : "new version"));
             Assert.That(window.UpdateButton.Visibility,
@@ -329,12 +303,4 @@ public sealed class InfoWindowTests
         }
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
-    }
 }

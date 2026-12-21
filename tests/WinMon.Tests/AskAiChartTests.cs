@@ -43,7 +43,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(panel.ReadingValues.Text, Does.Contain("91.0%").And.Not.Contain("[[chart:"));
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
         Assert.That(handler.Payload, Does.Contain("[[chart:cpu-history]]"));
@@ -92,7 +92,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(panel.ReadingValues.Text, Does.Contain("65.0 °C").And.Contain("78.0 °C").And.Not.Contain("[[chart:"));
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(handler.Payload, Is.Not.Null, panel.Status.Text);
         Assert.That(handler.Payload!.Contains("[[chart:cpu-temperature]]", StringComparison.Ordinal) &&
@@ -136,7 +136,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.ReadingValues.Text, Does.Contain("Worker").And.Not.Contain("[[chart:"));
         Assert.That(handler.Payload, Is.Null);
         (approve ? panel.ApproveReadings : panel.DeclineReadings).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         if (!approve)
         {

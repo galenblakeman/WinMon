@@ -38,7 +38,7 @@ public sealed class SettingsDriveLoadingTests
             Assert.That(task.IsCompleted, Is.False);
             Assert.That(window.LoadDrivesAsync(), Is.SameAs(task));
             release.Set();
-            Complete(task);
+            TestDispatcher.Run(() => task);
 
             Assert.Multiple(() =>
             {
@@ -72,7 +72,7 @@ public sealed class SettingsDriveLoadingTests
         var task = StartLoading(window);
         window.Close();
         release.Set();
-        Complete(task);
+        TestDispatcher.Run(() => task);
         Assert.That(primary.ItemsSource, Is.SameAs(originalItems));
     }
 
@@ -83,7 +83,7 @@ public sealed class SettingsDriveLoadingTests
             () => throw new IOException("Drive unavailable"));
         try
         {
-            Complete(StartLoading(window));
+            TestDispatcher.Run(() => StartLoading(window));
             var (primary, secondary) = Selectors(window);
             Assert.That(Selected(primary), Is.EqualTo("C:"));
             Assert.That(Selected(secondary), Is.EqualTo("Z:"));
@@ -106,29 +106,6 @@ public sealed class SettingsDriveLoadingTests
         {
             SynchronizationContext.SetSynchronizationContext(previous);
         }
-    }
-
-    private static void Complete(Task task)
-    {
-        var frame = new DispatcherFrame();
-        var elapsed = Stopwatch.StartNew();
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
-        timer.Tick += (_, _) =>
-        {
-            if (task.IsCompleted || elapsed.Elapsed > TimeSpan.FromSeconds(10)) frame.Continue = false;
-        };
-        timer.Start();
-        try
-        {
-            Dispatcher.PushFrame(frame);
-        }
-        finally
-        {
-            timer.Stop();
-        }
-
-        Assert.That(task.IsCompleted, Is.True, "Drive loading did not complete");
-        task.GetAwaiter().GetResult();
     }
 
     private static string? Selected(ComboBox selector)

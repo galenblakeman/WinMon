@@ -39,9 +39,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Is.True,
                 "Every invocation must finish warming up before sampling or reporting a duration failure.");
             clock.Advance(TimeSpan.FromMilliseconds(1));
-            FinishWindowCheck(WaitForDiagnosticDelayAsync(all, clock, TimeSpan.FromSeconds(1), cleanup.Token, 2));
+            TestDispatcher.Run(() =>
+                WaitForDiagnosticDelayAsync(all, clock, TimeSpan.FromSeconds(1), cleanup.Token, 2));
             clock.Advance(TimeSpan.FromSeconds(1));
-            FinishWindowCheck(all);
+            TestDispatcher.Run(() => all);
             AssertProfileReport(emptyPath, 0, 0, 0, 0);
             AssertProfileReport(populatedPath, 2, 3, 2, 4);
             Assert.That(empty.Window.Session.History.Samples, Is.Empty);
@@ -51,7 +52,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         finally
         {
             cleanup.Cancel();
-            if (!all.IsCompleted) FinishWindowCheck(all.ContinueWith(_ => { }, TaskScheduler.Default));
+            if (!all.IsCompleted) TestDispatcher.Run(() => all.ContinueWith(_ => { }, TaskScheduler.Default));
             _ = all.Exception;
         }
     }

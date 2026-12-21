@@ -18,57 +18,20 @@ public sealed class ConnectionsRefreshCharacterizationTests
 {
     private static readonly DateTimeOffset Start = new(2025, 2, 11, 12, 0, 0, TimeSpan.Zero);
     private static readonly ProcessUsage Owner = new(987654, 100, "fixture", 0);
-    private readonly List<object> _addedResources = [];
+    private TestMainWindow? _ui;
     private MainWindow? _window;
-
-    [SetUp]
-    public void SetUp()
-    {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-            {
-                app.Resources[key] = new Style();
-                _addedResources.Add(key);
-            }
-
-        if (!app.Resources.Contains("TitleBarButtonText"))
-        {
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-            _addedResources.Add("TitleBarButtonText");
-        }
-
-        if (!app.Resources.Contains(typeof(Button)))
-        {
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
-            _addedResources.Add(typeof(Button));
-        }
-    }
 
     [TearDown]
     public void TearDown()
     {
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-            _window = null;
-        }
-
-        foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
-        _addedResources.Clear();
+        _window = null;
+        _ui?.Dispose();
     }
 
     private MainWindow Window(bool diagnostic = true)
     {
-        _window = new MainWindow(diagnostic);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow(diagnostic);
+        _window = _ui.Window;
         _window.Preferences = _window.Preferences with { ConnectionTrafficSeconds = 0 };
         _window.ConnectionView.Load(_window.ConnectionView.Settings with { TrafficSeconds = 0 });
         _window.ConnectionsTab.IsChecked = true;

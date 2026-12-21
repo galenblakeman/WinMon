@@ -25,7 +25,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var width = fixture.Window.Width;
         var height = fixture.Window.Height;
         var windows = Application.Current.Windows.Cast<Window>().ToArray();
-        FinishWindowCheck(fixture.Run());
+        TestDispatcher.Run(() => fixture.Run());
         Assert.That(fixture.Window.Preferences, Is.EqualTo(preferences));
         Assert.That(fixture.Window.Width, Is.EqualTo(width));
         Assert.That(fixture.Window.Height, Is.EqualTo(height));
@@ -258,8 +258,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             _fixture = new MetricCaptureDiagnostic(directory, activate: true);
             // Preferences are supplied by this fixture; avoid OnLoaded's native sampler
             // while allowing chart-selector handlers past their startup readiness guard.
-            typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(Window, ready);
+            Window.PreferencesLoaded = ready;
             _windows = Application.Current.Windows.Cast<Window>().ToArray();
         }
 

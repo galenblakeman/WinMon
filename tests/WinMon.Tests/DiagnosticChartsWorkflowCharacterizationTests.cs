@@ -332,17 +332,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal void Run()
         {
             _stop.CancelAfter(TimeSpan.FromSeconds(45));
-            var bounded = new WindowDiagnostics(Window).CaptureChartDiagnosticsAsync(_directory, _stop.Token)
-                .WaitAsync(TimeSpan.FromSeconds(60));
-            if (!bounded.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                _ = bounded.ContinueWith(_ => Window.Dispatcher.BeginInvoke(() => frame.Continue = false),
-                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-            }
-
-            bounded.GetAwaiter().GetResult();
+            TestDispatcher.Run(() =>
+                new WindowDiagnostics(Window).CaptureChartDiagnosticsAsync(_directory, _stop.Token),
+                TimeSpan.FromSeconds(60));
         }
 
         internal void AssertOwnerAvailable()

@@ -85,7 +85,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             dialog.ClickCreate();
-            FinishWindowCheck(seen.Task);
+            TestDispatcher.Run(() => seen.Task);
             Assert.That(seen.Task.Result, Is.SameAs(original));
             Assert.That(dialog.Controls(), Is.EqualTo(before));
             Assert.That(dialog.Status.Text, Is.EqualTo(status));
@@ -142,7 +142,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }));
         try
         {
-            FinishWindowCheck(wait);
+            TestDispatcher.Run(() => wait);
             Assert.That(turnRan, Is.True);
             Assert.That(observedPending, Is.True, "Late write must remain owned by the waiter after the first fails.");
             Assert.That(wait.IsCompletedSuccessfully, Is.True);

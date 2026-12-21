@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -19,33 +18,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 {
     private sealed class UpdateUi : IDisposable
     {
-        private readonly Dictionary<object, object?> _resources = [];
-        private readonly SynchronizationContext? _context = SynchronizationContext.Current;
-        internal MainWindow Window { get; }
+        private readonly TestMainWindow _host;
+        internal MainWindow Window => _host.Window;
         internal Func<bool, CancellationToken, Task> Check { get; }
         internal int UnexpectedInstallationLookups { get; set; }
 
         internal UpdateUi(string root, bool diagnostic = false, PerformanceRecorder? performanceRecorder = null)
         {
-            var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-            foreach (var key in new[]
-                     {
-                         "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                         "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                     })
-                if (!app.Resources.Contains(key))
-                    app.Resources[key] = new Style();
-            if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
-            if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
-            Window = new MainWindow(diagnostic, new MonitorPreferences { KeepHistoryAcrossRestarts = false },
+            _host = new TestMainWindow(diagnostic, new MonitorPreferences { KeepHistoryAcrossRestarts = false },
                 new PreferenceStore(Path.Combine(root, "settings.json")), performanceRecorder);
-            Window.Loaded -= Window.OnLoaded;
             Check = (typeof(MainWindow).GetMethod("CheckForUpdatesAsync",
                          BindingFlags.Instance | BindingFlags.NonPublic)
                      ?? throw new InvalidOperationException("Missing update-check callback"))
                 .CreateDelegate<Func<bool, CancellationToken, Task>>(Window);
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Window.Dispatcher));
         }
 
         internal FieldInfo Field(string name)
@@ -63,33 +48,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         public void Dispose()
         {
-            foreach (var view in new FrameworkElement[]
-                         { Window.UsageView, Window.Processes, Window.ServiceView, Window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            Window.CloseForFixture();
-            var resources = Application.Current.Resources;
-            foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
-                resources.Remove(key);
-            foreach (var (key, value) in _resources) resources[key] = value;
-            SynchronizationContext.SetSynchronizationContext(_context);
+            _host.Dispose();
             Assert.That(UnexpectedInstallationLookups, Is.Zero,
                 "The publication boundary unexpectedly reached installation lookup");
         }
-    }
-
-    private static void FinishWindowCheck(Task task)
-    {
-        var bounded = task.WaitAsync(TimeSpan.FromSeconds(10));
-        if (!bounded.IsCompleted)
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            var frame = new DispatcherFrame();
-            _ = bounded.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-            Dispatcher.PushFrame(frame);
-        }
-
-        bounded.GetAwaiter().GetResult();
     }
 
     private static (string, Visibility, Visibility, Visibility, Visibility, Visibility) UpdateUiState(MainWindow window)
@@ -126,7 +88,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (guard == "downloading") ui.Field("_updateDownloading").SetValue(ui.Window, true);
         ui.Window.ShowUpdateStatus("existing capture", false);
         var before = UpdateUiState(ui.Window);
-        FinishWindowCheck(ui.Check(true, default));
+        TestDispatcher.Run(() => ui.Check(true, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(before));
         Assert.That(requests, Is.Zero);
     }
@@ -143,7 +105,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             throw new AssertionException("Store checks must not contact HTTP");
         })), "unused", _directory);
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(true, default));
+        TestDispatcher.Run(() => ui.Check(true, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo((Strings.UpdateFailed, Visibility.Visible, Visibility.Collapsed,
             Visibility.Collapsed, Visibility.Visible, Visibility.Collapsed)));
         Assert.That(requests, Is.Zero);
@@ -189,7 +151,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         ui.Attach(client);
         ui.Window.ShowUpdateStatus("existing capture", false);
         var before = UpdateUiState(ui.Window);
-        FinishWindowCheck(ui.Check(requested, default));
+        TestDispatcher.Run(() => ui.Check(requested, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(requested
             ? (Strings.UpToDate, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible,
                 Visibility.Collapsed)
@@ -209,17 +171,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         AssertWindowOffer(ui.Window, version);
         ui.Window.DismissUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.That(ui.Window.UpdateFooter.Visibility, Is.EqualTo(Visibility.Collapsed));
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         Assert.That(ui.Window.UpdateFooter.Visibility, Is.EqualTo(Visibility.Collapsed));
-        FinishWindowCheck(ui.Check(true, default));
+        TestDispatcher.Run(() => ui.Check(true, default));
         AssertWindowOffer(ui.Window, version);
         ui.Window.DismissUpdateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         version = "99999.1.2";
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         AssertWindowOffer(ui.Window, version);
         Assert.That(Directory.Exists(_directory), Is.False);
     }
@@ -236,16 +198,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         AssertWindowOffer(ui.Window, version);
         if (captureNotice) ui.Window.ShowUpdateStatus("capture saved", false);
         version = null;
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         Assert.That(ui.Window.UpdateFooter.Visibility,
             Is.EqualTo(captureNotice ? Visibility.Visible : Visibility.Collapsed));
         if (captureNotice) Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo("capture saved"));
         var before = UpdateUiState(ui.Window);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(before));
     }
 
@@ -284,17 +246,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(check.IsCompleted, Is.False);
             ui.Window.IsClosing = true;
             response.SetResult(new HttpResponseMessage(HttpStatusCode.NotFound));
-            FinishWindowCheck(check);
+            TestDispatcher.Run(() => check);
             Assert.That(UpdateUiState(ui.Window), Is.EqualTo(before));
             ui.Window.IsClosing = false;
-            FinishWindowCheck(ui.Check(true, default));
+            TestDispatcher.Run(() => ui.Check(true, default));
             Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpToDate));
             Assert.That(calls, Is.EqualTo(2));
         }
         finally
         {
             if (!response.Task.IsCompleted) response.SetResult(new HttpResponseMessage(HttpStatusCode.NotFound));
-            FinishWindowCheck(check);
+            TestDispatcher.Run(() => check);
         }
     }
 
@@ -331,7 +293,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(check.IsCompleted, Is.False);
             Assert.That(calls, Is.EqualTo(inFlight ? 1 : 0));
             cancellation.Cancel();
-            FinishWindowCheck(check);
+            TestDispatcher.Run(() => check);
             Assert.That(UpdateUiState(ui.Window), Is.EqualTo(requested
                 ? (Strings.UpdateChecking, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed,
                     Visibility.Visible, Visibility.Collapsed)
@@ -343,14 +305,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 ownsGate = false;
             }
 
-            FinishWindowCheck(ui.Check(true, default));
+            TestDispatcher.Run(() => ui.Check(true, default));
             Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpToDate));
         }
         finally
         {
             cancellation.Cancel();
             response.TrySetCanceled();
-            FinishWindowCheck(check);
+            TestDispatcher.Run(() => check);
             if (ownsGate && gate.CurrentCount == 0) gate.Release();
         }
     }
@@ -379,7 +341,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(calls, Is.EqualTo(1));
             Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpdateChecking));
             response.SetResult(new HttpResponseMessage(HttpStatusCode.NotFound));
-            FinishWindowCheck(both);
+            TestDispatcher.Run(() => both);
             Assert.That(calls, Is.EqualTo(2));
             Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpToDate));
             Assert.That(ui.Window.UpdateNowButton.Visibility, Is.EqualTo(Visibility.Collapsed));
@@ -387,7 +349,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         finally
         {
             if (!response.Task.IsCompleted) response.SetResult(new HttpResponseMessage(HttpStatusCode.NotFound));
-            FinishWindowCheck(both);
+            TestDispatcher.Run(() => both);
         }
     }
 
@@ -403,10 +365,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var client = WindowReleaseClient(key,
             () => fail ? throw new HttpRequestException("private endpoint") : "99999.1.1");
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         AssertWindowOffer(ui.Window, "99999.1.1");
         fail = true;
-        FinishWindowCheck(ui.Check(true, default));
+        TestDispatcher.Run(() => ui.Check(true, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo((Strings.UpdateFailed, Visibility.Visible, Visibility.Visible,
             Visibility.Visible, Visibility.Visible, Visibility.Collapsed)));
         Assert.That(ui.Window.UpdateNowButton.IsEnabled && ui.Window.ReleaseNotesButton.IsEnabled, Is.True);
@@ -435,7 +397,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         ui.Attach(client);
         ui.Window.ShowUpdateStatus("existing capture", false);
         var before = UpdateUiState(ui.Window);
-        FinishWindowCheck(ui.Check(requested, default));
+        TestDispatcher.Run(() => ui.Check(requested, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(requested
             ? (Strings.UpdateFailed, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible,
                 Visibility.Collapsed)

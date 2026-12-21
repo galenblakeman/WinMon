@@ -140,7 +140,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         using var handler = new UsageReplyHandler(answer: "Here are the retained process observations.");
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAi.AskAiAsync("Show process history for csc.exe over the last 10 minutes",
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync("Show process history for csc.exe over the last 10 minutes",
             new AiClient(http, http), _ => null));
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());

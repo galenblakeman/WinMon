@@ -77,15 +77,6 @@ public sealed class ProcessActionDispatchCharacterizationTests
             _ => EfficiencyModeState.Off);
     }
 
-    private static IEnumerable<FrameworkElement> Descendants(DependencyObject parent)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        {
-            if (child is FrameworkElement element) yield return element;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
-    }
-
     private Action Command(string action, ProcessDetailsSnapshot snapshot)
     {
         Capabilities(action == "resume");
@@ -97,7 +88,7 @@ public sealed class ProcessActionDispatchCharacterizationTests
                 "copy" => Strings.CopyDetails, "properties" => Strings.Properties,
                 _ => snapshot.Grouped ? Strings.EndProcessGroup : Strings.EndProcess
             };
-            var button = Descendants(_view.ProcessActions).OfType<Button>().Single(b => Equals(b.Content, label));
+            var button = TestTree.Logical<Button>(_view.ProcessActions).Single(b => Equals(b.Content, label));
             return () => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
 
@@ -283,21 +274,15 @@ public sealed class ProcessActionDispatchCharacterizationTests
         };
         var copied = new List<string>();
         _view.CopyRequested += copied.Add;
-        var frame = new DispatcherFrame();
-        var deadline = Stopwatch.StartNew();
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
-        timer.Tick += (_, _) => frame.Continue = copied.Count == 0 && deadline.Elapsed < TimeSpan.FromSeconds(5);
         var previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         try
         {
             Command("copy", snapshot)();
-            timer.Start();
-            Dispatcher.PushFrame(frame);
+            TestDispatcher.PumpUntil(() => copied.Count > 0);
         }
         finally
         {
-            timer.Stop();
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
 
@@ -389,7 +374,7 @@ public sealed class ProcessActionDispatchCharacterizationTests
         {
             Assert.That(window, Is.TypeOf<MessageDialog>());
             Assert.That(window.Title, Is.EqualTo(Strings.OpenFileLocation));
-            Assert.That(Descendants(window).OfType<TextBlock>().Select(t => t.Text),
+            Assert.That(TestTree.Logical<TextBlock>(window).Select(t => t.Text),
                 Does.Contain(Strings.ProcessFileMissing));
             window.DialogResult = false;
         });
@@ -512,7 +497,7 @@ public sealed class ProcessActionDispatchCharacterizationTests
         state.ExternalSuspends = 1;
         WithDialogs(Command("resume", Snapshot()), window =>
         {
-            Assert.That(Descendants(window).OfType<TextBlock>().Select(t => t.Text),
+            Assert.That(TestTree.Logical<TextBlock>(window).Select(t => t.Text),
                 Does.Contain(Strings.ProcessStillSuspended));
             CloseNotice(window);
         });

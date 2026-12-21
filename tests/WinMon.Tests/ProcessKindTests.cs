@@ -77,7 +77,7 @@ public sealed class ProcessKindTests
         var usage = Usage(1, app) with { MemberCount = grouped ? 2 : 1, MemberIds = grouped ? [1, 2] : [] };
         var row = new ProcessRow();
         row.Update(usage, [], 120, true, null, grouped);
-        var label = Descendants(row).OfType<TextBlock>().Single(t => t.Text.Contains('·'));
+        var label = TestTree.Visual<TextBlock>(row).Single(t => t.Text.Contains('·'));
         var kind = app ? Strings.ProcessKindApp : Strings.ProcessKindBackground;
         Assert.That(label.Text,
             Is.EqualTo(
@@ -108,13 +108,4 @@ public sealed class ProcessKindTests
         }
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
-        }
-    }
 }

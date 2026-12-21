@@ -203,7 +203,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(preview, Does.Contain(Strings.DetailPagingReads).And.Contain(Strings.DetailCommittedLimit)
             .And.Contain(Strings.AiReadingsGpuEngine).And.Not.Contain("private-adapter-id"));
         panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
         var charts = panel.Lines[^1].Charts!.Select(view => view.Chart).ToArray();
         Assert.That(charts.Select(chart => chart.Metric),

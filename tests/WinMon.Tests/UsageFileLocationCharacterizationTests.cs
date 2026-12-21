@@ -68,14 +68,6 @@ public sealed class UsageFileLocationCharacterizationTests
         _view.Rows.SelectedItem = _view.Rows.Items.Cast<UsageDisplayRow>().Single();
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        yield return root;
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        foreach (var nested in Descendants(child))
-            yield return nested;
-    }
-
     private MenuItem? FileLocationItem() =>
         _view.CreateMoreMenu()?.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.OpenFileLocation));
 
@@ -105,9 +97,9 @@ public sealed class UsageFileLocationCharacterizationTests
                     Assert.That(notice.Owner, Is.SameAs(_window));
                     Assert.That(notice.Title, Is.EqualTo(Strings.OpenFileLocation));
                     Assert.That(
-                        Descendants((DependencyObject)notice.Content).OfType<TextBlock>().Select(text => text.Text),
+                        TestTree.Logical<TextBlock>((DependencyObject)notice.Content).Select(text => text.Text),
                         Is.EqualTo(new[] { Strings.ProcessFileMissing }));
-                    var close = Descendants((DependencyObject)notice.Content).OfType<Button>().Single();
+                    var close = TestTree.Logical<Button>((DependencyObject)notice.Content).Single();
                     Assert.That(close.Content, Is.EqualTo(Strings.Close));
                     Assert.That(close.IsDefault && close.IsCancel, Is.True);
                     close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

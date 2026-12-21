@@ -55,7 +55,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
         try
         {
-            FinishWindowCheck(RefreshInfo(dialog));
+            TestDispatcher.Run(() => RefreshInfo(dialog));
             Assert.Multiple(() =>
             {
                 Assert.That(readerThread, Is.Not.EqualTo(uiThread));
@@ -150,7 +150,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Trace.Listeners.Add(trace);
         try
         {
-            FinishWindowCheck(RefreshInfo(dialog));
+            TestDispatcher.Run(() => RefreshInfo(dialog));
             Assert.Multiple(() =>
             {
                 Assert.That(dialog.Ready.IsCompletedSuccessfully, Is.True);
@@ -189,7 +189,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var task = RefreshInfo(dialog);
         try
         {
-            FinishWindowCheck(entered.Task);
+            TestDispatcher.Run(() => entered.Task);
             Assert.That(RefreshInfo(dialog).IsCompletedSuccessfully, Is.True);
             dialog.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Multiple(() =>
@@ -207,7 +207,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         finally
         {
             release.Set();
-            FinishWindowCheck(task);
+            TestDispatcher.Run(() => task);
             dialog.Close();
         }
     }
@@ -230,12 +230,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var closed = false;
         try
         {
-            FinishWindowCheck(entered.Task);
+            TestDispatcher.Run(() => entered.Task);
             var marker = dialog.Sections.Children[0];
             dialog.Close();
             closed = true;
             release.Set();
-            FinishWindowCheck(task);
+            TestDispatcher.Run(() => task);
             Assert.Multiple(() =>
             {
                 Assert.That(dialog.Ready.IsCompletedSuccessfully, Is.True);
@@ -248,7 +248,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         finally
         {
             release.Set();
-            FinishWindowCheck(task);
+            TestDispatcher.Run(() => task);
             if (!closed) dialog.Close();
         }
     }
@@ -267,17 +267,17 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
         try
         {
-            FinishWindowCheck(RefreshInfo(dialog));
+            TestDispatcher.Run(() => RefreshInfo(dialog));
             var ready = dialog.Ready;
             dialog.CopyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.That(copies.Single(), Does.Contain("First snapshot"));
             step = 1;
-            FinishWindowCheck(RefreshInfo(dialog));
+            TestDispatcher.Run(() => RefreshInfo(dialog));
             Assert.That(dialog.CopyButton.Content, Is.EqualTo(Strings.Copy));
             dialog.CopyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.That(copies, Has.Count.EqualTo(1));
             step = 2;
-            FinishWindowCheck(RefreshInfo(dialog));
+            TestDispatcher.Run(() => RefreshInfo(dialog));
             dialog.CopyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Multiple(() =>
             {

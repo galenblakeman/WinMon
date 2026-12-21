@@ -198,16 +198,7 @@ public sealed class CustomPaletteLibraryTests
     {
         var row = library.Entries.Single(item => item.Entry == palette);
         var container = (ContentPresenter)library.Rows.ItemContainerGenerator.ContainerFromItem(row);
-        return VisualButtons(container).Single(button => AutomationProperties.GetName(button) == label(row));
+        return TestTree.Visual<Button>(container).Single(button => AutomationProperties.GetName(button) == label(row));
     }
 
-    private static IEnumerable<Button> VisualButtons(DependencyObject parent)
-    {
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, index);
-            if (child is Button button) yield return button;
-            foreach (var descendant in VisualButtons(child)) yield return descendant;
-        }
-    }
 }

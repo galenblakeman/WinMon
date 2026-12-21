@@ -26,50 +26,20 @@ public sealed class ProcessNavigationCharacterizationTests
     private static MenuItem ShowProcessItem(ConnectionsView view) =>
         view.CreateMoreMenu()!.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ConnectionsShowProcess));
 
-    private readonly List<object> _addedResources = [];
+    private TestMainWindow? _ui;
     private MainWindow? _window;
-
-    [SetUp]
-    public void SetUp()
-    {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-            {
-                app.Resources[key] = new Style();
-                _addedResources.Add(key);
-            }
-
-        if (!app.Resources.Contains("TitleBarButtonText"))
-        {
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-            _addedResources.Add("TitleBarButtonText");
-        }
-
-        if (!app.Resources.Contains(typeof(Button)))
-        {
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
-            _addedResources.Add(typeof(Button));
-        }
-    }
 
     [TearDown]
     public void TearDown()
     {
-        _window?.CloseForFixture();
+        _ui?.Dispose();
         _window = null;
-        foreach (var key in _addedResources) Application.Current.Resources.Remove(key);
-        _addedResources.Clear();
     }
 
     private MainWindow Window(bool diagnostic = false)
     {
-        _window = new MainWindow(diagnostic);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow(diagnostic);
+        _window = _ui.Window;
         return _window;
     }
 

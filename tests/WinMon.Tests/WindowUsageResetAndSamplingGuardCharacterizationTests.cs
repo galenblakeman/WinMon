@@ -60,9 +60,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             AssertResetUsageUnchanged(ui.Window.Session.Usage.Export(), before);
             Assert.That(ui.Window.UsageView.Rows.Items.Count, Is.EqualTo(populated ? 1 : 0));
             Assert.That(dialog.Title, Is.EqualTo(Strings.UsageResetTotals));
-            Assert.That(ResetDescendants<TextBlock>(dialog.Content).Single().Text,
+            Assert.That(TestTree.Logical<TextBlock>(dialog.Content).Single().Text,
                 Is.EqualTo(Strings.UsageResetConfirm));
-            var buttons = ResetDescendants<Button>(dialog.Content).ToArray();
+            var buttons = TestTree.Logical<Button>(dialog.Content).ToArray();
             Assert.That(buttons.Select(button => button.Content),
                 Is.EqualTo(new[] { Strings.UsageResetTotals, Strings.Cancel }));
             Assert.That(buttons[1].IsDefault && buttons[1].IsCancel, Is.True);
@@ -244,7 +244,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             timeout.Start();
             typeof(MainWindow).GetMethod("ResetUsage", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .CreateDelegate<Action>(ui.Window)();
-            FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
             Assert.That(observed.Count, Is.EqualTo(exercise is null ? 0 : 1));
             Assert.That(Owned(), Is.Empty);
@@ -257,15 +257,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 if (window.IsVisible)
                     window.Close();
         }
-    }
-
-    private static IEnumerable<T> ResetDescendants<T>(object root) where T : DependencyObject
-    {
-        if (root is T match) yield return match;
-        if (root is not DependencyObject parent) yield break;
-        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        foreach (var descendant in ResetDescendants<T>(child))
-            yield return descendant;
     }
 
     private static void CaptureResetConfirmation(MessageDialog dialog)

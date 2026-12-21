@@ -67,7 +67,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         const string version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         AssertWindowOffer(ui.Window, version);
         if (captureNotice) ui.Window.ShowUpdateStatus("capture saved: owned.csv", true);
         else ui.Window.UpdateStatusText.Text = "stale localized offer text";
@@ -93,7 +93,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         const string version = "99999.1.1";
         using var client = WindowReleaseClient(key, () => version);
         ui.Attach(client);
-        FinishWindowCheck(ui.Check(false, default));
+        TestDispatcher.Run(() => ui.Check(false, default));
         ui.Window.ShowUpdateStatus("capture saved: owned.csv", true);
         var previousCulture = CultureInfo.CurrentUICulture;
         var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;

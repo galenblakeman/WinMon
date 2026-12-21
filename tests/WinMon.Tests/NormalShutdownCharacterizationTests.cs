@@ -1,4 +1,3 @@
-using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
@@ -22,55 +21,26 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class NormalShutdownCharacterizationTests
 {
-    private readonly Dictionary<object, object?> _resources = [];
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
     private string? _temporaryFolder;
-    private SynchronizationContext? _previousContext;
     private PreferenceStore _store = null!;
 
     [SetUp]
     public void SetUp()
     {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-                app.Resources[key] = new Style();
-        if (!app.Resources.Contains("TitleBarButtonText"))
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-        if (!app.Resources.Contains(typeof(Button)))
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
         _temporaryFolder = Path.Combine(Path.GetTempPath(), "WinMon.Shutdown." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_temporaryFolder);
         _store = new PreferenceStore(Path.Combine(_temporaryFolder, "settings.json"));
-        _window = CreateWindow(false);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow(false, InitialPreferences, _store);
+        _window = _ui.Window;
         _window.ApplyTheme(false, false);
-        _previousContext = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
     }
 
     [TearDown]
     public void TearDown()
     {
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-        }
-
-        var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
-            resources.Remove(key);
-        foreach (var (key, value) in _resources) resources[key] = value;
-        _resources.Clear();
-        SynchronizationContext.SetSynchronizationContext(_previousContext);
+        _ui?.Dispose();
         if (_temporaryFolder is not null)
         {
             Directory.Delete(_temporaryFolder, true);
@@ -78,12 +48,8 @@ public sealed class NormalShutdownCharacterizationTests
         }
     }
 
-    private MainWindow CreateWindow(bool diagnostic)
-    {
-        return new MainWindow(diagnostic,
-            new MonitorPreferences { KeepHistoryAcrossRestarts = false, Width = 1000, Height = 840 },
-            _store);
-    }
+    private static MonitorPreferences InitialPreferences =>
+        new() { KeepHistoryAcrossRestarts = false, Width = 1000, Height = 840 };
 
     private static void LoadWithoutSampling(MainWindow window)
     {
@@ -121,48 +87,6 @@ public sealed class NormalShutdownCharacterizationTests
         });
     }
 
-    private static T Complete<T>(Task<T> task)
-    {
-        if (!task.IsCompleted)
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            var frame = new DispatcherFrame();
-            _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-            var deadline = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(10) };
-            var timedOut = false;
-            deadline.Tick += (_, _) =>
-            {
-                timedOut = true;
-                frame.Continue = false;
-            };
-            deadline.Start();
-            try
-            {
-                Dispatcher.PushFrame(frame);
-            }
-            finally
-            {
-                deadline.Stop();
-            }
-
-            Assert.That(timedOut, Is.False, "Owned persistence operation did not complete");
-        }
-
-        return task.GetAwaiter().GetResult();
-    }
-
-    private static void Complete(Task task)
-    {
-        Complete(Finish(task));
-    }
-
-    private static async Task<bool> Finish(Task task)
-    {
-        await task;
-        return true;
-    }
-
     private static MonitorSample CurrentSample()
     {
         return new MonitorSample(DateTimeOffset.UtcNow, 42, [], 0, false,
@@ -195,7 +119,7 @@ public sealed class NormalShutdownCharacterizationTests
                 releasePending?.Invoke();
             }
 
-            Complete(closed.Task);
+            TestDispatcher.Run(() => closed.Task);
             if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
             Assert.That(_window.IsClosing, Is.True);
         }
@@ -213,11 +137,11 @@ public sealed class NormalShutdownCharacterizationTests
         _window.Session.Record(sample);
         var due = Stopwatch.GetTimestamp() + 61 * Stopwatch.Frequency;
 
-        Complete(_window.CheckpointDetailedHistory(due));
+        TestDispatcher.Run(() => _window.CheckpointDetailedHistory(due));
         Assert.That(File.Exists(_store.NormalHistoryPath), Is.False);
 
         _window.Preferences = _window.Preferences with { KeepHistoryAcrossRestarts = true };
-        Complete(_window.CheckpointDetailedHistory(due));
+        TestDispatcher.Run(() => _window.CheckpointDetailedHistory(due));
         var restored = RestartHistory.ReadNormalCheckpoint(_store.NormalHistoryPath, RestartClock.System,
             DateTimeOffset.UtcNow, _window.Preferences.RetentionSeconds);
         Assert.Multiple(() =>
@@ -231,7 +155,7 @@ public sealed class NormalShutdownCharacterizationTests
     [Test]
     public void RealCloseWaitsForAnOwnedCheckpointBeforeSavingPreferencesAndHistoryAndReleasingItsLock()
     {
-        Complete(_window.LoadResourceTrendsForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         LoadWithoutSampling(_window);
         var sample = CurrentSample();
         _window.Session.Record(sample);
@@ -251,13 +175,13 @@ public sealed class NormalShutdownCharacterizationTests
             Assert.That(File.Exists(_store.NormalHistoryPath), Is.False);
         }), () => pending.TrySetResult());
         Assert.That(closingCancelled, Is.EqualTo(new[] { true, false }));
-        var saved = Complete(_store.LoadAsync(CancellationToken.None));
+        var saved = TestDispatcher.Run(() => _store.LoadAsync(CancellationToken.None));
         Assert.That(saved.Width, Is.EqualTo(_window.Width));
         var history = RestartHistory.ReadNormal(_store.NormalHistoryPath, RestartClock.System,
             DateTimeOffset.Now, _window.Preferences.RetentionSeconds);
         Assert.That(history, Is.Not.Null);
         Assert.That(history!.Value.Samples.Single().TotalCpuPercent, Is.EqualTo(42));
-        var trends = Complete(ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
+        var trends = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
         Assert.That(trends.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
             Is.EqualTo(42));
         using var released = new FileStream(_store.ResourceTrendArchivePath + ".lock",
@@ -285,8 +209,8 @@ public sealed class NormalShutdownCharacterizationTests
     [TestCase(true, true)]
     public void CloseAfterAnAwaitedCheckpointSavesEachOwnedOptionalArchiveAndPreferences(bool usage, bool trends)
     {
-        if (usage) Complete(_window.LoadUsageArchiveForFixtureAsync());
-        if (trends) Complete(_window.LoadResourceTrendsForFixtureAsync());
+        if (usage) TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
+        if (trends) TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         LoadWithoutSampling(_window);
         var sample = CurrentSample();
         if (usage) _window.DailyUsageArchive!.Add(sample);
@@ -295,7 +219,7 @@ public sealed class NormalShutdownCharacterizationTests
         _window.Top = 65;
         _window.Topmost = true;
         CloseAfterCheckpoint();
-        var saved = Complete(_store.LoadAsync(CancellationToken.None));
+        var saved = TestDispatcher.Run(() => _store.LoadAsync(CancellationToken.None));
         Assert.Multiple(() =>
         {
             Assert.That(saved.Left, Is.EqualTo(55));
@@ -308,14 +232,14 @@ public sealed class NormalShutdownCharacterizationTests
         });
         if (usage)
         {
-            var restored = Complete(UsageArchive.LoadAsync(_store.UsageArchivePath));
+            var restored = TestDispatcher.Run(() => UsageArchive.LoadAsync(_store.UsageArchivePath));
             Assert.That(restored.Export().Days.Sum(day => day.ObservedSeconds), Is.EqualTo(1));
             AssertArchiveLockReleased(_store.UsageArchivePath);
         }
 
         if (trends)
         {
-            var restored = Complete(ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
+            var restored = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
             Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
                 Is.EqualTo(42));
             AssertArchiveLockReleased(_store.ResourceTrendArchivePath);
@@ -344,8 +268,8 @@ public sealed class NormalShutdownCharacterizationTests
     [Test]
     public void PreferenceWriteFailureStillSavesHistoryOnNormalClose()
     {
-        Complete(_window.LoadUsageArchiveForFixtureAsync());
-        Complete(_window.LoadResourceTrendsForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         LoadWithoutSampling(_window);
         var sample = CurrentSample();
         _window.DailyUsageArchive!.Add(sample);
@@ -372,8 +296,8 @@ public sealed class NormalShutdownCharacterizationTests
     [TestCase("Trends")]
     public void AfterAnAwaitedCheckpointArchiveFailureStillSavesPreferencesAndReleasesEitherLock(string failing)
     {
-        Complete(_window.LoadUsageArchiveForFixtureAsync());
-        Complete(_window.LoadResourceTrendsForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         LoadWithoutSampling(_window);
         var sample = CurrentSample();
         _window.DailyUsageArchive!.Add(sample);
@@ -477,7 +401,7 @@ public sealed class NormalShutdownCharacterizationTests
             if (fail) pending.TrySetException(new IOException("owned capture failure"));
             else pending.TrySetResult("owned-report.html");
         });
-        Complete(writing);
+        TestDispatcher.Run(() => writing);
         Assert.Multiple(() =>
         {
             Assert.That(marker.WriteFailed, Is.EqualTo(fail));
@@ -490,12 +414,9 @@ public sealed class NormalShutdownCharacterizationTests
     [Test]
     public void DiagnosticCloseWithOnlyCompletedWorkClosesAfterTheOriginalClosingEventReturns()
     {
-        foreach (var view in new FrameworkElement[]
-                     { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-            view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-        _window.CloseForFixture();
-        _window = CreateWindow(true);
-        _window.Loaded -= _window.OnLoaded;
+        _ui!.Dispose();
+        _ui = new TestMainWindow(true, InitialPreferences, _store);
+        _window = _ui.Window;
         _window.StopForFixtureAsync().GetAwaiter().GetResult();
         var closingCancelled = new List<bool>();
         _window.Closing += (_, e) => closingCancelled.Add(e.Cancel);
@@ -518,10 +439,7 @@ public sealed class NormalShutdownCharacterizationTests
         var sampling = cancelled
             ? Task.FromCanceled(new CancellationToken(true))
             : Task.FromException(new IOException("owned sampling failure"));
-        var property = typeof(MainWindow).GetProperty(nameof(MainWindow.SamplingTask),
-                           BindingFlags.Instance | BindingFlags.NonPublic)
-                       ?? throw new AssertionException("Missing sampling completion boundary");
-        property.SetValue(_window, sampling);
+        _window.SamplingTask = sampling;
 
         CloseAfterCheckpoint();
 
@@ -538,13 +456,13 @@ public sealed class NormalShutdownCharacterizationTests
     public void EarlierPreferenceTaskFailureDoesNotPreventSavingOwnedExitPreferences()
     {
         LoadWithoutSampling(_window);
-        SetCloseField("_settingsWriteTask", Task.FromException(new IOException("owned earlier preference failure")));
+        _window._settingsWriteTask = Task.FromException(new IOException("owned earlier preference failure"));
         _window.Left = 57;
         _window.Top = 67;
 
         CloseAfterCheckpoint();
 
-        var saved = Complete(_store.LoadAsync(CancellationToken.None));
+        var saved = TestDispatcher.Run(() => _store.LoadAsync(CancellationToken.None));
         Assert.That(saved.Left, Is.EqualTo(57));
         Assert.That(saved.Top, Is.EqualTo(67));
     }
@@ -577,7 +495,7 @@ public sealed class NormalShutdownCharacterizationTests
 
         CloseAfterCheckpoint();
 
-        var restored = Complete(new PreferenceStore(SettingsPath).LoadAsync());
+        var restored = TestDispatcher.Run(() => new PreferenceStore(SettingsPath).LoadAsync());
         Assert.Multiple(() =>
         {
             Assert.That(restored.SensorSetupBannerDismissed, Is.EqualTo(dismissSensors));
@@ -604,17 +522,13 @@ public sealed class NormalShutdownCharacterizationTests
         _window.Top = 68;
         File.WriteAllText(_store.NormalHistoryPath, "owned pre-update history");
         if (failedEarlierWrite)
-            SetCloseField("_settingsWriteTask",
-                Task.FromException(new IOException("owned earlier update preference failure")));
+            _window._settingsWriteTask = Task.FromException(new IOException("owned earlier update preference failure"));
         var target = Path.Combine(_temporaryFolder!, "owned-restart.json");
         var token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
         SetCloseField("_restartHistoryTarget", (target, token));
         SetCloseField("_updateRestartPending", true);
         var sampling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var property = typeof(MainWindow).GetProperty(nameof(MainWindow.SamplingTask),
-                           BindingFlags.Instance | BindingFlags.NonPublic)
-                       ?? throw new AssertionException("Missing sampling completion boundary");
-        property.SetValue(_window, sampling.Task);
+        _window.SamplingTask = sampling.Task;
         var cancellation =
             new TaskCompletionSource<(bool Preferences, bool History, bool Commit)>(TaskCreationOptions
                 .RunContinuationsAsynchronously);
@@ -623,14 +537,14 @@ public sealed class NormalShutdownCharacterizationTests
 
         CloseAndWait(() =>
         {
-            Assert.That(Complete(cancellation.Task), Is.EqualTo((true, false, false)),
+            Assert.That(TestDispatcher.Run(() => cancellation.Task), Is.EqualTo((true, false, false)),
                 "Update preferences must be durable before lifetime cancellation, restart capture and commit");
             Assert.That(_window.IsClosing, Is.True);
             Assert.That(sampling.Task.IsCompleted, Is.False);
             Assert.That(signals.Committed, Is.False);
         }, () => sampling.TrySetResult());
 
-        var saved = Complete(_store.LoadAsync(CancellationToken.None));
+        var saved = TestDispatcher.Run(() => _store.LoadAsync(CancellationToken.None));
         var history = RestartHistory.Read(target, token, RestartClock.System);
         Assert.Multiple(() =>
         {
@@ -649,7 +563,7 @@ public sealed class NormalShutdownCharacterizationTests
     {
         using var signals = new OwnedUpdateCloseSignals();
         var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        SetCloseField("_settingsWriteTask", pending.Task);
+        _window._settingsWriteTask = pending.Task;
         SetCloseField("_updateRestartPending", true);
         var requests = new List<bool>();
         _window.Closing += (_, e) => requests.Add(e.Cancel);
@@ -699,7 +613,7 @@ public sealed class NormalShutdownCharacterizationTests
         try
         {
             _window.Close();
-            Complete(failed.Task);
+            TestDispatcher.Run(() => failed.Task);
         }
         finally
         {

@@ -100,7 +100,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             var pending = window.AskAi.AskAiAsync("Compare the last two saved CPU incidents", new AiClient(http, http), _ => "key");
-            FinishWindowCheck(Task.WhenAny(visible.Task, pending));
+            TestDispatcher.Run(() => Task.WhenAny(visible.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(handler.Payloads, Is.Empty);
             var preview = panel.ReadingValues.Text;
@@ -109,7 +109,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 .And.Not.Contain("11.0%").And.Not.Contain("99.0%").And.Not.Contain("private"));
             Assert.That(preview.IndexOf("52.0%", StringComparison.Ordinal), Is.LessThan(preview.IndexOf("91.0%", StringComparison.Ordinal)));
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            FinishWindowCheck(pending);
+            TestDispatcher.Run(() => pending);
             Assert.That(handler.Payloads.Single(), Does.Contain("91.0%").And.Not.Contain("private"));
             Assert.That(panel.Lines[^1].WinMonData, Is.EqualTo(preview));
         }
@@ -157,18 +157,18 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             var pending = window.AskAi.AskAiAsync($"Analyze incident #{id}{trailingQuote}", client, _ => "key");
-            FinishWindowCheck(Task.WhenAny(visible.Task, pending));
+            TestDispatcher.Run(() => Task.WhenAny(visible.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(panel.ReadingValues.Text, Does.Contain($"#{id}").And.Contain("87.0%")
                 .And.Contain(Strings.FlightRecorderEvents).And.Contain(Strings.AiNetworkReliability)
                 .And.Not.Contain("99.0%").And.Not.Contain("private-name"));
             Assert.That(handler.Payloads, Is.Empty);
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            FinishWindowCheck(pending);
+            TestDispatcher.Run(() => pending);
             Assert.That(handler.Payloads.Single(), Does.Contain("87.0%").And.Not.Contain("private-name"));
 
             File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
-            FinishWindowCheck(window.AskAi.AskAiAsync($"Analyze incident #{id}", client, UnexpectedProviderKey));
+            TestDispatcher.Run(() => window.AskAi.AskAiAsync($"Analyze incident #{id}", client, UnexpectedProviderKey));
             Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiIncidentSelectionUnavailable));
             Assert.That(handler.Payloads, Has.Count.EqualTo(1));
         }
@@ -198,7 +198,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
 
-        FinishWindowCheck(window.AskAi.AskAiAsync($"Compare incident {first} and {second}", client, _ => "key"));
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync($"Compare incident {first} and {second}", client, _ => "key"));
         Assert.That(handler.Payloads, Is.Empty);
         var choice = panel.Lines[^1].Text;
         Assert.That(choice, Does.Contain(Strings.AiIncidentDifferentMetrics).And.Contain(first).And.Contain(second)
@@ -211,7 +211,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(JsonSerializer.Serialize(restored[^1]), Does.Not.Contain("IncidentMetricChoice"));
         window.AskAi.ConversationForFixture = restored;
 
-        FinishWindowCheck(window.AskAi.AskAiAsync("Use GPU", client, UnexpectedProviderKey));
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync("Use GPU", client, UnexpectedProviderKey));
         Assert.That(handler.Payloads, Is.Empty);
         Assert.That(panel.Lines[^1].Text,
             Does.Contain(Strings.AiIncidentMetricUnavailable)
@@ -227,7 +227,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             var pending = window.AskAi.AskAiAsync("Use memory commit", client, _ => "key");
-            FinishWindowCheck(Task.WhenAny(visible.Task, pending));
+            TestDispatcher.Run(() => Task.WhenAny(visible.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(handler.Payloads, Is.Empty);
             var preview = panel.ReadingValues.Text;
@@ -235,7 +235,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 .And.Contain("Average 63.0%").And.Contain("Average 76.0%").And.Contain(first).And.Contain(second)
                 .And.Not.Contain("98.0%").And.Not.Contain("private"));
             panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            FinishWindowCheck(pending);
+            TestDispatcher.Run(() => pending);
             Assert.That(handler.Payloads.Single(), Does.Contain("76.0%").And.Not.Contain("private"));
         }
         finally

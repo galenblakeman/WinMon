@@ -13,24 +13,12 @@ public sealed class PreparedGaugeDetails : IDisposable
     private static readonly string[] Cases =
         ["collapsed", "basic", "mismatched", "auto-fans", "board-fans", "gpu-channel"];
 
-    private readonly Application _application;
-    private readonly List<object> _addedResources = [];
+    private readonly TestMainWindow _ui = new();
     private readonly MainWindow _window;
 
     public PreparedGaugeDetails(string mode)
     {
-        _application = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            AddResource(key, new Style());
-        AddResource("TitleBarButtonText", new DataTemplate());
-        AddResource(typeof(Button), new Style(typeof(Button)));
-
-        _window = new MainWindow(true);
-        _window.Loaded -= _window.OnLoaded;
+        _window = _ui.Window;
         var preferences = new MonitorPreferences { PrimaryDrive = "C:", SecondaryDrive = "D:" };
         var resources = new ResourceSample
         {
@@ -120,17 +108,6 @@ public sealed class PreparedGaugeDetails : IDisposable
 
     public void Dispose()
     {
-        foreach (var view in new FrameworkElement[]
-                     { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-            view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-        _window.CloseForFixture();
-        foreach (var key in _addedResources) _application.Resources.Remove(key);
-    }
-
-    private void AddResource(object key, object value)
-    {
-        if (_application.Resources.Contains(key)) return;
-        _application.Resources[key] = value;
-        _addedResources.Add(key);
+        _ui.Dispose();
     }
 }

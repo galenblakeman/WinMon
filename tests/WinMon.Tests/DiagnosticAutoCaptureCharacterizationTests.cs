@@ -411,8 +411,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal void Run(Func<string, CancellationToken, Task> operation)
         {
-            var task = operation(_directory, _stop.Token);
-            Wait(task, TimeSpan.FromSeconds(100));
+            TestDispatcher.Run(() => operation(_directory, _stop.Token), TimeSpan.FromSeconds(100));
             Assert.That(DispatcherError, Is.Null);
             Assert.That(TimedOut, Is.False);
             Assert.That(Window, Is.Not.Null);
@@ -421,21 +420,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal void DrainWrites()
         {
             if (Window is null) return;
-            Wait(Window.FinishCaptureWritesForFixtureAsync(), TimeSpan.FromSeconds(10));
-        }
-
-        private void Wait(Task task, TimeSpan timeout)
-        {
-            var bounded = task.WaitAsync(timeout);
-            if (!bounded.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                _ = bounded.ContinueWith(_ => _dispatcher.BeginInvoke(() => frame.Continue = false),
-                    CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-            }
-
-            bounded.GetAwaiter().GetResult();
+            TestDispatcher.Run(Window.FinishCaptureWritesForFixtureAsync);
         }
 
         public void Dispose()

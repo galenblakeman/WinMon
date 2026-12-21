@@ -146,7 +146,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
             ui.Window.ReturnFromStartupSettingsForFixture();
             release.Set();
-            FinishWindowCheck(first);
+            TestDispatcher.Run(() => first);
             Assert.Multiple(() =>
             {
                 Assert.That(reads, Is.EqualTo(2));
@@ -190,7 +190,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(view.Rows.Items.Count, Is.EqualTo(1));
         ui.Window.StartupInventoryReaderForFixture = () => throw new IOException("Fixture inventory is unavailable.");
 
-        FinishWindowCheck(ui.Window.RefreshStartupAppsForFixtureAsync());
+        TestDispatcher.Run(() => ui.Window.RefreshStartupAppsForFixtureAsync());
 
         Assert.Multiple(() =>
         {

@@ -1,7 +1,5 @@
-using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -20,55 +18,26 @@ namespace WinMon.Tests;
 [Category("Integration")]
 public sealed partial class SessionEndCharacterizationTests
 {
-    private readonly Dictionary<object, object?> _resources = [];
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
     private string? _temporaryFolder;
-    private SynchronizationContext? _previousContext;
     private PreferenceStore _store = null!;
 
     [SetUp]
     public void SetUp()
     {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-                app.Resources[key] = new Style();
-        if (!app.Resources.Contains("TitleBarButtonText"))
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-        if (!app.Resources.Contains(typeof(Button)))
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
         _temporaryFolder = Path.Combine(Path.GetTempPath(), "WinMon.SessionEnd." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_temporaryFolder);
         _store = new PreferenceStore(Path.Combine(_temporaryFolder, "settings.json"));
-        _window = CreateWindow(false);
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow(false, InitialPreferences, _store);
+        _window = _ui.Window;
         _window.ApplyTheme(false, false);
-        _previousContext = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
     }
 
     [TearDown]
     public void TearDown()
     {
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-        }
-
-        var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
-            resources.Remove(key);
-        foreach (var (key, value) in _resources) resources[key] = value;
-        _resources.Clear();
-        SynchronizationContext.SetSynchronizationContext(_previousContext);
+        _ui?.Dispose();
         if (_temporaryFolder is not null)
         {
             Directory.Delete(_temporaryFolder, true);
@@ -76,11 +45,12 @@ public sealed partial class SessionEndCharacterizationTests
         }
     }
 
+    private static MonitorPreferences InitialPreferences =>
+        new() { KeepHistoryAcrossRestarts = false, Width = 1000, Height = 840 };
+
     private MainWindow CreateWindow(bool diagnostic)
     {
-        return new MainWindow(diagnostic,
-            new MonitorPreferences { KeepHistoryAcrossRestarts = false, Width = 1000, Height = 840 },
-            _store);
+        return new MainWindow(diagnostic, InitialPreferences, _store);
     }
 
     private static void CloseOwnedWindow(MainWindow window)
@@ -125,48 +95,6 @@ public sealed partial class SessionEndCharacterizationTests
             Assert.That(window.IsVisible, Is.False);
             Assert.That(new WindowInteropHelper(window).Handle, Is.EqualTo(IntPtr.Zero));
         });
-    }
-
-    private static T Complete<T>(Task<T> task)
-    {
-        if (!task.IsCompleted)
-        {
-            var dispatcher = Dispatcher.CurrentDispatcher;
-            var frame = new DispatcherFrame();
-            _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-            var deadline = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(10) };
-            var timedOut = false;
-            deadline.Tick += (_, _) =>
-            {
-                timedOut = true;
-                frame.Continue = false;
-            };
-            deadline.Start();
-            try
-            {
-                Dispatcher.PushFrame(frame);
-            }
-            finally
-            {
-                deadline.Stop();
-            }
-
-            Assert.That(timedOut, Is.False, "Owned persistence operation did not complete");
-        }
-
-        return task.GetAwaiter().GetResult();
-    }
-
-    private static void Complete(Task task)
-    {
-        Complete(Finish(task));
-    }
-
-    private static async Task<bool> Finish(Task task)
-    {
-        await task;
-        return true;
     }
 
     private static MonitorSample CurrentSample()
@@ -233,7 +161,7 @@ public sealed partial class SessionEndCharacterizationTests
 
         _window.SaveForSessionEnd();
 
-        var saved = Complete(_store.LoadAsync(CancellationToken.None));
+        var saved = TestDispatcher.Run(() => _store.LoadAsync(CancellationToken.None));
         Assert.Multiple(() =>
         {
             Assert.That(saved.Width, Is.EqualTo(1000));
@@ -253,8 +181,8 @@ public sealed partial class SessionEndCharacterizationTests
     [TestCase(true, true)]
     public void OptionalOwnedUsageAndTrendArchivesSaveWithoutDispatchingTheirContinuations(bool usage, bool trends)
     {
-        if (usage) Complete(_window.LoadUsageArchiveForFixtureAsync());
-        if (trends) Complete(_window.LoadResourceTrendsForFixtureAsync());
+        if (usage) TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
+        if (trends) TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         var sample = CurrentSample();
         if (usage) _window.DailyUsageArchive!.Add(sample);
         if (trends)
@@ -275,7 +203,7 @@ public sealed partial class SessionEndCharacterizationTests
         });
         if (usage)
         {
-            var restored = Complete(UsageArchive.LoadAsync(_store.UsageArchivePath));
+            var restored = TestDispatcher.Run(() => UsageArchive.LoadAsync(_store.UsageArchivePath));
             Assert.Multiple(() =>
             {
                 Assert.That(restored.Export().Days.Sum(day => day.ObservedSeconds), Is.EqualTo(1));
@@ -285,7 +213,7 @@ public sealed partial class SessionEndCharacterizationTests
 
         if (trends)
         {
-            var restored = Complete(ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
+            var restored = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
             Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
                 Is.EqualTo(42));
         }
@@ -295,16 +223,16 @@ public sealed partial class SessionEndCharacterizationTests
     [TestCase(true)]
     public void FinalUsageSaveRetriesAfterAnEarlierCheckpointFailed(bool sessionEnd)
     {
-        Complete(_window.LoadUsageArchiveForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
         _window.DailyUsageArchive!.Add(CurrentSample());
-        _window.SetUsageArchiveWriteForFixture(
-            Task.FromException(new UnauthorizedAccessException("Earlier write failed.")));
+        _window.UsageArchiveWriteForFixture =
+            Task.FromException(new UnauthorizedAccessException("Earlier write failed."));
         LoadWithoutSampling(_window);
 
         if (sessionEnd) _window.SaveForSessionEnd();
-        else Complete(_window.SaveUsageArchiveForFixtureAsync());
+        else TestDispatcher.Run(() => _window.SaveUsageArchiveForFixtureAsync());
 
-        var restored = Complete(UsageArchive.LoadAsync(_store.UsageArchivePath));
+        var restored = TestDispatcher.Run(() => UsageArchive.LoadAsync(_store.UsageArchivePath));
         Assert.That(restored.Export().Days.Sum(day => day.ObservedSeconds), Is.EqualTo(1));
     }
 
@@ -353,11 +281,9 @@ public sealed partial class SessionEndCharacterizationTests
         LoadWithoutSampling(_window);
         _window.Preferences = _window.Preferences with { Theme = "Light", KeepHistoryAcrossRestarts = true };
         _window.Session.Record(CurrentSample());
-        Complete(_store.SaveAsync(_window.Preferences with { Theme = "Dark" }));
+        TestDispatcher.Run(() => _store.SaveAsync(_window.Preferences with { Theme = "Dark" }));
         var pending = new TaskCompletionSource();
-        typeof(MainWindow).GetField("_settingsWriteTask",
-                BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(_window, pending.Task);
+        _window._settingsWriteTask = pending.Task;
 
         try
         {
@@ -365,7 +291,7 @@ public sealed partial class SessionEndCharacterizationTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(Complete(_store.LoadAsync()).Theme, Is.EqualTo("Dark"));
+                Assert.That(TestDispatcher.Run(() => _store.LoadAsync()).Theme, Is.EqualTo("Dark"));
                 Assert.That(File.Exists(_store.NormalHistoryPath), Is.True);
             });
         }
@@ -417,7 +343,7 @@ public sealed partial class SessionEndCharacterizationTests
             Assert.That(incident.Observations[1].Started!.Single().Identity, Is.EqualTo(process.Identity));
             Assert.That(incident.Observations[2].Stopped!.Single().Identity, Is.EqualTo(process.Identity));
         });
-        Complete(_window.FinishCaptureWritesForFixtureAsync());
+        TestDispatcher.Run(() => _window.FinishCaptureWritesForFixtureAsync());
     }
 
     [Test]
@@ -440,7 +366,7 @@ public sealed partial class SessionEndCharacterizationTests
     [Test]
     public void UsageWriteFailureDoesNotPreventPreferencesOrHistorySaving()
     {
-        Complete(_window.LoadUsageArchiveForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadUsageArchiveForFixtureAsync());
         _window.DailyUsageArchive!.Add(CurrentSample());
         LoadWithoutSampling(_window);
         _window.Preferences = _window.Preferences with { KeepHistoryAcrossRestarts = true };
@@ -475,7 +401,7 @@ public sealed partial class SessionEndCharacterizationTests
     [TestCase(true)]
     public void DirtyTrendsSaveAfterSuccessfulOrFailedPreviousCheckpoint(bool previousFailure)
     {
-        Complete(_window.LoadResourceTrendsForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         _window.Preferences = _window.Preferences with { KeepResourceTrends = true };
         _window.RecordResourceTrendForFixture(CurrentSample());
         if (previousFailure)
@@ -484,7 +410,7 @@ public sealed partial class SessionEndCharacterizationTests
 
         _window.SaveForSessionEnd();
 
-        var restored = Complete(ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
+        var restored = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
         Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
             Is.EqualTo(42));
         Assert.That(File.Exists(Path.Combine(_temporaryFolder!, "settings.json")), Is.True);
@@ -493,7 +419,7 @@ public sealed partial class SessionEndCharacterizationTests
     [Test]
     public void FailedTrendSaveDoesNotPreventPreferencesSaving()
     {
-        Complete(_window.LoadResourceTrendsForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         _window.Preferences = _window.Preferences with { KeepResourceTrends = true };
         _window.RecordResourceTrendForFixture(CurrentSample());
         LoadWithoutSampling(_window);
@@ -523,7 +449,7 @@ public sealed partial class SessionEndCharacterizationTests
     [Test]
     public void TrendDeadlineReturnsToPreferencesWhileItsPredecessorIsStillPending()
     {
-        Complete(_window.LoadResourceTrendsForFixtureAsync());
+        TestDispatcher.Run(() => _window.LoadResourceTrendsForFixtureAsync());
         _window.Preferences = _window.Preferences with { KeepResourceTrends = true };
         _window.RecordResourceTrendForFixture(CurrentSample());
         LoadWithoutSampling(_window);
@@ -560,7 +486,7 @@ public sealed partial class SessionEndCharacterizationTests
             pending.TrySetResult();
             try
             {
-                Complete(_window.SaveResourceTrendsForFixtureAsync());
+                TestDispatcher.Run(() => _window.SaveResourceTrendsForFixtureAsync());
             }
             finally
             {

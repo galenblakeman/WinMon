@@ -21,7 +21,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new TooltipDiagnostic(_directory, originalPresent);
         var path = Path.Combine(_directory, "tooltip.png");
 
-        FinishWindowCheck(fixture.Start(path));
+        TestDispatcher.Run(() => fixture.Start(path));
 
         fixture.AssertRestored();
         var tooltip = fixture.Created!;
@@ -196,7 +196,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Window.Width = 600;
             Window.Height = 500;
             Window.Show();
-            FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             _capture = typeof(WindowDiagnostics).GetMethod("CaptureToolTipAsync",
                     BindingFlags.Instance | BindingFlags.NonPublic)!
                 .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(Window));
@@ -211,7 +211,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal void AssertRestored()
         {
-            FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+            TestDispatcher.Run(() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
             Created ??= Opened.LastOrDefault();
             Assert.That(Window.OverallGraph.ToolTip, Is.SameAs(_original));
             if (Created is not null) Assert.That(Created.IsOpen, Is.False);

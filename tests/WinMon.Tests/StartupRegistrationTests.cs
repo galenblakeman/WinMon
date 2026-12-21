@@ -106,7 +106,7 @@ public sealed class StartupRegistrationTests
         var window = new SettingsWindow(new MonitorPreferences(), () => [], startupAvailability: availability);
         try
         {
-            var elements = Descendants(window).ToArray();
+            var elements = TestTree.Logical<DependencyObject>(window).ToArray();
             var box = elements.OfType<CheckBox>()
                 .SingleOrDefault(c => Equals(c.Content, Strings.StartWinMonWhenISignIn));
             string[] reasons = [Strings.StartupTurnedOffInWindows, Strings.StartupManagedByPolicy];
@@ -128,15 +128,6 @@ public sealed class StartupRegistrationTests
         finally
         {
             window.Close();
-        }
-    }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-        {
-            yield return child;
-            foreach (var descendant in Descendants(child)) yield return descendant;
         }
     }
 

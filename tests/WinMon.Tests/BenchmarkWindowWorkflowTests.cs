@@ -91,7 +91,7 @@ public sealed class BenchmarkWindowWorkflowTests
             Assert.That(window.Chart.UseAdaptiveTimeAxis, Is.EqualTo(cloudflare));
             window.Consent.IsChecked = true;
             Click(window.Footer.RunButton);
-            PumpUntil(() => window.Footer.Status.Text == Strings.SpeedTestUploading);
+            TestDispatcher.PumpUntil(() => window.Footer.Status.Text == Strings.SpeedTestUploading);
             Assert.Multiple(() =>
             {
                 Assert.That(measured, Is.EqualTo(chosen));
@@ -102,7 +102,7 @@ public sealed class BenchmarkWindowWorkflowTests
                 Assert.That(window.Consent.IsEnabled, Is.False);
             });
             completion.SetResult(new(45, 13, cloudflare ? null : 7.5, 8_000_000, cloudflare));
-            PumpUntil(() => window.Footer.CopyButton.IsEnabled);
+            TestDispatcher.PumpUntil(() => window.Footer.CopyButton.IsEnabled);
             Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.Format(
                 cloudflare ? Strings.SpeedTestInterrupted : Strings.SpeedTestComplete, 8d)));
             Assert.That(window.LatencyValue.Text,
@@ -128,7 +128,7 @@ public sealed class BenchmarkWindowWorkflowTests
             window.Consent.IsChecked = true;
             host.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, new WindowlessInputSource(), 0, Key.F5)
                 { RoutedEvent = Keyboard.KeyDownEvent });
-            PumpUntil(() => window.Footer.RunLabel.Text == Strings.StressStop);
+            TestDispatcher.PumpUntil(() => window.Footer.RunLabel.Text == Strings.StressStop);
             Assert.Multiple(() =>
             {
                 Assert.That(item.Tag, Is.EqualTo(PerformanceTestState.Running));
@@ -139,7 +139,7 @@ public sealed class BenchmarkWindowWorkflowTests
             host.Navigation.SelectedIndex = (int)PerformanceTestKind.Memory;
             Assert.That(host.FooterContent.Content, Is.SameAs(window.Footer));
             completion.SetResult(new(45, 13, 7.5, 8_000_000));
-            PumpUntil(() => item.Tag is PerformanceTestState.Finished);
+            TestDispatcher.PumpUntil(() => item.Tag is PerformanceTestState.Finished);
             Assert.Multiple(() =>
             {
                 Assert.That(AutomationProperties.GetItemStatus(item), Is.EqualTo(Strings.PerformanceTestsFinished));
@@ -180,11 +180,11 @@ public sealed class BenchmarkWindowWorkflowTests
             Click(window.Footer.RunButton);
             if (outcome == "cancelled")
             {
-                PumpUntil(() => window.Footer.Status.Text == Strings.SpeedTestDownloading);
+                TestDispatcher.PumpUntil(() => window.Footer.Status.Text == Strings.SpeedTestDownloading);
                 Click(window.Footer.RunButton);
             }
 
-            PumpUntil(() => window.Provider.IsEnabled);
+            TestDispatcher.PumpUntil(() => window.Provider.IsEnabled);
             var expected = outcome switch
             {
                 "unavailable" => Strings.SpeedTestNoServer,
@@ -226,15 +226,15 @@ public sealed class BenchmarkWindowWorkflowTests
         try
         {
             window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            PumpUntil(() => window.Footer.RunButton.IsEnabled);
+            TestDispatcher.PumpUntil(() => window.Footer.RunButton.IsEnabled);
             Assert.That(window.FreeSpace.Text, Is.Not.EqualTo("—"));
             Click(window.Footer.RunButton);
-            PumpUntil(() =>
+            TestDispatcher.PumpUntil(() =>
                 window.Footer.Status.Text.Contains(Strings.DiskTestReading, StringComparison.CurrentCulture));
             Assert.That(window.Drives.IsEnabled, Is.False);
             Assert.That(window.Sizes.IsEnabled, Is.False);
             release.Set();
-            PumpUntil(() => window.Footer.CopyButton.IsEnabled);
+            TestDispatcher.PumpUntil(() => window.Footer.CopyButton.IsEnabled);
             Assert.Multiple(() =>
             {
                 Assert.That(passes, Is.EqualTo(3));
@@ -253,7 +253,7 @@ public sealed class BenchmarkWindowWorkflowTests
         {
             release.Set();
             host.Close();
-            if (!window.Drives.IsEnabled) PumpUntil(() => window.Drives.IsEnabled);
+            if (!window.Drives.IsEnabled) TestDispatcher.PumpUntil(() => window.Drives.IsEnabled);
         }
     }
 
@@ -286,11 +286,11 @@ public sealed class BenchmarkWindowWorkflowTests
         try
         {
             window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-            PumpUntil(() => window.Footer.RunButton.IsEnabled);
+            TestDispatcher.PumpUntil(() => window.Footer.RunButton.IsEnabled);
             run = window.RunOrStopAsync();
-            PumpUntil(() => partialPassStarted.Task.IsCompleted);
+            TestDispatcher.PumpUntil(() => partialPassStarted.Task.IsCompleted);
             window.RunOrStopAsync().GetAwaiter().GetResult();
-            PumpUntil(() => run.IsCompleted);
+            TestDispatcher.PumpUntil(() => run.IsCompleted);
             run.GetAwaiter().GetResult();
 
             Assert.Multiple(() =>
@@ -306,7 +306,7 @@ public sealed class BenchmarkWindowWorkflowTests
         finally
         {
             window.ClosePage();
-            if (!run.IsCompleted) PumpUntil(() => run.IsCompleted);
+            if (!run.IsCompleted) TestDispatcher.PumpUntil(() => run.IsCompleted);
         }
     }
 
@@ -322,7 +322,7 @@ public sealed class BenchmarkWindowWorkflowTests
         try
         {
             Click(window.Footer.RunButton);
-            PumpUntil(() => window.Footer.RunLabel.Text == Strings.StressStart, TimeSpan.FromSeconds(45));
+            TestDispatcher.PumpUntil(() => window.Footer.RunLabel.Text == Strings.StressStart, TimeSpan.FromSeconds(45));
             Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.StressCompleted));
             Assert.That(window.Footer.CopyButton.IsEnabled, Is.True);
             Assert.That(window.Chart.Points, Has.Count.EqualTo(MemoryBenchmark.PassCount));
@@ -340,27 +340,6 @@ public sealed class BenchmarkWindowWorkflowTests
     private static void Click(Button button)
     {
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    }
-
-    private static void PumpUntil(Func<bool> ready, TimeSpan? timeout = null)
-    {
-        if (ready()) return;
-        var frame = new DispatcherFrame();
-        var elapsed = Stopwatch.StartNew();
-        var deadline = timeout ?? TimeSpan.FromSeconds(5);
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(5) };
-        timer.Tick += (_, _) => frame.Continue = !ready() && elapsed.Elapsed < deadline;
-        timer.Start();
-        try
-        {
-            Dispatcher.PushFrame(frame);
-        }
-        finally
-        {
-            timer.Stop();
-        }
-
-        Assert.That(ready(), Is.True, "The benchmark window did not publish its expected state.");
     }
 
     private sealed class WindowlessInputSource : PresentationSource

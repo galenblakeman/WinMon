@@ -17,7 +17,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void PinsFixtureDiagnosticPreservesPinFilteringGroupingSnapshotDividerAndRowUnpinContracts()
     {
         using var fixture = new PinsDiagnosticScope(_directory);
-        FinishWindowCheck(WindowDiagnostics.CapturePinsFixtureAsync(_directory, default));
+        TestDispatcher.Run(() => WindowDiagnostics.CapturePinsFixtureAsync(_directory, default));
         var window = fixture.CreatedWindow();
         Assert.That(window.IsVisible, Is.False);
         Assert.That(window.Session.History.Samples, Has.Count.EqualTo(120));

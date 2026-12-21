@@ -32,7 +32,7 @@ public sealed partial class SettingsSaveCharacterizationTests
             return Task.CompletedTask;
         }, Strings.NetworkProcessMonitoringRemoveTitle, Strings.NetworkProcessMonitoringRemoveConfirm, dialog =>
         {
-            var buttons = Descendants(dialog).OfType<Button>().ToArray();
+            var buttons = TestTree.Logical<Button>(dialog).ToArray();
             Assert.Multiple(() =>
             {
                 Assert.That(buttons.Select(button => button.Content),
@@ -63,7 +63,7 @@ public sealed partial class SettingsSaveCharacterizationTests
             return Task.CompletedTask;
         }, Strings.CpuTemperatureMonitoringRemoveTitle, Strings.CpuTemperatureMonitoringRemoveConfirm, dialog =>
         {
-            var buttons = Descendants(dialog).OfType<Button>().ToArray();
+            var buttons = TestTree.Logical<Button>(dialog).ToArray();
             Assert.That(buttons.Select(button => button.Content),
                 Is.EqualTo(new[] { Strings.CpuTemperatureMonitoringRemoveTitle, Strings.Cancel }));
             buttons[answer == 1 ? 0 : 1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

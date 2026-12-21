@@ -59,8 +59,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         InstallDesignActionStyles();
         var window = fixture.Window;
         var counts = window.Session.History.Latest!.Resources;
-        typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(window, true);
+        window.PreferencesLoaded = true;
         var historyStyles = InstallHistoryDiagnosticStyles();
         var names = new[]
         {
@@ -119,8 +118,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var divider = window.AskAiDivider;
         divider.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
         // Exercise relative pointer movement without moving the user's mouse.
-        typeof(MainWindow).GetField("_askAiDragStart", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(window, (initial, Mouse.GetPosition(window.FullView).X + 60));
+        window.AskAiDragStart = (initial, Mouse.GetPosition(window.FullView).X + 60);
         divider.RaiseEvent(new DragDeltaEventArgs(-60, 0) { RoutedEvent = Thumb.DragDeltaEvent });
         var widened = window.AskAiDock.Width;
         Assert.That(widened, Is.GreaterThan(initial));
@@ -204,8 +202,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new ActionDrawerDiagnostic(_directory);
         InstallDesignActionStyles();
         var window = fixture.Window;
-        typeof(MainWindow).GetField("_preferencesLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(window, true);
+        window.PreferencesLoaded = true;
         window.Width = 1400;
         window.Preferences = window.Preferences with { Language = "en" };
         window.ApplyLanguage();

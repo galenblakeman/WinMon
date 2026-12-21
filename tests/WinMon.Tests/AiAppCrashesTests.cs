@@ -177,14 +177,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             visibility.AddValueChanged(panel.ReadingPreview, ReviewChanged);
             try
             {
-                if (panel.ReadingPreview.Visibility != Visibility.Visible) FinishWindowCheck(Task.WhenAny(pending, reviewReady.Task));
+                if (panel.ReadingPreview.Visibility != Visibility.Visible) TestDispatcher.Run(() =>
+                    Task.WhenAny(pending, reviewReady.Task));
                 Assert.That(handler.Payload, Is.Null);
                 Assert.That(panel.ReadingValues.Text, Does.Contain("Editor.exe").And.Not.Contain("[[chart:"));
                 panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
             finally { visibility.RemoveValueChanged(panel.ReadingPreview, ReviewChanged); }
         }
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(handler.Payload, Does.Contain("[[chart:app-crashes]]"));
         var reply = panel.Lines[^1];

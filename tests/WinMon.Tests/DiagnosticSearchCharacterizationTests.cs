@@ -20,7 +20,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new SearchDiagnostic(_directory, width);
         var visualWidth = ((FrameworkElement)fixture.Window.Content).ActualWidth;
-        FinishWindowCheck(fixture.Start());
+        TestDispatcher.Run(() => fixture.Start());
         var expected = new[]
         {
             "process-search-empty.png", "process-search-idle.png", "process-search-wide.png",
@@ -237,7 +237,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 {
                     var process = new ProcessUsage(int.MaxValue - 400, 100, "owned search process", 3, 1_048_576)
                         { HasAppWindow = true, ThreadCount = 7, HandleCount = 11 };
-                    FinishWindowCheck(ProcessIconProvider.GetAsync(process));
+                    TestDispatcher.Run(() => ProcessIconProvider.GetAsync(process));
                     var resources = new ResourceSample
                     {
                         TotalMemoryBytes = 32UL * 1_073_741_824,
@@ -256,7 +256,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Window.Width = width;
                 Window.Height = 840;
                 Window.Show();
-                FinishWindowCheck(Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
+                TestDispatcher.Run(() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
                 Window.RefreshVisiblePresentation();
                 if (seed) Assert.That(Window.Processes.Rows.Any(row => row.Visibility == Visibility.Visible), Is.True);
             }
@@ -274,7 +274,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         internal void Reject(string message)
         {
-            var error = Assert.Throws<InvalidOperationException>(() => FinishWindowCheck(Start()));
+            var error = Assert.Throws<InvalidOperationException>(() => TestDispatcher.Run(() => Start()));
             Assert.That(error!.Message, Is.EqualTo(message));
             Assert.That(Window.Session.HasLiveSample, Is.False);
         }

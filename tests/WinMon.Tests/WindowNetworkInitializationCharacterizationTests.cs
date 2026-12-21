@@ -18,40 +18,15 @@ public sealed class WindowNetworkInitializationCharacterizationTests
     [TestCase(true, true)]
     public void InitializationPreservesDisabledDiagnosticAndPreCancelledStartupContracts(bool diagnostic, bool enabled)
     {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var added = new List<object>();
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-            {
-                app.Resources[key] = new Style();
-                added.Add(key);
-            }
-
-        if (!app.Resources.Contains("TitleBarButtonText"))
-        {
-            app.Resources["TitleBarButtonText"] = new DataTemplate();
-            added.Add("TitleBarButtonText");
-        }
-
-        if (!app.Resources.Contains(typeof(Button)))
-        {
-            app.Resources[typeof(Button)] = new Style(typeof(Button));
-            added.Add(typeof(Button));
-        }
-
         var root = Path.Combine(Path.GetTempPath(), "WinMon.NetworkInitialization." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         File.WriteAllText(Path.Combine(root, "marker.txt"), "owned startup baseline");
-        MainWindow? window = null;
+        TestMainWindow? ui = null;
         try
         {
             var preferences = new MonitorPreferences { ProcessNetworkMonitoringEnabled = enabled };
-            window = new MainWindow(diagnostic, preferences, new PreferenceStore(Path.Combine(root, "settings.json")));
-            window.Loaded -= window.OnLoaded;
+            ui = new TestMainWindow(diagnostic, preferences, new PreferenceStore(Path.Combine(root, "settings.json")));
+            var window = ui.Window;
             window.Preferences = preferences;
             // RestoreAsync must finish at its canceled gate before any connection/setup work.
             // The normal enabled/noncanceled branch is deliberately outside this fixture.
@@ -108,19 +83,15 @@ public sealed class WindowNetworkInitializationCharacterizationTests
         }
         finally
         {
-            if (window is not null)
+            if (ui is not null)
             {
-                window.StopForFixtureAsync().GetAwaiter().GetResult();
-                var shutdown = window.ShutdownNetworkMonitoringForFixtureAsync();
+                ui.Window.StopForFixtureAsync().GetAwaiter().GetResult();
+                var shutdown = ui.Window.ShutdownNetworkMonitoringForFixtureAsync();
                 Assert.That(shutdown.IsCompletedSuccessfully, Is.True);
                 shutdown.GetAwaiter().GetResult();
-                foreach (var view in new FrameworkElement[]
-                             { window.UsageView, window.Processes, window.ServiceView, window.ConnectionView })
-                    view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-                window.CloseForFixture();
+                ui.Dispose();
             }
 
-            foreach (var key in added) app.Resources.Remove(key);
             Assert.That(Path.GetFullPath(root),
                 Does.StartWith(Path.GetFullPath(Path.Combine(Path.GetTempPath(), "WinMon.NetworkInitialization."))));
             Directory.Delete(root, true);

@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,26 +18,16 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class FlightRecorderEntryCharacterizationTests
 {
-    private readonly Dictionary<object, object?> _resources = [];
+    private TestMainWindow? _ui;
     private MainWindow _window = null!;
     private readonly List<FlightRecorderWindow> _recorders = [];
 
     [SetUp]
     public void SetUp()
     {
-        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        foreach (DictionaryEntry entry in app.Resources) _resources.Add(entry.Key, entry.Value);
-        foreach (var key in new[]
-                 {
-                     "AlwaysOnTopButton", "TitleActionButton", "ActionBarCollapseButton", "ChartModeSegment",
-                     "ActionBarButton", "ActionBarLastButton", "ActivityTab", "CaptionButton", "RangeChip"
-                 })
-            if (!app.Resources.Contains(key))
-                app.Resources[key] = new Style();
-        if (!app.Resources.Contains("TitleBarButtonText")) app.Resources["TitleBarButtonText"] = new DataTemplate();
-        if (!app.Resources.Contains(typeof(Button))) app.Resources[typeof(Button)] = new Style(typeof(Button));
-        _window = new MainWindow(true) { ShowInTaskbar = false };
-        _window.Loaded -= _window.OnLoaded;
+        _ui = new TestMainWindow();
+        _window = _ui.Window;
+        _window.ShowInTaskbar = false;
         _window.ApplyTheme();
         _window.Show();
         Assert.That(_window.SamplingTask, Is.Null, "The owned diagnostic window must not start native sampling.");
@@ -49,19 +38,8 @@ public sealed class FlightRecorderEntryCharacterizationTests
     {
         foreach (var recorder in _recorders.Where(recorder => recorder.IsVisible).ToArray()) recorder.Close();
         _recorders.Clear();
-        if (_window is not null)
-        {
-            foreach (var view in new FrameworkElement[]
-                         { _window.UsageView, _window.Processes, _window.ServiceView, _window.ConnectionView })
-                view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
-            _window.CloseForFixture();
-        }
+        _ui?.Dispose();
 
-        var resources = Application.Current.Resources;
-        foreach (var key in resources.Keys.Cast<object>().Where(key => !_resources.ContainsKey(key)).ToArray())
-            resources.Remove(key);
-        foreach (var (key, value) in _resources) resources[key] = value;
-        _resources.Clear();
     }
 
     private FlightRecorderWindow Open()
@@ -84,7 +62,7 @@ public sealed class FlightRecorderEntryCharacterizationTests
         var output = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "recent-backfill-render");
         System.IO.Directory.CreateDirectory(output);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        Run(() => new WindowDiagnostics(_window) { CaptureNativeGalleryImages = false }
+        TestDispatcher.Run(() => new WindowDiagnostics(_window) { CaptureNativeGalleryImages = false }
             .CaptureRecentBackfillAsync(_window, output, timeout.Token));
         var image = System.IO.Path.Combine(output, "flight-recorder-recent-backfill-content.png");
         Assert.That(System.IO.File.Exists(image), Is.True);
@@ -112,7 +90,7 @@ public sealed class FlightRecorderEntryCharacterizationTests
         var scheduled = _window.BackgroundRecentCatchupTask;
         _window.Lifetime.Cancel();
         Assert.That(scheduled, Is.Not.SameAs(idle));
-        Run(() => scheduled.WaitAsync(TimeSpan.FromSeconds(5)));
+        TestDispatcher.Run(() => scheduled.WaitAsync(TimeSpan.FromSeconds(5)));
 
         _window.PublishBackgroundRecentCatchupForFixture([backfill]);
 
@@ -419,7 +397,7 @@ public sealed class FlightRecorderEntryCharacterizationTests
     [Test]
     public void ClosingCancelsPendingReadAndReopeningUsesTheNewReaderWithoutApplyingLateResults()
     {
-        Run(async () =>
+        TestDispatcher.Run(async () =>
         {
             var sample = Record(0, 20);
             var pending =
@@ -483,27 +461,4 @@ public sealed class FlightRecorderEntryCharacterizationTests
         });
     }
 
-    private static void Run(Func<Task> action)
-    {
-        var previous = SynchronizationContext.Current;
-        var dispatcher = Dispatcher.CurrentDispatcher;
-        try
-        {
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            var task = action();
-            if (!task.IsCompleted)
-            {
-                var frame = new DispatcherFrame();
-                _ = task.ContinueWith(_ => dispatcher.BeginInvoke(() => frame.Continue = false),
-                    CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-                Dispatcher.PushFrame(frame);
-            }
-
-            task.GetAwaiter().GetResult();
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(previous);
-        }
-    }
 }

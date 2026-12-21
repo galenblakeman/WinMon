@@ -69,21 +69,11 @@ public sealed class ServicePinRoutingCharacterizationTests
         _view.UpdateLayout();
     }
 
-    private static IEnumerable<T> Children<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T typed) yield return typed;
-            foreach (var descendant in Children<T>(child)) yield return descendant;
-        }
-    }
-
     private Button PinButton(ServiceDisplayRow row)
     {
         var container = Rows.ItemContainerGenerator.ContainerFromItem(row) as ListBoxItem;
         Assert.That(container, Is.Not.Null, "The real row template must be generated.");
-        return Children<Button>(container!).Single(button => ReferenceEquals(button.DataContext, row) &&
+        return TestTree.Visual<Button>(container!).Single(button => ReferenceEquals(button.DataContext, row) &&
                                                              AutomationProperties.GetName(button) ==
                                                              row.PinAccessibleName);
     }

@@ -38,14 +38,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.ReadingValues.Text, Does.Contain("91.0%").And.Not.Contain(Strings.AiProcessHistory), panel.Status.Text);
         Assert.That(provider.Payloads, Has.Count.EqualTo(1));
         Click(panel.ApproveReadings);
-        PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == Visibility.Visible);
+        TestDispatcher.PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == Visibility.Visible);
 
         Assert.That(provider.Payloads, Has.Count.EqualTo(2));
         Assert.That(provider.Payloads[1], Does.Contain("\"tools\"").And.Not.Contain(Strings.AiProcessHistory));
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
         Assert.That(panel.ReadingValues.Text, Does.Contain(Strings.AiProcessHistory).And.Contain("42"));
         Click(panel.ApproveReadings);
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(provider.Payloads, Has.Count.EqualTo(3));
         var reply = panel.Lines[^1];
@@ -69,7 +69,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(provider);
         var trends = new ResourceTrendArchive();
         trends.Add(new MonitorSample(DateTimeOffset.UtcNow.AddMinutes(-20), 91, [], 0) { IntervalSeconds = 1 });
-        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
             readBackgroundTrends: _ => Task.FromResult(trends)));
 
         Assert.That(panel.Lines[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
@@ -107,7 +108,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Reads(LiveRead, LiveRead), Says("Done."));
         using var http = new HttpClient(provider);
         var reads = 0;
-        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
         {
             reads++;
             return ApprovalSample();
@@ -133,7 +134,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Reads(LiveRead, LiveRead, LiveRead, LiveRead, LiveRead, LiveRead), Says("Done."));
         using var http = new HttpClient(provider);
         var reads = 0;
-        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
+        TestDispatcher.Run(() => window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
         {
             reads++;
             return ApprovalSample();
@@ -161,12 +162,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
         Click(panel.ApproveReadings);
         var expected = stopWhileSending ? Visibility.Collapsed : Visibility.Visible;
-        PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == expected);
+        TestDispatcher.PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == expected);
         Assert.That(provider.Payloads, Has.Count.EqualTo(2));
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(expected));
 
         Click(stopWhileSending ? panel.Stop : panel.DeclineReadings);
-        FinishWindowCheck(pending);
+        TestDispatcher.Run(() => pending);
         Assert.That(provider.Payloads, Has.Count.EqualTo(2));
         Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiStopped));
         Assert.That(panel.Lines, Is.Empty);
@@ -185,7 +186,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Reads(LiveRead), Reads("""{"scope":"network_traffic","metric":"network_total"}"""), Says(""))
             { FinalStatus = rateLimited ? HttpStatusCode.TooManyRequests : HttpStatusCode.OK };
         using var http = new HttpClient(provider);
-        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample));
+        TestDispatcher.Run(() =>
+            window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample));
 
         Assert.That(provider.Payloads, Has.Count.EqualTo(3));
         var last = JsonSerializer.Deserialize<JsonElement>(provider.Payloads[^1]).GetProperty("messages").EnumerateArray().Last();
@@ -207,12 +209,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         AiQuestionRange? Resolve(string time) => AiQuestionRange.ResolveModelRequest(
             new(AiDataSources.History, HistoryTime: time), question, now, TimeZoneInfo.Utc);
     }
-
-    private static void PumpUntil(Func<bool> ready) => SpinWait.SpinUntil(() =>
-    {
-        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
-        return ready();
-    }, TimeSpan.FromSeconds(10));
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     private static ScriptedReply Reads(params string[] arguments) => new(null, arguments);

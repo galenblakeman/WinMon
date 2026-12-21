@@ -80,16 +80,6 @@ public sealed class ServiceMenuRoutingCharacterizationTests
         return input;
     }
 
-    private static IEnumerable<T> Children<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T typed) yield return typed;
-            foreach (var descendant in Children<T>(child)) yield return descendant;
-        }
-    }
-
     private ListBoxItem Container(int index)
     {
         return (ListBoxItem)Rows.ItemContainerGenerator.ContainerFromIndex(index);
@@ -131,7 +121,7 @@ public sealed class ServiceMenuRoutingCharacterizationTests
         UIElement source = sourceKind switch
         {
             "row" => Container(1),
-            "pin-button" => Children<Button>(Container(1)).Single(button => button.Visibility == Visibility.Visible),
+            "pin-button" => TestTree.Visual<Button>(Container(1)).Single(button => button.Visibility == Visibility.Visible),
             _ => Rows
         };
         string? copied = null;
