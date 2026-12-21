@@ -2903,6 +2903,11 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>Niektóre próbki zawierają niepełne listy procesów.</value></data>
   <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>Niektórych obserwacji nie można było pogrupować bez potwierdzenia instancji procesu.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>Ruch sieciowy</value></data>
+  <data name="AiBackgroundAppTraffic" xml:space="preserve"><value>Ruch sieciowy zarejestrowany przez zbieranie w tle</value></data>
+  <data name="AiBackgroundTrafficPeriod" xml:space="preserve"><value>Sumy godzinowe od {0} do {1}. Może brakować ostatnich pięciu minut.</value></data>
+  <data name="AiBackgroundTrafficCoverage" xml:space="preserve"><value>Zarejestrowany zakres: {0} z {1} godz. Niepełne godziny: {2}.</value></data>
+  <data name="AiBackgroundTrafficNone" xml:space="preserve"><value>Zbieranie w tle nie zarejestrowało ruchu aplikacji w tym okresie.</value></data>
+  <data name="AiBackgroundTrafficOtherAccounts" xml:space="preserve"><value>Aplikacje innych kont i usługi systemowe nie są uwzględnione.</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Wysłać dane o ruchu sieciowym aplikacji do {0}?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>Wysłać informacje o sprzęcie do {0}?</value></data>
   <data name="AiReviewBoth" xml:space="preserve"><value>Wysłać dane o wydajności na żywo i użyciu aplikacji do {0}?</value></data>

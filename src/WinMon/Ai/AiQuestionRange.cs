@@ -8,7 +8,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     DateTimeOffset? CrashEnd = null, int? NetworkSeconds = null, DateTimeOffset? ProbeStart = null,
     DateTimeOffset? ProbeEnd = null, DateTimeOffset? SlowdownTime = null, int? HistoryMinutes = null,
     DateTimeOffset? HistoryStart = null, DateTimeOffset? HistoryEnd = null, DateOnly? UsageDate = null,
-    AiSavedIncidentQuery? SavedIncidents = null)
+    AiSavedIncidentQuery? SavedIncidents = null, int? BackgroundTrafficHours = null)
 {
     private const int MinutesPerDay = 24 * 60;
     internal const int MaxHistoryMinutes = 7 * MinutesPerDay;
@@ -47,6 +47,9 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
         $@"(?<![\d:])(?:(?:from\s+)?(?<start>{WindowClock})(?:\s+to\s+|\s*[–—-]\s*)|" +
         $@"between\s+(?<start>{WindowClock})\s+and\s+)(?<end>{WindowClock})(?![\w:+-]|{WordTimeZone})",
         Options);
+    private static readonly Regex WhileClosed = new(
+        @"\b(?:while\s+(?:WinMon|the app|it)\s+(?:was\s+)?(?:closed|not running|off)|in the background|background collection)\b", Options);
+    private static readonly Regex Overnight = new(@"\b(?:overnight|last night)\b", Options);
     private static readonly Regex EventRelativePeriod = new(@"\b(?:during|while|when)\b", Options);
     private static readonly Regex OtherTime = new(
         @"\b(?:today|yesterday|tomorrow|tonight|(?:last|past|previous|next|this)\s+(?:\d+|\w+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)|seconds?|minutes?|hours?|days?|weeks?|months?|years?|morning|afternoon|evening|night)|" +
@@ -414,6 +417,15 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
 
     private static AiQuestionRange? ResolveNetwork(string question, AiSkillMetric metric, bool reliability = false)
     {
+        if (!reliability)
+        {
+            // Past hours come from background collection, which keeps hourly totals for seven days.
+            var rolling = RollingHistoryMinutes(question);
+            if (rolling is >= 60) return new(BackgroundTrafficHours: Math.Min(168, (rolling.Value + 59) / 60));
+            if (Overnight.IsMatch(question)) return new(BackgroundTrafficHours: 12);
+            if (WhileClosed.IsMatch(question) && !OtherTime.IsMatch(question)) return new(BackgroundTrafficHours: 24);
+        }
+
         var duration = MinuteDuration.Matches(question);
         var sinceStart = NetworkSession.Matches(question);
         if (duration.Count + sinceStart.Count > 1 || reliability && sinceStart.Count > 0 ||

@@ -2903,6 +2903,11 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>일부 샘플에는 불완전한 프로세스 목록이 있습니다.</value></data>
   <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>일부 관측값은 프로세스 수명이 확인되지 않아 그룹화할 수 없습니다.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>네트워크 트래픽</value></data>
+  <data name="AiBackgroundAppTraffic" xml:space="preserve"><value>백그라운드 수집에서 기록한 네트워크 트래픽</value></data>
+  <data name="AiBackgroundTrafficPeriod" xml:space="preserve"><value>{0}부터 {1}까지의 시간별 합계입니다. 최근 5분은 누락될 수 있습니다.</value></data>
+  <data name="AiBackgroundTrafficCoverage" xml:space="preserve"><value>기록된 범위: {1}시간 중 {0}시간. 불완전한 시간: {2}.</value></data>
+  <data name="AiBackgroundTrafficNone" xml:space="preserve"><value>이 기간에 백그라운드 수집에서 기록한 앱 트래픽이 없습니다.</value></data>
+  <data name="AiBackgroundTrafficOtherAccounts" xml:space="preserve"><value>다른 계정의 앱과 시스템 서비스는 포함되지 않습니다.</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>앱별 네트워크 트래픽을 {0}에 보내시겠습니까?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>하드웨어 정보를 {0}에 보내시겠습니까?</value></data>
   <data name="AiReviewBoth" xml:space="preserve"><value>실시간 성능 및 앱 사용량 데이터를 {0}에 보내시겠습니까?</value></data>

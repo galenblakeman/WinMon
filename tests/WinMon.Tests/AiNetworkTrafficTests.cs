@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
 using WinMon.Controls;
@@ -34,6 +35,51 @@ public sealed class AiNetworkTrafficTests
         Assert.That(request, Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic,
             totals ? AiSkillMetric.NetworkTotal : AiSkillMetric.NetworkRate)));
         Assert.That(AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc), Is.Not.Null);
+    }
+
+    [TestCase("Which apps used the most network in the last 3 hours?", 3)]
+    [TestCase("Which apps downloaded the most in the past 2 days?", 48)]
+    [TestCase("Which apps used the most bandwidth overnight?", 12)]
+    [TestCase("Which apps used the most network while WinMon was closed?", 24)]
+    public void PastHoursOfTrafficReadBackgroundCollection(string question, int hours)
+    {
+        var request = AiDataIntent.IdentifyRequests(question).Single();
+        Assert.That(request.Sources, Is.EqualTo(AiDataSources.NetworkTraffic));
+        Assert.That(AiQuestionRange.Resolve(request, question, Now, TimeZoneInfo.Utc)?.BackgroundTrafficHours,
+            Is.EqualTo(hours));
+    }
+
+    [Test]
+    public void BackgroundTrafficRanksBothDirectionsAndNotesWhatIsMissing()
+    {
+        var read = new BackgroundAppTrafficResult(new AppTrafficPeriod(
+            [
+                new(@"C:\Apps\Fixture Sender.exe", "Fixture Sender.exe", 2_000, 9_000_000),
+                new(@"C:\Apps\Fixture Reader.exe", "Fixture Reader.exe", 5_000_000, 1_000),
+                new(AppTrafficArchive.OtherAppsKey, "", 10, 10)
+            ], 7200, 2, 1, Now.AddHours(-2), Now.AddHours(-1)),
+            Now.AddHours(-2), Now, OwnRecorded: true, FilesRead: 1, FilesUnreadable: 1, FilesDamaged: 0);
+        AiLead? lead = null;
+
+        var (context, status) = AiNetworkTraffic.Background(read, null, value => lead = value);
+        var lines = context!.Split('\n');
+        Assert.Multiple(() =>
+        {
+            Assert.That(status, Is.Empty);
+            Assert.That(lines[0], Is.EqualTo(Strings.AiBackgroundAppTraffic));
+            Assert.That(lines, Does.Contain(Strings.Format(Strings.AiBackgroundTrafficCoverage, 2, 2, 1)));
+            Assert.That(lines, Does.Contain(Strings.AiBackgroundTrafficOtherAccounts));
+            Assert.That(lines, Does.Contain($"1. Fixture Reader.exe · {Strings.ConnectionsReceived}: ≈ {UsageText.Bytes(5_000_000)}"));
+            Assert.That(lines, Does.Contain($"1. Fixture Sender.exe · {Strings.ConnectionsSent}: ≈ {UsageText.Bytes(9_000_000)}"));
+            Assert.That(lead?.Process, Is.EqualTo("Fixture Sender.exe"));
+        });
+
+        var (named, _) = AiNetworkTraffic.Background(read, "Fixture Reader", null);
+        Assert.That(named, Does.Contain("Fixture Reader.exe").And.Not.Contain("Fixture Sender.exe"));
+        Assert.That(AiNetworkTraffic.Background(read, "Absent App", null),
+            Is.EqualTo(((string?)null, Strings.AiBackgroundTrafficNone)));
+        Assert.That(AiNetworkTraffic.Background(null, null, null),
+            Is.EqualTo(((string?)null, Strings.AiBackgroundTrafficNone)));
     }
 
     [TestCase("Which app is using the network drive?")]

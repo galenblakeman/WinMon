@@ -2903,6 +2903,11 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>Некоторые выборки содержат неполные списки процессов.</value></data>
   <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>Некоторые наблюдения не удалось сгруппировать без подтверждения экземпляра процесса.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>Сетевой трафик</value></data>
+  <data name="AiBackgroundAppTraffic" xml:space="preserve"><value>Сетевой трафик, записанный фоновым сбором</value></data>
+  <data name="AiBackgroundTrafficPeriod" xml:space="preserve"><value>Почасовые итоги с {0} по {1}. Последние пять минут могут отсутствовать.</value></data>
+  <data name="AiBackgroundTrafficCoverage" xml:space="preserve"><value>Записанный охват: {0} из {1} ч. Неполные часы: {2}.</value></data>
+  <data name="AiBackgroundTrafficNone" xml:space="preserve"><value>Фоновый сбор не записал трафик приложений за этот период.</value></data>
+  <data name="AiBackgroundTrafficOtherAccounts" xml:space="preserve"><value>Приложения других учетных записей и системные службы не включены.</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Отправить данные о сетевом трафике приложений в {0}?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>Отправить сведения об оборудовании в {0}?</value></data>
   <data name="AiReviewBoth" xml:space="preserve"><value>Отправить данные производительности и использования приложений в {0}?</value></data>

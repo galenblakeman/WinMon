@@ -2903,6 +2903,11 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>Algumas amostras têm listas de processos incompletas.</value></data>
   <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>Algumas observações não puderam ser agrupadas porque a instância do processo não foi confirmada.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>Tráfego de rede</value></data>
+  <data name="AiBackgroundAppTraffic" xml:space="preserve"><value>Tráfego de rede registrado pela coleta em segundo plano</value></data>
+  <data name="AiBackgroundTrafficPeriod" xml:space="preserve"><value>Totais por hora de {0} a {1}. Os últimos cinco minutos podem estar ausentes.</value></data>
+  <data name="AiBackgroundTrafficCoverage" xml:space="preserve"><value>Cobertura registrada: {0} de {1} horas. Horas incompletas: {2}.</value></data>
+  <data name="AiBackgroundTrafficNone" xml:space="preserve"><value>A coleta em segundo plano não registrou tráfego de aplicativos neste período.</value></data>
+  <data name="AiBackgroundTrafficOtherAccounts" xml:space="preserve"><value>Aplicativos de outras contas e serviços do sistema não estão incluídos.</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Enviar o tráfego de rede por aplicativo para {0}?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>Enviar as informações de hardware para {0}?</value></data>
   <data name="AiReviewBoth" xml:space="preserve"><value>Enviar os dados de desempenho e de uso de aplicativos para {0}?</value></data>

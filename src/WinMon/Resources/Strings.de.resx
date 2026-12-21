@@ -2915,6 +2915,11 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>Einige Stichproben enthalten unvollständige Prozesslisten.</value></data>
   <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>Einige Beobachtungen konnten keiner verifizierten Prozesslaufzeit zugeordnet werden.</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>Netzwerkverkehr</value></data>
+  <data name="AiBackgroundAppTraffic" xml:space="preserve"><value>Von der Hintergrunderfassung aufgezeichneter Netzwerkverkehr</value></data>
+  <data name="AiBackgroundTrafficPeriod" xml:space="preserve"><value>Stündliche Summen von {0} bis {1}. Die letzten fünf Minuten können fehlen.</value></data>
+  <data name="AiBackgroundTrafficCoverage" xml:space="preserve"><value>Erfasster Zeitraum: {0} von {1} Stunden. Unvollständige Stunden: {2}.</value></data>
+  <data name="AiBackgroundTrafficNone" xml:space="preserve"><value>Die Hintergrunderfassung hat für diesen Zeitraum keinen App-Netzwerkverkehr aufgezeichnet.</value></data>
+  <data name="AiBackgroundTrafficOtherAccounts" xml:space="preserve"><value>Apps anderer Konten und Systemdienste sind nicht enthalten.</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>Netzwerkverkehr pro App an {0} senden?</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>Hardwareinformationen an {0} senden?</value></data>
   <data name="AiReviewBoth" xml:space="preserve"><value>Live-Leistung und App-Nutzung an {0} senden?</value></data>

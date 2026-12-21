@@ -291,6 +291,23 @@ public partial class MainWindow
             if (selection.Sources == AiDataSources.ServiceUsage)
                 return RecordSnapshot(AiServiceUsage.Capture(window._samplingError is null ? window.Session.Services.Find(null) : null,
                     now, window._viewPaused, selection.Metric, selection.Application, selection.ServiceHostPid));
+            if (selection.Sources == AiDataSources.NetworkTraffic && range.BackgroundTrafficHours is { } trafficHours)
+            {
+                var token = operation.Token;
+                BackgroundAppTrafficResult? read = null;
+                if (!window._diagnosticMode)
+                {
+                    try
+                    {
+                        read = await Task.Run(() => BackgroundAppTraffic.ReadAsync(trafficHours, now, token), token)
+                            .WaitAsync(token);
+                    }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+                }
+                var (context, status) = AiNetworkTraffic.Background(read, selection.Application, NoteLead);
+                _networkStatus = status;
+                return RecordSnapshot(context);
+            }
             return selection.Sources switch
             {
                 AiDataSources.SystemHealth => ReadSystemHealth(),

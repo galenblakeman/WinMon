@@ -2903,6 +2903,11 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>部分样本的进程列表不完整。</value></data>
   <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>部分观测无法验证所属进程实例，因此未分组。</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>网络流量</value></data>
+  <data name="AiBackgroundAppTraffic" xml:space="preserve"><value>后台收集记录的网络流量</value></data>
+  <data name="AiBackgroundTrafficPeriod" xml:space="preserve"><value>{0} 到 {1} 的每小时总计。可能缺少最近五分钟的数据。</value></data>
+  <data name="AiBackgroundTrafficCoverage" xml:space="preserve"><value>已记录的覆盖范围: {1} 小时中的 {0} 小时。不完整的小时数: {2}。</value></data>
+  <data name="AiBackgroundTrafficNone" xml:space="preserve"><value>后台收集在此期间未记录任何应用流量。</value></data>
+  <data name="AiBackgroundTrafficOtherAccounts" xml:space="preserve"><value>不包括其他帐户的应用和系统服务。</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>将各应用的网络流量发送给 {0} 吗？</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>将硬件信息发送给 {0} 吗？</value></data>
   <data name="AiReviewBoth" xml:space="preserve"><value>将实时性能和应用使用数据发送给 {0}？</value></data>

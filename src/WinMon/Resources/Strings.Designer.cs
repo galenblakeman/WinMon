@@ -30,6 +30,11 @@ public static partial class Strings
     public static string AiAppUsage => Get(nameof(AiAppUsage));
     public static string AiAutoSendEvidence => Get(nameof(AiAutoSendEvidence));
     public static string AiAvailableModels => Get(nameof(AiAvailableModels));
+    public static string AiBackgroundAppTraffic => Get(nameof(AiBackgroundAppTraffic));
+    public static string AiBackgroundTrafficCoverage => Get(nameof(AiBackgroundTrafficCoverage));
+    public static string AiBackgroundTrafficNone => Get(nameof(AiBackgroundTrafficNone));
+    public static string AiBackgroundTrafficOtherAccounts => Get(nameof(AiBackgroundTrafficOtherAccounts));
+    public static string AiBackgroundTrafficPeriod => Get(nameof(AiBackgroundTrafficPeriod));
     public static string AiCaptureCurrent => Get(nameof(AiCaptureCurrent));
     public static string AiCaptureDraftTitle => Get(nameof(AiCaptureDraftTitle));
     public static string AiCaptureDuration => Get(nameof(AiCaptureDuration));

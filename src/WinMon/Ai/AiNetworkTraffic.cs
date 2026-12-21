@@ -1,4 +1,5 @@
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 
 namespace WinMon.Ai;
@@ -115,6 +116,41 @@ internal static class AiNetworkTraffic
                     return $"{index + 1}. {name} · {metric}: {(partial ? "≈ " : "")}{value}";
                 }).ToArray();
         }
+    }
+
+    /// <summary>Formats per-app totals that background collection recorded, including while WinMon was closed.</summary>
+    internal static (string? Context, string Status) Background(BackgroundAppTrafficResult? read, string? application,
+        Action<AiLead>? addLead)
+    {
+        if (read is not { FilesRead: > 0, Period.ObservedSeconds: > 0 }) return (null, Strings.AiBackgroundTrafficNone);
+        var apps = read.Period.Apps.Where(app => application is null || app.Key != AppTrafficArchive.OtherAppsKey &&
+            ProcessSearch.MatchesApplication(application, app.Name)).ToArray();
+        var named = apps.Where(app => app.Key != AppTrafficArchive.OtherAppsKey).ToArray();
+        if (named.Length == 0 && application is not null) return (null, Strings.AiBackgroundTrafficNone);
+        if (named.Length > 0)
+            addLead?.Invoke(new(null, null, named.MaxBy(app => Math.Max(app.ReceivedBytes, app.SentBytes))!.Name));
+
+        var partial = read.Period.IncompleteHours > 0 ? "≈ " : "";
+        var lines = new List<string>
+        {
+            Strings.AiBackgroundAppTraffic,
+            Strings.Format(Strings.AiBackgroundTrafficPeriod, AiSkillData.Timestamp(read.SinceUtc),
+                AiSkillData.Timestamp(read.UntilUtc)),
+            Strings.Format(Strings.AiBackgroundTrafficCoverage, read.Period.Hours,
+                (int)Math.Ceiling((read.UntilUtc - read.SinceUtc).TotalHours), read.Period.IncompleteHours)
+        };
+        if (read.FilesUnreadable > 0) lines.Add(Strings.AiBackgroundTrafficOtherAccounts);
+        lines.AddRange(Ranked(Strings.ConnectionsReceived, app => app.ReceivedBytes));
+        lines.AddRange(Ranked(Strings.ConnectionsSent, app => app.SentBytes));
+        return (string.Join("\n", lines), "");
+
+        IEnumerable<string> Ranked(string metric, Func<AppTrafficApp, long> value) =>
+            apps.Where(app => value(app) > 0).OrderByDescending(value).Take(Top)
+                .Select((app, index) => $"{index + 1}. {Name(app)} · {metric}: {partial}{UsageText.Bytes(value(app))}")
+                .DefaultIfEmpty($"{metric} · {Strings.Unavailable}");
+
+        static string Name(AppTrafficApp app) => app.Key == AppTrafficArchive.OtherAppsKey ? Strings.UsageOtherApps
+            : app.Name.Length == 0 ? Strings.Unknown : AiSkillData.PublicName(app.Name);
     }
 
     private static string TrafficScope(bool totals, int seconds) => totals

@@ -2903,6 +2903,11 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiProcessHistoryPartialInventory" xml:space="preserve"><value>一部のサンプルではプロセス一覧が不完全です。</value></data>
   <data name="AiProcessHistoryUnverified" xml:space="preserve"><value>プロセスの実行期間を確認できず、グループ化できなかった観測があります。</value></data>
   <data name="AiNetworkTraffic" xml:space="preserve"><value>ネットワークトラフィック</value></data>
+  <data name="AiBackgroundAppTraffic" xml:space="preserve"><value>バックグラウンド収集で記録されたネットワーク トラフィック</value></data>
+  <data name="AiBackgroundTrafficPeriod" xml:space="preserve"><value>{0} から {1} までの 1 時間ごとの合計。直近 5 分間は含まれない場合があります。</value></data>
+  <data name="AiBackgroundTrafficCoverage" xml:space="preserve"><value>記録された範囲: {1} 時間中 {0} 時間。不完全な時間: {2}。</value></data>
+  <data name="AiBackgroundTrafficNone" xml:space="preserve"><value>この期間、バックグラウンド収集はアプリのトラフィックを記録していません。</value></data>
+  <data name="AiBackgroundTrafficOtherAccounts" xml:space="preserve"><value>他のアカウントのアプリとシステム サービスは含まれていません。</value></data>
   <data name="AiReviewNetworkTraffic" xml:space="preserve"><value>アプリごとのネットワークトラフィックを {0} に送信しますか？</value></data>
   <data name="AiReviewHardware" xml:space="preserve"><value>ハードウェア情報を {0} に送信しますか？</value></data>
   <data name="AiReviewBoth" xml:space="preserve"><value>ライブパフォーマンスとアプリの使用状況を {0} に送信しますか？</value></data>
