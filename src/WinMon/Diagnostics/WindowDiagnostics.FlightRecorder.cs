@@ -34,11 +34,7 @@ internal sealed partial class WindowDiagnostics
         var bitmap = new RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),
             (int)Math.Ceiling(content.ActualHeight), 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(drawing);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var buffer = new MemoryStream();
-        encoder.Save(buffer);
-        await File.WriteAllBytesAsync(path, buffer.ToArray(), cancellationToken);
+        await WritePngAsync(bitmap, path, cancellationToken);
     }
 
     private async Task CaptureFlightRecorderAsync(MainWindow fixture, string output,

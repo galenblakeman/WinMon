@@ -506,15 +506,6 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         await WaitForActionDrawerMotionAsync(drawer, cancellationToken);
         window.UpdateLayout();
         VerifyExpandedActionDrawer(drawer, open);
-
-        static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
-        {
-            foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
-            {
-                yield return child;
-                foreach (var nested in Descendants(child)) yield return nested;
-            }
-        }
     }
 
     private void VerifyCollapsedActionDrawer(ActionDrawer drawer, string processName, double open)
@@ -1155,10 +1146,15 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         var bitmap = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth * scale),
             (int)Math.Ceiling(visual.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         bitmap.Render(visual);
+        await WritePngAsync(bitmap, path, cancellationToken);
+    }
+
+    private static Task WritePngAsync(BitmapSource bitmap, string path, CancellationToken cancellationToken)
+    {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var buffer = new MemoryStream();
         encoder.Save(buffer);
-        await File.WriteAllBytesAsync(path, buffer.ToArray(), cancellationToken);
+        return File.WriteAllBytesAsync(path, buffer.ToArray(), cancellationToken);
     }
 }
