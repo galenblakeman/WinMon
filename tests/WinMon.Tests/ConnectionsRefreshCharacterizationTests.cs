@@ -70,6 +70,7 @@ public sealed class ConnectionsRefreshCharacterizationTests
         _window = new MainWindow(diagnostic);
         _window.Loaded -= _window.OnLoaded;
         _window.Preferences = _window.Preferences with { ConnectionTrafficSeconds = 0 };
+        _window.ConnectionView.Load(_window.ConnectionView.Settings with { TrafficSeconds = 0 });
         _window.ConnectionsTab.IsChecked = true;
         return _window;
     }
@@ -278,6 +279,7 @@ public sealed class ConnectionsRefreshCharacterizationTests
         {
             ConnectionTrafficSeconds = 1, ProcessNetworkMonitoringEnabled = false
         };
+        window.ConnectionView.Load(window.ConnectionView.Settings with { TrafficSeconds = 1 });
         foreach (var second in new[] { 0, 1, 2 })
         {
             var sample = Sample(second);

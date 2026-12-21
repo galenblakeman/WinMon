@@ -20,18 +20,22 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         return new ProcessUsage(int.MaxValue - 40, 140, name, 0) { AppName = app!, ImagePath = path ?? "" };
     }
 
-    private static ConnectionsView.ConnectionEntry Entry(TransportProtocol protocol, int pid = 17)
+    private static NetworkConnection Entry(TransportProtocol protocol, int pid = 17)
     {
-        return new ConnectionsView.ConnectionEntry(
-            new NetworkConnection(pid, 100, protocol, new IPEndPoint(IPAddress.Loopback, 1234)), null,
-            "fixture");
+        return new NetworkConnection(pid, 100, protocol, new IPEndPoint(IPAddress.Loopback, 1234));
     }
 
-    private static ConnectionsView.ConnectionGroup Group(ProcessUsage? owner,
-        IReadOnlyList<ConnectionsView.ConnectionEntry>? entries = null, IReadOnlyList<ProcessUsage>? members = null)
+    private static ConnectionQueryRow Group(ProcessUsage? owner, IReadOnlyList<NetworkConnection>? entries = null,
+        IReadOnlyList<ProcessUsage>? members = null)
     {
-        return new ConnectionsView.ConnectionGroup("fixture", entries ?? [], members ?? (owner is null ? [] : [owner]),
-            owner);
+        return new ConnectionQueryRow("fixture", owner, members ?? (owner is null ? [] : [owner]), entries ?? [],
+            ConnectionNetworkSummary.Disabled, new ConnectionTrafficSummary(0, 0, false, false, 0));
+    }
+
+    private static void Update(ConnectionDisplayRow row, ConnectionQueryRow group, bool pinned,
+        ConnectionNetworkSummary network, string? status = null, bool historical = false)
+    {
+        row.UpdateGroup(group with { Network = network }, pinned, status, historical);
     }
 
     private static ConnectionDisplayRow Row(ProcessUsage? owner)
@@ -50,26 +54,25 @@ public sealed class ConnectionRowLabelsCharacterizationTests
     {
         var owner = Owner(name, app);
         var row = Row(owner);
-        row.UpdateGroup(Group(owner), false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, Group(owner), false, ConnectionNetworkSummary.Disabled);
         Assert.That(row.Name, Is.EqualTo(expected ?? Strings.ConnectionsUnknownProcess));
         Assert.That(row.Detail, Is.EqualTo($"PID {owner.ProcessId}"));
     }
 
-    [TestCase(0, false)]
-    [TestCase(1, false)]
-    [TestCase(2, true)]
-    public void MultipleMembersTakePrecedenceOverTheFirstEndpointPid(int memberCount, bool grouped)
+    [TestCase(92, true)]
+    [TestCase(91, false)]
+    public void DistinctEndpointOwnersTakePrecedenceOverTheFirstEndpointPid(int secondPid, bool grouped)
     {
         var owner = Owner();
-        var members = Enumerable.Range(0, memberCount).Select(i => owner with { ProcessId = 30 + i }).ToArray();
+        var members = Enumerable.Range(0, 3).Select(i => owner with { ProcessId = 30 + i }).ToArray();
         var row = Row(owner);
-        row.UpdateGroup(Group(owner, [Entry(TransportProtocol.Tcp, 91), Entry(TransportProtocol.Udp, 92)], members),
-            false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, Group(owner, [Entry(TransportProtocol.Tcp, 91), Entry(TransportProtocol.Udp, secondPid)], members),
+            false, ConnectionNetworkSummary.Disabled);
         Assert.That(row.Detail, Is.EqualTo(grouped
-            ? Strings.Format(Strings.ConnectionsProcessCount, memberCount)
+            ? Strings.Format(Strings.ConnectionsProcessCount, 2)
             : "PID 91"));
         Assert.That(row.Members, Is.SameAs(members));
-        Assert.That(row.Connections.Select(connection => connection.ProcessId), Is.EqualTo(new[] { 91, 92 }));
+        Assert.That(row.Connections.Select(connection => connection.ProcessId), Is.EqualTo(new[] { 91, secondPid }));
     }
 
     [TestCase("none", "2", "1")]
@@ -89,10 +92,10 @@ public sealed class ConnectionRowLabelsCharacterizationTests
             "empty" => "",
             _ => "fixture status"
         };
-        row.UpdateGroup(Group(owner, [
+        Update(row, Group(owner, [
             Entry(TransportProtocol.Tcp), Entry(TransportProtocol.Tcp),
             Entry(TransportProtocol.Udp)
-        ]), false, ConnectionsView.NetworkSummary.Disabled, status);
+        ]), false, ConnectionNetworkSummary.Disabled, status);
         Assert.Multiple(() =>
         {
             Assert.That(row.Detail, Is.EqualTo(status ?? "PID 17"));
@@ -111,7 +114,7 @@ public sealed class ConnectionRowLabelsCharacterizationTests
     {
         var owner = Owner(path: path);
         var row = Row(owner);
-        row.UpdateGroup(Group(owner), false, ConnectionsView.NetworkSummary.Disabled, "recorded", historical);
+        Update(row, Group(owner), false, ConnectionNetworkSummary.Disabled, "recorded", historical);
         Assert.That(row.Detail, Is.EqualTo("recorded" + (historical
             ? " · " + (path.Length > 0 ? path : Strings.ExecutablePathUnavailable)
             : "")));
@@ -122,8 +125,8 @@ public sealed class ConnectionRowLabelsCharacterizationTests
     public void OwnerlessEndpointRowsKeepTheirPidAndUnknownName(bool historical)
     {
         var row = Row(null);
-        row.UpdateGroup(Group(null, [Entry(TransportProtocol.Udp, 73)]), false,
-            ConnectionsView.NetworkSummary.Disabled, historical: historical);
+        Update(row, Group(null, [Entry(TransportProtocol.Udp, 73)]), false,
+            ConnectionNetworkSummary.Disabled, historical: historical);
         Assert.Multiple(() =>
         {
             Assert.That(row.Name, Is.EqualTo(Strings.ConnectionsUnknownProcess));
@@ -140,7 +143,7 @@ public sealed class ConnectionRowLabelsCharacterizationTests
     public void EmptyGroupsWithExplicitStatusDoNotRequireAnOwner(bool historical)
     {
         var row = Row(null);
-        row.UpdateGroup(Group(null), true, ConnectionsView.NetworkSummary.Disabled,
+        Update(row, Group(null), true, ConnectionNetworkSummary.Disabled,
             Strings.ConnectionsNoObservedEndpoints, historical);
         Assert.That(row.Detail, Is.EqualTo(Strings.ConnectionsNoObservedEndpoints +
                                            (historical ? " · " + Strings.ExecutablePathUnavailable : "")));
@@ -156,15 +159,15 @@ public sealed class ConnectionRowLabelsCharacterizationTests
     {
         var owner = Owner();
         var row = Row(owner);
-        row.UpdateTraffic(null, [owner]);
+        row.UpdateTraffic(null);
         row.SetRankedLabel("rank fixture");
         var network = partition switch
         {
-            "disabled" => ConnectionsView.NetworkSummary.Disabled,
-            "unavailable" => ConnectionsView.NetworkSummary.Unavailable,
-            _ => new ConnectionsView.NetworkSummary(1024, 2048, 4096, 8192, ProcessNetworkQuality.None, true, true)
+            "disabled" => ConnectionNetworkSummary.Disabled,
+            "unavailable" => ConnectionNetworkSummary.Unavailable,
+            _ => new ConnectionNetworkSummary(1024, 2048, 4096, 8192, ProcessNetworkQuality.None, true, true)
         };
-        row.UpdateGroup(Group(owner), false, network);
+        Update(row, Group(owner), false, network);
         var receive = partition == "rates" ? "4.1 KB/s" : Strings.MissingReading;
         var send = partition == "rates" ? "8.2 KB/s" : Strings.MissingReading;
         Assert.Multiple(() =>
@@ -193,7 +196,7 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         var owner = Owner();
         var row = Row(owner);
         var group = Group(owner);
-        row.UpdateGroup(group, false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, group, false, ConnectionNetworkSummary.Disabled);
         var notices = new List<string?>();
         row.PropertyChanged += (_, args) =>
         {
@@ -204,10 +207,10 @@ public sealed class ConnectionRowLabelsCharacterizationTests
             Assert.That(row.Process, Is.SameAs(owner));
             Assert.That(row.Detail, Is.EqualTo($"PID {owner.ProcessId}"));
         };
-        row.UpdateGroup(group, false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, group, false, ConnectionNetworkSummary.Disabled);
         Assert.That(notices, Is.Empty);
-        row.UpdateGroup(group, true, ConnectionsView.NetworkSummary.Disabled);
-        row.UpdateGroup(group, true, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, group, true, ConnectionNetworkSummary.Disabled);
+        Update(row, group, true, ConnectionNetworkSummary.Disabled);
         Assert.That(notices, Is.EqualTo(new[] { "" }));
     }
 
@@ -216,12 +219,12 @@ public sealed class ConnectionRowLabelsCharacterizationTests
     {
         var owner = Owner();
         var row = Row(owner);
-        row.UpdateGroup(Group(owner), false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, Group(owner), false, ConnectionNetworkSummary.Disabled);
         var changed = owner with { ImagePath = @"C:\fixture\new.exe" };
         var group = Group(changed);
         var notices = new List<string?>();
         row.PropertyChanged += (_, args) => notices.Add(args.PropertyName);
-        row.UpdateGroup(group, false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, group, false, ConnectionNetworkSummary.Disabled);
         Assert.That(row.Process, Is.SameAs(changed));
         Assert.That(row.Members, Is.SameAs(group.Members));
         Assert.That(notices, Is.Empty);
@@ -233,12 +236,12 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         var owner = Owner();
         var row = Row(owner);
         var group = Group(owner);
-        row.UpdateTraffic(null, [owner]);
+        row.UpdateTraffic(null);
         row.SetRankedLabel("rank fixture");
         var traffic = (row.Received, row.Sent, row.TrafficToolTip);
-        row.UpdateGroup(group, true, new(10, 20, 30, 40, ProcessNetworkQuality.None, true, true));
+        Update(row, group, true, new(10, 20, 30, 40, ProcessNetworkQuality.None, true, true));
         Assert.That(row.NetworkToolTip, Is.Not.Empty);
-        row.UpdateGroup(group, false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, group, false, ConnectionNetworkSummary.Disabled);
         Assert.Multiple(() =>
         {
             Assert.That((row.Network, row.Receive, row.Send, row.NetworkToolTip), Is.EqualTo(("", "", "", "")));
@@ -259,7 +262,7 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         var owner = Owner();
         var row = Row(owner);
         var group = Group(owner);
-        row.UpdateGroup(group, false, ConnectionsView.NetworkSummary.Disabled);
+        Update(row, group, false, ConnectionNetworkSummary.Disabled);
         var failure = new InvalidOperationException("observer fixture");
         var calls = 0;
         row.PropertyChanged += (_, args) =>
@@ -271,9 +274,9 @@ public sealed class ConnectionRowLabelsCharacterizationTests
             calls++;
             throw failure;
         };
-        Assert.That(Assert.Throws<InvalidOperationException>(() => row.UpdateGroup(group, true,
-            ConnectionsView.NetworkSummary.Disabled, "changed")), Is.SameAs(failure));
-        row.UpdateGroup(group, true, ConnectionsView.NetworkSummary.Disabled, "changed");
+        Assert.That(Assert.Throws<InvalidOperationException>(() => Update(row, group, true,
+            ConnectionNetworkSummary.Disabled, "changed")), Is.SameAs(failure));
+        Update(row, group, true, ConnectionNetworkSummary.Disabled, "changed");
         Assert.That(calls, Is.EqualTo(1));
     }
 
@@ -282,18 +285,18 @@ public sealed class ConnectionRowLabelsCharacterizationTests
     {
         var owner = Owner();
         var row = Row(owner);
-        row.UpdateGroup(Group(owner), false, ConnectionsView.NetworkSummary.Disabled, "before");
+        Update(row, Group(owner), false, ConnectionNetworkSummary.Disabled, "before");
         var notices = new List<string?>();
         row.PropertyChanged += (_, args) => notices.Add(args.PropertyName);
-        Assert.Throws<NullReferenceException>(() => row.UpdateGroup(Group(null), true,
-            ConnectionsView.NetworkSummary.Unavailable));
+        Assert.Throws<NullReferenceException>(() => Update(row, Group(null), true,
+            ConnectionNetworkSummary.Unavailable));
         Assert.Multiple(() =>
         {
             Assert.That(row.Process, Is.Null);
             Assert.That(row.Pinned, Is.True);
             Assert.That(row.Connections, Is.Empty);
             Assert.That(row.Members, Is.Empty);
-            Assert.That(row.NetworkSummary, Is.EqualTo(ConnectionsView.NetworkSummary.Unavailable));
+            Assert.That(row.NetworkSummary, Is.EqualTo(ConnectionNetworkSummary.Unavailable));
             Assert.That(row.Name, Is.EqualTo(Strings.ConnectionsUnknownProcess));
             Assert.That(row.Detail, Is.EqualTo("before"));
             Assert.That(row.PinLabel, Is.EqualTo(Strings.PinProcess));

@@ -128,11 +128,7 @@ public static class ConnectionsTab
 
     private static string DisplayName(ProcessUsage? process)
     {
-        return process?.AppName is { Length: > 0 } appName
-            ? appName
-            : process?.Name is { Length: > 0 } name
-                ? name
-                : Strings.ConnectionsUnknownProcess;
+        return ConnectionQuery.DisplayName(process, Strings.ConnectionsUnknownProcess);
     }
 
     private static string Rate(double? rate)

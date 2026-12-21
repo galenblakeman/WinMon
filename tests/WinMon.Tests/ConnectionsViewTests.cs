@@ -73,6 +73,7 @@ public sealed class ConnectionsViewTests
         var owner = Owner with { ImagePath = @"C:\sample.exe" };
         var network = Network(new ProcessNetworkReading(owner.ProcessId, owner.CreationTicks, 100, 200, 10, 20)) with
         {
+            FlowTrafficSupported = true,
             Flows =
             [
                 new ProcessNetworkFlowReading(owner.ProcessId, owner.CreationTicks, TransportProtocol.Udp,
@@ -300,6 +301,33 @@ public sealed class ConnectionsViewTests
             Does.Contain(TableMetricText.IoRate(700)).And.Contain("2/4 samples available"));
     }
 
+    [Test]
+    public void FlowOnlyOwnersAppearAsRowsWithoutEndpoints()
+    {
+        // The endpoint closed between polls, but its traffic was captured; the report, CLI and Ask AI list it too.
+        var closed = Owner with { ProcessId = 515151, CreationTicks = 77, Name = "closed", AppName = "Closed app" };
+        var network = Network(new ProcessNetworkReading(closed.ProcessId, closed.CreationTicks, 300, 400, 30, 40)) with
+        {
+            FlowTrafficSupported = true,
+            Flows =
+            [
+                new ProcessNetworkFlowReading(closed.ProcessId, closed.CreationTicks, TransportProtocol.Tcp,
+                    "192.168.1.25:50001", "203.0.113.25:443", 300, 400, 30, 40)
+            ]
+        };
+        var view = new ConnectionsView();
+        view.Load(new ConnectionListSettings(10, ConnectionSort.Receive));
+        view.Update(Frame(Tcp), [Owner, closed], false, network, true);
+        var row = view.DisplayedRows.Single(row => row.Process?.ProcessId == closed.ProcessId);
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.DisplayedRows.Select(row => row.Name), Is.EqualTo(new[] { "Closed app", "Sample app" }));
+            Assert.That(row.Connections, Is.Empty);
+            Assert.That(row.Detail, Is.EqualTo(Strings.ConnectionsNoObservedEndpoints));
+            Assert.That(row.Receive, Is.EqualTo(TableMetricText.IoRate(30)));
+        });
+    }
+
     private static MenuItem? ShowProcessItem(ConnectionsView view) =>
         view.CreateMoreMenu()?.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.ConnectionsShowProcess));
 
@@ -484,7 +512,7 @@ public sealed class ConnectionsViewTests
             Assert.That(report, Does.Contain("Sample app").And.Contain("203.0.113.24:443").And.Contain("[::]:5353"));
             Assert.That(view.Notice.Text, Does.Contain("selected sample"));
             Assert.That(view.DisplayedRows[0].Icon, Is.Not.Null);
-            Assert.That(ConnectionsView.StateText(null), Is.EqualTo(Strings.MissingReading));
+            Assert.That(TableMetricText.ConnectionState(null), Is.EqualTo(Strings.MissingReading));
         });
     }
 

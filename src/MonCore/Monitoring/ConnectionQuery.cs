@@ -401,7 +401,8 @@ public static class ConnectionQuery
              Endpoint(remote).Contains(query, StringComparison.OrdinalIgnoreCase)));
     }
 
-    private static string DisplayName(ProcessUsage? process, string unknownProcessName = "Unknown process")
+    /// <summary>Returns the application name, then the executable name, then <paramref name="unknownProcessName"/>.</summary>
+    public static string DisplayName(ProcessUsage? process, string unknownProcessName = "Unknown process")
     {
         return process?.AppName is { Length: > 0 } appName ? appName :
             process?.Name is { Length: > 0 } name ? name : unknownProcessName;

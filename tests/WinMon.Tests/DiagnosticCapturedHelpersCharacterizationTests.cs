@@ -112,8 +112,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         // As in existing row tests, finish the lifetime-checked icon lookup before observing the row.
         if (owner is not null) FinishWindowCheck(ProcessIconProvider.GetAsync(owner));
         var row = new ConnectionDisplayRow("owned-row");
-        row.UpdateGroup(new("owned-row", [], owner is null ? [] : [owner], owner), false,
-            ConnectionsView.NetworkSummary.Disabled, owner is null ? "owned unavailable process" : null);
+        row.UpdateGroup(new("owned-row", owner, owner is null ? [] : [owner], [], ConnectionNetworkSummary.Disabled,
+            new ConnectionTrafficSummary(0, 0, false, false, 0)), false, owner is null ? "owned unavailable process" : null);
         return row;
     }
 

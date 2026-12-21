@@ -29,8 +29,8 @@ public sealed class ConnectionGraphCharacterizationTests
         if (owner is null) return row;
         // UpdateGroup requests an icon; finish its existing read-only worker before binding the row.
         ProcessIconProvider.GetAsync(owner).WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
-        row.UpdateGroup(new ConnectionsView.ConnectionGroup(row.Key, [], [owner], owner), false,
-            ConnectionsView.NetworkSummary.Disabled);
+        row.UpdateGroup(new ConnectionQueryRow(row.Key, owner, [owner], [], ConnectionNetworkSummary.Disabled,
+            new ConnectionTrafficSummary(0, 0, false, false, 0)), false);
         return row;
     }
 

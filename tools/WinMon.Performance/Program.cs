@@ -288,7 +288,7 @@ internal static partial class Program
         window.ConnectionView.SelectConnectionForFixture(firstConnectionProcess.ProcessId, firstConnectionProcess.CreationTicks);
         Flush();
         RequireNetworkColumnVisible();
-        if (!window.ConnectionView.DisplayedRows.Any(row => row.NetworkSummary.ReceiveRate is > 0))
+        if (!window.ConnectionView.DisplayedRows.Any(row => row.NetworkSummary.ReceiveBytesPerSecond is > 0))
             throw new InvalidOperationException("Network benchmark requires healthy owner rates.");
         Measure("connections-network-executable-live-frame");
         var historyEnd = session.LatestFull!;
