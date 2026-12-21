@@ -175,7 +175,7 @@ public sealed class PerformanceRecorderTests
                 blocked.TrySetResult();
                 if (!release.Wait(TimeSpan.FromSeconds(10))) throw new IOException("Writer fixture timed out.");
             }),
-            finalizationBudget: TimeSpan.FromMilliseconds(750));
+            finalizationBudget: TimeSpan.FromMilliseconds(50));
 
         Assert.That(await recorder.StartAsync(), Is.True);
         try
