@@ -33,6 +33,8 @@ public sealed class AiDiagnosticSkillsTests
         (int)AiDataSources.History, (int)AiSkillMetric.Paging, null, true)]
     [TestCase("""{"scope":"history","history_interval":true,"metric":"network_send"}""",
         (int)AiDataSources.History, (int)AiSkillMetric.NetworkSend, null, true)]
+    [TestCase("""{"scope":"history","history_interval":true,"metric":"secondary_disk_write"}""",
+        (int)AiDataSources.History, (int)AiSkillMetric.SecondaryDiskWrite, null, true)]
     [TestCase("""{"scope":"network_traffic","metric":"network_total","application":"OneDrive"}""",
         (int)AiDataSources.NetworkTraffic, (int)AiSkillMetric.NetworkTotal, "OneDrive", false)]
     [TestCase("""{"scope":"service_usage","application":"wuauserv"}""",

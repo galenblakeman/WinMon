@@ -88,6 +88,25 @@ public sealed class AiWeeklyResourceHistoryTests
     }
 
     [Test]
+    public async Task DiskThroughputHistoryReportsReadsAndWritesSeparately()
+    {
+        var archive = new ResourceTrendArchive();
+        archive.Add(new MonitorSample(Now.AddMinutes(-30), 10, [], 0)
+        {
+            Resources = new ResourceSample { DiskName = "C:", DiskReadBytesPerSecond = 7_000_000, DiskWriteBytesPerSecond = 9_000 },
+            IntervalSeconds = 1
+        });
+
+        var (read, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, [], archive,
+            lookbackMinutes: 60, peakMetric: AiSkillMetric.DiskRead);
+        var (write, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, [], archive,
+            lookbackMinutes: 60, peakMetric: AiSkillMetric.DiskWrite);
+
+        Assert.That(read, Does.Contain($"{Strings.DetailRead} · C: · {UsageText.Bytes(7_000_000)}/s"));
+        Assert.That(write, Does.Contain($"{Strings.DetailWrite} · C: · {UsageText.Bytes(9_000)}/s"));
+    }
+
+    [Test]
     public void SevenDayModelWindowMustMatchTheUserQuestion()
     {
         var request = new AiSkillRequest(AiDataSources.History, AiSkillMetric.Paging, HistoryMinutes: 10_080);

@@ -66,7 +66,8 @@ internal static class AiHistorySkill
             AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
             AiSkillMetric.Commit or AiSkillMetric.Gpu or AiSkillMetric.PrimaryDiskTemperature or
             AiSkillMetric.SecondaryDiskTemperature or AiSkillMetric.CpuPerformanceLimited or AiSkillMetric.GpuThermalLimited or
-            AiSkillMetric.NetworkReceive or AiSkillMetric.NetworkSend)
+            AiSkillMetric.NetworkReceive or AiSkillMetric.NetworkSend or AiSkillMetric.DiskRead or AiSkillMetric.DiskWrite or
+            AiSkillMetric.SecondaryDiskRead or AiSkillMetric.SecondaryDiskWrite)
             return await CaptureRollingPeaksAsync(start, end, zone, samples, trends, peakMetric,
                 token, readBackgroundSamples, readBackgroundTrends, addChart: addChart, addLead: addLead).ConfigureAwait(false);
 
@@ -172,10 +173,18 @@ internal static class AiHistorySkill
                 ResourceTrendMetric.Receive, ByteRate),
             AiSkillMetric.NetworkSend => new Metric(Strings.FlightRecorderTrendSend, CaptureMetric.Network,
                 ResourceTrendMetric.Send, ByteRate),
+            AiSkillMetric.DiskRead => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailRead}", CaptureMetric.PrimaryDisk,
+                ResourceTrendMetric.PrimaryDiskRead, ByteRate),
+            AiSkillMetric.DiskWrite => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailWrite}", CaptureMetric.PrimaryDisk,
+                ResourceTrendMetric.PrimaryDiskWrite, ByteRate),
+            AiSkillMetric.SecondaryDiskRead => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailRead}", CaptureMetric.SecondaryDisk,
+                ResourceTrendMetric.SecondaryDiskRead, ByteRate),
+            AiSkillMetric.SecondaryDiskWrite => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailWrite}", CaptureMetric.SecondaryDisk,
+                ResourceTrendMetric.SecondaryDiskWrite, ByteRate),
             _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
         };
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
-        AiChartMetric? chartMetric = metric.Recent switch
+        AiChartMetric? chartMetric = metric.Unit == ByteRate ? null : metric.Recent switch
         {
             CaptureMetric.Cpu => AiChartMetric.CpuHistory,
             CaptureMetric.PrimaryDiskLatency => AiChartMetric.PrimaryDiskLatency,
@@ -308,11 +317,17 @@ internal static class AiHistorySkill
     {
         CaptureMetric.Memory => new() { TotalMemoryBytes = resources.TotalMemoryBytes, UsedMemoryBytes = resources.UsedMemoryBytes },
         CaptureMetric.Gpu => new() { GpuId = resources.GpuId, GpuName = resources.GpuName, GpuPercent = resources.GpuPercent },
-        CaptureMetric.PrimaryDisk => new() { DiskName = resources.DiskName, DiskActivePercent = resources.DiskActivePercent },
+        CaptureMetric.PrimaryDisk => new()
+        {
+            DiskName = resources.DiskName, DiskActivePercent = resources.DiskActivePercent,
+            DiskReadBytesPerSecond = resources.DiskReadBytesPerSecond, DiskWriteBytesPerSecond = resources.DiskWriteBytesPerSecond
+        },
         CaptureMetric.PrimaryDiskLatency => new() { DiskName = resources.DiskName, DiskResponseSeconds = resources.DiskResponseSeconds },
         CaptureMetric.SecondaryDisk => new()
         {
-            SecondaryDiskName = resources.SecondaryDiskName, SecondaryDiskActivePercent = resources.SecondaryDiskActivePercent
+            SecondaryDiskName = resources.SecondaryDiskName, SecondaryDiskActivePercent = resources.SecondaryDiskActivePercent,
+            SecondaryDiskReadBytesPerSecond = resources.SecondaryDiskReadBytesPerSecond,
+            SecondaryDiskWriteBytesPerSecond = resources.SecondaryDiskWriteBytesPerSecond
         },
         CaptureMetric.SecondaryDiskLatency => new()
         {
@@ -701,11 +716,15 @@ internal static class AiHistorySkill
 
     private sealed record Metric(string Label, CaptureMetric Recent, ResourceTrendMetric Archived, string Unit = "")
     {
-        // CaptureMetric.Network is the busier direction in Mbps; history reports each direction in bytes, as the trend archive does.
+        // Network and disk throughput report each direction in bytes, as the trend archive does, not the capture metric's unit.
         internal double? Value(MonitorSample sample) => Archived switch
         {
             ResourceTrendMetric.Receive => sample.Resources.ReceiveBytesPerSecond,
             ResourceTrendMetric.Send => sample.Resources.SendBytesPerSecond,
+            ResourceTrendMetric.PrimaryDiskRead => sample.Resources.DiskReadBytesPerSecond,
+            ResourceTrendMetric.PrimaryDiskWrite => sample.Resources.DiskWriteBytesPerSecond,
+            ResourceTrendMetric.SecondaryDiskRead => sample.Resources.SecondaryDiskReadBytesPerSecond,
+            ResourceTrendMetric.SecondaryDiskWrite => sample.Resources.SecondaryDiskWriteBytesPerSecond,
             _ => CaptureRules.Value(Recent, sample)
         };
     }
