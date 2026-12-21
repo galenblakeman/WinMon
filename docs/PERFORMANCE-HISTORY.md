@@ -1,5 +1,19 @@
 # WinMon performance history
 
+## Shared strings in restored investigation history (December 21, 2026)
+
+The restored service, owner and Usage records in this machine's `history.bin` held 804,287 strings with only 1,379 distinct values, each a separate instance: 19.5 million duplicate characters. `InvestigationHistory.Json` now reads every string through a converter that keeps one instance per value in a process-wide table. A known value costs a span lookup and no allocation. Values over 256 UTF-8 bytes are read normally. The table keeps each distinct name for the life of the process, which is the same lifetime `string.Intern` gives. `string.Intern` itself was tried first. It shared the strings just as well but slowed the single-threaded investigation parse from 492 to 710 ms, against 571 ms for the span lookup.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Managed heap after GC, first `ReadNormalArchive` in a fresh process | 200 MiB | 89 MiB |
+| First `ReadNormalArchive`, median of 5 alternating runs | 1,010 ms | 972 ms |
+| Fourth `ReadNormalArchive`, same runs | 603 ms | 457 ms |
+| Startup `Startup.FirstHealthySample`, seeded portable copy, median of 4 alternating runs | 2,149 ms | 2,048 ms |
+| Private bytes 2 s after the first sample, same runs | 487 MiB | 368 MiB |
+
+Restored strings are now distinct instances only per value, so the whole-hour restore from the previous entry uses less memory than the partial restore did before it (397 MiB).
+
 ## Parallel investigation chunk reads (December 20, 2026)
 
 `RestartHistory.ReadContents` decompressed and parsed every chunk in turn. In this machine's 17.7 MB `history.bin` (1,898 seconds), 141.6 MB of investigation JSON is most of the read: service groups 71 MB, Usage observations 39 MB, network 19 MB, connections and owners 7 and 6 MB. On a cold start the read hit its 1.5 s budget and kept only the newest 1,020 seconds. The loop now reads and checks the chunks and parses the sample chunks as before. It then decompresses and parses the investigation chunks four at a time, starting none after the budget, and keeps their frames in file order. Eight at a time measured the same, because the remaining sequential read is the limit.

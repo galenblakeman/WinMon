@@ -249,4 +249,23 @@ public sealed class InvestigationHistoryValidationTests
         };
         Assert.That(InvestigationHistory.Valid(frame), Is.EqualTo(!exceeds));
     }
+
+    [Test]
+    public void Json_SharesOneInstancePerRestoredString()
+    {
+        var longName = new string('x', 300);
+        var json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            new[] { new ProcessUsage(1, 1, "shared\u00e9\"", 1), new ProcessUsage(2, 2, "shared\u00e9\"", 1),
+                new ProcessUsage(3, 3, longName, 1) }, InvestigationHistory.Json);
+
+        var first = System.Text.Json.JsonSerializer.Deserialize<ProcessUsage[]>(json, InvestigationHistory.Json)!;
+        var second = System.Text.Json.JsonSerializer.Deserialize<ProcessUsage[]>(json, InvestigationHistory.Json)!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(first[0].Name, Is.EqualTo("shared\u00e9\""));
+            Assert.That(first[1].Name, Is.SameAs(first[0].Name));
+            Assert.That(second[0].Name, Is.SameAs(first[0].Name));
+            Assert.That(first[2].Name, Is.EqualTo(longName));
+        });
+    }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -177,9 +178,32 @@ public sealed partial class InvestigationHistory
         Converters =
         {
             new EndpointConverter(), new SetConverter<ProcessLifetimeIdentity>(),
-            new SetConverter<ProcessNetworkFlowIdentity>(), new LifetimeConverter()
+            new SetConverter<ProcessNetworkFlowIdentity>(), new LifetimeConverter(), new SharedStringConverter()
         }
     };
+
+    // Restored history repeats a few thousand names hundreds of thousands of times; keep one instance of each.
+    private sealed class SharedStringConverter : JsonConverter<string>
+    {
+        private static readonly ConcurrentDictionary<string, string> Shared = new(StringComparer.Ordinal);
+
+        public override string Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            var length = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+            if (length > 256) return reader.GetString()!;
+            // A known value costs a lookup and no allocation.
+            Span<char> buffer = stackalloc char[256];
+            var value = buffer[..reader.CopyString(buffer)];
+            if (Shared.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(value, out var shared)) return shared;
+            var created = value.ToString();
+            return Shared.GetOrAdd(created, created);
+        }
+
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+        {
+            writer.WriteStringValue(value);
+        }
+    }
 
     private sealed class LifetimeConverter : JsonConverter<ProcessLifetimeIdentity>
     {
