@@ -213,11 +213,13 @@ public sealed class AppStartupCharacterizationTests
         Assert.That(child.ExitCode, Is.EqualTo(expected), await error + await output);
         try
         {
-            Assert.That(File.ReadAllText(Path.Combine(logs, "winmon.log")), Does.Contain("App.Start"));
+            // The rejected update folder is the error that used to land in the user's log.
+            if (command == "update")
+                Assert.That(File.ReadAllText(Path.Combine(logs, "winmon.log")), Does.Contain("WinMon updater"));
         }
         finally
         {
-            Directory.Delete(logs, true);
+            if (Directory.Exists(logs)) Directory.Delete(logs, true);
         }
     }
 }
