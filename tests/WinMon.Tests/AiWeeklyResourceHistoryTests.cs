@@ -189,7 +189,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler(answer: "WinMon recorded these resource peaks.");
         using var http = new HttpClient(handler);
 
-        var pending = window.AskAiAsync("Plot paging, memory commit, and GPU utilization over the last seven days",
+        var pending = window.AskAi.AskAiAsync("Plot paging, memory commit, and GPU utilization over the last seven days",
             new AiClient(http, http), _ => "fixture", readBackgroundTrends: _ =>
             {
                 reads++;

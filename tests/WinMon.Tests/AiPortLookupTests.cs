@@ -118,8 +118,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
         if (resume)
-            ui.Field("_aiConversation").SetValue(window, new AiMessage[]
-                { new("user", question), new("assistant", "I can look that up.") });
+            window.AskAi.ConversationForFixture = new AiMessage[]
+                { new("user", question), new("assistant", "I can look that up.") };
 
         var owner = new ProcessUsage(1234, 10, "PortOwnerFixture", 0);
         var sample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 12, [owner], 0);
@@ -129,13 +129,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAiAsync(resume ? "proceed" : question, new AiClient(http, http),
+        FinishWindowCheck(window.AskAi.AskAiAsync(resume ? "proceed" : question, new AiClient(http, http),
             _ => throw new InvalidOperationException("The local port lookup tried to read a provider key.")));
 
         Assert.That(handler.Payloads, Is.Empty);
         var answer = panel.Lines[^1];
         Assert.That(answer.Text, Does.Contain("Local port 47993").And.Contain("PortOwnerFixture · PID 1234 · UDP"));
-        var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^1];
+        var saved = window.AskAi.ConversationForFixture[^1];
         Assert.That(saved.WinMonData, Is.EqualTo(answer.Text));
         Assert.That(saved.SnapshotApproval, Is.Null);
     }
@@ -165,9 +165,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         });
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAiAsync("Which app is holding my busy socket open?", new AiClient(http, http), _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Which app is holding my busy socket open?", new AiClient(http, http), _ => null));
 
-        var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^1];
+        var saved = window.AskAi.ConversationForFixture[^1];
         Assert.That(saved.WinMonData, Does.Contain("PortOwnerFixture · PID 1234"));
         Assert.That(saved.PortOwner?.Identity, Is.EqualTo(owner.Identity));
     }
@@ -179,7 +179,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
-        var conversation = ui.Field("_aiConversation");
         var owner = new ProcessUsage(1234, 10, "PortOwnerFixture", 0);
         var sample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 12, [owner], 0);
         window.Session.Record(sample, sample, connections: new NetworkConnectionsFrame(
@@ -188,26 +187,26 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
-        FinishWindowCheck(window.AskAiAsync("What process is using port 47993?", client, UnexpectedProviderKey));
+        FinishWindowCheck(window.AskAi.AskAiAsync("What process is using port 47993?", client, UnexpectedProviderKey));
 
-        var messages = (AiMessage[])conversation.GetValue(window)!;
+        var messages = window.AskAi.ConversationForFixture;
         Assert.That(messages[^1].PortOwner?.Identity, Is.EqualTo(owner.Identity));
         var saved = JsonSerializer.Serialize(messages.Select(AiSavedMessage.From).ToArray());
         var restored = JsonSerializer.Deserialize<AiSavedMessage[]>(saved)!;
-        conversation.SetValue(window, restored.Select(message => message.Restore()).ToArray());
+        window.AskAi.ConversationForFixture = restored.Select(message => message.Restore()).ToArray();
 
         var currentOwner = owner with { CpuPercent = 23.5, ThreadCount = 22 };
         if (reused)
             currentOwner = currentOwner with { CreationTicks = 11, Name = "ReplacementFixture" };
         var current = new MonitorSample(DateTimeOffset.UtcNow, 32, [currentOwner], 0);
         window.Session.Record(current, current);
-        FinishWindowCheck(window.AskAiAsync("What can you tell me about that PID?", client, UnexpectedProviderKey));
+        FinishWindowCheck(window.AskAi.AskAiAsync("What can you tell me about that PID?", client, UnexpectedProviderKey));
 
         Assert.That(handler.Payloads, Is.Empty);
         var transcript = panel.Lines;
         if (reused)
         {
-            Assert.That(ui.Field("_aiStatus").GetValue(window),
+            Assert.That(window.AskAi.StatusForFixture,
                 Is.EqualTo(Strings.Format(Strings.AiPortProcessChanged, owner.ProcessId)));
             Assert.That(transcript, Has.Length.EqualTo(2));
         }
@@ -239,7 +238,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), UnexpectedProviderKey));
+        FinishWindowCheck(window.AskAi.AskAiAsync(question, new AiClient(http, http), UnexpectedProviderKey));
 
         Assert.That(handler.Payloads, Is.Empty);
         var transcript = panel.Lines;

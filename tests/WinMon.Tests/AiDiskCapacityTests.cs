@@ -59,7 +59,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAiAsync("Do I need more disk space?", new AiClient(http, http),
+        FinishWindowCheck(window.AskAi.AskAiAsync("Do I need more disk space?", new AiClient(http, http),
             _ => throw new InvalidOperationException("The local lookup tried to read a provider key."),
             readDiskCapacity: _ => allow
                 ? [new("C:", 100L << 30, 5L << 30)]

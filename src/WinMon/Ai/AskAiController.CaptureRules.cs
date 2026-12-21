@@ -1,14 +1,13 @@
 using System.Diagnostics;
 using System.IO;
 using MonCore.Monitoring;
-using WinMon.Ai;
 using WinMon.Controls;
 using WinMon.Preferences;
 using WinMon.Resources;
 
-namespace WinMon;
+namespace WinMon.Ai;
 
-public partial class MainWindow
+internal sealed partial class AskAiController
 {
     private AiCaptureDraft? _captureDraft;
     private AutoCapturePreferences? _captureDraftReviewed;
@@ -55,8 +54,8 @@ public partial class MainWindow
     private async Task RequestCaptureDraftAsync(string prompt, (CaptureMetric Metric, string Target) scope, AiClient? client,
         Func<AiPreferences, string?>? readKey)
     {
-        var preferences = _preferences.Ai;
-        using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
+        var preferences = window._preferences.Ai;
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(window.Lifetime.Token);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(request.Token, timeout.Token);
         var conversationVersion = _aiConversationVersion;
@@ -111,7 +110,7 @@ public partial class MainWindow
             return;
         }
         _captureDraft = draft;
-        _captureDraftReviewed = _preferences.AutoCapture;
+        _captureDraftReviewed = window._preferences.AutoCapture;
         _askAiPanel?.ClearPrompt();
         _aiStatus = "";
         UpdateAskAi();
@@ -130,7 +129,7 @@ public partial class MainWindow
     private async Task EnableCaptureDraftAsync(AiCaptureDraft draft)
     {
         if (ReviewedCapturePreferences(draft) is not { } reviewed) return;
-        var current = _preferences.AutoCapture;
+        var current = window._preferences.AutoCapture;
         if (!AiCaptureDraft.SameSettings(current, reviewed))
         {
             _captureDraftReviewed = current;
@@ -152,20 +151,20 @@ public partial class MainWindow
         {
             if (draft.RequiresPreferences(current))
             {
-                await ShowSettingsAsync(section: SettingsSection.AutomaticCaptures, captureDraft: draft.EnabledRule);
-                if (_preferences.AutoCapture.Enabled && draft.Current(_preferences.AutoCapture).Enabled)
+                await window.ShowSettingsAsync(section: SettingsSection.AutomaticCaptures, captureDraft: draft.EnabledRule);
+                if (window._preferences.AutoCapture.Enabled && draft.Current(window._preferences.AutoCapture).Enabled)
                     FinishCaptureDraft();
                 return;
             }
 
-            SettingsMenuItem.IsEnabled = false;
-            _settingsWriteTask = SaveCaptureDraftAsync(draft.Apply(current));
-            await _settingsWriteTask;
+            window.SettingsMenuItem.IsEnabled = false;
+            window._settingsWriteTask = SaveCaptureDraftAsync(draft.Apply(current));
+            await window._settingsWriteTask;
         }
         finally
         {
             _captureDraftSaving = false;
-            if (!IsClosing) SettingsMenuItem.IsEnabled = true;
+            if (!window.IsClosing) window.SettingsMenuItem.IsEnabled = true;
             UpdateAskAi();
             if (_captureDraft is null) _askAiPanel?.FocusPrompt();
         }
@@ -173,8 +172,8 @@ public partial class MainWindow
 
     private AutoCapturePreferences? ReviewedCapturePreferences(AiCaptureDraft draft)
     {
-        if (IsClosing || _captureDraftSaving || _captureDraft?.SameScope(draft) != true || _captureDraftReviewed is not { } reviewed ||
-            !draft.IsValid || !SettingsMenuItem.IsEnabled || !_settingsWriteTask.IsCompleted) return null;
+        if (window.IsClosing || _captureDraftSaving || _captureDraft?.SameScope(draft) != true || _captureDraftReviewed is not { } reviewed ||
+            !draft.IsValid || !window.SettingsMenuItem.IsEnabled || !window._settingsWriteTask.IsCompleted) return null;
         return reviewed;
     }
 
@@ -182,16 +181,16 @@ public partial class MainWindow
     {
         try
         {
-            if (settings.Folder is { } folder && !await Task.Run(() => AutoCaptureSection.CanWrite(folder), Lifetime.Token))
+            if (settings.Folder is { } folder && !await Task.Run(() => AutoCaptureSection.CanWrite(folder), window.Lifetime.Token))
             {
                 _aiStatus = Strings.AutoCaptureFolderNotWritable;
                 return;
             }
-            await _preferenceStore.SaveAsync(WithoutTourPreview(_preferences with { AutoCapture = settings }), Lifetime.Token);
-            _preferences = _preferences with { AutoCapture = settings };
+            await window._preferenceStore.SaveAsync(window.WithoutTourPreview(window._preferences with { AutoCapture = settings }), window.Lifetime.Token);
+            window._preferences = window._preferences with { AutoCapture = settings };
             FinishCaptureDraft();
         }
-        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (window.Lifetime.IsCancellationRequested) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Trace.TraceWarning("Ask AI could not save the capture rule: {0}", error.GetType().Name);

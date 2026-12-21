@@ -74,7 +74,7 @@ internal static partial class Program
             QueryThreadCycleTime(thread, out var cyclesBefore);
             for (var i = 0; i < count; i++, turns++, chatTurns++)
             {
-                var task = window.AskAiAsync(AskAiMemoryPrompts[turns % AskAiMemoryPrompts.Length], client);
+                var task = window.AskAi.AskAiAsync(AskAiMemoryPrompts[turns % AskAiMemoryPrompts.Length], client);
                 while (!task.IsCompleted)
                 {
                     Flush();

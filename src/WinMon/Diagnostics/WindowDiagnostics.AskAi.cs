@@ -75,7 +75,7 @@ internal sealed partial class WindowDiagnostics
     {
         var original = window.Preferences;
         window.Preferences = original.WithAiDataMode(AiDataMode.Review);
-        var pending = window.AskAiAsync("Record the next 60 seconds", client);
+        var pending = window.AskAi.AskAiAsync("Record the next 60 seconds", client);
         try
         {
             if (!panel.ReadingPreview.IsVisible || !Equals(panel.ApproveReadings.Content, Strings.AiRecordingStart))
@@ -103,9 +103,9 @@ internal sealed partial class WindowDiagnostics
             {
                 Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi, CloudModel = "demo", CredentialId = Guid.NewGuid() }
             }).WithAiDataMode(AiDataMode.AutoApprove);
-            await window.AskAiAsync("How does it look now?", new AiClient(emptyHttp, emptyHttp), _ => "demo-key",
+            await window.AskAi.AskAiAsync("How does it look now?", new AiClient(emptyHttp, emptyHttp), _ => "demo-key",
                 () => new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 53.7, [], 0) { IntervalSeconds = 1 }).WaitAsync(token);
-            await window.AskAiAsync("Tell me more about paging", new AiClient(failingHttp, failingHttp), _ => "demo-key").WaitAsync(token);
+            await window.AskAi.AskAiAsync("Tell me more about paging", new AiClient(failingHttp, failingHttp), _ => "demo-key").WaitAsync(token);
             window.UpdateLayout();
             if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter reply ||
                 reply.ContentTemplate.FindName("RetryReply", reply) is not Button { IsVisible: true, IsEnabled: true } ||
@@ -134,7 +134,7 @@ internal sealed partial class WindowDiagnostics
             {
                 Ai = new AiPreferences { Enabled = true, Provider = AiProvider.OpenAi, CloudModel = "demo", CredentialId = Guid.NewGuid() }
             }).WithAiDataMode(AiDataMode.AutoApprove);
-            await window.AskAiAsync("Show CPU history for the last hour", new AiClient(http, http), _ => "demo-key").WaitAsync(token);
+            await window.AskAi.AskAiAsync("Show CPU history for the last hour", new AiClient(http, http), _ => "demo-key").WaitAsync(token);
             window.UpdateLayout();
             if (panel.Transcript.ItemContainerGenerator.ContainerFromIndex(1) is not ContentPresenter reply ||
                 reply.ContentTemplate.FindName("NextSteps", reply) is not ItemsControl { Items.Count: 2 } steps ||
@@ -249,7 +249,7 @@ internal sealed partial class WindowDiagnostics
                 AskAiPanelWidth = window.Preferences.AskAiPanelWidth
             }).WithAiDataMode(AiDataMode.Review);
             using var http = new HttpClient(new AskAiDataHandler(reply, callTool: false));
-            await window.AskAiAsync(prompt, new AiClient(http, http), readBackgroundTrends: _ => Task.FromResult(trends),
+            await window.AskAi.AskAiAsync(prompt, new AiClient(http, http), readBackgroundTrends: _ => Task.FromResult(trends),
                     readCrashes: readCrashes)
                 .WaitAsync(token);
             var line = panel.Lines.LastOrDefault();
@@ -606,7 +606,7 @@ internal sealed partial class WindowDiagnostics
 
     private async Task<(AskAiPanel Panel, AiChatLine[] Lines)> VerifyScriptedAskAiReplyAsync(AiClient client)
     {
-        await window.AskAiAsync("What’s the difference between physical and committed memory?", client);
+        await window.AskAi.AskAiAsync("What’s the difference between physical and committed memory?", client);
         if (window.AskAiContent.Content is not AskAiPanel panel ||
             panel.Lines is not AiChatLine[] lines || lines.Length != 2 ||
             !lines[1].Text.StartsWith("**Physical memory**", StringComparison.Ordinal) ||
@@ -683,7 +683,7 @@ internal sealed partial class WindowDiagnostics
     private async Task VerifyAskAiCompactCancellationAsync(AskAiPanel panel, CancellationToken cancellationToken)
     {
         using var delayedHttp = new HttpClient(new AskAiDelayedHandler());
-        var pending = window.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
+        var pending = window.AskAi.AskAiAsync("A reply to cancel", new AiClient(delayedHttp, delayedHttp));
         window.SetCompactView(true);
         await pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
         if (window.AskAiDock.IsVisible || window.AskAiButton.IsVisible)
@@ -834,7 +834,7 @@ internal sealed partial class WindowDiagnostics
         {
             await VerifyModelDraftAsync();
 
-            await window.AskAiAsync("set auto capture rule for CPU > 95% for 30 sec", client).WaitAsync(token);
+            await window.AskAi.AskAiAsync("set auto capture rule for CPU > 95% for 30 sec", client).WaitAsync(token);
             if (!panel.CaptureDraftCard.IsVisible || panel.DraftThreshold.Text != "95" || panel.DraftDuration.Text != "30" ||
                 handler.Payloads.Count != 1 || window.Preferences.AutoCapture.Enabled)
                 throw new InvalidOperationException("An explicit rule was not drafted locally without changing settings.");
@@ -868,7 +868,7 @@ internal sealed partial class WindowDiagnostics
 
         async Task VerifyModelDraftAsync()
         {
-            await window.AskAiAsync("Draft a CPU capture rule at 92 percent sustained for two minutes", client)
+            await window.AskAi.AskAiAsync("Draft a CPU capture rule at 92 percent sustained for two minutes", client)
                 .WaitAsync(token);
             if (!panel.CaptureDraftCard.IsVisible || panel.DraftDuration.Text != "120" ||
                 !handler.Payloads.Single().Contains("draft_capture_rule", StringComparison.Ordinal) ||
@@ -884,7 +884,7 @@ internal sealed partial class WindowDiagnostics
                 Rules = [.. capture.Rules, new(CaptureMetric.ApplicationCpu, true, 70, 10) { Target = "renderer.exe" }]
             };
             window.Preferences = window.Preferences with { AutoCapture = withOtherRule };
-            await window.AskAiAsync(prompt, client).WaitAsync(token);
+            await window.AskAi.AskAiAsync(prompt, client).WaitAsync(token);
             panel.DraftThreshold.Text = staged.Threshold.ToString(System.Globalization.CultureInfo.CurrentCulture);
             var openedSafely = false;
             _ = window.Dispatcher.BeginInvoke(() =>
@@ -914,7 +914,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyAdditionalMetricAsync(string prompt, AiCaptureDraft draft, string unit, string screenshot)
         {
             var before = window.Preferences.AutoCapture;
-            await window.AskAiAsync(prompt, client).WaitAsync(token);
+            await window.AskAi.AskAiAsync(prompt, client).WaitAsync(token);
             if (!panel.CaptureDraftCard.IsVisible || !((string)panel.CaptureDraftThreshold.Content).Contains(unit, StringComparison.Ordinal) ||
                 panel.DraftThreshold.Text != draft.Threshold.ToString(System.Globalization.CultureInfo.CurrentCulture) ||
                 panel.DraftDuration.Text != draft.Seconds.ToString(System.Globalization.CultureInfo.CurrentCulture) ||
@@ -1131,7 +1131,7 @@ internal sealed partial class WindowDiagnostics
             window.Session.Usage.Add(new MonitorSample(DateTimeOffset.UtcNow, 95,
                 [new ProcessUsage(123456, 1, "AskAiUsageFixture", 90)], 0)
                 { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerHour });
-            await window.AskAiAsync("How busy is my PC right now?", client, _ => "demo-key",
+            await window.AskAi.AskAiAsync("How busy is my PC right now?", client, _ => "demo-key",
                 () => throw new InvalidOperationException("The disabled toggle allowed a direct read."))
                 .WaitAsync(timeout.Token);
             if (handler.Payloads.Single().Contains("read_winmon_data", StringComparison.Ordinal) ||
@@ -1185,7 +1185,7 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The cloud request or conversation did not use the exact reviewed data.");
 
             SetAccess(false);
-            await window.AskAiAsync("A general question", client, _ => "demo-key").WaitAsync(timeout.Token);
+            await window.AskAi.AskAiAsync("A general question", client, _ => "demo-key").WaitAsync(timeout.Token);
             if (handler.Payloads[5].Contains(snapshot, StringComparison.Ordinal) ||
                 handler.Payloads[5].Contains(reply, StringComparison.Ordinal))
                 throw new InvalidOperationException("The WinMon data or its answer was sent again without approval.");
@@ -1207,7 +1207,7 @@ internal sealed partial class WindowDiagnostics
         {
             window.ServicesTab.IsChecked = true;
             SetAccess(true);
-            var direct = window.AskAiAsync("What apps have used the most CPU this session?", client, _ => "demo-key",
+            var direct = window.AskAi.AskAiAsync("What apps have used the most CPU this session?", client, _ => "demo-key",
                 () => throw new InvalidOperationException("An app ranking question did not require live readings."));
             if (panel.ReadingPreview.Visibility != Visibility.Visible || handler.Payloads.Count != 6 ||
                 panel.ReviewTitle.Text != Strings.Format(Strings.AiReviewUsage, "OpenAI") ||
@@ -1224,7 +1224,7 @@ internal sealed partial class WindowDiagnostics
             const string hardwareFixture = "AskAiHardwareFixture";
             var payloadCount = handler.Payloads.Count;
             SetAccess(false);
-            await window.AskAiAsync(hardwareQuestion, client, _ => "demo-key",
+            await window.AskAi.AskAiAsync(hardwareQuestion, client, _ => "demo-key",
                 readHardware: _ => throw new InvalidOperationException("The disabled toggle allowed a hardware read."))
                 .WaitAsync(timeout.Token);
             if (handler.Payloads[payloadCount++].Contains("hardware_info", StringComparison.Ordinal))
@@ -1236,7 +1236,7 @@ internal sealed partial class WindowDiagnostics
                 new("ok", false, [], new([hardwareFixture], 8, 16, [])),
                 Missing<HardwareMotherboards>(), Missing<HardwareMemory>(), Missing<HardwareGraphics>(),
                 Missing<HardwareDisks>(), Missing<HardwareVolumes>(), Missing<HardwareNetwork>());
-            var hardwareRequest = window.AskAiAsync(hardwareQuestion, client, _ => "demo-key",
+            var hardwareRequest = window.AskAi.AskAiAsync(hardwareQuestion, client, _ => "demo-key",
                 readHardware: _ => Task.FromResult(hardware));
             await WaitForReviewAsync(hardwareRequest);
             var hardwarePreview = panel.ReadingValues.Text;
@@ -1260,7 +1260,7 @@ internal sealed partial class WindowDiagnostics
             const string networkQuestion = "Which apps are sending or receiving the most data?";
             var payloadCount = handler.Payloads.Count;
             window.SetProcessNetworkForFixture(null);
-            await window.AskAiAsync(networkQuestion, client, _ => "demo-key").WaitAsync(timeout.Token);
+            await window.AskAi.AskAiAsync(networkQuestion, client, _ => "demo-key").WaitAsync(timeout.Token);
             if (panel.Status.Text != Strings.NetworkProcessMonitoringDisabled || handler.Payloads.Count != payloadCount)
                 throw new InvalidOperationException("Ask AI did not report that per-process network monitoring was off.");
 
@@ -1277,7 +1277,7 @@ internal sealed partial class WindowDiagnostics
             {
                 var live = WithCurrentToolbarCounts(new MonitorSample(DateTimeOffset.UtcNow, 1, [process], 0));
                 window.Session.Record(live, live, connections: sharedFrame, network: network);
-                var trafficRequest = window.AskAiAsync(networkQuestion, client, _ => "demo-key");
+                var trafficRequest = window.AskAi.AskAiAsync(networkQuestion, client, _ => "demo-key");
                 await WaitForReviewAsync(trafficRequest);
                 var trafficPreview = panel.ReadingValues.Text;
                 if (handler.Payloads.Count != payloadCount ||
@@ -1307,7 +1307,7 @@ internal sealed partial class WindowDiagnostics
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var noHistory = "Show performance history at 14:15 on 2001-01-01";
             var payloadCount = handler.Payloads.Count;
-            await window.AskAiAsync(noHistory, client, _ => "demo-key").WaitAsync(timeout.Token);
+            await window.AskAi.AskAiAsync(noHistory, client, _ => "demo-key").WaitAsync(timeout.Token);
             if (panel.Status.Text != Strings.AiHistoryNoReadings || handler.Payloads.Count != payloadCount)
                 throw new InvalidOperationException("A missing history window did not stay local.");
 
@@ -1316,7 +1316,7 @@ internal sealed partial class WindowDiagnostics
                 [new ProcessUsage(123459, 7, "AskAiRecordedFixture", 80) { ImagePath = @"C:\private\recorded.exe" }], 0));
             window.Session.Record(historySample, historySample);
             var clock = at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-            var historyRequest = window.AskAiAsync($"Show performance history at {clock} today", client, _ => "demo-key");
+            var historyRequest = window.AskAi.AskAiAsync($"Show performance history at {clock} today", client, _ => "demo-key");
             await WaitForReviewAsync(historyRequest);
             var historyPreview = panel.ReadingValues.Text;
             if (handler.Payloads.Count != payloadCount ||
@@ -1342,7 +1342,7 @@ internal sealed partial class WindowDiagnostics
             var background = new ResourceTrendArchive();
             background.Add(new MonitorSample(backgroundTime, 73.1, [], 0) { IntervalSeconds = 1 });
             var payloadCount = handler.Payloads.Count;
-            var backgroundRequest = window.AskAiAsync("Show performance history at 14:15 yesterday", client, _ => "demo-key",
+            var backgroundRequest = window.AskAi.AskAiAsync("Show performance history at 14:15 yesterday", client, _ => "demo-key",
                 readBackgroundTrends: _ => Task.FromResult(background));
             await WaitForReviewAsync(backgroundRequest);
             var backgroundPreview = panel.ReadingValues.Text;
@@ -1367,7 +1367,7 @@ internal sealed partial class WindowDiagnostics
             const string crashesQuestion = "Show recent app crashes";
             SetAccess(false);
             var payloadCount = handler.Payloads.Count;
-            await window.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (_, _, _) =>
+            await window.AskAi.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (_, _, _) =>
                 throw new InvalidOperationException("Crash events were read with WinMon data access off.")).WaitAsync(timeout.Token);
             if (handler.Payloads[payloadCount].Contains("app_crashes", StringComparison.Ordinal))
                 throw new InvalidOperationException("The disabled toggle offered the App Crashes skill.");
@@ -1375,7 +1375,7 @@ internal sealed partial class WindowDiagnostics
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             SetAccess(true);
             payloadCount = handler.Payloads.Count;
-            var crashesRequest = window.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (start, end, _) =>
+            var crashesRequest = window.AskAi.AskAiAsync(crashesQuestion, client, _ => "demo-key", readCrashes: (start, end, _) =>
                 new CrashEventResult(
                     [new(end.AddMinutes(-3), "Application Error", 1000, IncidentEventLevel.Error, @"C:\private\message",
                         CrashSignature: new(CrashKind.Crash, "AskAiCrashedFixture.exe", "1.0", "fault.dll", "1.0", 1, 1))],
@@ -1402,7 +1402,7 @@ internal sealed partial class WindowDiagnostics
         {
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var payloadCount = handler.Payloads.Count;
-            var healthRequest = window.AskAiAsync("Show disk latency and CPU temperature", client, _ => "demo-key", () =>
+            var healthRequest = window.AskAi.AskAiAsync("Show disk latency and CPU temperature", client, _ => "demo-key", () =>
                 new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 82, [], 0)
                 {
                     Resources = new ResourceSample
@@ -1441,7 +1441,7 @@ internal sealed partial class WindowDiagnostics
             using var autoHandler = new AskAiDataHandler(reply, toolChunk:
                 """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"current","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"live_performance\"}"}}]}}]}""");
             using var autoHttp = new HttpClient(autoHandler);
-            await window.AskAiAsync("How does it look now?", new AiClient(autoHttp, autoHttp), _ => "demo-key",
+            await window.AskAi.AskAiAsync("How does it look now?", new AiClient(autoHttp, autoHttp), _ => "demo-key",
                 () => new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 53.7,
                     [new ProcessUsage(123456, 1, "PrivateAutoSendFixture", 48)], 0) { IntervalSeconds = 1 })
                 .WaitAsync(timeout.Token);
@@ -1466,7 +1466,7 @@ internal sealed partial class WindowDiagnostics
             ServiceObservation[] services = [new("Alpha", "Alpha service", 4, 123, 0), new("Beta", "Beta service", 4, 123, 0)];
             window.Session.Record(serviceSample, serviceSample,
                 new ServiceFrame(serviceSample, [new("shared", services, serviceHost, [serviceHost])]));
-            var serviceRequest = window.AskAiAsync("Which services are using the most CPU?", client, _ => "demo-key");
+            var serviceRequest = window.AskAi.AskAiAsync("Which services are using the most CPU?", client, _ => "demo-key");
             await WaitForReviewAsync(serviceRequest);
             var servicePreview = panel.ReadingValues.Text;
             if (handler.Payloads.Count != payloadCount ||
@@ -1491,7 +1491,7 @@ internal sealed partial class WindowDiagnostics
                 reportUsage: true);
             using var combinedHttp = new HttpClient(combinedHandler);
             var combinedClient = new AiClient(combinedHttp, combinedHttp);
-            var combinedRequest = window.AskAiAsync("Can you compare application failures and system responsiveness?",
+            var combinedRequest = window.AskAi.AskAiAsync("Can you compare application failures and system responsiveness?",
                 combinedClient, _ => "demo-key", () => new MonitorSample(DateTimeOffset.UtcNow, 80, [], 0)
                 {
                     Resources = new ResourceSample
@@ -1597,7 +1597,7 @@ internal sealed partial class WindowDiagnostics
             (allow ? panel.DataModeReview : panel.DataModeOff).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         }
 
-        Task AskForData(string question) => window.AskAiAsync(question, client, _ => "demo-key", () =>
+        Task AskForData(string question) => window.AskAi.AskAiAsync(question, client, _ => "demo-key", () =>
             new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 47.3,
                 [new ProcessUsage(123457, 1, "AskAiLiveFixture", 32.1)], 0) { IntervalSeconds = 1 });
 
@@ -1721,8 +1721,8 @@ internal sealed partial class WindowDiagnostics
                 new("ok", false, [], new([snapshotFixture], 4, 8, [])),
                 Missing<HardwareMotherboards>(), Missing<HardwareMemory>(), Missing<HardwareGraphics>(),
                 Missing<HardwareDisks>(), Missing<HardwareVolumes>(), Missing<HardwareNetwork>());
-            await window.AskAiAsync(hardwareQuestion, local, readHardware: _ => Task.FromResult(hardware)).WaitAsync(token);
-            await window.AskAiAsync(savedQuestion, local).WaitAsync(token);
+            await window.AskAi.AskAiAsync(hardwareQuestion, local, readHardware: _ => Task.FromResult(hardware)).WaitAsync(token);
+            await window.AskAi.AskAiAsync(savedQuestion, local).WaitAsync(token);
             if (!localHandler.Payloads[1].Contains(snapshotFixture, StringComparison.Ordinal))
                 throw new InvalidOperationException("The local follow-up did not receive the earlier hardware snapshot.");
             Click(panel.NewChat);
@@ -1767,7 +1767,7 @@ internal sealed partial class WindowDiagnostics
             window.Preferences = original;
         }
 
-        Task AskCloud() => window.AskAiAsync(panel.Prompt.Text, cloud, _ => "demo-key");
+        Task AskCloud() => window.AskAi.AskAiAsync(panel.Prompt.Text, cloud, _ => "demo-key");
         async Task VerifyEarlierSnapshotLinkAsync()
         {
             window.UpdateLayout();
@@ -1817,7 +1817,7 @@ internal sealed partial class WindowDiagnostics
                 !payload.Contains(snapshotFixture, StringComparison.Ordinal))
                 throw new InvalidOperationException("Cloud request did not match the eligible history preview.");
 
-            await window.AskAiAsync("Thanks. What else?", cloud, _ => "demo-key").WaitAsync(token);
+            await window.AskAi.AskAiAsync("Thanks. What else?", cloud, _ => "demo-key").WaitAsync(token);
             if (cloudHandler.Payloads.Count != 2 || panel.ReadingPreview.IsVisible ||
                 !cloudHandler.Payloads[1].Contains(snapshotFixture, StringComparison.Ordinal))
                 throw new InvalidOperationException("Continuing with the same provider asked for history approval again.");
@@ -1828,7 +1828,7 @@ internal sealed partial class WindowDiagnostics
         async Task VerifyFreshCloudSnapshotAsync(HardwareInventorySnapshot hardware)
         {
             const string freshFixture = "AskAiFreshHardwareFixture";
-            var fresh = window.AskAiAsync(hardwareQuestion, cloud, _ => "demo-key", readHardware: _ =>
+            var fresh = window.AskAi.AskAiAsync(hardwareQuestion, cloud, _ => "demo-key", readHardware: _ =>
                 Task.FromResult(hardware with { Cpu = new("ok", false, [], new([freshFixture], 4, 8, [])) }));
             if (!panel.ReadingValues.Text.Contains(freshFixture, StringComparison.Ordinal) ||
                 panel.ReviewNotice.Text != Strings.AiSnapshotReuseNotice || cloudHandler.Payloads.Count != 2)
@@ -1839,7 +1839,7 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("The approved fresh snapshot was not included in the request.");
 
             panel.DataModeOff.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            await window.AskAiAsync("A question with data access off", cloud, _ => "demo-key").WaitAsync(token);
+            await window.AskAi.AskAiAsync("A question with data access off", cloud, _ => "demo-key").WaitAsync(token);
             if (cloudHandler.Payloads[3].Contains(snapshotFixture, StringComparison.Ordinal) ||
                 cloudHandler.Payloads[3].Contains(freshFixture, StringComparison.Ordinal) ||
                 cloudHandler.Payloads[3].Contains("Cloud history response", StringComparison.Ordinal))

@@ -230,7 +230,7 @@ public partial class MainWindow
         ApplyActionsHidden();
     }
 
-    private MonitorPreferences WithoutTourPreview(MonitorPreferences preferences) =>
+    internal MonitorPreferences WithoutTourPreview(MonitorPreferences preferences) =>
         _tour is { } tour ? GuidedTourPreferences.Restore(preferences, tour.Baseline) : preferences;
 
     private bool OnTourEscape(KeyEventArgs e)

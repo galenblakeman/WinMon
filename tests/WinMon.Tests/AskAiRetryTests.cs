@@ -55,7 +55,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(provider);
         foreach (var approve in new[] { false, true })
         {
-            var pending = window.RetryAskAiAsync(reply: true, new AiClient(http, http), _ => "key");
+            var pending = window.AskAi.RetryAskAiAsync(reply: true, new AiClient(http, http), _ => "key");
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(panel.ReadingValues.Text, Does.Contain("47.3%"));
             Click(approve ? panel.ApproveReadings : panel.DeclineReadings);
@@ -75,7 +75,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
         using var failing = new ScriptedProvider(AiProvider.OpenAi, Says("")) { FinalStatus = HttpStatusCode.TooManyRequests };
         using var http = new HttpClient(failing);
-        FinishWindowCheck(window.AskAiAsync("Which processes are using the most CPU right now?", new AiClient(http, http), _ => "key", ApprovalSample));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Which processes are using the most CPU right now?", new AiClient(http, http), _ => "key", ApprovalSample));
         Assert.That(Conversation(ui), Is.Empty);
         Assert.That(panel.RetryQuestion.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
 
@@ -97,7 +97,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var panel = (AskAiPanel)ui.Window.AskAiContent.Content;
         using var provider = new ScriptedProvider(AiProvider.OpenAi, Reads(LiveRead), Says(""));
         using var http = new HttpClient(provider);
-        var pending = ui.Window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
+        var pending = ui.Window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
         Click(panel.ApproveReadings);
         FinishWindowCheck(pending);
         Assert.That(Conversation(ui)[^1].WinMonData, Does.Contain("47.3%"), panel.Status.Text);
@@ -107,10 +107,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         var provider = new ScriptedProvider(name, replies);
         using var http = new HttpClient(provider);
-        FinishWindowCheck(ui.Window.RetryAskAiAsync(reply, new AiClient(http, http), _ => "key"));
+        FinishWindowCheck(ui.Window.AskAi.RetryAskAiAsync(reply, new AiClient(http, http), _ => "key"));
         return provider;
     }
 
-    private static AiMessage[] Conversation(UpdateUi ui) => (AiMessage[])ui.Field("_aiConversation").GetValue(ui.Window)!;
+    private static AiMessage[] Conversation(UpdateUi ui) => ui.Window.AskAi.ConversationForFixture;
     private static AiChatLine[] Lines(AskAiPanel panel) => panel.Lines;
 }

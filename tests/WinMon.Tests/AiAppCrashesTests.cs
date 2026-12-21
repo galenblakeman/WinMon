@@ -158,7 +158,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             ? "Editor had the most recorded crashes." : "Editor had the most recorded crashes.\n[[chart:app-crashes]]");
         using var http = new HttpClient(handler);
 
-        var pending = window.AskAiAsync("Plot app crash history yesterday", new AiClient(http, http), _ => "fixture",
+        var pending = window.AskAi.AskAiAsync("Plot app crash history yesterday", new AiClient(http, http), _ => "fixture",
             readCrashes: (start, end, _) => new CrashEventResult(
                 [
                     Crash(start, "editor.exe", "one.dll"), Crash(start.AddHours(1), "Editor.exe", "two.dll"),

@@ -15,7 +15,7 @@ public partial class MainWindow
     private bool _startupAppsLoading;
     private bool _startupRefreshPending;
     private bool _startupSettingsOpened;
-    private StartupLoadCapture? _startupCapture;
+    internal StartupLoadCapture? _startupCapture;
 
     private void InitializeStartupLoad()
     {

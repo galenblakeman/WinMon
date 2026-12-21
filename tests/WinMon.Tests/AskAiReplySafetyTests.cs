@@ -29,12 +29,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler(answer: "Hello.");
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
-        FinishWindowCheck(window.AskAiAsync("Tell me a joke", client, _ => "key"));
-        FinishWindowCheck(window.AskAiAsync("Compare the last two incidents", client, _ => "key"));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Tell me a joke", client, _ => "key"));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Compare the last two incidents", client, _ => "key"));
         Assert.That(panel.Lines[^1].Text, Does.Contain("87.0%"));
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
 
-        var pending = window.AskAiAsync("Tell me another joke", client, _ => "key");
+        var pending = window.AskAi.AskAiAsync("Tell me another joke", client, _ => "key");
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
         Assert.That(panel.ReadingValues.Text, Does.Contain("87.0%"));
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
@@ -42,7 +42,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(pending);
         Assert.That(handler.Payloads, Has.Count.EqualTo(2));
 
-        FinishWindowCheck(window.AskAiAsync("And one more", client, _ => "key"));
+        FinishWindowCheck(window.AskAi.AskAiAsync("And one more", client, _ => "key"));
         Assert.That(handler.Payloads, Has.Count.EqualTo(3), "Approved chat should not be reviewed again.");
     }
 
@@ -56,7 +56,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler(answer: "No readings cover that period.");
         using var http = new HttpClient(handler);
         var read = false;
-        FinishWindowCheck(window.AskAiAsync("Why was my PC slow in the last 3 hours?", new AiClient(http, http), _ => "key",
+        FinishWindowCheck(window.AskAi.AskAiAsync("Why was my PC slow in the last 3 hours?", new AiClient(http, http), _ => "key",
             readBackgroundTrends: _ =>
             {
                 read = true;
@@ -72,11 +72,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
         using var http = new HttpClient(new CutOffHandler());
-        FinishWindowCheck(window.AskAiAsync("Tell me a joke", new AiClient(http, http), _ => "key"));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Tell me a joke", new AiClient(http, http), _ => "key"));
         Assert.That(panel.Lines[^1].Text, Is.EqualTo($"Partial\n\n{Strings.AiReplyCutOff}"));
 
         var cutOff = Conversation(ui)[^1];
-        FinishWindowCheck(window.RetryAskAiAsync(reply: true, new AiClient(http, http), _ => "key"));
+        FinishWindowCheck(window.AskAi.RetryAskAiAsync(reply: true, new AiClient(http, http), _ => "key"));
         Assert.That(Conversation(ui)[^1], Is.SameAs(cutOff), "Another cut-off answer is no better than the first.");
         Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiRetryKeptReply));
         Assert.That(Retry(ui, AiProvider.OpenAi, reply: true, Says("The whole joke.")).Payloads, Has.Count.EqualTo(1));

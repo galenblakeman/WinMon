@@ -136,7 +136,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         const string question = "Plot primary and secondary disk latency over the last hour";
         Assert.That(AiDataIntent.IdentifyRequests(question).Select(request => request.Metric), Is.EqualTo(new[]
             { AiSkillMetric.DiskLatency, AiSkillMetric.SecondaryDiskLatency }));
-        var pending = window.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
+        var pending = window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
             readBackgroundTrends: _ => Task.FromResult(trends));
         if (window.Preferences.Ai.IsCloud)
         {
@@ -194,7 +194,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(panel.Lines[^1].WinMonData,
             Does.Contain(AiHistorySkill.Stamp(new DateTimeOffset(today), TimeZoneInfo.Local)).And.Contain("0:00:04"));
 
-        void Ask(string question) => FinishWindowCheck(window.AskAiAsync(question, client, _ => null,
+        void Ask(string question) => FinishWindowCheck(window.AskAi.AskAiAsync(question, client, _ => null,
             readBackgroundTrends: _ => Task.FromResult(trends)));
     }
 }

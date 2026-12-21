@@ -32,7 +32,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(handler);
 
         var question = handler.RequestHistory ? "What stands out over the last hour?" : "Show CPU usage over the last hour";
-        var pending = window.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
+        var pending = window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
             readBackgroundTrends: _ => Task.FromResult(trends));
         if (window.Preferences.Ai.IsCloud)
         {
@@ -84,7 +84,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         const string question = "Plot CPU and GPU temperatures over the last hour";
         Assert.That(AiDataIntent.IdentifyRequests(question).Select(request => request.Metric), Is.EqualTo(new[]
             { AiSkillMetric.CpuTemperature, AiSkillMetric.GpuTemperature }));
-        var pending = window.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
+        var pending = window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "fixture",
             readBackgroundTrends: _ => Task.FromResult(trends));
         if (window.Preferences.Ai.IsCloud)
         {
@@ -131,7 +131,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new ChartReplyHandler(AiProvider.OpenAi, "Worker used the most CPU.");
         using var http = new HttpClient(handler);
 
-        var pending = window.AskAiAsync($"Plot the top apps by CPU time on {requested:yyyy-MM-dd}",
+        var pending = window.AskAi.AskAiAsync($"Plot the top apps by CPU time on {requested:yyyy-MM-dd}",
             new AiClient(http, http), _ => "fixture");
         Assert.That(panel.ReadingValues.Text, Does.Contain("Worker").And.Not.Contain("[[chart:"));
         Assert.That(handler.Payload, Is.Null);

@@ -6,8 +6,8 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    private UsageArchive? _usageArchive;
-    private RollingUsageArchive _rollingUsage = new();
+    internal UsageArchive? _usageArchive;
+    internal RollingUsageArchive _rollingUsage = new();
     private bool _rollingUsageWritable = true;
     private FileStream? _usageArchiveLock;
     private Task _usageArchiveWrite = Task.CompletedTask;

@@ -8,7 +8,7 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    private CpuTemperatureClient? _cpuTemperature;
+    internal CpuTemperatureClient? _cpuTemperature;
     private Task? _cpuTemperatureRestore;
 
     private void InitializeCpuTemperatureMonitoring()

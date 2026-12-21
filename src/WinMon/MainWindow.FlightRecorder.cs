@@ -7,14 +7,14 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    private FlightRecorderWindow? _flightRecorder;
+    internal FlightRecorderWindow? _flightRecorder;
 
     private void OnFlightRecorder(object sender, RoutedEventArgs e)
     {
         OpenFlightRecorder();
     }
 
-    private void OpenFlightRecorder()
+    internal void OpenFlightRecorder()
     {
         if (_flightRecorder is { } existing)
         {
@@ -33,7 +33,7 @@ public partial class MainWindow
             { Owner = this, TemperatureUnit = _preferences.TemperatureUnit };
         recorder.ConfigureEventsSidebar(_preferences.HistoryEventsCollapsed, _preferences.HistoryEventsRatio);
         recorder.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
-        recorder.ExplainSpikeRequested += async selection => await ExplainSpikeAsync(selection);
+        recorder.ExplainSpikeRequested += async selection => await AskAi.ExplainSpikeAsync(selection);
         recorder.CaptureFolder = () => _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
         recorder.EventsSidebarChanged += (collapsed, ratio) => _preferences = _preferences with
         {
@@ -53,7 +53,7 @@ public partial class MainWindow
         ConfigureBackgroundTrendSource(recorder);
     }
 
-    private void UpdateFlightRecorder(FlightRecorderWindow recorder)
+    internal void UpdateFlightRecorder(FlightRecorderWindow recorder)
     {
         var latest = Session.History.Samples;
         recorder.Update(latest, IncidentTimeline.CaptureChanges(latest, Session.UsageHistory),

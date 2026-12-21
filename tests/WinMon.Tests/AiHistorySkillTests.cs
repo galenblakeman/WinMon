@@ -482,7 +482,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Session.Record(recent, recent);
         using var handler = new UsageReplyHandler(answer: "The recorded GPU temperature rose from 44 to 70 °C.");
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAiAsync(AiHistorySkillTests.GpuTemperatureTrendQuestion,
+        FinishWindowCheck(window.AskAi.AskAiAsync(AiHistorySkillTests.GpuTemperatureTrendQuestion,
             new AiClient(http, http), _ => null));
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());
@@ -513,7 +513,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Session.Record(diskPeak, diskPeak);
         using var handler = new UsageReplyHandler(answer: "Here are the recorded CPU and disk latency peaks.");
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAiAsync(AiHistorySkillTests.CombinedPeakQuestion, new AiClient(http, http), _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync(AiHistorySkillTests.CombinedPeakQuestion, new AiClient(http, http), _ => null));
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());
         Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);
@@ -540,11 +540,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             AllowWinMonData = true,
             Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
         };
-        ui.Field("_aiConversation").SetValue(window, new AiMessage[]
+        window.AskAi.ConversationForFixture = new AiMessage[]
         {
             new("user", $"What is driving my {resource} peaks?"),
             new("assistant", "I can check recent history.") { WinMonData = "Previous live snapshot" }
-        });
+        };
         var now = DateTimeOffset.UtcNow;
         var first = new MonitorSample(now.AddMinutes(-olderMinutes), 96, [new ProcessUsage(12, 1, "FirstPeakApp", 60) { GpuPercent = 50 }], 0)
             { Resources = new ResourceSample { GpuPercent = 70 } };
@@ -554,7 +554,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Session.Record(second, second);
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => null));
 
         using var sent = JsonDocument.Parse(handler.Payloads.Single());
         Assert.That(sent.RootElement.TryGetProperty("tools", out _), Is.False);

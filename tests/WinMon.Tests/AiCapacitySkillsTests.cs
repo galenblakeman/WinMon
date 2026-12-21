@@ -61,7 +61,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         visibility.AddValueChanged(panel.ReadingPreview, observe);
         try
         {
-            var pending = ui.Window.AskAiAsync("Can you assess whether I have room for my workload?",
+            var pending = ui.Window.AskAi.AskAiAsync("Can you assess whether I have room for my workload?",
                 new AiClient(http, http), _ => "fixture-key",
                 () => new MonitorSample(DateTimeOffset.UtcNow, 20, [], 0)
                 {

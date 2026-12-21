@@ -32,7 +32,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var prior = DateTimeOffset.UtcNow.AddSeconds(-5);
         var catalog = AiPromptSuggestions.Catalog().Single(group => group.Label == Strings.AiSuggestionsAll).Children!;
         var (prompt, _, _) = catalog.Single(item => item.Label == Strings.AiSuggestionRecord).CreatePrompt(prior.LocalDateTime);
-        var pending = window.AskAiAsync(prompt, new AiClient(http, http),
+        var pending = window.AskAi.AskAiAsync(prompt, new AiClient(http, http),
             UnexpectedProviderKey, requestClock: clock);
         AddRecordingSample(window.Session, prior, 99);
         clock.Advance(TimeSpan.FromMinutes(3));
@@ -82,7 +82,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var clock = new DiagnosticClock();
         AddRecordingSample(window.Session, DateTimeOffset.UtcNow.AddSeconds(-3), 99);
-        var pending = window.AskAiAsync("Sample performance for 3 seconds", new AiClient(http, http),
+        var pending = window.AskAi.AskAiAsync("Sample performance for 3 seconds", new AiClient(http, http),
             UnexpectedProviderKey, requestClock: clock);
         FinishWindowCheck(clock.WaitForDelayAsync(TimeSpan.FromSeconds(3), timeout.Token, 1));
         var start = DateTimeOffset.UtcNow;
@@ -120,7 +120,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(handler);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var clock = new DiagnosticClock();
-        var pending = window.AskAiAsync("Record an incident if CPU exceeds 90% for 2 seconds within 5 seconds",
+        var pending = window.AskAi.AskAiAsync("Record an incident if CPU exceeds 90% for 2 seconds within 5 seconds",
             new AiClient(http, http), UnexpectedProviderKey, requestClock: clock);
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(panel.ReadingValues.Text, Does.Contain("90"));
@@ -164,7 +164,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         };
         var path = SaveAiIncident(_directory, "private-recording", DateTimeOffset.UtcNow.AddMinutes(-2), CaptureMetric.Cpu, 87);
         var id = AiSavedIncidents.IdFor(new(path, File.GetLastWriteTimeUtc(path)));
-        var history = (AiChatHistory)ui.Field("_aiHistory").GetValue(window)!;
+        var history = window.AskAi.HistoryForFixture!;
         var saved = new AiSavedChat(Guid.NewGuid(), DateTimeOffset.UtcNow, AiProvider.OpenAi,
         [
             AiSavedMessage.From(new("user", "Record the next 60 seconds")),
@@ -175,8 +175,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         FinishWindowCheck(read);
         var reopened = read.Result!;
         Assert.That(reopened.Messages[^1].Restore().RecordedIncidentId, Is.EqualTo(id));
-        typeof(MainWindow).GetMethod("SelectAskAiChat", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(window, [reopened]);
+        window.AskAi.SelectAskAiChat(reopened);
         panel.Measure(new Size(420, 660));
         panel.Arrange(new Rect(0, 0, 420, 660));
         panel.UpdateLayout();
@@ -215,7 +214,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var clock = new DiagnosticClock();
         if (outcome == "off") window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.Off);
         var prompt = outcome == "range" ? "Record the next 301 seconds" : "Could you record for one minute?";
-        var pending = window.AskAiAsync(prompt, new AiClient(http, http),
+        var pending = window.AskAi.AskAiAsync(prompt, new AiClient(http, http),
             UnexpectedProviderKey, requestClock: clock);
         if (outcome is "off" or "range")
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Collapsed));

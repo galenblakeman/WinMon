@@ -148,7 +148,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         };
         using var handler = new UsageReplyHandler(answer: "The GPU is at 67 °C.");
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAiAsync("What are my GPU's warning and maximum temperatures?",
+        FinishWindowCheck(window.AskAi.AskAiAsync("What are my GPU's warning and maximum temperatures?",
             new AiClient(http, http), _ => null, () =>
             new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), null, [], 0)
             {

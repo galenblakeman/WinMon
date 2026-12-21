@@ -35,14 +35,14 @@ internal readonly record struct ResourceChartChoice(ResourceChartType Type, int?
 /// <summary>Present a shared CPU recording session in compact and investigation layouts.</summary>
 public partial class MainWindow
 {
-    private readonly bool _diagnosticMode;
-    private readonly PreferenceStore _preferenceStore;
+    internal readonly bool _diagnosticMode;
+    internal readonly PreferenceStore _preferenceStore;
     private readonly MonitorPreferences? _initialPreferences;
     private readonly ProcessRow _otherRow = new() { Visibility = Visibility.Collapsed };
 
     private Func<ProcessUsage, bool>? _retainPinned;
-    private MonitorPreferences _preferences = new();
-    private Task _settingsWriteTask = Task.CompletedTask;
+    internal MonitorPreferences _preferences = new();
+    internal Task _settingsWriteTask = Task.CompletedTask;
     private SettingsSection _lastSettingsSection = SettingsSection.General;
     private GuideWindow.Position? _guidePosition;
     private bool _preferencesLoaded;
@@ -56,7 +56,7 @@ public partial class MainWindow
     private MonitorSample? _presentedSample;
 
     // The error the presentation shows, copied from the session after each drain; diagnostics set it directly.
-    private SamplingError? _samplingError;
+    internal SamplingError? _samplingError;
     private bool _wide;
     private const double WideWidth = 800;
     private bool _allowClose;
@@ -87,8 +87,7 @@ public partial class MainWindow
         _diagnosticMode = diagnosticMode;
         _initialPreferences = initialPreferences;
         _preferenceStore = preferenceStore ?? new PreferenceStore();
-        if (!diagnosticMode || preferenceStore is not null)
-            _aiHistory = new(_preferenceStore.AiHistoryPath);
+        AskAi = new(this, !diagnosticMode || preferenceStore is not null ? new(_preferenceStore.AiHistoryPath) : null);
         _performanceRecorder = performanceRecorder ?? new PerformanceRecorder(MonitorSession.DefaultInterval);
         Session = new MonitorSession(() => new WindowsFrameSource(), CurrentSamplingOptions,
             drain => Dispatcher.BeginInvoke(drain, DispatcherPriority.Background), retainUsageHistory: true)
@@ -97,7 +96,7 @@ public partial class MainWindow
         };
         Session.Recorded += OnSamplesRecorded;
         InitializeComponent();
-        InitializeAskAiRowMenus();
+        AskAi.InitializeAskAiRowMenus();
         InitializePopOutMonitors();
         Width = MinWidth = DashboardMinimumWidth;
         OverallGraph.IsDashboardChart = true;
@@ -199,7 +198,7 @@ public partial class MainWindow
     {
         BuildChartSelectors();
         ApplyActionsHidden();
-        UpdateAskAiAvailability();
+        AskAi.UpdateAskAiAvailability();
         Processes.Load(ProcessListSettings.From(_preferences), _preferences.PinnedProcesses);
         ApplyActivityTopCount(_preferences.TopProcessCount);
         ServiceView.RestoreFilters(_preferences.ServiceSortColumn, _preferences.ServiceStatusFilter,
@@ -961,7 +960,7 @@ public partial class MainWindow
         await ShowSettingsAsync();
     }
 
-    private async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
+    internal async Task ShowSettingsAsync((bool IsService, string Target)? captureTarget = null,
         SettingsSection? section = null, CaptureRuleSetting? captureDraft = null)
     {
         if (IsClosing || !SettingsMenuItem.IsEnabled || !_settingsWriteTask.IsCompleted) return;
@@ -1125,7 +1124,7 @@ public partial class MainWindow
         var wasKeepingResourceTrends = _preferences.KeepResourceTrends;
         _preferences =
             PreferenceStore.Validate(SettingsWindow.ApplySettings(_preferences, result, resetChartPreferences));
-        if (_preferences.Ai != oldAi) ApplyAskAiPreferenceChanges(oldAi);
+        if (_preferences.Ai != oldAi) AskAi.ApplyAskAiPreferenceChanges(oldAi);
         if (wasKeepingResourceTrends != _preferences.KeepResourceTrends) _resourceTrends.BreakContinuity();
         RefreshResourceTrends();
         if (!_preferences.KeepHistoryAcrossRestarts)
@@ -1348,7 +1347,7 @@ public partial class MainWindow
             await ProcessDumpDialog.WhenWritesFinishAsync();
             await WhenExportsFinishAsync();
             await WhenCapturesFinishAsync();
-            await _aiHistoryWrite;
+            await AskAi.HistoryWrite;
             await SaveUsageArchiveAsync();
             await SaveResourceTrendsAsync();
             // History no longer changes, and the helper waits for Commit below before replacing the executable.

@@ -3,14 +3,13 @@ using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
-using WinMon.Ai;
 using WinMon.Controls;
 using WinMon.Preferences;
 using WinMon.Resources;
 
-namespace WinMon;
+namespace WinMon.Ai;
 
-public partial class MainWindow
+internal sealed partial class AskAiController
 {
     private const int MaximumAskAiRecordingSeconds = 300;
 
@@ -66,14 +65,14 @@ public partial class MainWindow
 
     private async Task RecordAskAiIncidentAsync(string prompt, int seconds, TimeProvider clock, CaptureRuleSetting? rule = null)
     {
-        if (_preferences.DataMode == AiDataMode.Off)
+        if (window._preferences.DataMode == AiDataMode.Off)
         {
             _aiStatus = Strings.AiRecordingNeedsData;
             UpdateAskAi();
             return;
         }
 
-        using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(window.Lifetime.Token);
         _aiRequest = request;
         var conversationVersion = _aiConversationVersion;
         AiMessage[] turn = [.. _aiConversation, new("user", prompt) { UsesWinMonContext = true }];
@@ -84,7 +83,7 @@ public partial class MainWindow
             await ApproveAiSendAsync(new(Strings.AiRecordingStart, confirmation,
                 Strings.AiRecordingStart, ActionIcon: ButtonIcon.Start), turn, request);
 
-            var folder = _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
+            var folder = window._preferences.AutoCapture.Folder ?? window._preferenceStore.DefaultCaptureFolder;
             var observations = new List<IncidentObservation>(seconds + 1);
             var start = clock.GetUtcNow();
             var duration = TimeSpan.FromSeconds(seconds);
@@ -98,16 +97,16 @@ public partial class MainWindow
                     clock.GetElapsedTime(startedAt) >= duration)
                     return;
 
-                var capture = Session.Connections.Latest;
+                var capture = window.Session.Connections.Latest;
                 var network = capture?.Network is { AllProcesses: false } traffic &&
                               SampleKey.Of(capture.Sample) == SampleKey.Of(sample)
-                    ? WithoutIncidentEndpoints(traffic) : null;
+                    ? MainWindow.WithoutIncidentEndpoints(traffic) : null;
                 observations.Add(new(sample, network, network is null ? [] : capture!.Owners, null, null));
                 if (fired is null && trigger is not null)
                     fired = trigger.Observe(sample).FirstOrDefault();
             }
 
-            Session.LiveSampleRecorded += Observe;
+            window.Session.LiveSampleRecorded += Observe;
             try
             {
                 var wait = Task.Delay(duration, clock, request.Token);
@@ -117,7 +116,7 @@ public partial class MainWindow
             }
             finally
             {
-                Session.LiveSampleRecorded -= Observe;
+                window.Session.LiveSampleRecorded -= Observe;
             }
 
             request.Token.ThrowIfCancellationRequested();
@@ -133,26 +132,26 @@ public partial class MainWindow
             }
 
             var write = Task.Run(() => SaveAskAiIncident(folder, start, observations, fired, request.Token), request.Token);
-            ExportWrites.Add(write);
+            MainWindow.ExportWrites.Add(write);
             try
             {
                 _aiStatus = Strings.AiRecordingSaving;
                 UpdateAskAi(turn);
                 var id = await write;
-                if (conversationVersion == _aiConversationVersion && !IsClosing)
+                if (conversationVersion == _aiConversationVersion && !window.IsClosing)
                     await SaveAskAiTurnAsync(turn, new("assistant", Strings.Format(Strings.AiRecordingSaved, id))
                         { UsesWinMonContext = true, RecordedIncidentId = id }, _aiLastProvider, conversationVersion);
             }
             finally
             {
-                ExportWrites.Remove(write);
+                MainWindow.ExportWrites.Remove(write);
             }
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
             if (conversationVersion == _aiConversationVersion) _aiStatus = Strings.AiStopped;
         }
-        catch (Exception ex) when (IsIncidentWriteError(ex))
+        catch (Exception ex) when (MainWindow.IsIncidentWriteError(ex))
         {
             Trace.TraceWarning("Ask AI could not save a recording: {0}", ex.GetType().Name);
             if (conversationVersion == _aiConversationVersion) _aiStatus = Strings.AiRecordingSaveFailed;
@@ -161,7 +160,7 @@ public partial class MainWindow
         {
             _aiRequest = null;
             UpdateAskAi();
-            if (AskAiDock.IsVisible && !IsClosing) _askAiPanel?.FocusPrompt();
+            if (window.AskAiDock.IsVisible && !window.IsClosing) _askAiPanel?.FocusPrompt();
         }
     }
 

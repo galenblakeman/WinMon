@@ -33,7 +33,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Says("Worker caused it.\n[[chart:cpu-history]]"));
         using var http = new HttpClient(provider);
 
-        var pending = window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key",
+        var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key",
             readBackgroundTrends: _ => Task.FromResult(new ResourceTrendArchive()));
         Assert.That(panel.ReadingValues.Text, Does.Contain("91.0%").And.Not.Contain(Strings.AiProcessHistory), panel.Status.Text);
         Assert.That(provider.Payloads, Has.Count.EqualTo(1));
@@ -52,7 +52,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(reply.Text.Trim(), Is.EqualTo("Worker caused it."));
         Assert.That(reply.WinMonData, Does.Contain("91.0%").And.Contain(Strings.AiProcessHistory));
         Assert.That(reply.Charts, Has.Length.EqualTo(1));
-        var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^1];
+        var saved = window.AskAi.ConversationForFixture[^1];
         Assert.That(saved.SnapshotLabels, Has.Length.EqualTo(3));
         Assert.That(saved.Usage, Is.EqualTo(new AiTokenUsage(30, 6, 3, 3)));
     }
@@ -69,7 +69,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(provider);
         var trends = new ResourceTrendArchive();
         trends.Add(new MonitorSample(DateTimeOffset.UtcNow.AddMinutes(-20), 91, [], 0) { IntervalSeconds = 1 });
-        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
+        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
             readBackgroundTrends: _ => Task.FromResult(trends)));
 
         Assert.That(panel.Lines[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
@@ -107,7 +107,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Reads(LiveRead, LiveRead), Says("Done."));
         using var http = new HttpClient(provider);
         var reads = 0;
-        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
+        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
         {
             reads++;
             return ApprovalSample();
@@ -133,7 +133,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Reads(LiveRead, LiveRead, LiveRead, LiveRead, LiveRead, LiveRead), Says("Done."));
         using var http = new HttpClient(provider);
         var reads = 0;
-        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
+        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
         {
             reads++;
             return ApprovalSample();
@@ -158,7 +158,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var provider = new ScriptedProvider(AiProvider.OpenAi,
             Reads(LiveRead), stopWhileSending ? null : Reads(LiveRead), Says("Unexpected."));
         using var http = new HttpClient(provider);
-        var pending = window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
+        var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
         Click(panel.ApproveReadings);
         var expected = stopWhileSending ? Visibility.Collapsed : Visibility.Visible;
         PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == expected);
@@ -185,7 +185,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Reads(LiveRead), Reads("""{"scope":"network_traffic","metric":"network_total"}"""), Says(""))
             { FinalStatus = rateLimited ? HttpStatusCode.TooManyRequests : HttpStatusCode.OK };
         using var http = new HttpClient(provider);
-        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample));
+        FinishWindowCheck(window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample));
 
         Assert.That(provider.Payloads, Has.Count.EqualTo(3));
         var last = JsonSerializer.Deserialize<JsonElement>(provider.Payloads[^1]).GetProperty("messages").EnumerateArray().Last();

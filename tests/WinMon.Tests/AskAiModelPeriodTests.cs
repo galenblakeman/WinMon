@@ -26,7 +26,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var periods = new List<DateTime>();
 
         // A German question gives the cloud model nothing but its own understanding of the period.
-        FinishWindowCheck(window.AskAiAsync(cloud ? "Welche Programme sind gestern abgestürzt?" : "Did anything crash yesterday?",
+        FinishWindowCheck(window.AskAi.AskAiAsync(cloud ? "Welche Programme sind gestern abgestürzt?" : "Did anything crash yesterday?",
             new AiClient(http, http), _ => "key", readCrashes: (start, end, _) =>
             {
                 periods.AddRange([start.LocalDateTime, end.LocalDateTime]);
@@ -39,7 +39,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(content.Contains(string.Create(CultureInfo.InvariantCulture, $"Local time: {DateTime.Today:dddd yyyy-MM-dd}")), Is.EqualTo(cloud));
         Assert.That(first.RootElement.TryGetProperty("tools", out _), Is.EqualTo(cloud));
         if (cloud) Assert.That(handler.Payloads[1], Does.Contain($"{yesterday:yyyy-MM-dd}T00:00"), "The call is replayed as it was sent.");
-        var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^2];
+        var saved = window.AskAi.ConversationForFixture[^2];
         Assert.That(saved.Content, Does.Not.Contain("Local time"));
     }
 

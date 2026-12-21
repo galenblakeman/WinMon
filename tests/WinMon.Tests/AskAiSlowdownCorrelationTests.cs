@@ -30,7 +30,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler(answer: "The readings show resource pressure and a missed probe.");
         using var http = new HttpClient(handler);
 
-        var pending = window.AskAiAsync("Explain this spike", new AiClient(http, http), _ => "key", spike: selection);
+        var pending = window.AskAi.AskAiAsync("Explain this spike", new AiClient(http, http), _ => "key", spike: selection);
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
         Assert.That(handler.Payloads, Is.Empty);
         var preview = panel.ReadingValues.Text;

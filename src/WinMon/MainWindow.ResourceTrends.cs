@@ -6,7 +6,7 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    private ResourceTrendArchive _resourceTrends = new();
+    internal ResourceTrendArchive _resourceTrends = new();
     private FileStream? _resourceTrendLock;
     private Task _resourceTrendWrite = Task.CompletedTask;
     private Task? _resourceTrendLoad;

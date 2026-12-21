@@ -23,15 +23,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
-        FinishWindowCheck(window.AskAiAsync("Tell me a story about a private project.", client, _ => "fixture-key"));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Tell me a story about a private project.", client, _ => "fixture-key"));
         Assert.That(handler.Payloads, Has.Count.EqualTo(1));
 
         window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Provider = AiProvider.Claude } };
         panel.DataModeAuto.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        FinishWindowCheck(window.AskAiAsync("Show disk capacity", client, UnexpectedProviderKey,
+        FinishWindowCheck(window.AskAi.AskAiAsync("Show disk capacity", client, UnexpectedProviderKey,
             readDiskCapacity: _ => [new("R:", 100L << 30, 3L << 30)]));
 
-        var pending = window.AskAiAsync("Continue the story.", client, _ => "fixture-key");
+        var pending = window.AskAi.AskAiAsync("Continue the story.", client, _ => "fixture-key");
         Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
         Assert.That(panel.ApproveReadings.Content, Is.EqualTo(Strings.AiSendChat));
         Assert.That(panel.ReadingValues.Text, Does.Contain("private project").And.Contain("R:"));
@@ -105,7 +105,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(handler.Payloads[^1], Does.Not.Contain(process).And.Not.Contain("read_winmon_data"));
         FinishWindowCheck((Task)ui.Field("_settingsWriteTask").GetValue(window)!);
 
-        Task Ask() => window.AskAiAsync(question, client, _ => "fixture-key", () =>
+        Task Ask() => window.AskAi.AskAiAsync(question, client, _ => "fixture-key", () =>
             new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 47.3,
                 [new ProcessUsage(13, 1, process, 20)], 0) { IntervalSeconds = 1 });
     }
@@ -123,7 +123,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         const string question = "How busy is my PC right now?";
         panel.Prompt.Text = question;
 
-        var pending = window.AskAiAsync(question, new AiClient(http, http), _ => "fixture-key",
+        var pending = window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "fixture-key",
             () => allowData ? ApprovalSample() : throw new InvalidOperationException("WinMon data was disabled."));
         if (allowData)
         {
@@ -170,7 +170,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             panel.Prompt.Text = question;
-            var pending = ui.Window.AskAiAsync(question, client, _ => "fixture-key", ApprovalSample, requestClock: clock);
+            var pending = ui.Window.AskAi.AskAiAsync(question, client, _ => "fixture-key", ApprovalSample, requestClock: clock);
             FinishWindowCheck(handler.ToolStarted.Task);
             clock.Advance(TimeSpan.FromSeconds(119));
             handler.ReturnToolCall.TrySetResult();
@@ -215,7 +215,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         const string question = "How busy is my PC right now?";
         panel.Prompt.Text = question;
-        var pending = ui.Window.AskAiAsync(question, new AiClient(http, http), _ => "fixture-key",
+        var pending = ui.Window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => "fixture-key",
             ApprovalSample, requestClock: clock);
         clock.Advance(TimeSpan.FromMinutes(5));
         FinishWindowCheck(ui.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);

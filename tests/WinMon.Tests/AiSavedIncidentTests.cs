@@ -99,7 +99,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         descriptor.AddValueChanged(panel.ReadingPreview, observe);
         try
         {
-            var pending = window.AskAiAsync("Compare the last two saved CPU incidents", new AiClient(http, http), _ => "key");
+            var pending = window.AskAi.AskAiAsync("Compare the last two saved CPU incidents", new AiClient(http, http), _ => "key");
             FinishWindowCheck(Task.WhenAny(visible.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(handler.Payloads, Is.Empty);
@@ -156,7 +156,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         descriptor.AddValueChanged(panel.ReadingPreview, observe);
         try
         {
-            var pending = window.AskAiAsync($"Analyze incident #{id}{trailingQuote}", client, _ => "key");
+            var pending = window.AskAi.AskAiAsync($"Analyze incident #{id}{trailingQuote}", client, _ => "key");
             FinishWindowCheck(Task.WhenAny(visible.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(panel.ReadingValues.Text, Does.Contain($"#{id}").And.Contain("87.0%")
@@ -168,7 +168,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(handler.Payloads.Single(), Does.Contain("87.0%").And.Not.Contain("private-name"));
 
             File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddMinutes(1));
-            FinishWindowCheck(window.AskAiAsync($"Analyze incident #{id}", client, UnexpectedProviderKey));
+            FinishWindowCheck(window.AskAi.AskAiAsync($"Analyze incident #{id}", client, UnexpectedProviderKey));
             Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiIncidentSelectionUnavailable));
             Assert.That(handler.Payloads, Has.Count.EqualTo(1));
         }
@@ -198,20 +198,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
 
-        FinishWindowCheck(window.AskAiAsync($"Compare incident {first} and {second}", client, _ => "key"));
+        FinishWindowCheck(window.AskAi.AskAiAsync($"Compare incident {first} and {second}", client, _ => "key"));
         Assert.That(handler.Payloads, Is.Empty);
         var choice = panel.Lines[^1].Text;
         Assert.That(choice, Does.Contain(Strings.AiIncidentDifferentMetrics).And.Contain(first).And.Contain(second)
             .And.Contain(Strings.Format(Strings.AiIncidentCommonMetrics, "cpu, memory commit")).And.Not.Contain("99.0%"));
 
-        var conversation = (AiMessage[])ui.Field("_aiConversation").GetValue(window)!;
+        var conversation = window.AskAi.ConversationForFixture;
         var stored = JsonSerializer.Serialize(conversation.Select(AiSavedMessage.From).ToArray());
         var restored = JsonSerializer.Deserialize<AiSavedMessage[]>(stored)!.Select(message => message.Restore()).ToArray();
         Assert.That(restored[^1].IncidentMetricChoice, Is.EqualTo(pair).Or.EqualTo(new AiIncidentPair(pair.Second, pair.First)));
         Assert.That(JsonSerializer.Serialize(restored[^1]), Does.Not.Contain("IncidentMetricChoice"));
-        ui.Field("_aiConversation").SetValue(window, restored);
+        window.AskAi.ConversationForFixture = restored;
 
-        FinishWindowCheck(window.AskAiAsync("Use GPU", client, UnexpectedProviderKey));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Use GPU", client, UnexpectedProviderKey));
         Assert.That(handler.Payloads, Is.Empty);
         Assert.That(panel.Lines[^1].Text,
             Does.Contain(Strings.AiIncidentMetricUnavailable)
@@ -226,7 +226,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         descriptor.AddValueChanged(panel.ReadingPreview, observe);
         try
         {
-            var pending = window.AskAiAsync("Use memory commit", client, _ => "key");
+            var pending = window.AskAi.AskAiAsync("Use memory commit", client, _ => "key");
             FinishWindowCheck(Task.WhenAny(visible.Task, pending));
             Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible), panel.Status.Text);
             Assert.That(handler.Payloads, Is.Empty);

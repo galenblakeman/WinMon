@@ -16,7 +16,7 @@ public partial class MainWindow
 {
     private SnapshotReport? _snapshotReport;
     private MonitorSample? _selectedSample;
-    private bool _viewPaused;
+    internal bool _viewPaused;
     private DateTimeOffset? _pausedAt;
     private MonitorSample? _heldChartEnd;
     private readonly DispatcherTimer _snapshotCopiedTimer = new() { Interval = TimeSpan.FromSeconds(2) };

@@ -9,7 +9,7 @@ namespace WinMon;
 
 public partial class MainWindow
 {
-    private static readonly HashSet<Task> ExportWrites = [];
+    internal static readonly HashSet<Task> ExportWrites = [];
 
     private static async Task WhenExportsFinishAsync()
     {

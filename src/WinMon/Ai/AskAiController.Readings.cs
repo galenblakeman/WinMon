@@ -1,13 +1,12 @@
 using System.Diagnostics;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
-using WinMon.Ai;
 using WinMon.Monitoring;
 using WinMon.Resources;
 
-namespace WinMon;
+namespace WinMon.Ai;
 
-public partial class MainWindow
+internal sealed partial class AskAiController
 {
     /// <summary>Replacement readers that tests supply to Ask AI.</summary>
     private sealed record AiReadingOverrides(
@@ -119,7 +118,7 @@ public partial class MainWindow
             // An unclear period goes back to the user, or to a model that can correct it and still use the other readings.
             if (!modelPeriod && Array.FindIndex(ranges, range => range is null) is >= 0 and var unclear)
             {
-                window._aiStatus = RangePrompt(selections[unclear]);
+                window.AskAi._aiStatus = RangePrompt(selections[unclear]);
                 return null;
             }
 
@@ -378,7 +377,7 @@ public partial class MainWindow
             {
                 try
                 {
-                    var archive = await (overrides.BackgroundTrends ?? LoadBackgroundArchiveAsync)(operation.Token);
+                    var archive = await (overrides.BackgroundTrends ?? MainWindow.LoadBackgroundArchiveAsync)(operation.Token);
                     Append(archive, Strings.BackgroundCollectionTitle);
                 }
                 catch (Exception error) when (AiText.IsHistoryReadFailure(error))
@@ -420,7 +419,7 @@ public partial class MainWindow
                 {
                     if (canReadBackground && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
                     {
-                        var recent = await ReadBackgroundRecentSamplesAsync(now,
+                        var recent = await MainWindow.ReadBackgroundRecentSamplesAsync(now,
                             RecentResourceHistory.RetentionSeconds, operation.Token);
                         if (HasSamples(recent)) samples = recent;
                     }
@@ -429,7 +428,7 @@ public partial class MainWindow
                         retainedResources = AiHistorySkill.DescribeSlowdownTrends(window._resourceTrends, start, end, zone, NoteLead);
                         if (retainedResources is null && (overrides.BackgroundTrends is not null || canReadBackground))
                         {
-                            var archive = await (overrides.BackgroundTrends ?? LoadBackgroundArchiveAsync)(operation.Token);
+                            var archive = await (overrides.BackgroundTrends ?? MainWindow.LoadBackgroundArchiveAsync)(operation.Token);
                             if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone, NoteLead) is { } summary)
                                 retainedResources = $"{Strings.BackgroundCollectionTitle}\n{summary}";
                         }
@@ -460,11 +459,11 @@ public partial class MainWindow
         {
             var canReadBackground = !window._diagnosticMode && BackgroundTrendReader.Supported;
             Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>>? readBackgroundSamples = canReadBackground
-                ? token => _backgroundSamples ??= ReadBackgroundRecentSamplesAsync(now, RecentResourceHistory.RetentionSeconds, token)
+                ? token => _backgroundSamples ??= MainWindow.ReadBackgroundRecentSamplesAsync(now, RecentResourceHistory.RetentionSeconds, token)
                 : null;
             Func<CancellationToken, Task<ResourceTrendArchive>>? loadBackgroundTrends = overrides.BackgroundTrends is not null || canReadBackground
                 ? token => _backgroundTrends ??= overrides.BackgroundTrends is { } read
-                    ? read(token) : Task.Run(() => LoadBackgroundArchiveAsync(token), token)
+                    ? read(token) : Task.Run(() => MainWindow.LoadBackgroundArchiveAsync(token), token)
                 : null;
             var result = selection.Period == AiUsagePeriod.Last24Hours
                 ? await AiHistorySkill.CaptureLastDayAsync(now, zone, window.Session.History.Samples, window._resourceTrends,

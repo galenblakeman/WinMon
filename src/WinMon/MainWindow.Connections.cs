@@ -95,7 +95,7 @@ public partial class MainWindow
                 history, end, totals, SelectedCapture()?.Fired.Process, _preferences.TrafficSetupBannerDismissed);
     }
 
-    private (ConnectionCapture? Capture, NetworkConnectionsFrame? Frame, IReadOnlyList<ProcessUsage> Owners,
+    internal (ConnectionCapture? Capture, NetworkConnectionsFrame? Frame, IReadOnlyList<ProcessUsage> Owners,
         ProcessNetworkFrame? Network, bool NetworkEnabled) ConnectionReadings(bool live = false)
     {
         var selected = live ? null : SelectedSample;

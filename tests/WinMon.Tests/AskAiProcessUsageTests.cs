@@ -31,7 +31,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
 
-        FinishWindowCheck(window.AskAiAsync("How much CPU did Chrome use today, and how much CPU did Edge use today?",
+        FinishWindowCheck(window.AskAi.AskAiAsync("How much CPU did Chrome use today, and how much CPU did Edge use today?",
             new AiClient(http, http), _ => null));
 
         Assert.That(handler.Payloads, Has.Count.EqualTo(1), panel.Status.Text);
@@ -63,7 +63,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
         var question = $"How much CPU did csc use on {requested.ToString(format, CultureInfo.InvariantCulture)}?";
-        FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync(question, new AiClient(http, http), _ => null));
 
         if (!retained)
         {
@@ -103,12 +103,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var client = new AiClient(http, http);
         if (resume)
         {
-            FinishWindowCheck(window.AskAiAsync(question, client, _ => null,
+            FinishWindowCheck(window.AskAi.AskAiAsync(question, client, _ => null,
                 () => throw new InvalidOperationException("A disabled data switch allowed a read.")));
             window.Preferences = window.Preferences with { AllowWinMonData = true };
         }
 
-        FinishWindowCheck(window.AskAiAsync(resume ? "Proceed" : question, client, _ => null, () =>
+        FinishWindowCheck(window.AskAi.AskAiAsync(resume ? "Proceed" : question, client, _ => null, () =>
             new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 29,
                 [new ProcessUsage(1234, 1, processName, 23)], 0) { IntervalSeconds = 1 }));
 
@@ -139,7 +139,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
         if (hasInitialReadings) RecordUsage();
-        FinishWindowCheck(window.AskAiAsync(question, client, _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync(question, client, _ => null));
         if (!hasInitialReadings)
         {
             Assert.That(handler.Payloads, Is.Empty);
@@ -153,7 +153,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             AssertSnapshot();
         }
 
-        FinishWindowCheck(window.AskAiAsync("check last 12 hour usage", client, _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync("check last 12 hour usage", client, _ => null));
         Assert.That(handler.Payloads, Has.Count.EqualTo(hasInitialReadings ? 2 : 1));
         using var request = JsonDocument.Parse(handler.Payloads[^1]);
         Assert.That(request.RootElement.TryGetProperty("tools", out _), Is.False);
@@ -217,7 +217,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
-        FinishWindowCheck(window.AskAiAsync("Give me top 5 apps over last day", new AiClient(http, http), _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync("Give me top 5 apps over last day", new AiClient(http, http), _ => null));
 
         if (!hasRecentUsage)
         {
@@ -246,7 +246,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var handler = new UsageReplyHandler();
         using var http = new HttpClient(handler);
         var client = new AiClient(http, http);
-        FinishWindowCheck(window.AskAiAsync("Is my computer performing okay? Anything I should changes?", client, _ => null,
+        FinishWindowCheck(window.AskAi.AskAiAsync("Is my computer performing okay? Anything I should changes?", client, _ => null,
             () => startWithData ? new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 43, [], 0)
             {
                 Resources = new ResourceSample { DiskName = "C:", DiskResponseSeconds = 0.017 }
@@ -261,7 +261,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var retained = new ResourceTrendArchive();
         retained.Add(new MonitorSample(DateTimeOffset.UtcNow.AddHours(-23), 76, [], 0)
             { IntervalSeconds = 1 });
-        FinishWindowCheck(window.AskAiAsync("recent 24", client, _ => null,
+        FinishWindowCheck(window.AskAi.AskAiAsync("recent 24", client, _ => null,
             readBackgroundTrends: _ => Task.FromResult(retained), readCrashes: (start, _, _) =>
                 new CrashEventResult([], new("Application", IncidentEventCoverageStatus.Complete), false, start.AddDays(-1))));
         using var dayRequest = JsonDocument.Parse(handler.Payloads[1]);
@@ -287,7 +287,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var client = new AiClient(http, http);
         if (resume)
         {
-            FinishWindowCheck(window.AskAiAsync(question, client, _ => null));
+            FinishWindowCheck(window.AskAi.AskAiAsync(question, client, _ => null));
             window.Preferences = window.Preferences with { AllowWinMonData = true };
         }
 
@@ -296,7 +296,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         ServiceObservation[] services = [new("Alpha", "Alpha service", 4, 123, 0), new("Beta", "Beta service", 4, 123, 0)];
         window.Session.Record(sample, sample, new ServiceFrame(sample, [new("shared", services, host, [host])]));
 
-        FinishWindowCheck(window.AskAiAsync(resume ? "proceed" : question, client, _ => null));
+        FinishWindowCheck(window.AskAi.AskAiAsync(resume ? "proceed" : question, client, _ => null));
 
         Assert.That(handler.Payloads, Has.Count.EqualTo(resume ? 2 : 1));
         using var request = JsonDocument.Parse(handler.Payloads[^1]);
@@ -322,7 +322,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         };
         using var handler = new UsageReplyHandler(unusable: answer is null, answer: answer);
         using var http = new HttpClient(handler);
-        FinishWindowCheck(ui.Window.AskAiAsync("Do you see any performance issues?",
+        FinishWindowCheck(ui.Window.AskAi.AskAiAsync("Do you see any performance issues?",
             new AiClient(http, http), _ => null, () =>
                 new MonitorSample(DateTimeOffset.UtcNow.AddSeconds(-1), 43, [], 0)
                 {

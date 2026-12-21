@@ -138,7 +138,7 @@ public partial class MainWindow
             }).ToArray();
     }
 
-    private static ProcessNetworkFrame WithoutIncidentEndpoints(ProcessNetworkFrame traffic) =>
+    internal static ProcessNetworkFrame WithoutIncidentEndpoints(ProcessNetworkFrame traffic) =>
         traffic with { Flows = [], CurrentFlows = null };
 
     private static IEnumerable<T> NewestFirst<T>(IReadOnlyList<T> items)

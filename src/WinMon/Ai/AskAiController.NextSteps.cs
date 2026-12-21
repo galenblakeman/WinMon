@@ -1,10 +1,9 @@
 using MonCore.Monitoring;
-using WinMon.Ai;
 using WinMon.Resources;
 
-namespace WinMon;
+namespace WinMon.Ai;
 
-public partial class MainWindow
+internal sealed partial class AskAiController
 {
     private const int AiNextStepLimit = 2;
     // Crashes are logged between samples, and a sample can be up to five seconds long.
@@ -28,7 +27,7 @@ public partial class MainWindow
     {
         MonitorSample? nearest = null;
         var distance = AiLeadTolerance;
-        foreach (var sample in Session.History.Samples)
+        foreach (var sample in window.Session.History.Samples)
         {
             var apart = (sample.Timestamp - time).Duration();
             if (sample.IsGap || apart > distance) continue;
@@ -39,13 +38,13 @@ public partial class MainWindow
     }
 
     private bool HasLeadTrend(DateTimeOffset time) =>
-        _resourceTrends.FindBucket(time)?.Values.Values.Any(value => value.Average is not null) == true;
+        window._resourceTrends.FindBucket(time)?.Values.Values.Any(value => value.Average is not null) == true;
 
     /// <summary>The process while it runs, otherwise as it was at the recorded time.</summary>
     private (MonitorSample? Moment, ProcessUsage Process)? LeadProcess(AiLead lead)
     {
         if (lead.Process is not { } name) return null;
-        if (Find(Session.LatestFull) is { } running) return (null, running);
+        if (Find(window.Session.LatestFull) is { } running) return (null, running);
         return lead.Time is { } time && LeadSample(time) is { } moment && Find(moment) is { } recorded
             ? (moment, recorded) : null;
 
@@ -57,18 +56,18 @@ public partial class MainWindow
     /// <summary>Opens a view or fills in the prompt. It never changes a setting, sends a question or acts on a process.</summary>
     private void FollowAskAiNextStep(AiNextStep step)
     {
-        if (IsClosing || CompactMode) return;
+        if (window.IsClosing || window.CompactMode) return;
         switch (step.Kind)
         {
             case AiNextStepKind.History when step.Lead.Time is { } time:
                 ShowInHistory(time, step.Lead.Metric);
                 break;
             case AiNextStepKind.Process when LeadProcess(step.Lead) is { } target:
-                SelectedSample = target.Moment;
-                ProcessesTab.IsChecked = true;
-                RefreshPresentation();
-                Processes.ShowWithCurrentFilters(target.Process, target.Moment is not null || _preferences.GroupProcesses);
-                RefreshPresentation();
+                window.SelectedSample = target.Moment;
+                window.ProcessesTab.IsChecked = true;
+                window.RefreshPresentation();
+                window.Processes.ShowWithCurrentFilters(target.Process, target.Moment is not null || window._preferences.GroupProcesses);
+                window.RefreshPresentation();
                 break;
             case AiNextStepKind.CaptureRule when _aiRequest is null && _captureDraft is null &&
                 AiPromptSuggestions.CaptureRule(step.Lead.Metric, step.Lead.Process) is { } rule:
@@ -83,10 +82,10 @@ public partial class MainWindow
     {
         var sample = LeadSample(time);
         if (sample is null && !HasLeadTrend(time)) return;
-        var opened = _flightRecorder is null;
-        OpenFlightRecorder();
-        if (_flightRecorder is not { } recorder) return;
-        if (!opened) UpdateFlightRecorder(recorder);
+        var opened = window._flightRecorder is null;
+        window.OpenFlightRecorder();
+        if (window._flightRecorder is not { } recorder) return;
+        if (!opened) window.UpdateFlightRecorder(recorder);
         recorder.ShowTime(sample?.Timestamp ?? time, metric, detailed: sample is not null);
     }
 }

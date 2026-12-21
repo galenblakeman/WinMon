@@ -71,7 +71,7 @@ public partial class MainWindow
     private Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(CancellationToken token) =>
         ReadBackgroundRecentSamplesAsync(DateTimeOffset.Now, _preferences.RetentionSeconds, token);
 
-    private static async Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(
+    internal static async Task<IReadOnlyList<MonitorSample>> ReadBackgroundRecentSamplesAsync(
         DateTimeOffset now, int retentionSeconds, CancellationToken token)
     {
         var restored = await Task.Run(() => RestartHistory.ReadNormal(BackgroundCollection.RecentHistoryPath,
@@ -84,7 +84,7 @@ public partial class MainWindow
             TimeProvider.System, () => BackgroundTrendReader.IsCurrent(generation, _backgroundTrendGeneration,
                 _flightRecorder == recorder, () => recorder.ShowsMachineTrends), recorder.UpdateTrends, Lifetime.Token);
 
-    private static Task<ResourceTrendArchive> LoadBackgroundArchiveAsync(CancellationToken token)
+    internal static Task<ResourceTrendArchive> LoadBackgroundArchiveAsync(CancellationToken token)
     {
         var path = BackgroundCollection.ArchivePath;
         // File.Exists returns false for access denied. Preserve the difference for the History notice.
