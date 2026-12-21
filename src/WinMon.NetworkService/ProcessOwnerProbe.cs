@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -53,11 +54,19 @@ internal static class ProcessOwnerProbe
 
     private static string? ReadImagePath(SafeProcessHandle process)
     {
-        var buffer = new char[32768];
-        var length = buffer.Length;
-        return QueryFullProcessImageName(process, 0, buffer, ref length) && length > 0
-            ? new string(buffer, 0, length)
-            : null;
+        // Pooled because owner probes run for every newly seen process; 32768 is the longest Windows path.
+        var buffer = ArrayPool<char>.Shared.Rent(32768);
+        try
+        {
+            var length = buffer.Length;
+            return QueryFullProcessImageName(process, 0, buffer, ref length) && length > 0
+                ? new string(buffer, 0, length)
+                : null;
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(buffer);
+        }
     }
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
