@@ -1,5 +1,12 @@
 # WinMon performance history
 
+## Sampler churn, not changed (December 20, 2026)
+
+A 50-second `--profile-output` run under `dotnet-trace` (sampled thread time plus allocation ticks) on the Release build, checking two suspected costs on the sampling side:
+
+- `WindowsGpuSampler.AttachProcesses` copies the process list every tick. It took 8 of the 646 samples in `WindowsFrameSource.CaptureCore` and allocated about 8 KiB/s for the array, 2% of the app's 425 KiB/s. Some process (dwm at least) has a GPU reading on every tick, so a copy-on-change version would still copy every tick. Left as is.
+- `WindowsConnections` opens each connection owner to read its start time after the table read: 18 samples in the run, about 0.4 ms per tick. The process snapshot's creation times cannot replace it. `CaptureCore` takes the snapshot before the connection read, so the snapshot cannot show that a PID still had the same owner after the read, which is the PID-reuse guarantee. Taking the snapshot afterwards would serialize the bounded connection worker for about 1% of CPU. Left as is.
+
 ## Startup archive loads (December 20, 2026)
 
 Measured with the startup method in DEVELOPMENT.md, from a portable copy seeded with this machine's archives: 17.7 MB `history.bin` with Keep history across restarts on, 7.8 MB `usage-history.json`, 1.2 MB `usage-rolling.json.gz` and 1.9 MB `resource-trends.json.gz`. The window showed at about 0.8 s, then `OnLoaded` restored history (about 1.5 s), read the Usage archive (about 0.4 s) and read resource trends (about 0.25 s) one after another before sampling started. The archives do not depend on restored history, so both loads now start before the restore and are awaited where they were before. Sampling still waits for all three, so a load still cannot overwrite early live observations.
