@@ -26,15 +26,16 @@ internal static class AtomicFile
         }
     }
 
+    /// <param name="create">Creates the temporary file, for callers that must set its permissions at creation.</param>
     internal static async Task WriteAsync(string path, Func<FileStream, Task> write,
-        CancellationToken token = default)
+        CancellationToken token = default, Func<string, FileStream>? create = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var temporary = TemporaryPath(path, false);
         try
         {
-            await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                             4096, FileOptions.Asynchronous))
+            await using (var file = create?.Invoke(temporary) ?? new FileStream(temporary, FileMode.CreateNew,
+                             FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
             {
                 await write(file).ConfigureAwait(false);
                 file.Flush(true);

@@ -14,12 +14,15 @@ public sealed class CollectionDataClearTests
         var history = new[]
         {
             "resource-trends.json.gz", "recent-history.bin", "health.txt", "health.txt.tmp",
-            $"resource-trends.json.gz.{Guid.NewGuid():N}.tmp", $".recent-history.bin.{Guid.NewGuid():N}.tmp"
+            $"resource-trends.json.gz.{Guid.NewGuid():N}.tmp", $".recent-history.bin.{Guid.NewGuid():N}.tmp",
+            "app-traffic-system.json.gz", "app-traffic-S-1-5-21-1-2-3-1001.json.gz",
+            $"app-traffic-S-1-5-21-1-2-3-1001.json.gz.{Guid.NewGuid():N}.tmp"
         };
         var retained = new[]
         {
             "notes.tmp", "resource-trends.json.gz.invalid.tmp", ".recent-history.bin.invalid.tmp",
-            $"resource-trends.json.gz.{Guid.NewGuid():N}.tmp.bak", "writer.lock"
+            $"resource-trends.json.gz.{Guid.NewGuid():N}.tmp.bak", "writer.lock", "app-traffic-..json.gz",
+            "app-traffic-S-1-5-18.json.gz"
         };
         try
         {

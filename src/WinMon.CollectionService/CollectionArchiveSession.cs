@@ -17,17 +17,23 @@ internal static class CollectionArchiveSession
     }
 
     internal static async Task RunAsync(Paths paths, Func<ICollectionSampleSource> createSamples,
-        TimeProvider clock, CancellationToken token, Func<CancellationToken, ValueTask<bool>>? waitForTick = null)
+        TimeProvider clock, CancellationToken token, Func<CancellationToken, ValueTask<bool>>? waitForTick = null,
+        Func<string, CancellationToken, Task<CollectionTrafficRecorder>>? loadTraffic = null)
     {
         using var writer = new FileStream(paths.WriterLock, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         File.Delete(paths.Health);
         var archive = await LoadArchiveAsync(paths.Archive, token).ConfigureAwait(false);
         var recent = new CollectionRecentRecorder(paths.RecentHistory, clock);
+        var traffic = loadTraffic is null
+            ? null
+            : await loadTraffic(Path.GetDirectoryName(paths.Archive)!, token).ConfigureAwait(false);
+        var trafficRun = traffic?.RunAsync(token) ?? Task.CompletedTask;
         var sampler = createSamples();
         using var timer = waitForTick is null ? new PeriodicTimer(TimeSpan.FromSeconds(2)) : null;
         var recorder = new CollectionRecorder(archive, clock,
             snapshot => Task.Run(() => ResourceTrendArchive.SaveAsync(paths.Archive, snapshot, CompressionLevel.Fastest)),
-            (sample, failed) => WriteHealth(paths.Health, sample, failed || recent.CheckpointFailed));
+            (sample, failed) => WriteHealth(paths.Health, sample,
+                failed || recent.CheckpointFailed || traffic?.CheckpointFailed == true));
         try
         {
             await recorder.RunAsync(waitForTick ?? timer!.WaitForNextTickAsync, () =>
@@ -44,7 +50,16 @@ internal static class CollectionArchiveSession
                 sampler.Dispose();
                 await recorder.FlushAsync().ConfigureAwait(false);
             }
-            finally { await recent.FlushAsync().ConfigureAwait(false); }
+            finally
+            {
+                try { await recent.FlushAsync().ConfigureAwait(false); }
+                finally
+                {
+                    // The run ends with the session token; its own failures are retried, never thrown.
+                    await trafficRun.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    if (traffic is not null) await traffic.FlushAsync().ConfigureAwait(false);
+                }
+            }
         }
     }
 

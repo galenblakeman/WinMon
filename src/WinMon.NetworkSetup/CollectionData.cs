@@ -98,7 +98,8 @@ internal static class CollectionData
         name.Equals("recent-history.bin", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("health.txt.tmp", StringComparison.OrdinalIgnoreCase) ||
         IsTemporarySnapshot(name, "resource-trends.json.gz.") ||
-        IsTemporarySnapshot(name, ".recent-history.bin.");
+        IsTemporarySnapshot(name, ".recent-history.bin.") ||
+        BackgroundCollection.IsAppTrafficFile(name);
 
     private static bool IsTemporarySnapshot(string name, string prefix)
     {

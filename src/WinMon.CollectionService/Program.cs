@@ -92,7 +92,8 @@ internal sealed class CollectionService : ServiceBase
     private Task CollectAsync(CancellationToken token) =>
         CollectionArchiveSession.RunAsync(new(BackgroundCollection.WriterLockPath, BackgroundCollection.HealthPath,
             BackgroundCollection.ArchivePath), () => new WindowsCollectionSamples(_power, CollectionSensorReader.Create()),
-            TimeProvider.System, token);
+            TimeProvider.System, token, loadTraffic: (directory, cancel) => CollectionTrafficRecorder.LoadAsync(directory,
+                CollectionTrafficRecorder.ConnectAllProcessesAsync, TimeProvider.System, cancel));
 
     internal sealed class WindowsCollectionSamples(CollectionPowerState power, CollectionSensorReader? sensors = null)
         : ICollectionSampleSource
