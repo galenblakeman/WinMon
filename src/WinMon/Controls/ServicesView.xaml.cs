@@ -197,15 +197,7 @@ public partial class ServicesView
     private void ArrangeActionBar()
     {
         if (!_ready || ContentColumn.ActualWidth <= 0) return;
-        ActionControls.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var wide = ContentColumn.ActualWidth >=
-                   ActionControls.DesiredSize.Width - ActionDrawer.CollapseButtonSpace + 264;
-        if (_wideActionBar == wide) return;
-        _wideActionBar = wide;
-        ActionBarGrid.ColumnDefinitions[1].Width = wide ? GridLength.Auto : new GridLength(0);
-        Grid.SetRow(ActionControls, wide ? 0 : 1);
-        Grid.SetColumn(ActionControls, wide ? 1 : 0);
-        ActionControls.Margin = wide ? new Thickness() : new Thickness(0, 6, 0, 0);
+        ActionBarMenu.Arrange(ActionBarGrid, ActionControls, ContentColumn.ActualWidth, 264, ref _wideActionBar);
     }
 
     private void RefreshLabels()
@@ -293,12 +285,8 @@ public partial class ServicesView
 
     private void OnScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        if (e.OriginalSource is not ScrollViewer scroll || scroll.ViewportWidth <= 0) return;
-        // Match the row viewport, including the vertical scrollbar gutter, at every horizontal offset.
-        HeaderScroll.Width = scroll.ViewportWidth;
-        ColumnHeaders.Width = Math.Max(ColumnHeaders.MinWidth,
-            scroll.ViewportWidth - ColumnHeaders.Margin.Left - ColumnHeaders.Margin.Right);
-        HeaderScroll.ScrollToHorizontalOffset(e.HorizontalOffset);
+        if (ActionBarMenu.MatchHeaders(e, HeaderScroll, ColumnHeaders))
+            HeaderScroll.ScrollToHorizontalOffset(e.HorizontalOffset);
     }
 
     private void OnExpand(object sender, RoutedEventArgs e)
@@ -637,16 +625,12 @@ public partial class ServicesView
 
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
-        _contextRow = null;
-        if (e.OriginalSource is not DependencyObject source ||
-            ItemsControl.ContainerFromElement(Rows, source) is not ListBoxItem item) return;
-        _contextRow = item.DataContext as ServiceDisplayRow;
-        item.IsSelected = true;
-        item.Focus();
+        _contextRow = ActionBarMenu.SelectClickedRow<ServiceDisplayRow>(Rows, e);
     }
 
     private void OnServiceMenuOpening(object sender, ContextMenuEventArgs e)
     {
+        // The routed owner wins, even for keyboard menus, so a menu opened from a row acts on that row.
         var row = e.OriginalSource is DependencyObject source &&
                   ItemsControl.ContainerFromElement(Rows, source) is ListBoxItem item
             ? item.DataContext as ServiceDisplayRow

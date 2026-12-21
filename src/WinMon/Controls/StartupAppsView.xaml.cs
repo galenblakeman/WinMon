@@ -208,20 +208,12 @@ public partial class StartupAppsView : UserControl
 
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
-        _contextRow = null;
-        if (e.OriginalSource is not DependencyObject source ||
-            ItemsControl.ContainerFromElement(Rows, source) is not ListBoxItem item) return;
-        _contextRow = item.DataContext as DisplayEntry;
-        item.IsSelected = true;
-        item.Focus();
+        _contextRow = ActionBarMenu.SelectClickedRow<DisplayEntry>(Rows, e);
     }
 
     private void OnMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        var row = e.CursorLeft < 0 ? Rows.SelectedItem as DisplayEntry :
-            e.OriginalSource is DependencyObject source &&
-            ItemsControl.ContainerFromElement(Rows, source) is ListBoxItem item
-                ? item.DataContext as DisplayEntry : _contextRow;
+        var row = ActionBarMenu.MenuRow(Rows, e, _contextRow);
         if (row is null || !Rows.Items.Contains(row))
         {
             e.Handled = true;

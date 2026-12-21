@@ -646,22 +646,12 @@ public partial class ConnectionsView
 
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
-        _contextRow = null;
-        if (e.OriginalSource is not DependencyObject source ||
-            ItemsControl.ContainerFromElement(Rows, source) is not ListBoxItem item) return;
-        _contextRow = item.DataContext as ConnectionDisplayRow;
-        item.IsSelected = true;
-        item.Focus();
+        _contextRow = ActionBarMenu.SelectClickedRow<ConnectionDisplayRow>(Rows, e);
     }
 
     private void OnRowMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        var row = e.CursorLeft < 0
-            ? Rows.SelectedItem as ConnectionDisplayRow
-            : e.OriginalSource is DependencyObject source &&
-              ItemsControl.ContainerFromElement(Rows, source) is ListBoxItem item
-                ? item.DataContext as ConnectionDisplayRow
-                : _contextRow;
+        var row = ActionBarMenu.MenuRow(Rows, e, _contextRow);
         if (row is null || CreateConnectionMenu(row) is not { } menu)
         {
             e.Handled = true;

@@ -244,15 +244,7 @@ public partial class UsageView
     private void ArrangeActionBar()
     {
         if (!_ready || ContentColumn.ActualWidth <= 0) return;
-        ActionControls.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var wide = ContentColumn.ActualWidth >=
-                   ActionControls.DesiredSize.Width - ActionDrawer.CollapseButtonSpace + 300;
-        if (_wideActionBar == wide) return;
-        _wideActionBar = wide;
-        ActionBarGrid.ColumnDefinitions[1].Width = wide ? GridLength.Auto : new GridLength(0);
-        Grid.SetRow(ActionControls, wide ? 0 : 1);
-        Grid.SetColumn(ActionControls, wide ? 1 : 0);
-        ActionControls.Margin = wide ? new Thickness() : new Thickness(0, 6, 0, 0);
+        ActionBarMenu.Arrange(ActionBarGrid, ActionControls, ContentColumn.ActualWidth, 300, ref _wideActionBar);
     }
 
     private void RefreshLabels(UsageListSettings settings)
@@ -282,10 +274,7 @@ public partial class UsageView
 
     private void OnScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        if (e.OriginalSource is not ScrollViewer scroll || scroll.ViewportWidth <= 0) return;
-        HeaderScroll.Width = scroll.ViewportWidth;
-        ColumnHeaders.Width = Math.Max(ColumnHeaders.MinWidth,
-            scroll.ViewportWidth - ColumnHeaders.Margin.Left - ColumnHeaders.Margin.Right);
+        if (!ActionBarMenu.MatchHeaders(e, HeaderScroll, ColumnHeaders)) return;
         NotAttributedRow.Width = ColumnHeaders.Width;
         HeaderScroll.ScrollToHorizontalOffset(e.HorizontalOffset);
     }
@@ -488,16 +477,12 @@ public partial class UsageView
 
     private void OnRowRightClick(object sender, MouseButtonEventArgs e)
     {
-        _contextRow = null;
-        if (e.OriginalSource is not DependencyObject source ||
-            ItemsControl.ContainerFromElement(Rows, source) is not ListBoxItem item) return;
-        _contextRow = item.DataContext as UsageDisplayRow;
-        item.IsSelected = true;
-        item.Focus();
+        _contextRow = ActionBarMenu.SelectClickedRow<UsageDisplayRow>(Rows, e);
     }
 
     private void OnMenuOpening(object sender, ContextMenuEventArgs e)
     {
+        // The routed owner wins, even for keyboard menus, so a menu opened from a row acts on that row.
         var row = e.OriginalSource is DependencyObject source &&
                   ItemsControl.ContainerFromElement(Rows, source) is ListBoxItem item
             ? item.DataContext as UsageDisplayRow
