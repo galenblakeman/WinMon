@@ -27,10 +27,10 @@ internal sealed record SetupArguments(string? PipeName, byte[]? Token, bool Unin
         return new SetupArguments(args[1], Convert.FromHexString(args[3]), false, null);
     }
 
-    internal bool MatchesToken(string token)
+    internal bool MatchesToken(string? token)
     {
-        return Token is { Length: 32 } && token.Length == 64 &&
-               token.All(Uri.IsHexDigit) &&
+        // The wire can carry a null token; reject it like any other invalid request.
+        return Token is { Length: 32 } && token is { Length: 64 } && token.All(Uri.IsHexDigit) &&
                CryptographicOperations.FixedTimeEquals(Token, Convert.FromHexString(token));
     }
 }

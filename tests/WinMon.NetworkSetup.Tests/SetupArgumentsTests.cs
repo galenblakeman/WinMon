@@ -19,6 +19,7 @@ public sealed class SetupArgumentsTests
             Assert.That(parsed.Uninstall, Is.False);
             Assert.That(parsed.MatchesToken(Token), Is.True);
             Assert.That(parsed.MatchesToken(Token[..63] + "0"), Is.False);
+            Assert.That(parsed.MatchesToken(null), Is.False);
         });
     }
 
