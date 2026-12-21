@@ -54,18 +54,20 @@ Console.Error.WriteLine($"Thermal zones: {(zoneNames.Count == 0 ? "none" : strin
 foreach (var (name, counter) in new[] { ("% Performance Limit", limit), ("Performance Limit Flags", limitFlags), ("% of Maximum Frequency", ofMax), ("% Processor Performance", performance) })
     if (counter is null) Console.Error.WriteLine($"Counter missing: {name}");
 
+Power.ProcessorPower[] processorPower = [];
+double? performancePercent = null;
 var columns = new List<(string Name, Func<double?> Read)>
 {
     ("cpu_utility_pct", () => Pdh.Value(utility)),
     ("perf_limit_pct", () => Pdh.Value(limit)),
     ("perf_limit_flags", () => Pdh.Value(limitFlags)),
     ("pct_of_max_freq", () => Pdh.Value(ofMax)),
-    ("avg_mhz", () => Power.Read() is { Length: > 0 } p ? p.Average(x => x.CurrentMhz) : null),
-    ("max_mhz", () => Power.Read() is { Length: > 0 } p ? p.Max(x => x.MaxMhz) : null),
-    ("min_mhz_limit", () => Power.Read() is { Length: > 0 } p ? p.Min(x => x.MhzLimit) : null),
+    ("avg_mhz", () => processorPower.Length > 0 ? processorPower.Average(x => x.CurrentMhz) : null),
+    ("max_mhz", () => processorPower.Length > 0 ? processorPower.Max(x => x.MaxMhz) : null),
+    ("min_mhz_limit", () => processorPower.Length > 0 ? processorPower.Min(x => x.MhzLimit) : null),
     // % Processor Performance passes 100 while boosting; times the base clock it gives the effective clock.
-    ("pct_processor_performance", () => Pdh.Value(performance)),
-    ("effective_mhz", () => Pdh.Value(performance) is { } pct && Power.Read() is { Length: > 0 } p ? pct / 100 * p.Max(x => x.MaxMhz) : null),
+    ("pct_processor_performance", () => performancePercent),
+    ("effective_mhz", () => processorPower.Length > 0 ? performancePercent / 100 * processorPower.Max(x => x.MaxMhz) : null),
 };
 Dictionary<string, double> zones = [];
 columns.AddRange(zoneNames.Select(z => (Csv($"zone_c {z}"), (Func<double?>)(() => zones.TryGetValue(z, out var c) ? c : null))));
@@ -88,6 +90,8 @@ for (var t = 0; t < seconds; t++)
     if (loading && !Spin.Running) Spin.Start();
     Thread.Sleep(Math.Max(0, (int)((t + 1) * 1000 - clock.ElapsedMilliseconds)));
     pdh.Collect();
+    processorPower = Power.Read();
+    performancePercent = Pdh.Value(performance);
     zones = Zones();
     foreach (var gpu in gpus) gpu.Refresh();
     var values = columns.Select(c => c.Read()).ToArray();
