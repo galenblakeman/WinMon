@@ -58,6 +58,8 @@ Keep the whole picture in view while you work, play or troubleshoot. WinMon puts
 - **Keep it close.** Select **Top** in the title bar to keep WinMon above other windows, minimize it to the notification area, or bring it forward with a configurable shortcut. Its highlighted background shows when it is enabled.
 - **Use less screen space.** Choose **View → Compact view** for the same live resource gauges, colors, details and configured peak marks shown in Full view. Resource names are plain labels in both views; chart-series checkboxes live inside the chart. The selected gauge style, including **None**, applies to both views. **Full** restores the dashboard and its size. Preferences → General → **Startup view** can reopen the last used view (the default), or always start in Full or Compact view. You can still switch views during a session. The File menu is available in Full view.
 
+- **Fit a narrow window.** The dashboard can shrink to 600 DIPs. Below 900 DIPs of dashboard space, select the Search icon or press **Ctrl+F** to open a search row. The Processes toolbar hides its system-wide counts, meters keep their peak ticks but hide the peak numbers, and arc meters stay in one row with smaller type in the narrowest tiles. Opening Ask AI adds a sidebar of at least 280 DIPs, for a combined minimum of 880 DIPs.
+
 ![WinMon Compact view with live CPU, memory, two disks, network and GPU gauges](example/example_compact.png)
 
 ## Ask AI
@@ -191,6 +193,20 @@ With WinMon readings enabled, ask **“What can you tell me about the Dropbox ap
 When the lookup identifies one verified owner, follow up with **“What can you tell me about that PID?”** WinMon answers locally from its latest process sample, with CPU, GPU, memory, I/O, threads, handles, and start time when available. If Windows has reused the PID, WinMon reports that the owner changed.
 
 Ask **“Are any of my disks getting full?”** to see the free and total space on local fixed drives. WinMon answers on-device and flags drives at 90% used or more.
+
+Ask **“Which services are using my computer the most?”** to rank live Windows service hosts by CPU. You can ask for private memory or process I/O instead. Services that share a host appear together with one measurement.
+
+Ask **“Are there any orphaned dotnet processes?”** to find processes whose parent is no longer running.
+
+Ask **“What ports is Codex listening on?”** to list a running app's listening TCP ports and bound UDP ports, with a count of its other TCP connections. A follow-up such as **“How many connections does PID 34028 have open?”** reads one process. The model chooses this read, so it needs a provider and model that call tools.
+
+Ask **“Is Codex signed?”** to check the digital signature of a running app's processes, the same check as the **Signature** line in Properties. Only the result and publisher are sent, never the file path.
+
+Ask **“What capture rules do I have?”** to list whether automatic captures are on, the wait between captures, and each enabled rule. The reports folder and network probe addresses are not sent.
+
+Ask **“Did my PC shut down unexpectedly this week?”** or **“Any disk errors yesterday?”** to count Windows System log events by category: unexpected shutdowns, hardware (WHEA) errors, disk and file system errors, display driver resets, firmware CPU speed limits, services that stopped unexpectedly, low virtual memory, and Windows update installs and failures. Ask AI sends counts and times only, never event messages. The model chooses this read.
+
+With OpenAI or Claude, you can also phrase port and app lookups your own way, in any language, such as **“who's on 8009?”** or **“how much memory is Codex using right now?”**. App-specific suggestions use `explorer.exe` when no executable is selected.
 
 Open **WinMon data used** beneath an answer to see the snapshot WinMon collected for that turn. While WinMon readings are enabled, follow-ups can reuse snapshots already in the chat. The reply lists the earlier snapshots supplied to the model, with their source and observation time or coverage. Select a link to open the original snapshot. In **Review every time**, **Send data** approves the exact snapshot shown and lets that provider reuse it in the same chat. The review stays open while you read it. WinMon starts a fresh provider timeout when you approve. Turning off access during review cancels the request, and subsequent requests omit snapshots and the answers based on them.
 
@@ -343,6 +359,14 @@ In Full view, choose **File → Export CSV…**. The dialog starts with Processe
 
 CSV columns use stable English identifiers, UTC timestamps, invariant numbers and raw units such as bytes and bytes per second. Blank cells mean a reading was unavailable. Resource history includes gap rows. Process samples contain **retained observations**, not every process in every interval: WinMon omits many idle entries to limit memory, and their I/O includes files, network and devices. Usage totals include exited apps and a Not attributed row. Services export includes service names, numeric SCM states and host readings; shared services repeat host metrics, so do not sum those rows. Worker processes are excluded. Services history follows configured retention within a 120,000-observation budget, so busy systems can retain less. Connections export includes individual TCP/UDP endpoints and owners, regardless of the displayed grouping or filters, with availability flags for each address family. The separate Process network traffic export records one row per process lifetime per sample, including lifetimes without endpoints, with cumulative received/sent bytes, delayed receive/send rates and numeric ProcessNetworkQuality flags. Do not sum cumulative totals across samples. Unavailable rates are blank, and a missing traffic frame has an unavailable flag and blank counters. Both exports use bounded in-memory history. Empty or unavailable service/connection captures have a timestamp and availability flags with blank observation fields. Files are saved locally and may contain service names, network addresses, process names and executable paths; WinMon never uploads them. Export needs no administrator rights.
 
+## Review startup apps
+
+The **Startup Apps** tab lists Run entries and Startup folders (excluding desktop.ini), with executable description and publisher metadata when available. Search (names and publishers) and the **Status** filter (All, Enabled, Disabled, Unknown) narrow the list together; the filter choice is restored when WinMon reopens. Every matching entry is shown in alphabetical order. The subheader counts matching entries by state and marks the count partial if a Startup location could not be read.
+
+The Status column shows Enabled or Disabled when WinMon recognizes Windows' startup approval record; unfamiliar records show Unknown. **Refresh** is in the subheader; **Properties** and **Copy details** are in the action bar and row menu. **More → Change in Windows** opens Windows Startup settings, even without a selection, where you can change the state; return to WinMon to refresh it.
+
+WinMon records each exactly matched app's CPU time and process I/O during its first two minutes. Earlier sign-in activity and per-app boot delay are not measured. Packaged startup tasks and scheduled tasks are not yet covered.
+
 ## Catch the spike—even after it passes
 
 | To do this | Start here |
@@ -380,6 +404,14 @@ Ask AI can compare primary-disk latency and paging reads captured while WinMon w
 Background samples contain machine resource readings only. They cannot identify processes, reconstruct Usage totals or list connections. Unsupported counters, sleep and interrupted collection remain gaps. Check the last reading and service status in Preferences if history is missing; use **Repair** when the service needs attention.
 
 Disabling collection retains recorded history within its retention windows. **Clear background history** deletes both trend and recent history, including temporary snapshots from interrupted writes. Removal offers a choice to keep or delete history. If a recent-history file is rejected, it is preserved and a save error is reported; clear background history to allow recording to resume.
+
+The signed desktop installer offers **Background collection: Collect resource history when WinMon is closed**, unchecked by default. Selecting it installs and enables the service with administrator approval. Leaving it unchecked keeps any existing service and history unchanged. If setup fails, WinMon still installs; retry in **Preferences → Background collection**.
+
+Changes in Preferences take effect when you press **Save**, which shows **Saving…** while WinMon verifies that collection has started. If setup fails, the dialog shows its error details and keeps your choice for retry. Re-enabling the same signed collector starts the existing installation instead of reinstalling it. **Repair** can replace an old protected developer-test collector with the signed version, retaining recorded history and a backup of the old installation.
+
+After an in-app update, required network, hardware sensor and background collection service updates share one administrator approval. Declining it skips the group; compatible installed services continue to be used. Individual installation and repair in Preferences still request their own approval.
+
+The signed desktop uninstaller offers to remove WinMon services, selected by default, with one administrator approval. Service removal affects all Windows users and other WinMon copies. Background history is kept unless you select **Delete recorded background history**. PawnIO, user preferences and desktop session history are kept. If cleanup fails or approval is declined, uninstall still finishes and reports the affected components.
 
 ### Inspect recent history
 
@@ -516,6 +548,8 @@ Open **Tools → Performance Tests…** from the Full window. Choose **CPU/GPU S
 
 Only one test can run at a time. You can switch pages while a run continues. The footer shows the active test and its **Stop test** button. Return to a page to view or copy its result. Close the window during a run to choose whether to stop the test and wait for cleanup. The main monitor can close while Performance Tests stays open.
 
+The sidebar uses short CPU/GPU, Memory, Disk and Network labels, with the full test title above each section. **F5** starts or stops the current test. While a test runs, the taskbar button shows progress and Windows stays awake. A test that ends while you are on another page is marked **Finished** in the sidebar until you open it. If a test is slow to stop after **Stop and close**, closing the window again closes it at once.
+
 Use `WinMon.exe --performance-tests` to open the window directly. The existing `--stress-test`, `--memory-speed-test`, `--disk-speed-test`, and `--network-speed-test` shortcuts open the corresponding page in the same window.
 
 ## Network Speed Test
@@ -575,5 +609,10 @@ See the [developer guide](DEVELOPMENT.md) for SDK requirements, build commands, 
 - With **Enable hardware sensors** on, CPU Details can show motherboard temperatures and voltages. It skips system fans reporting 0 RPM. GPU Details can show hotspot and video memory temperatures, watts, and individual fan speeds. Disk Details shows endurance used and available spare for supported NVMe drives. These additional readings appear when the device provides them.
 - Use **Preferences → Hardware sensors → Expanded metrics** to select the RPM source for the CPU and GPU fan rows. GPU can use a detected motherboard fan or pump, even if CPU already uses it. WinMon remembers the GPU choice per adapter. **Automatic** uses the default CPU or GPU fan reading. A selected channel that goes offline shows a dash until readings resume. If you use an older sensor service and only see **Automatic**, use **Repair** to install the current service.
 - Unavailable readings appear as a dash and leave gaps in the chart. Very short-lived processes can exit between samples; process totals may not account for all system activity.
+
+- Resource collection continues when optional service or connection enumeration stalls. Those details may briefly be unavailable under load; late observations are discarded rather than attached to newer readings. Repeated sampling restarts do not accumulate blocked queries. Sleep and other unmeasured intervals appear as gaps.
+- The optional hardware sensor service reports CPU readings first. If a motherboard or GPU sensor times out and the service can recover safely, CPU monitoring resumes while that category stays unavailable until the service restarts.
+- WinMon attempts to finish pending automatic incidents with the samples collected so far when Windows signs out.
+- The empty network probe target field shows `8.8.8.8` as an example; enter a target to enable probing.
 - Systems with multiple active processor groups are currently unsupported.
 - To end a process, right-click a live **Individual** row and confirm **End process**. In **Grouped** mode, confirm the list to end all current processes in that group, including idle members. Processes started after confirmation opens are not included. Unsaved work can be lost; historical, system and WinMon rows cannot be terminated through this action.
