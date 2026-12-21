@@ -37,8 +37,8 @@ internal sealed partial class DiagnosticTools
                 new RollingUsageResult(end.AddHours(-hours), end, period?.Since, period?.Latest,
                     period?.ObservedSeconds ?? 0, period?.Complete ?? false, rows), rows.Length, truncated);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or
-                                       ArgumentException or OverflowException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
+                                       JsonException or ArgumentException or OverflowException)
         {
             return Historical("unavailable");
         }

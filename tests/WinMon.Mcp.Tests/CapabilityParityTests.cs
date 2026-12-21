@@ -167,6 +167,17 @@ public sealed class CapabilityParityTests
     }
 
     [Test]
+    public async Task CorruptRollingUsageArchiveIsUnavailable()
+    {
+        using var folder = new TestFolder();
+        var path = Path.Combine(folder.Path, "usage-rolling.json.gz");
+        await File.WriteAllBytesAsync(path, [1, 2, 3, 4]);
+        await using var owner = OfflineOwner();
+        var reply = (await new DiagnosticTools(owner.Runtime).GetRollingUsage(12, filePath: path)).StructuredContent!.Value;
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+    }
+
+    [Test]
     public async Task StartupInventoryRetainsStatesAndRedactsCommandsAndLocations()
     {
         await using var owner = OfflineOwner();
