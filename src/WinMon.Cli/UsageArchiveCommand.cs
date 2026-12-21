@@ -1,7 +1,6 @@
 using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
-using MonCore.Headless;
 using MonCore.Monitoring;
 
 namespace WinMon.Cli;
@@ -44,7 +43,7 @@ internal static class UsageArchiveCommand
                 return 1;
             }
 
-            var archive = await new CommittedUsageArchiveProvider().ReadAsync(result.GetValue(file)!,
+            var archive = await UsageArchive.LoadAsync(result.GetValue(file)!,
                 result.GetResult(file) is { Implicit: false }, token);
             var last = date ?? archive.CalendarDate((clock ?? TimeProvider.System).GetUtcNow());
             var (period, observedSeconds) = archive.Query(last.AddDays(1 - result.GetValue(days)), last);

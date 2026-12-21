@@ -12,15 +12,6 @@ public sealed class WindowsHeadlessCollectorProvider(
     private readonly Func<NetworkTrafficClient> _createTraffic = createTraffic ?? (() => new NetworkTrafficClient());
 
     public ProcessIdentityPolicy IdentityPolicy => ProcessIdentityPolicy.Windows;
-    public CollectorCapabilities Capabilities
-    {
-        get
-        {
-            using var source = _createSource();
-            return source.Capabilities;
-        }
-    }
-
     public IFrameSource CreateSource() => _createSource();
     public IHeadlessTraffic CreateTraffic() => new WindowsHeadlessTraffic(_createTraffic());
 }

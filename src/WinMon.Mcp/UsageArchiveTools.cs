@@ -11,7 +11,7 @@ namespace WinMon.Mcp;
 internal sealed partial class DiagnosticTools
 {
     private readonly Func<string, CancellationToken, Task<UsageArchive>> _readUsageArchive =
-        readUsageArchive ?? ((path, token) => new CommittedUsageArchiveProvider().ReadAsync(path, false, token));
+        readUsageArchive ?? ((path, token) => UsageArchive.LoadAsync(path, false, token));
 
     [McpServerTool(Name = "get_usage_history", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]

@@ -2,11 +2,10 @@ using MonCore.Monitoring;
 
 namespace MonCore.Headless;
 
-/// <summary>Platform collection registration; capabilities describe support, not one reading's availability.</summary>
+/// <summary>Platform collection registration; each source reports its own capabilities.</summary>
 public interface IHeadlessCollectorProvider
 {
     ProcessIdentityPolicy IdentityPolicy { get; }
-    CollectorCapabilities Capabilities { get; }
     IFrameSource CreateSource();
     IHeadlessTraffic? CreateTraffic();
 }
@@ -31,31 +30,6 @@ public interface IHistoricalEvidenceProvider<TEvidence>
 public interface IUsageArchiveProvider
 {
     Task<UsageArchive> ReadAsync(string path, bool requireExisting, CancellationToken cancellationToken);
-}
-
-/// <summary>Reads a committed Usage archive with the existing missing-file policy.</summary>
-public sealed class CommittedUsageArchiveProvider : IUsageArchiveProvider
-{
-    public Task<UsageArchive> ReadAsync(string path, bool requireExisting,
-        CancellationToken cancellationToken) => UsageArchive.LoadAsync(path, requireExisting, cancellationToken);
-}
-
-/// <summary>Reads one saved investigation; the host chooses and validates the storage location.</summary>
-public interface ISavedIncidentProvider<TIncident>
-{
-    Task<TIncident> ReadAsync(string path, CancellationToken cancellationToken);
-}
-
-/// <summary>Reads an exported incident without opening any recording writer.</summary>
-public sealed class SavedIncidentFileProvider : ISavedIncidentProvider<IncidentRecording>
-{
-    public async Task<IncidentRecording> ReadAsync(string path, CancellationToken cancellationToken)
-    {
-        var incident = await Task.Run(() => IncidentRecording.Load(path, cancellationToken), cancellationToken)
-            .ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        return incident;
-    }
 }
 
 /// <summary>Reads platform activity such as Windows services or scoped Mac jobs.</summary>
