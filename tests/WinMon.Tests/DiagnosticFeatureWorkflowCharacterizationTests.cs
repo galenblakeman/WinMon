@@ -281,7 +281,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         try
         {
             scope.Run((output, token) => new WindowDiagnostics(window)
-                { FeatureDiagnosticLanguages = ["de"] }.CaptureFeatureDiagnosticsAsync(output, token));
+                {
+                    FeatureDiagnosticLanguages = ["de"],
+                    // The test host cannot take the foreground, so each native capture retries for a second and then falls back.
+                    CaptureNativeGalleryImages = false
+                }.CaptureFeatureDiagnosticsAsync(output, token));
         }
         finally
         {
