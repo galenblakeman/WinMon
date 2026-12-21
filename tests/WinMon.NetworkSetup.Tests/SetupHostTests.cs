@@ -373,16 +373,11 @@ public sealed class SetupHostTests
             }
 
             if (fail == "archive") File.WriteAllText(archive, "invalid archive");
-            var manifest = new NetworkSetupManifest(1, typeof(SetupService).Assembly.GetName().Version!.ToString(3),
-                "win-x64", NetworkSetupWire.Version, new(SetupPaths.SetupExecutableName, "", 1),
-                new("network-service.zip", "", 1));
-            // The production entry point supplies an already verified package; this fixture never invokes a publisher bypass there.
-            Package = (NetworkSetupPackage)typeof(NetworkSetupPackage)
-                .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
-                .Single().Invoke([manifest, File.OpenRead(helper), File.OpenRead(archive)]);
-            Host = new SetupHost
+            Package = SetupTestHost.OwnedPackage(helper, archive);
+            Host = SetupTestHost.Guarded with
             {
                 InstallDirectory = Install,
+                AcquireLock = SetupService.AcquireLockAsync,
                 PrepareParent = () => ProtectedInstallation.Check(new DirectoryInfo(Root)),
                 EnsureOwnedOrAbsent = () => Fail("ensure"),
                 CaptureState = () => new(ServiceExists, Running, null),

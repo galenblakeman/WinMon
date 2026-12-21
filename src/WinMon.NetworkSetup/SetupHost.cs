@@ -4,7 +4,7 @@ using MonCore.Windows.Monitoring;
 namespace WinMon.NetworkSetup;
 
 // Per-run OS boundaries keep transaction tests away from the installed service and registration.
-internal sealed class SetupHost
+internal sealed record SetupHost
 {
     internal string InstallDirectory { get; init; } = SetupPaths.InstallDirectory;
     internal Action PrepareParent { get; init; } = ProtectedInstallation.PrepareParent;

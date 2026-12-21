@@ -122,7 +122,7 @@ public sealed class SetupEntryCancellationCharacterizationTests
         {
             Directory.CreateDirectory(_root);
             File.WriteAllText(Path.Combine(_root, "marker"), "owned entry baseline");
-            Host = new SetupHost
+            Host = SetupTestHost.Guarded with
             {
                 InstallDirectory = Path.Combine(_root, "never-created-install"),
                 PrepareParent = () =>
@@ -130,12 +130,8 @@ public sealed class SetupEntryCancellationCharacterizationTests
                     Preparations++;
                     prepare();
                 },
-                EnsureOwnedOrAbsent = () => throw Unexpected(), CaptureState = () => throw Unexpected(),
-                StopOwnedIfRunning = _ => throw Unexpected(), CreateOrUpdateOwned = _ => throw Unexpected(),
-                StartAndVerify = _ => throw Unexpected(), RestoreService = (_, _) => throw Unexpected(),
-                StopAndDeleteOwned = _ => throw Unexpected(), CaptureRegistration = () => throw Unexpected(),
-                WriteRegistration = () => throw Unexpected(), RestoreRegistration = _ => throw Unexpected(),
-                VerifyPublisher = _ => throw Unexpected(), ProvisionLogs = _ => throw Unexpected()
+                // The real lock checks cancellation first; on this owned root it never creates a file.
+                AcquireLock = SetupService.AcquireLockAsync
             };
         }
 
@@ -163,11 +159,6 @@ public sealed class SetupEntryCancellationCharacterizationTests
             Assert.That(Directory.GetFiles(_root).Select(Path.GetFileName), Is.EqualTo(new[] { "marker" }));
             Assert.That(File.ReadAllText(Path.Combine(_root, "marker")), Is.EqualTo("owned entry baseline"));
             Assert.That(SetupService.RestartRequired, Is.EqualTo(_restart));
-        }
-
-        private static AssertionException Unexpected()
-        {
-            return new AssertionException("Setup entry crossed an unexpected OS boundary.");
         }
 
         public void Dispose()

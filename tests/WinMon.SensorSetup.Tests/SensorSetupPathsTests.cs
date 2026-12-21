@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using WinMon.NetworkSetup;
+using WinMon.NetworkSetup.Tests;
 
 namespace WinMon.SensorSetup.Tests;
 
@@ -83,7 +84,7 @@ public sealed class SensorSetupPathsTests
     {
         var events = new List<string>();
         var lease = new RecordingLease(events);
-        var host = new SetupHost
+        var host = SetupTestHost.Guarded with
         {
             InstallDirectory =
                 Path.Combine(Path.GetTempPath(), $"WinMon-SensorSetup-{Guid.NewGuid():N}", "SensorMonitor"),

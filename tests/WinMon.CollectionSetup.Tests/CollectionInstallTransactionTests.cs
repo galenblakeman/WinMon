@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using WinMon.NetworkSetup;
+using WinMon.NetworkSetup.Tests;
 
 namespace WinMon.CollectionSetup.Tests;
 
@@ -14,7 +15,7 @@ public sealed class CollectionInstallTransactionTests
     {
         var calls = new List<string>();
         var state = new NativeService.ServiceState(true, true, null, 2);
-        var host = new SetupHost
+        var host = SetupTestHost.Guarded with
         {
             GrantCollectionCounterAccess = () =>
             {
@@ -87,7 +88,7 @@ public sealed class CollectionInstallTransactionTests
         internal bool NewlyGranted { get; init; } = true;
 
         internal Task<SetupTransaction> BeginAsync() => SetupService.BeginAsync("install", User, null!,
-            CancellationToken.None, new SetupHost
+            CancellationToken.None, SetupTestHost.Guarded with
             {
                 InstallDirectory = DirectoryPath,
                 PrepareParent = () => { },

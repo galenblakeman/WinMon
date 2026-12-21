@@ -5,11 +5,14 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Matches the helper build so the shared SetupTestHost guards its collection-only members. -->
+    <DefineConstants>$(DefineConstants);COLLECTION_SETUP</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="NUnit" Version="4.6.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
     <ProjectReference Include="../../src/WinMon.CollectionSetup/WinMon.CollectionSetup.csproj" />
+    <Compile Include="../WinMon.NetworkSetup.Tests/SetupTestHost.cs" Link="Shared/SetupTestHost.cs" />
   </ItemGroup>
 </Project>

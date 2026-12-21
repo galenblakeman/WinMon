@@ -138,36 +138,10 @@ public sealed class InstallPreparationCharacterizationTests
             var archive = Path.Combine(_root.FullName, "archive");
             File.WriteAllText(helper, "owned helper");
             File.WriteAllText(archive, "owned archive");
-            var manifest = new NetworkSetupManifest(1, Version, "win-x64", NetworkSetupWire.Version,
-                new(SetupPaths.SetupExecutableName, "", 1), new("network-service.zip", "", 1));
-            // Upstream supplies a verified package. This owned fixture is never extracted or trusted as executable code.
-            _package = (NetworkSetupPackage)typeof(NetworkSetupPackage)
-                .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single()
-                .Invoke([manifest, File.OpenRead(helper), File.OpenRead(archive)]);
+            _package = SetupTestHost.OwnedPackage(helper, archive, Version);
             Lease = new RecordingLease(Events);
             if (cancel) Cancellation.Cancel();
-            _host = new SetupHost
-            {
-                InstallDirectory = _root.CreateSubdirectory("install").FullName,
-                PrepareParent = () => throw Unexpected(),
-                EnsureOwnedOrAbsent = () => throw Unexpected(),
-                CaptureState = () => throw Unexpected(),
-                StopOwnedIfRunning = _ => throw Unexpected(),
-                CreateOrUpdateOwned = _ => throw Unexpected(),
-                StartAndVerify = _ => throw Unexpected(),
-                RestoreService = (_, _) => throw Unexpected(),
-                StopAndDeleteOwned = _ => throw Unexpected(),
-                CaptureRegistration = () => throw Unexpected(),
-                WriteRegistration = () => throw Unexpected(),
-                RestoreRegistration = _ => throw Unexpected(),
-                VerifyPublisher = _ => throw Unexpected(),
-                ProvisionLogs = _ => throw Unexpected()
-            };
-        }
-
-        private static AssertionException Unexpected()
-        {
-            return new AssertionException("Unexpected setup host operation.");
+            _host = SetupTestHost.Guarded with { InstallDirectory = _root.CreateSubdirectory("install").FullName };
         }
 
         internal SetupTransaction Install(string sid, Dictionary<string, object>? registration,

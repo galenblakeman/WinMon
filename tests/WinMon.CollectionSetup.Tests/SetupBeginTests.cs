@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using WinMon.NetworkSetup;
+using WinMon.NetworkSetup.Tests;
 
 namespace WinMon.CollectionSetup.Tests;
 
@@ -184,7 +185,7 @@ public sealed class SetupBeginTests
         var original = new IOException("archive could not be cleared");
         var state = new NativeService.ServiceState(true, true, null, 2);
         var calls = new List<string>();
-        var host = new SetupHost
+        var host = SetupTestHost.Guarded with
         {
             SetCollectionAutomatic = automatic => calls.Add($"automatic:{automatic}"),
             StopOwnedIfRunning = _ => calls.Add("stop"),
@@ -247,7 +248,7 @@ public sealed class SetupBeginTests
             Path.Combine(Path.GetTempPath(), $"WinMon.CollectionSetup.Tests.{Guid.NewGuid():N}", "Collection");
 
         internal Task<SetupTransaction> BeginAsync(string operation, CancellationToken token = default) =>
-            SetupService.BeginAsync(operation, User, null!, token, new SetupHost
+            SetupService.BeginAsync(operation, User, null!, token, SetupTestHost.Guarded with
             {
                 InstallDirectory = _absentDirectory,
                 PrepareParent = () => Calls.Add("parent"),

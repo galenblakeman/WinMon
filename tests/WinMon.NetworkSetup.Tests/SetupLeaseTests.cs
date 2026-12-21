@@ -56,7 +56,7 @@ public sealed class SetupLeaseTests
 
     private static SetupHost CreateHost(List<string> events)
     {
-        return new SetupHost
+        return SetupTestHost.Guarded with
         {
             InstallDirectory = Path.Combine(Path.GetTempPath(), $"WinMon-SetupLease-{Guid.NewGuid():N}", "install"),
             PrepareParent = () => events.Add("prepare"),
