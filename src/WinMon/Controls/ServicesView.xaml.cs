@@ -757,7 +757,10 @@ public partial class ServicesView
         IReadOnlyList<ServiceGroup> groups)
     {
         // Move rows into place rather than reset the list: a reset re-creates every visible row's
-        // container and lays out its text again, and the CPU order changes most seconds.
+        // container and lays out its text again, and the CPU order changes most seconds. A new row takes the
+        // place of one that is leaving, because a replaced item keeps its container and a removed one does not,
+        // unless that container is being pressed or has focus: its button would then act on the new row.
+        var shown = desired.ToHashSet();
         for (var i = 0; i < desired.Count; i++)
         {
             if (i < _rows.Count && ReferenceEquals(_rows[i], desired[i])) continue;
@@ -770,6 +773,10 @@ public partial class ServicesView
                 }
 
             if (from >= 0) _rows.Move(from, i);
+            else if (i < _rows.Count && !shown.Contains(_rows[i]) &&
+                     Rows.ItemContainerGenerator.ContainerFromItem(_rows[i]) is not UIElement
+                         { IsMouseCaptureWithin: true } and not UIElement { IsKeyboardFocusWithin: true })
+                _rows[i] = desired[i];
             else _rows.Insert(i, desired[i]);
         }
 
@@ -777,7 +784,6 @@ public partial class ServicesView
         // Keep the header rows of groups still observed, so a group re-entering the top rows keeps its row and
         // graph. Child rows are not kept: a worker that exited would otherwise be kept while its host runs.
         _spareRows.Clear();
-        var shown = desired.ToHashSet();
         foreach (var (key, row) in old)
             if (!shown.Contains(row) && key == row.Group.Key && _frame?.Index.IndexOf(key) >= 0)
                 _spareRows[key] = row;

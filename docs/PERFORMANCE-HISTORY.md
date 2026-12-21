@@ -1,5 +1,21 @@
 # WinMon performance history
 
+## Services row containers (December 20, 2026)
+
+In the UI benchmark's Services scenario, CPU rank rotates and every group is expanded, so rows enter and leave the top rows each second. `ServicesView.PublishRows` inserted entering rows and removed leaving ones. WPF discards a removed item's container and builds and templates a new one for an inserted item, so each refresh applied the row template again. A trace of the scenario put template application at 15% of the UI thread and `PublishRows` at 39% of the view's allocation. An entering row now replaces a leaving row in place, which keeps the container, unless the leaving row's container has mouse capture or keyboard focus. In that case a pin button being pressed would act on the new row, so the old insert path is kept.
+
+Four alternating Release runs per build, medians:
+
+| Scenario | Before | After |
+| --- | ---: | ---: |
+| `services-live-frame` | 6.48 ms, 1,413 KB | 3.21 ms, 743 KB |
+| `pinned-selected-grouped-tooltip-open` | 9.03 ms | 9.04 ms |
+| `live-frame` | 4.30 ms | 4.21 ms |
+
+Pixel hashes matched in every scenario. Two runs of the final build with the capture and focus check measured 3.49 and 3.56 ms and 740 KB.
+
+The grouped tooltip-open frame was left unchanged. It is the grouped pinned frame (about 6 ms) plus the open tooltip. In its trace, 30% of the UI thread was `ProcessGraphData.PopulateGroupValues` scanning every process of the 120 visible samples whenever a group without cached values enters the rows. Its key-length filter cannot skip any benchmark fixture, because every fixture image path is 37 to 39 characters long; real paths vary widely in length. Another 26% was UI Automation property events, which depend on automation clients listening on the measuring machine.
+
 ## Ask AI transcript layout (December 20, 2026)
 
 The `--ask-ai-memory` benchmark now streams each reply in events 20 ms apart and reports UI-thread time per turn. With that, a turn's UI-thread cost grew with chat length: 156 ms at 10 turns and 820 ms at 60. Two causes compounded. Every transcript change replaced `ItemsSource`, so WPF generated every message card again. And the transcript's Auto vertical scrollbar made each layout, ten per second while a reply streams, measure the whole chat once without the scrollbar and again with it. With 120 lines one streaming refresh spent 9.4 ms in layout, against 0.2 ms for an empty chat.

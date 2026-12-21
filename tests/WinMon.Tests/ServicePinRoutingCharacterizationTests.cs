@@ -155,17 +155,44 @@ public sealed class ServicePinRoutingCharacterizationTests
         Assert.That(row.Pinned, Is.False);
     }
 
-    [Test]
-    public void PinClickFromADetachedRowCannotRetargetTheNewFrame()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void PinClickFromADetachedRowCannotRetargetTheNewFrame(bool keyboard)
     {
         Update(Frame(Group("service:alpha", "alpha")));
+        ShowWindow();
         var button = PinButton((ServiceDisplayRow)Rows.Items[0]);
+        // A press holds mouse capture and a keyboard press holds focus until the click.
+        Assert.That(keyboard ? button.Focus() : button.CaptureMouse(), Is.True);
         Update(Frame(Group("service:beta", "beta")));
         _view.PinsChanged += () => Assert.Fail("A detached row cannot pin its replacement.");
         Assert.That(Click(button).Handled, Is.True);
+        button.ReleaseMouseCapture();
         Assert.That(_view.SavedPins, Is.Empty);
         Assert.That(((ServiceDisplayRow)Rows.Items[0]).Service!.Name, Is.EqualTo("beta"));
         Assert.That(((ServiceDisplayRow)Rows.Items[0]).Pinned, Is.False);
+    }
+
+    [Test]
+    public void ReplacedRowReusesTheLeavingRowsContainer()
+    {
+        Update(Frame(Group("service:alpha", "alpha")));
+        var container = Rows.ItemContainerGenerator.ContainerFromIndex(0);
+        Update(Frame(Group("service:beta", "beta")));
+        Assert.That(((ServiceDisplayRow)Rows.Items[0]).Service!.Name, Is.EqualTo("beta"));
+        Assert.That(Rows.ItemContainerGenerator.ContainerFromIndex(0), Is.SameAs(container));
+    }
+
+    private void ShowWindow()
+    {
+        _window = new Window
+        {
+            Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
+            Title = "Service pin routing fixture"
+        };
+        _window.Show();
+        _window.Activate();
+        _view.UpdateLayout();
     }
 
     [Test]
@@ -216,14 +243,7 @@ public sealed class ServicePinRoutingCharacterizationTests
             _view.PinnedOnly = true;
         }
 
-        _window = new Window
-        {
-            Content = _view, Width = 960, Height = 620, ShowInTaskbar = false,
-            Title = "Service pin routing fixture"
-        };
-        _window.Show();
-        _window.Activate();
-        _view.UpdateLayout();
+        ShowWindow();
         var row = (ServiceDisplayRow)Rows.Items[0];
         var button = PinButton(row);
         Assert.That(button.Focus(), Is.True, "The owned fixture must establish real keyboard focus.");
