@@ -84,6 +84,32 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     [Test]
     [Category("Integration")]
+    public void DiagnosticWindowCaptureStopsRequestingForegroundAfterTheFirstDenial()
+    {
+        Directory.CreateDirectory(_directory);
+        using var fixture = new MetricCaptureDiagnostic(_directory);
+        using var target = new NativeCaptureWindow();
+        var attempts = 0;
+        var diagnostics = new WindowDiagnostics(fixture.Window)
+        {
+            NativeWindowCapture = (_, _, _) =>
+            {
+                attempts++;
+                return Task.FromException(new InvalidOperationException(
+                    "Example window must be foreground to capture its native caption."));
+            }
+        };
+        foreach (var name in new[] { "first.png", "second.png" })
+            FinishWindowCheck(diagnostics.CaptureDiagnosticWindowAsync(target.Window, Path.Combine(_directory, name), default));
+
+        Assert.That(attempts, Is.EqualTo(1));
+        Assert.That(File.Exists(Path.Combine(_directory, "first-content.png")), Is.True);
+        Assert.That(File.Exists(Path.Combine(_directory, "second-content.png")), Is.True);
+        Assert.That(File.ReadAllLines(Path.Combine(_directory, "content-capture-notes.txt")), Has.Length.EqualTo(2));
+    }
+
+    [Test]
+    [Category("Integration")]
     public void NativeExampleCapturePreservesUnshownWindowForegroundFailureWithoutCreatingAFile()
     {
         using var fixture = new NativeCaptureWindow(false);

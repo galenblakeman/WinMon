@@ -10,11 +10,31 @@ namespace WinMon.Diagnostics;
 
 internal sealed partial class WindowDiagnostics
 {
-    private Task CaptureDiagnosticWindowAsync(Window target, string path, CancellationToken cancellationToken)
+    // Windows grants or denies foreground activation for a whole run, so retrying each window only adds a second.
+    private bool _foregroundDenied;
+
+    internal Func<Window, string, CancellationToken, Task> NativeWindowCapture { get; init; } = CaptureExampleWindowAsync;
+
+    internal Task CaptureDiagnosticWindowAsync(Window target, string path, CancellationToken cancellationToken)
     {
         return CaptureNativeGalleryImages
-            ? CaptureServiceWindowAsync(target, path, cancellationToken)
+            ? CaptureServiceWindowAsync(target, path, cancellationToken, CaptureNativeUntilDeniedAsync)
             : CaptureWindowContentAsync(target, ContentCapturePath(path), cancellationToken);
+    }
+
+    private async Task CaptureNativeUntilDeniedAsync(Window target, string path, CancellationToken cancellationToken)
+    {
+        if (_foregroundDenied)
+            throw new InvalidOperationException("Example window must be foreground to capture its native caption.");
+        try
+        {
+            await NativeWindowCapture(target, path, cancellationToken);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("must be foreground", StringComparison.Ordinal))
+        {
+            _foregroundDenied = true;
+            throw;
+        }
     }
 
     internal static async Task CaptureServiceWindowAsync(Window window, string path,
