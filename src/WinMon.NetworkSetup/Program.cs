@@ -162,12 +162,6 @@ internal static class Program
                 StringComparison.OrdinalIgnoreCase))
             throw new UnauthorizedAccessException("Untrusted setup executable name.");
         return NetworkSetupPackage.Open(directory, typeof(Program).Assembly.GetName().Version!.ToString(3),
-#if COLLECTION_SETUP
-            ProtectedServiceEndpoints.CollectionPackage);
-#elif SENSOR_SETUP
-            ProtectedServiceEndpoints.SensorPackage);
-#else
-            ProtectedServiceEndpoints.NetworkPackage);
-#endif
+            SetupPaths.Package);
     }
 }

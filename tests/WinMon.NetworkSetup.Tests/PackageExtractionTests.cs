@@ -6,11 +6,10 @@ namespace WinMon.NetworkSetup.Tests;
 [TestFixture]
 public sealed class PackageExtractionTests
 {
-    private const string Service = SetupPaths.ServiceExecutableName;
+    private static readonly string Service = SetupPaths.ServiceExecutableName;
+    private static readonly string[] ProvisionedNames = ["allowed-users.json", SetupPaths.SetupExecutableName, "installed-files.json"];
 
-    [TestCase("allowed-users.json")]
-    [TestCase(SetupPaths.SetupExecutableName)]
-    [TestCase("installed-files.json")]
+    [TestCaseSource(nameof(ProvisionedNames))]
     [Category("Integration")]
     public void ExtractServiceArchive_RejectsProvisionedState(string name)
     {

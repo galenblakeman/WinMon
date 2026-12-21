@@ -7,7 +7,8 @@ namespace WinMon.NetworkSetup.Tests;
 [TestFixture]
 public sealed class ArchiveExtractionCharacterizationTests
 {
-    private const string Service = SetupPaths.ServiceExecutableName;
+    private static readonly string Service = SetupPaths.ServiceExecutableName;
+    private static readonly string[] SetupOwnedNames = ["allowed-users.json", SetupPaths.SetupExecutableName, "installed-files.json"];
 
     [TestCase("archive")]
     [TestCase("stagingDirectory")]
@@ -129,9 +130,7 @@ public sealed class ArchiveExtractionCharacterizationTests
         Assert.That(archive.CanRead, Is.True);
     }
 
-    [TestCase("ALLOWED-USERS.JSON")]
-    [TestCase(SetupPaths.SetupExecutableName)]
-    [TestCase("INSTALLED-FILES.JSON")]
+    [TestCaseSource(nameof(SetupOwnedNames))]
     [Category("Integration")]
     public void SetupOwnedRootNamesAreRejectedCaseInsensitivelyBeforeCreatingAFile(string name)
     {
@@ -146,9 +145,7 @@ public sealed class ArchiveExtractionCharacterizationTests
         Assert.That(archive.CanRead, Is.True);
     }
 
-    [TestCase("allowed-users.json")]
-    [TestCase(SetupPaths.SetupExecutableName)]
-    [TestCase("installed-files.json")]
+    [TestCaseSource(nameof(SetupOwnedNames))]
     [Category("Integration")]
     public void SetupOwnedNamesRemainAllowedBelowTheArchiveRoot(string name)
     {

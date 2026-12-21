@@ -6,13 +6,7 @@ namespace WinMon.NetworkSetup;
 
 internal static class SetupRegistration
 {
-#if COLLECTION_SETUP
-    private const string KeyName = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonCollection";
-#elif SENSOR_SETUP
-    private const string KeyName = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonSensorMonitor";
-#else
-    private const string KeyName = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonNetworkMonitor";
-#endif
+    private static string KeyName => SetupPaths.UninstallKey;
 
     private static readonly string[] Names =
         ["DisplayName", "DisplayVersion", "Publisher", "InstallLocation", "UninstallString", "NoModify", "NoRepair"];
@@ -42,14 +36,7 @@ internal static class SetupRegistration
     internal static void Write()
     {
         using var key = CreateKey();
-        key.SetValue("DisplayName",
-#if COLLECTION_SETUP
-            "WinMon Background Collection");
-#elif SENSOR_SETUP
-            "WinMon CPU Temperature Service");
-#else
-            "WinMon Network Monitoring Service");
-#endif
+        key.SetValue("DisplayName", SetupPaths.DisplayName);
         key.SetValue("DisplayVersion", typeof(SetupRegistration).Assembly.GetName().Version!.ToString(3));
         key.SetValue("Publisher", "Galen Blakeman");
         key.SetValue("InstallLocation", SetupPaths.InstallDirectory);

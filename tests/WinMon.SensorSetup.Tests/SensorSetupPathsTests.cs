@@ -9,13 +9,23 @@ public sealed class SensorSetupPathsTests
     [Test]
     public void SensorSetup_UsesItsOwnServiceAndInstallationNames()
     {
+        var install = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinMon",
+            "SensorMonitor");
         Assert.Multiple(() =>
         {
             Assert.That(SetupPaths.ServiceName, Is.EqualTo("WinMonSensorMonitor"));
             Assert.That(SetupPaths.ServiceExecutableName, Is.EqualTo("WinMon.SensorService.exe"));
             Assert.That(SetupPaths.SetupExecutableName, Is.EqualTo("WinMon.SensorSetup.exe"));
-            Assert.That(SetupPaths.InstallDirectory, Does.EndWith(Path.Combine("WinMon", "SensorMonitor")));
+            Assert.That(SetupPaths.InstallDirectory, Is.EqualTo(install));
+            Assert.That(SetupPaths.ServiceExecutable, Is.EqualTo(Path.Combine(install, "WinMon.SensorService.exe")));
+            Assert.That(SetupPaths.InstalledSetupExecutable, Is.EqualTo(Path.Combine(install, "WinMon.SensorSetup.exe")));
+            Assert.That(SetupPaths.Endpoint.SetupPipePrefix, Is.EqualTo("WinMon.SensorSetup."));
+            Assert.That(SetupPaths.UninstallKey,
+                Is.EqualTo(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonSensorMonitor"));
+            Assert.That(SetupPaths.SiblingPrefix, Is.EqualTo(".SensorMonitor-"));
             Assert.That(SetupService.StagingPath("test"), Does.Contain(".SensorMonitor-test-"));
+            Assert.That(InstalledFiles.Owner, Is.EqualTo("WinMonSensorMonitor.v1"));
+            Assert.That(SetupPaths.Package.ArchiveFileName, Is.EqualTo("sensor-service.zip"));
         });
     }
 

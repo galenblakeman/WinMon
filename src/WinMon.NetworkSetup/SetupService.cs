@@ -520,14 +520,7 @@ internal static class SetupService
 
     private static string SiblingPath(string installDirectory, string suffix)
     {
-        return Path.Combine(Path.GetDirectoryName(installDirectory)!,
-#if COLLECTION_SETUP
-            $".Collection-{suffix}");
-#elif SENSOR_SETUP
-            $".SensorMonitor-{suffix}");
-#else
-            $".NetworkMonitor-{suffix}");
-#endif
+        return Path.Combine(Path.GetDirectoryName(installDirectory)!, SetupPaths.SiblingPrefix + suffix);
     }
 
     internal static void RecoverPendingSwap(string installDirectory)
@@ -585,14 +578,7 @@ internal static class SetupService
 
     internal static async Task<IDisposable> AcquireLockAsync(string installDirectory, CancellationToken token)
     {
-        var path = Path.Combine(Path.GetDirectoryName(installDirectory)!,
-#if COLLECTION_SETUP
-            ".collection-setup.lock");
-#elif SENSOR_SETUP
-            ".sensor-setup.lock");
-#else
-            ".network-setup.lock");
-#endif
+        var path = Path.Combine(Path.GetDirectoryName(installDirectory)!, SetupPaths.LockFileName);
         while (true)
         {
             token.ThrowIfCancellationRequested();

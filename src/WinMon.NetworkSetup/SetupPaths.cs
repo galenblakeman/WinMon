@@ -1,34 +1,36 @@
+using MonCore.Windows.Monitoring;
+
 namespace WinMon.NetworkSetup;
 
 internal static class SetupPaths
 {
+    // Each signed helper is compiled for exactly one service; every identity value derives from this choice.
 #if COLLECTION_SETUP
-    internal const string ServiceName = "WinMonCollection";
-    internal const string ServiceExecutableName = "WinMon.CollectionService.exe";
-    internal const string SetupExecutableName = "WinMon.CollectionSetup.exe";
+    internal static readonly ProtectedServiceEndpoint Endpoint = ProtectedServiceEndpoints.Collection;
+    internal static readonly ProtectedSetupPackageDescriptor Package = ProtectedServiceEndpoints.CollectionPackage;
+    internal const string DisplayName = "WinMon Background Collection";
+    internal const string LockFileName = ".collection-setup.lock";
 #elif SENSOR_SETUP
-    internal const string ServiceName = "WinMonSensorMonitor";
-    internal const string ServiceExecutableName = "WinMon.SensorService.exe";
-    internal const string SetupExecutableName = "WinMon.SensorSetup.exe";
+    internal static readonly ProtectedServiceEndpoint Endpoint = ProtectedServiceEndpoints.Sensor;
+    internal static readonly ProtectedSetupPackageDescriptor Package = ProtectedServiceEndpoints.SensorPackage;
+    internal const string DisplayName = "WinMon CPU Temperature Service";
+    internal const string LockFileName = ".sensor-setup.lock";
 #else
-    internal const string ServiceName = "WinMonNetworkMonitor";
-    internal const string ServiceExecutableName = "WinMon.NetworkService.exe";
-    internal const string SetupExecutableName = "WinMon.NetworkSetup.exe";
+    internal static readonly ProtectedServiceEndpoint Endpoint = ProtectedServiceEndpoints.Network;
+    internal static readonly ProtectedSetupPackageDescriptor Package = ProtectedServiceEndpoints.NetworkPackage;
+    internal const string DisplayName = "WinMon Network Monitoring Service";
+    internal const string LockFileName = ".network-setup.lock";
 #endif
     internal const string PolicyFileName = "allowed-users.json";
 
-    internal static string InstallDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinMon",
-#if COLLECTION_SETUP
-            "Collection");
-#elif SENSOR_SETUP
-            "SensorMonitor");
-#else
-            "NetworkMonitor");
-#endif
-
-    internal static string ServiceExecutable => Path.Combine(InstallDirectory, ServiceExecutableName);
-    internal static string InstalledSetupExecutable => Path.Combine(InstallDirectory, SetupExecutableName);
+    internal static string ServiceName => Endpoint.ServiceName;
+    internal static string ServiceExecutableName => Endpoint.ServiceExecutableName;
+    internal static string SetupExecutableName => Endpoint.SetupExecutableName;
+    internal static string InstallDirectory => Endpoint.InstallDirectory;
+    internal static string ServiceExecutable => Endpoint.InstalledServiceExecutable;
+    internal static string InstalledSetupExecutable => Endpoint.InstalledSetupExecutable;
+    internal static string UninstallKey => @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + Endpoint.ServiceName;
+    internal static string SiblingPrefix => $".{Endpoint.InstallDirectoryName}-";
 
     internal static string RequireOwnDirectory()
     {

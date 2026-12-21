@@ -7,6 +7,29 @@ namespace WinMon.CollectionSetup.Tests;
 
 public sealed class CollectionServiceConfigurationTests
 {
+    [Test]
+    public void CollectionSetupDerivesItsExactIdentityFromTheCollectionEndpoint()
+    {
+        var install = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WinMon",
+            "Collection");
+        Assert.Multiple(() =>
+        {
+            Assert.That(SetupPaths.ServiceName, Is.EqualTo("WinMonCollection"));
+            Assert.That(SetupPaths.ServiceExecutableName, Is.EqualTo("WinMon.CollectionService.exe"));
+            Assert.That(SetupPaths.SetupExecutableName, Is.EqualTo("WinMon.CollectionSetup.exe"));
+            Assert.That(SetupPaths.InstallDirectory, Is.EqualTo(install));
+            Assert.That(SetupPaths.ServiceExecutable, Is.EqualTo(Path.Combine(install, "WinMon.CollectionService.exe")));
+            Assert.That(SetupPaths.InstalledSetupExecutable,
+                Is.EqualTo(Path.Combine(install, "WinMon.CollectionSetup.exe")));
+            Assert.That(SetupPaths.Endpoint.SetupPipePrefix, Is.EqualTo("WinMon.CollectionSetup."));
+            Assert.That(SetupPaths.UninstallKey,
+                Is.EqualTo(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinMonCollection"));
+            Assert.That(SetupPaths.SiblingPrefix, Is.EqualTo(".Collection-"));
+            Assert.That(InstalledFiles.Owner, Is.EqualTo("WinMonCollection.v1"));
+            Assert.That(SetupPaths.Package.ArchiveFileName, Is.EqualTo("collection-service.zip"));
+        });
+    }
+
     [TestCase(2u, false)]
     [TestCase(3u, true)]
     [TestCase(4u, false)]
