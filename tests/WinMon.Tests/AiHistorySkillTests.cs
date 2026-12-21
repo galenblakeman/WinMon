@@ -117,6 +117,13 @@ public sealed class AiHistorySkillTests
             Is.EqualTo(new[] { cpuMinutes, diskMinutes }));
     }
 
+    [TestCase("How long does it typically take my CPU temperature to return to baseline after a utilization spike?",
+        new[] { (int)AiSkillMetric.CpuTemperature, (int)AiSkillMetric.Cpu })]
+    [TestCase("How long does my GPU temperature take to drop after a load spike?", new[] { (int)AiSkillMetric.GpuTemperature, (int)AiSkillMetric.Gpu })]
+    [TestCase("Show CPU temperature peaks in the last hour", new[] { (int)AiSkillMetric.CpuTemperature })]
+    public void TemperatureQuestionsAboutLoadAlsoReadUtilization(string question, int[] metrics) =>
+        Assert.That(AiDataIntent.IdentifyRequests(question).Select(request => (int)request.Metric), Is.EqualTo(metrics));
+
     [Test]
     public void CombinedHistoryPeakQuestionsSupportMoreThanTwoMetrics()
     {

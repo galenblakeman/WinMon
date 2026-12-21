@@ -422,7 +422,7 @@ internal static partial class AiDataIntent
         var matches = HistoryMetricName().Matches(question);
         if (matches.Count == 0 && overviewWhenUnspecified)
             return [AiSkillMetric.Cpu, AiSkillMetric.Commit, AiSkillMetric.DiskLatency, AiSkillMetric.Gpu];
-        return matches.Select(match =>
+        var metrics = matches.Select(match =>
             match.Groups.Cast<Group>().Skip(1).First(group => group.Success).Name switch
             {
                 "memory" => AiSkillMetric.Memory,
@@ -436,8 +436,20 @@ internal static partial class AiDataIntent
                 "cpuTemperature" => AiSkillMetric.CpuTemperature,
                 "gpuTemperature" => AiSkillMetric.GpuTemperature,
                 _ => AiSkillMetric.Cpu
-            }).Distinct().DefaultIfEmpty(AiSkillMetric.Cpu);
+            });
+        // A temperature question about load needs the same device's utilization to line the two up.
+        if (LoadWord().IsMatch(question))
+            metrics = metrics.SelectMany(metric => metric switch
+            {
+                AiSkillMetric.CpuTemperature => [metric, AiSkillMetric.Cpu],
+                AiSkillMetric.GpuTemperature => [metric, AiSkillMetric.Gpu],
+                _ => new[] { metric }
+            });
+        return metrics.Distinct().DefaultIfEmpty(AiSkillMetric.Cpu);
     }
+
+    [GeneratedRegex(@"\b(?:utili[sz]ation|usage|load|busy)\b", IgnoreCase)]
+    private static partial Regex LoadWord();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:apps?|applications?|process(?:es)?|programs?)|show|give me|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
     private static partial Regex DirectQuestion();
