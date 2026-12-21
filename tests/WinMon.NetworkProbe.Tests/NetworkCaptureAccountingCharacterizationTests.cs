@@ -195,7 +195,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         internal CaptureSnapshot ReadAccounting()
         {
             // Pass explicit loss totals so the production projection can run without a native session.
-            var snapshot = Capture.Snapshot(Started.AddSeconds(2), default);
+            var snapshot = Capture.Snapshot(default);
             AssertInactive();
             return snapshot;
         }

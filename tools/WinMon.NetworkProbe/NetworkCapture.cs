@@ -9,9 +9,12 @@ namespace WinMon.NetworkProbe;
 internal sealed class NetworkCapture : IDisposable
 {
     private readonly object _gate = new();
-    private readonly NetworkLedger _ledger = new();
     private readonly TraceEventSession _session;
     private readonly int _workerId;
+    private readonly long _workerCreationTicks;
+    private readonly DateTime _workerStartedAtUtc;
+    // Attributed worker bytes by protocol, IP family and direction.
+    private readonly Dictionary<(bool Tcp, bool Ipv6, bool Send), long> _bytes = [];
     private readonly HashSet<(bool Tcp, bool Ipv6, bool Send)> _checkedPayloads = [];
     private Task? _consumer;
     private long _networkEvents;
@@ -21,12 +24,18 @@ internal sealed class NetworkCapture : IDisposable
     private long _payloadPidMismatches;
     private long _processStarts;
     private long _processStops;
+    private bool _workerExited;
     private bool _disposed;
 
     internal NetworkCapture(int workerId, long creationTicks, DateTime startedAtUtc)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(workerId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(creationTicks);
+        if (startedAtUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("Timestamp must be UTC.", nameof(startedAtUtc));
         _workerId = workerId;
-        _ledger.Start(workerId, creationTicks, startedAtUtc);
+        _workerCreationTicks = creationTicks;
+        _workerStartedAtUtc = startedAtUtc;
         SessionName = $"WinMon-NetworkProbe-{Environment.ProcessId}-{Guid.NewGuid():N}";
         _session = new TraceEventSession(SessionName,
             TraceEventSessionOptions.Create | TraceEventSessionOptions.NoRestartOnCreate)
@@ -64,7 +73,8 @@ internal sealed class NetworkCapture : IDisposable
             Interlocked.Increment(ref _processStops);
             lock (_gate)
             {
-                _ledger.Stop(e.ProcessID, e.TimeStamp.ToUniversalTime());
+                // A stop stamped before the worker started belongs to an earlier process with the same PID.
+                if (e.TimeStamp.ToUniversalTime() >= _workerStartedAtUtc) _workerExited = true;
             }
         };
         _consumer = Task.Run(() => source.Process());
@@ -93,8 +103,14 @@ internal sealed class NetworkCapture : IDisposable
                 return;
             }
 
-            if (!_ledger.Add(data.ProcessID, data.TimeStamp.ToUniversalTime(), tcp, ipv6, send, size))
+            // Bytes count only inside the worker's lifetime: after its start, before its exit.
+            if (size < 0 || _workerExited || data.TimeStamp.ToUniversalTime() <= _workerStartedAtUtc)
+            {
                 _unattributedWorkerEvents++;
+                return;
+            }
+
+            _bytes[(tcp, ipv6, send)] = checked(_bytes.GetValueOrDefault((tcp, ipv6, send)) + size);
         }
     }
 
@@ -148,7 +164,7 @@ internal sealed class NetworkCapture : IDisposable
 
     internal CaptureSnapshot Snapshot()
     {
-        return Snapshot(DateTime.UtcNow, ReadLoss());
+        return Snapshot(ReadLoss());
     }
 
     internal async Task<CaptureSnapshot> CompleteAsync(CancellationToken token)
@@ -156,18 +172,19 @@ internal sealed class NetworkCapture : IDisposable
         var consumer = _consumer ?? throw new InvalidOperationException("ETW capture was not started.");
         await EnsureConsumerRunningAsync("ETW consumer stopped before the capture completed.");
         token.ThrowIfCancellationRequested();
-        var completedAt = DateTime.UtcNow;
         var loss = TraceSessionStatistics.StopAndRead(SessionName);
         _session.StopOnDispose = false;
         await consumer.WaitAsync(TimeSpan.FromSeconds(10), token);
-        return Snapshot(completedAt, loss);
+        return Snapshot(loss);
     }
 
-    internal CaptureSnapshot Snapshot(DateTime timestampUtc, TraceLoss loss)
+    internal CaptureSnapshot Snapshot(TraceLoss loss)
     {
         lock (_gate)
         {
-            return new CaptureSnapshot(_ledger.Snapshot(timestampUtc), loss.EventsLost,
+            var rows = _bytes.Select(entry => new NetworkLedgerRow(_workerId, _workerCreationTicks, entry.Key.Tcp,
+                entry.Key.Ipv6, entry.Key.Send, entry.Value)).ToArray();
+            return new CaptureSnapshot(rows, loss.EventsLost,
                 Interlocked.Read(ref _networkEvents), _unattributedWorkerEvents, _payloadPidMismatches,
                 _checkedPayloads.Count, Interlocked.Read(ref _processStarts), Interlocked.Read(ref _processStops),
                 _zeroSizeWorkerEvents, _unsupportedWorkerEvents, loss.RealTimeBuffersLost);
@@ -197,3 +214,5 @@ internal sealed record CaptureSnapshot(
     long ZeroSizeWorkerEvents,
     long UnsupportedWorkerEvents,
     long RealTimeBuffersLost);
+
+internal sealed record NetworkLedgerRow(int ProcessId, long CreationTicks, bool Tcp, bool Ipv6, bool Send, long Bytes);

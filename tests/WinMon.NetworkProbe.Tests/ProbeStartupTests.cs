@@ -26,7 +26,7 @@ public sealed class ProbeStartupTests
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        start.ArgumentList.Add(typeof(NetworkLedger).Assembly.Location);
+        start.ArgumentList.Add(typeof(NetworkCapture).Assembly.Location);
         start.ArgumentList.Add("--output");
         start.ArgumentList.Add(reportPath);
         using var process = Process.Start(start)!;
