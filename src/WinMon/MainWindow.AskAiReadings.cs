@@ -68,6 +68,8 @@ public partial class MainWindow
         internal bool RequestedChartData { get; private set; }
         internal AiIncidentPair? IncidentMetricChoice { get; private set; }
         internal AiLead? Lead { get; private set; }
+        /// <summary>The latest port owner the model looked up, kept so a follow-up can ask about that process.</summary>
+        internal AiPortOwnerReference? PortOwner { get; private set; }
 
         internal async Task<(string? Text, string Unavailable, AiPortOwnerReference? Owner)> ReadLocalAnswerAsync(
             AiQuestionIntent intent, AiMessage[] prior)
@@ -247,7 +249,11 @@ public partial class MainWindow
                 return RecordSnapshot(AiCaptureRules.Format(window._preferences.AutoCapture,
                     window.Session.Latest?.Resources ?? new ResourceSample()));
             if (selection.Sources == AiDataSources.PortOwner && selection.Port is { } port)
-                return RecordSnapshot((await ReadLocalPortAsync(new AiPortLookup(port, null)))?.Text);
+            {
+                var readout = await ReadLocalPortAsync(new AiPortLookup(port, null));
+                PortOwner = readout?.Owner ?? PortOwner;
+                return RecordSnapshot(readout?.Text);
+            }
             if (selection.Sources == AiDataSources.ProcessDetails)
             {
                 var sample = window._samplingError == SamplingError.ReadingsUnavailable
@@ -435,6 +441,6 @@ public partial class MainWindow
         internal static bool SupportsHistoryChart(AiSkillMetric metric) =>
             metric is AiSkillMetric.Cpu or AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
                 AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
-                AiSkillMetric.Commit or AiSkillMetric.Gpu;
+                AiSkillMetric.Commit or AiSkillMetric.Gpu or AiSkillMetric.Io or AiSkillMetric.SecondaryIo;
     }
 }

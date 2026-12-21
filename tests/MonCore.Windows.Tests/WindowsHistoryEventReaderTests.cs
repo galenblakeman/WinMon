@@ -21,6 +21,7 @@ public sealed class WindowsHistoryEventReaderTests
         Assert.That(query, Does.Contain("EventID=129 and TimeCreated"));
         Assert.That(query, Does.Contain("Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41)"));
         Assert.That(query, Does.Contain("Provider[@Name='EventLog'] and (EventID=6008)"));
+        Assert.That(query, Does.Contain("Provider[@Name='User32'] and (EventID=1074)"));
         Assert.That(query, Does.Not.Contain("storport"));
     }
 

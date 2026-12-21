@@ -2846,6 +2846,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon nie mógł odczytać zdarzeń dziennika systemu.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Jaki okres mam sprawdzić? Wybierz dzisiaj, wczoraj, datę (RRRR-MM-DD) lub ostatnie 24 godziny.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Nieoczekiwane zamknięcia</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>Planowane ponowne uruchomienie lub zamknięcie</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>Błędy sprzętu (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>Błędy dysków i pamięci masowej</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Błędy systemu plików</value></data>
@@ -2887,6 +2888,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Zapisane próbki · {0} – {1} · {2} odczytów · {3} brakujących próbek</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Średnia {0} · Szczyt {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Trendy minutowe · {0} – {1} · {2} zapisanych minut</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>Okres skoku · {0} – {1} · {2} na poziomie {3} lub wyżej</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>Pokrycie pomiarów · {0} zapisano · {1} brak danych</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Przedziały bez zapisanej temperatury · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon nie ma zapisanych odczytów z tego czasu.</value></data>
@@ -3098,6 +3100,16 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Aplikacje z największym odczytem/zapisem I/O w tym tygodniu</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Przygotuj regułę przechwytywania temperatury CPU</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Które aplikacje wykonały najwięcej operacji we/wy dysku w tym tygodniu?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>Porty używane przez aplikację</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>Których portów używa {0}?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>Sprawdź podpis aplikacji</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>Czy {0} ma podpis cyfrowy?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>Zdarzenia dziennika systemowego</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>Pokaż zdarzenia dziennika systemowego Windows z ostatnich 24 godzin</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>Porównaj aktywność dysków</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>Porównaj szczyty aktywności dysku głównego i dodatkowego w ostatniej godzinie</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>Twoje reguły przechwytywania</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>Jakie mam reguły przechwytywania?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Przygotuj regułę automatycznej rejestracji, gdy temperatura procesora przekroczy {0} °C przez {1} s.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Sprawdź zaznaczenie</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Jak aktywna jest usługa systemu Windows {0}?</value></data>

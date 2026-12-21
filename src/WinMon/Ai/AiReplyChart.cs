@@ -8,7 +8,7 @@ namespace WinMon.Ai;
 internal enum AiChartMetric
 {
     CpuHistory, AppCpuTime, AppGpuTime, AppIo, CpuTemperature, GpuTemperature, PrimaryDiskLatency, SecondaryDiskLatency, AppCrashCount,
-    PagingReads, CommitUtilization, GpuUtilization
+    PagingReads, CommitUtilization, GpuUtilization, PrimaryDiskActivity, SecondaryDiskActivity
 }
 
 internal sealed record AiChartPoint(double Value, DateTimeOffset? Time = null, string? Label = null,
@@ -23,8 +23,9 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
 
     internal bool IsTemperature => Metric is AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature;
     internal bool IsDiskLatency => Metric is AiChartMetric.PrimaryDiskLatency or AiChartMetric.SecondaryDiskLatency;
+    internal bool IsDiskActivity => Metric is AiChartMetric.PrimaryDiskActivity or AiChartMetric.SecondaryDiskActivity;
     internal bool IsTimeline => Metric is AiChartMetric.CpuHistory or AiChartMetric.PagingReads or
-        AiChartMetric.CommitUtilization or AiChartMetric.GpuUtilization || IsTemperature || IsDiskLatency;
+        AiChartMetric.CommitUtilization or AiChartMetric.GpuUtilization || IsTemperature || IsDiskLatency || IsDiskActivity;
     internal string Id => Metric switch
     {
         AiChartMetric.CpuHistory => "cpu-history",
@@ -36,6 +37,8 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
         AiChartMetric.PagingReads => "paging-reads",
         AiChartMetric.CommitUtilization => "memory-commit",
         AiChartMetric.GpuUtilization => "gpu-utilization",
+        AiChartMetric.PrimaryDiskActivity => "primary-disk-activity",
+        AiChartMetric.SecondaryDiskActivity => "secondary-disk-activity",
         _ => "app-usage"
     };
     [JsonIgnore]
@@ -52,6 +55,8 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
         AiChartMetric.PagingReads => $"{Strings.History} · {Strings.DetailPagingReads}",
         AiChartMetric.CommitUtilization => $"{Strings.History} · {Strings.FlightRecorderTrendCommitUtilization}",
         AiChartMetric.GpuUtilization => $"{Strings.History} · {Strings.AiReadingsGpuEngine}",
+        AiChartMetric.PrimaryDiskActivity => $"{Strings.History} · {Strings.FlightRecorderTrendPrimaryDisk}",
+        AiChartMetric.SecondaryDiskActivity => $"{Strings.History} · {Strings.FlightRecorderTrendSecondaryDisk}",
         _ => $"{Strings.AiAppUsage} · {Strings.IO}"
     };
 
@@ -63,7 +68,8 @@ internal sealed record AiReplyChart(AiChartMetric Metric, string Coverage, AiCha
 
     private static bool ValidValue(AiChartMetric metric, double value) => metric switch
     {
-        AiChartMetric.CpuHistory or AiChartMetric.GpuUtilization => value is >= 0 and <= 100,
+        AiChartMetric.CpuHistory or AiChartMetric.GpuUtilization or AiChartMetric.PrimaryDiskActivity
+            or AiChartMetric.SecondaryDiskActivity => value is >= 0 and <= 100,
         AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => ThermalHistory.IsTemperature(value),
         AiChartMetric.AppCrashCount => value is >= 1 and <= int.MaxValue && value == Math.Truncate(value),
         _ => double.IsFinite(value) && value >= 0

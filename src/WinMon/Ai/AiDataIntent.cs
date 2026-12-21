@@ -81,15 +81,19 @@ internal static partial class AiDataIntent
             ResourceList().Match(question).Value is { } resources && HistoryMetricName().IsMatch(resources))
             // Live rankings cover every named resource. The model chooses the skills for a recorded period.
             return request.Metric == AiSkillMetric.NetworkRate && !AiQuestionRange.MentionsTime(question)
-                ? PeakMetrics(resources).Select(metric => new AiSkillRequest(AiDataSources.LivePerformance, metric)).Prepend(request)
+                ? PeakMetrics(resources).Select(LiveMetric).Distinct()
+                    .Select(metric => new AiSkillRequest(AiDataSources.LivePerformance, metric)).Prepend(request)
                 : [default];
         if (request is { Sources: AiDataSources.LivePerformance or AiDataSources.AppUsage, Application: null } &&
             ResourceList().Match(question) is { Success: true } ranked && HistoryMetricName().IsMatch(ranked.Value))
-            return PeakMetrics(ranked.Value).Select(metric => request with { Metric = metric });
+            return PeakMetrics(ranked.Value).Select(LiveMetric).Distinct().Select(metric => request with { Metric = metric });
         return request is { Sources: AiDataSources.History } && (request.HistoryMinutes is not null || request.HistoryInterval)
             ? PeakMetrics(question, request.HistoryInterval).Select(metric => request with { Metric = metric })
             : [request];
     }
+
+    // Live readings and app rankings have no per-disk metric, so the second disk ranks process I/O.
+    private static AiSkillMetric LiveMetric(AiSkillMetric metric) => metric == AiSkillMetric.SecondaryIo ? AiSkillMetric.Io : metric;
 
     private static AiSkillRequest[]? IdentifyOverview(string[] parts)
     {
@@ -217,6 +221,12 @@ internal static partial class AiDataIntent
 
     private static AiSkillRequest IdentifyCapacityOrServices(string question)
     {
+        if (AppPortsQuestion().Match(question) is { Success: true } ports)
+            return new(AiDataSources.AppPorts, Application: ports.Groups["app"].Value.Trim());
+        if (SignatureQuestion().Match(question) is { Success: true } signed)
+            return new(AiDataSources.ProcessSignature, Application: signed.Groups["app"].Value.Trim());
+        if (SystemEventsQuestion().IsMatch(question)) return new(AiDataSources.SystemEvents);
+        if (CaptureRulesQuestion().IsMatch(question)) return new(AiDataSources.CaptureRules);
         if (NamedStartupQuestion().Match(question) is { Success: true } startup)
             return new(AiDataSources.StartupApps, Application: startup.Groups["name"].Value.Trim());
         if (StartupQuestion().IsMatch(question)) return new(AiDataSources.StartupApps);
@@ -236,6 +246,18 @@ internal static partial class AiDataIntent
                 Io().IsMatch(question) ? AiSkillMetric.Io : AiSkillMetric.Cpu);
         return default;
     }
+
+    [GeneratedRegex(@"^\s*which ports is\s+(?<app>[^?\r\n]{1,120}?)\s+using\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex AppPortsQuestion();
+
+    [GeneratedRegex(@"^\s*is\s+(?<app>[^?\r\n]{1,120}?)\s+digitally signed\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex SignatureQuestion();
+
+    [GeneratedRegex(@"^\s*show windows system log events(?:\s+from the last 24 hours)?\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex SystemEventsQuestion();
+
+    [GeneratedRegex(@"^\s*what capture rules do i have\s*[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex CaptureRulesQuestion();
 
     [GeneratedRegex(@"^\s*show startup entry for\s+(?<name>[^?\r\n]{1,120}?)\s*[?.!]?\s*$", IgnoreCase)]
     private static partial Regex NamedStartupQuestion();
@@ -408,6 +430,7 @@ internal static partial class AiDataIntent
                 "disk" => AiSkillMetric.Io,
                 "latency" => AiSkillMetric.DiskLatency,
                 "secondLatency" => AiSkillMetric.SecondaryDiskLatency,
+                "secondDisk" => AiSkillMetric.SecondaryIo,
                 "paging" => AiSkillMetric.Paging,
                 "commit" => AiSkillMetric.Commit,
                 "cpuTemperature" => AiSkillMetric.CpuTemperature,
@@ -532,6 +555,7 @@ internal static partial class AiDataIntent
     private static partial Regex PeakWord();
 
     [GeneratedRegex(@"\b(?:(?<secondLatency>(?:second|secondary)\s+" + DiskLatencyTopic + @")|" +
+        @"(?<secondDisk>(?:second|secondary)\s+(?:disk|drive)s?)|" +
         @"(?<latency>" + DiskLatencyTopic + @")|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?s?)|" +
         @"(?<gpuTemperature>gpu\s+temp(?:erature)?s?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory|charge))?)|" +
         @"(?<paging>paging(?:\s+reads?)?)|(?<memory>memory|ram)|(?<gpu>gpu|graphics card)|(?<disk>disk)|(?<cpu>cpu|processor))\b", IgnoreCase)]

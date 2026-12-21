@@ -2846,6 +2846,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>O WinMon não conseguiu ler os eventos do log do sistema.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Qual período devo verificar? Escolha hoje, ontem, uma data (AAAA-MM-DD) ou as últimas 24 horas.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Desligamentos inesperados</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>Reinicialização ou desligamento planejado</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>Erros de hardware (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>Erros de disco e armazenamento</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Erros do sistema de arquivos</value></data>
@@ -2887,6 +2888,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Amostras registradas · {0} – {1} · {2} leituras · {3} lacunas</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Média {0} · Pico {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Tendências por minuto · {0} – {1} · {2} minutos registrados</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>Duração do pico · {0} – {1} · {2} em {3} ou acima</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>Cobertura · {0} registrados · {1} sem dados</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Intervalos sem temperatura registrada · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>O WinMon não tem leituras registradas próximas a esse horário.</value></data>
@@ -3098,6 +3100,16 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Aplicativos com mais E/S de leitura e gravação nesta semana</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Criar rascunho de regra de temperatura da CPU</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Quais aplicativos fizeram mais operações de E/S de disco nesta semana?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>Portas usadas por um app</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>Quais portas {0} está usando?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>Verificar a assinatura de um app</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>{0} tem assinatura digital?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>Eventos do log do sistema</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>Mostre os eventos do log do sistema do Windows das últimas 24 horas</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>Comparar a atividade dos discos</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>Compare os picos de atividade do disco principal e do disco secundário na última hora</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>Suas regras de captura</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>Quais regras de captura eu tenho?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Crie um rascunho de regra de captura automática para quando a temperatura da CPU ultrapassar {0} °C por {1} segundos.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Examinar seleção</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Qual é o nível de atividade do serviço do Windows {0}?</value></data>

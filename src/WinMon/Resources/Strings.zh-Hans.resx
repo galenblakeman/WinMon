@@ -2846,6 +2846,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon 无法读取系统日志事件。</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>要检查哪个时间段？请选择今天、昨天、某个日期 (YYYY-MM-DD) 或过去 24 小时。</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>意外关机</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>计划的重启或关机</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>硬件错误 (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>磁盘和存储错误</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>文件系统错误</value></data>
@@ -2887,6 +2888,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiHistoryCoverage" xml:space="preserve"><value>已记录的样本 · {0} – {1} · {2} 次读数 · {3} 个缺失样本</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>平均值 {0} · 峰值 {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>分钟趋势 · {0} – {1} · 已记录 {2} 分钟</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>峰值区间 · {0} – {1} · {2} 处于 {3} 或以上</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>记录覆盖 · 已记录 {0} · 缺失 {1}</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>未记录温度的时段 · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon 在该时间附近没有已记录的读数。</value></data>
@@ -3098,6 +3100,16 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>本周读写 I/O 最高的应用</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>起草 CPU 温度捕获规则</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>本周哪些应用的磁盘 I/O 最多？</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>应用使用的端口</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>{0} 正在使用哪些端口?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>检查应用签名</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>{0} 是否有数字签名?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>系统日志事件</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>显示过去 24 小时的 Windows 系统日志事件</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>比较磁盘活动</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>比较过去一小时主磁盘和辅助磁盘的活动峰值</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>你的捕获规则</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>我有哪些捕获规则?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>拟定自动捕获规则，在 CPU 温度超过 {0} 摄氏度并持续 {1} 秒时触发。</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>检查所选项</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Windows 服务 {0} 的繁忙程度如何？</value></data>

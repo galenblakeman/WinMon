@@ -218,6 +218,27 @@ public sealed class AiHistorySkillTests
     }
 
     [Test]
+    public async Task RollingPeaksListFiveSeparateSpikesWithTheirSpans()
+    {
+        // One reading per minute: a 20% baseline, a three-minute spike at 80% with a 45% shoulder, and six one-minute spikes.
+        var start = Target.AddMinutes(-60);
+        var values = Enumerable.Repeat(20.0, 60).ToArray();
+        values[10] = 60; values[11] = 80; values[12] = 60; values[13] = 45;
+        foreach (var (minute, cpu) in new[] { (20, 70.0), (25, 66.0), (30, 64.0), (35, 62.0), (40, 61.0), (45, 30.0) })
+            values[minute] = cpu;
+        var samples = values.Select((cpu, minute) => Sample(start.AddMinutes(minute).AddSeconds(30), cpu)).ToArray();
+
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone, samples, new(), lookbackMinutes: 60);
+
+        string Percent(double value) => Strings.Format(Strings.PercentOneDecimal, value);
+        Assert.That(context, Does.Contain(Strings.Format(Strings.AiHistorySpikeSpan, "2026-12-17 13:25:00 -06:00",
+            "2026-12-17 13:28:00 -06:00", UsageText.Duration(TimeSpan.FromMinutes(3)), Percent(50))));
+        Assert.That(context, Does.Contain($"{Strings.CPU} · {Percent(70)}").And.Contain($"{Strings.CPU} · {Percent(62)}")
+            .And.Not.Contain($"{Strings.CPU} · {Percent(61)}").And.Not.Contain($"{Strings.CPU} · {Percent(45)}"));
+        Assert.That(context!.Split('\n').Count(line => line.StartsWith($"{Strings.CPU} · ")), Is.EqualTo(5));
+    }
+
+    [Test]
     public async Task SecondDiskActivityHasItsOwnRollingPeaks()
     {
         var peak = Sample(Target.AddMinutes(-20), 9, new ProcessUsage(4, 1, "IoLeader", 2, IoBytesPerSecond: 32L << 20)) with
@@ -227,8 +248,11 @@ public sealed class AiHistorySkillTests
                 DiskName = "C:", DiskActivePercent = 12, SecondaryDiskName = "D:", SecondaryDiskActivePercent = 77
             }
         };
+        var plots = new List<AiReplyChart>();
         var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone, [peak], new(),
-            lookbackMinutes: 60, peakMetric: AiSkillMetric.SecondaryIo);
+            lookbackMinutes: 60, peakMetric: AiSkillMetric.SecondaryIo, addChart: plots.Add);
+        Assert.That(plots.Single().Metric, Is.EqualTo(AiChartMetric.SecondaryDiskActivity));
+        Assert.That(plots.Single().Points.Single().Value, Is.EqualTo(77));
         Assert.That(context, Does.Contain($"{Strings.FlightRecorderTrendSecondaryDisk} · D: · {Strings.Format(Strings.PercentOneDecimal, 77)}")
             .And.Contain("IoLeader").And.Not.Contain(Strings.Format(Strings.PercentOneDecimal, 12)));
 

@@ -2846,6 +2846,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon はシステム ログのイベントを読み取れませんでした。</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>どの期間を確認しますか? 今日、昨日、日付 (YYYY-MM-DD)、または過去 24 時間を選んでください。</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>予期しないシャットダウン</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>計画された再起動またはシャットダウン</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>ハードウェア エラー (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>ディスクとストレージのエラー</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>ファイル システムのエラー</value></data>
@@ -2887,6 +2888,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiHistoryCoverage" xml:space="preserve"><value>記録済みサンプル · {0} ～ {1} · 観測値 {2} 件 · 欠損サンプル {3} 件</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>平均 {0} · ピーク {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>分単位の傾向 · {0} ～ {1} · 記録済み {2} 分</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>スパイク期間 · {0} ～ {1} · {3} 以上が {2}</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>記録範囲 · 記録済み {0} · 未記録 {1}</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>温度が記録されていない区間 · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>その時刻の前後に WinMon の測定記録はありません。</value></data>
@@ -3098,6 +3100,16 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>今週の読み書き I/O が多いアプリ</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>CPU 温度キャプチャルールの下書きを作成</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>今週、ディスク I/O が最も多かったアプリはどれですか？</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>アプリが使用するポート</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>{0} はどのポートを使用していますか?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>アプリの署名を確認</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>{0} にはデジタル署名がありますか?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>システム ログのイベント</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>過去 24 時間の Windows システム ログのイベントを表示して</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>ディスクの使用状況を比較</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>過去 1 時間のプライマリ ディスクとセカンダリ ディスクの使用率のピークを比較して</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>キャプチャ ルールの一覧</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>どのキャプチャ ルールがありますか?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>CPU 温度が {0} ℃を超えた状態が {1} 秒続いたときの自動キャプチャルールを作成してください。</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>選択項目を調べる</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Windows サービス {0} の稼働状況を教えてください。</value></data>

@@ -13,10 +13,13 @@ internal static class AiHistorySkill
         "For temperature and disk latency history, state the requested window and the recorded and missing durations. " +
         "For temperature history, report the time-weighted average, the change across observed periods, and the listed gaps. " +
         "For each listed peak, report its time and value, and include leading processes when the snapshot lists them. " +
+        "Rolling peaks list up to five separate spikes, highest first. A spike's span is the run of recorded minutes " +
+        "at or above halfway between the window's median minute peak and that spike's peak, to the minute. " +
         "Report unavailable process readings and keep process I/O separate from activity on the selected disk. " +
         "Distinguish process activity from a cause. Do not add unrecorded events or infer missing readings.";
 
     private static readonly TimeSpan Radius = TimeSpan.FromMinutes(2);
+    private const int SpikeLimit = 5;
 
     internal static bool TryReadTime(string? input, out DateOnly? date, out TimeOnly clock, out bool yesterday)
     {
@@ -161,11 +164,13 @@ internal static class AiHistorySkill
             CaptureMetric.PagingReadsPerSecond => AiChartMetric.PagingReads,
             CaptureMetric.CommitUtilizationPercent => AiChartMetric.CommitUtilization,
             CaptureMetric.Gpu => AiChartMetric.GpuUtilization,
+            CaptureMetric.PrimaryDisk => AiChartMetric.PrimaryDiskActivity,
+            CaptureMetric.SecondaryDisk => AiChartMetric.SecondaryDiskActivity,
             _ => null
         };
         var chartRequested = addChart is not null && chartMetric is not null;
         var isDiskLatency = CaptureRules.IsDiskLatency(metric.Recent);
-        var deviceChart = isDiskLatency || metric.Recent == CaptureMetric.Gpu;
+        var deviceChart = isDiskLatency || metric.Recent is CaptureMetric.Gpu or CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk;
         var coverage = new Dictionary<DateTimeOffset, double>();
         var hasDesktopChart = false;
         var hasBackgroundChart = false;
@@ -329,14 +334,17 @@ internal static class AiHistorySkill
         if (metric.Recent is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk || CaptureRules.IsDiskLatency(metric.Recent))
             lines.Add(Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations);
         AiLead? lead = null;
-        foreach (var (minute, peak) in peaks.OrderByDescending(entry => entry.Value.Value)
-                     .ThenByDescending(entry => entry.Key).Take(3))
+        foreach (var spike in Spikes(peaks))
         {
+            var (minute, peak) = (spike.Top, peaks[spike.Top]);
             var at = peak.At is { } timestamp
                 ? Stamp(timestamp, zone)
                 : $"{Stamp(minute, zone)} – {Stamp(minute.AddMinutes(1), zone)}";
             var device = string.IsNullOrWhiteSpace(peak.Device) ? "" : $" · {AiSkillData.PublicName(peak.Device)}";
             lines.Add($"{metric.Label}{device} · {Format(metric, peak.Value)} ({at})");
+            var spikeEnd = spike.Last.AddMinutes(1);
+            lines.Add(Strings.Format(Strings.AiHistorySpikeSpan, Stamp(spike.First, zone), Stamp(spikeEnd, zone),
+                UsageText.Duration(spikeEnd - spike.First), Format(metric, spike.Threshold)));
             var leader = metric.Recent is CaptureMetric.Cpu or CaptureMetric.Memory or CaptureMetric.Gpu or CaptureMetric.PrimaryDisk
                     or CaptureMetric.SecondaryDisk ||
                 CaptureRules.IsDiskLatency(metric.Recent)
@@ -345,6 +353,40 @@ internal static class AiHistorySkill
         }
         if (lead is not null) addLead?.Invoke(lead);
         return string.Join("\n", lines);
+    }
+
+    /// <summary>Separate spikes, highest first. Each grows from a local peak through adjacent minutes at or above
+    /// halfway between the median minute peak and its own peak, so a slow shoulder is not reported as another spike.</summary>
+    private static List<(DateTimeOffset Top, DateTimeOffset First, DateTimeOffset Last, double Threshold)> Spikes(
+        Dictionary<DateTimeOffset, RollingPeak> peaks)
+    {
+        var ordered = peaks.OrderBy(entry => entry.Key).ToArray();
+        var sorted = ordered.Select(entry => entry.Value.Value).Order().ToArray();
+        var median = sorted.Length % 2 == 1 ? sorted[sorted.Length / 2]
+            : (sorted[sorted.Length / 2 - 1] + sorted[sorted.Length / 2]) / 2;
+        bool Joined(int left, int right) => ordered[right].Key - ordered[left].Key == TimeSpan.FromMinutes(1) &&
+            !ordered[right].Value.StartsSegment &&
+            string.Equals(ordered[left].Value.DeviceId, ordered[right].Value.DeviceId, StringComparison.OrdinalIgnoreCase);
+        double Value(int index) => ordered[index].Value.Value;
+
+        var claimed = new bool[ordered.Length];
+        var spikes = new List<(DateTimeOffset, DateTimeOffset, DateTimeOffset, double)>();
+        foreach (var top in Enumerable.Range(0, ordered.Length)
+                     .OrderByDescending(Value).ThenByDescending(index => ordered[index].Key))
+        {
+            if (spikes.Count == SpikeLimit) break;
+            if (claimed[top] || top > 0 && Joined(top - 1, top) && Value(top - 1) > Value(top) ||
+                top + 1 < ordered.Length && Joined(top, top + 1) && Value(top + 1) > Value(top))
+                continue;
+            var threshold = median + (Value(top) - median) / 2;
+            var first = top;
+            while (first > 0 && !claimed[first - 1] && Joined(first - 1, first) && Value(first - 1) >= threshold) first--;
+            var last = top;
+            while (last + 1 < ordered.Length && !claimed[last + 1] && Joined(last, last + 1) && Value(last + 1) >= threshold) last++;
+            for (var index = first; index <= last; index++) claimed[index] = true;
+            spikes.Add((ordered[top].Key, ordered[first].Key, ordered[last].Key, threshold));
+        }
+        return spikes;
     }
 
     internal static string FormatDurationCoverage(TimeSpan window, double missingSeconds) =>

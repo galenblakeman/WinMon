@@ -2858,6 +2858,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon no pudo leer los eventos del registro del sistema.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>¿Qué período debo revisar? Elige hoy, ayer, una fecha (AAAA-MM-DD) o las últimas 24 horas.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Apagados inesperados</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>Reinicio o apagado planificado</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>Errores de hardware (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>Errores de disco y almacenamiento</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Errores del sistema de archivos</value></data>
@@ -2899,6 +2900,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Muestras registradas · {0} – {1} · {2} mediciones · {3} muestras ausentes</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Media {0} · Pico {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Tendencias por minuto · {0} – {1} · {2} minutos registrados</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>Duración del pico · {0} – {1} · {2} en o por encima de {3}</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>Cobertura · {0} registrados · {1} sin datos</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Intervalos sin temperatura registrada · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon no tiene mediciones para ese momento.</value></data>
@@ -3110,6 +3112,16 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Aplicaciones con más E/S de lectura y escritura esta semana</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Crear un borrador de regla de temperatura de CPU</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>¿Qué aplicaciones realizaron más operaciones de E/S de disco esta semana?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>Puertos que usa una app</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>¿Qué puertos usa {0}?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>Comprobar la firma de una app</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>¿{0} tiene firma digital?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>Eventos del registro del sistema</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>Muestra los eventos del registro del sistema de Windows de las últimas 24 horas</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>Comparar la actividad de los discos</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>Compara los picos de actividad del disco principal y del disco secundario en la última hora</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>Tus reglas de captura</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>¿Qué reglas de captura tengo?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Prepara una regla de captura automática cuando la temperatura de la CPU supere los {0} °C durante {1} segundos.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Examinar selección</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>¿Qué nivel de actividad tiene el servicio de Windows {0}?</value></data>

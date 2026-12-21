@@ -98,7 +98,12 @@ public sealed class AiPromptSuggestionsTests
             (Strings.AiSuggestionTemperatureCharts, AiDataSources.History),
             (Strings.AiSuggestionDiskLatencyChart, AiDataSources.History),
             (Strings.AiSuggestionSavedIncidents, AiDataSources.SavedIncidents),
-            (Strings.AiSuggestionCompareIncidents, AiDataSources.SavedIncidents)
+            (Strings.AiSuggestionCompareIncidents, AiDataSources.SavedIncidents),
+            (Strings.AiSuggestionAppPorts, AiDataSources.AppPorts),
+            (Strings.AiSuggestionSignature, AiDataSources.ProcessSignature),
+            (Strings.AiSuggestionSystemEvents, AiDataSources.SystemEvents),
+            (Strings.AiSuggestionDiskCompare, AiDataSources.History),
+            (Strings.AiSuggestionCaptureRules, AiDataSources.CaptureRules)
         };
 
         Assert.Multiple(() =>
@@ -126,6 +131,11 @@ public sealed class AiPromptSuggestionsTests
             VerifyDraft(catalog, Strings.AiSuggestionCommitRule, CaptureMetric.CommitUtilizationPercent);
             VerifyDraft(catalog, Strings.AiSuggestionPagingRule, CaptureMetric.PagingReadsPerSecond);
             Get(catalog, Strings.AiSuggestionRecord, "60");
+            var (diskCompare, _, _) = Get(catalog, Strings.AiSuggestionDiskCompare);
+            Assert.That(AiDataIntent.IdentifyRequests(diskCompare).Select(request => request.Metric),
+                Is.EqualTo(new[] { AiSkillMetric.Io, AiSkillMetric.SecondaryIo }), diskCompare);
+            var (ports, _, _) = Get(catalog, Strings.AiSuggestionAppPorts, Strings.AiSuggestionAppField);
+            Assert.That(AiDataIntent.IdentifyRequests(ports).Single().Application, Is.EqualTo(Strings.AiSuggestionAppField));
             Assert.That(catalog.Select(item => item.Label), Is.EquivalentTo(direct.Select(item => item.Label).Concat(
                 [Strings.AiSuggestionDiskSpace, Strings.AiSuggestionRunningApp, Strings.AiSuggestionListener,
                     Strings.AiSuggestionCpuRule, Strings.AiSuggestionDiskRule, Strings.AiSuggestionTemperatureRule,

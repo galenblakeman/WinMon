@@ -801,6 +801,7 @@ public partial class MainWindow
             WinMonData = context,
             ReadingsAt = readingsAt,
             Lead = readings.Lead ?? reused?.Lead,
+            PortOwner = readings.PortOwner,
             IncidentMetricChoice = readings.IncidentMetricChoice ?? reused?.IncidentMetricChoice,
             SnapshotLabels = readings.SnapshotLabels.Count > 0 ? readings.SnapshotLabels.ToArray() : reused?.SnapshotLabels,
             SnapshotApproval = context is not null && preferences.IsCloud ? preferences.Provider : null,

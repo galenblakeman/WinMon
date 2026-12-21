@@ -26,6 +26,7 @@ public sealed class AiSystemEventsTests
             Event("Display", 4101, 3, IncidentEventLevel.Warning),
             Event("Microsoft-Windows-Kernel-Power", 41, 4),
             Event("EventLog", 6008, 5),
+            Event("User32", 1074, 9, IncidentEventLevel.Information),
             Event("stornvme", 129, 6, IncidentEventLevel.Warning),
             Event("Ntfs", 98, 7, IncidentEventLevel.Information),
             Event("Microsoft-Windows-WindowsUpdateClient", 43, 8, IncidentEventLevel.Information),
@@ -35,6 +36,8 @@ public sealed class AiSystemEventsTests
                 AiSkillData.Timestamp(Start.AddHours(5))))
             .And.Contain(Strings.Format(Strings.AiSystemEventRow, Strings.AiSystemEventStorage, 1,
                 AiSkillData.Timestamp(Start.AddHours(6))))
+            .And.Contain(Strings.Format(Strings.AiSystemEventRow, Strings.AiSystemEventPlannedShutdown, 1,
+                AiSkillData.Timestamp(Start.AddHours(9))))
             .And.Contain(Strings.AiSystemEventDisplay).And.Contain(Strings.AiSystemEventUpdateInstalled)
             .And.Not.Contain(Strings.AiSystemEventFileSystem).And.Not.Contain(Strings.AiSystemEventsPartial)
             .And.Not.Contain("private"));

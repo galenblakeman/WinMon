@@ -61,6 +61,8 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionListener, Strings.AiSuggestionListenerPrompt,
                 DefaultValue: context.ListenerPort?.ToString(CultureInfo.InvariantCulture) ?? Strings.AiSuggestionPortField),
             new(Strings.AiSuggestionTopIoApps, Strings.AiSuggestionTopIoAppsPrompt),
+            new(Strings.AiSuggestionAppPorts, Strings.AiSuggestionAppPortsPrompt, DefaultValue: application),
+            new(Strings.AiSuggestionSignature, Strings.AiSuggestionSignaturePrompt, DefaultValue: application),
             .. context.HasPortOwner ? new AiPromptSuggestion[]
                 { new(Strings.AiSuggestionPreviousPid, Strings.AiSuggestionPreviousPidPrompt) } : []
         ];
@@ -72,12 +74,14 @@ internal static class AiPromptSuggestions
             new(Strings.AiSuggestionHistoryDay, Strings.AiSuggestionHistoryDayPrompt),
             new(Strings.AiSuggestionCrashes, Strings.AiSuggestionCrashesPrompt, AiPromptField.Yesterday),
             new(Strings.AiSuggestionAppCrashes, Strings.AiSuggestionAppCrashesPrompt, DefaultValue: application),
+            new(Strings.AiSuggestionSystemEvents, Strings.AiSuggestionSystemEventsPrompt),
             new(Strings.AiSuggestionProcessHistory, Strings.AiSuggestionProcessHistoryPrompt, DefaultValue: executable),
             new(Strings.AiSuggestionCpuChart, Strings.AiSuggestionCpuChartPrompt),
             new(Strings.AiSuggestionMemoryChart, Strings.AiSuggestionMemoryChartPrompt),
             new(Strings.AiSuggestionWeeklyCharts, Strings.AiSuggestionWeeklyChartsPrompt),
             new(Strings.AiSuggestionTemperatureCharts, Strings.AiSuggestionTemperatureChartsPrompt),
             new(Strings.AiSuggestionDiskLatencyChart, Strings.AiSuggestionDiskLatencyChartPrompt),
+            new(Strings.AiSuggestionDiskCompare, Strings.AiSuggestionDiskComparePrompt),
             new(Strings.AiSuggestionLastTrigger, Strings.AiSuggestionLastTriggerPrompt),
             new(Strings.AiSuggestionSavedIncidents, Strings.AiSuggestionSavedIncidentsPrompt),
             new(Strings.AiSuggestionCompareIncidents, Strings.AiSuggestionCompareIncidentsPrompt)
@@ -85,6 +89,7 @@ internal static class AiPromptSuggestions
         AiPromptSuggestion[] capture =
         [
             new(Strings.AiSuggestionRecord, Strings.AiRecordingPrompt, DefaultValue: "60"),
+            new(Strings.AiSuggestionCaptureRules, Strings.AiSuggestionCaptureRulesPrompt),
             .. new[]
             {
                 CaptureMetric.Cpu, CaptureMetric.PrimaryDiskLatency, CaptureMetric.CpuTemperature, CaptureMetric.GpuTemperature,

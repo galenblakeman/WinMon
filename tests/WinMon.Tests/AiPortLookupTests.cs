@@ -140,6 +140,38 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(saved.SnapshotApproval, Is.Null);
     }
 
+    [Test]
+    public void AskAiKeepsThePortOwnerAModelLookedUp()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        window.Preferences = window.Preferences with
+        {
+            AllowWinMonData = true,
+            Ai = new AiPreferences { Enabled = true, Provider = AiProvider.Ollama, LocalModel = "fixture" }
+        };
+        var owner = new ProcessUsage(1234, 10, "PortOwnerFixture", 0);
+        var sample = new MonitorSample(DateTimeOffset.UtcNow.AddMilliseconds(-100), 12, [owner], 0);
+        window.Session.Record(sample, sample, connections: new NetworkConnectionsFrame(
+            [new(1234, 10, TransportProtocol.Udp, new(IPAddress.Any, 47993))],
+            NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success));
+        var requests = 0;
+        using var handler = new UpdateTests.DelegateHandler(_ =>
+        {
+            var update = ++requests == 1
+                ? """{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"port_1","function":{"name":"read_winmon_data","arguments":"{\"scope\":\"port_owner\",\"port\":47993}"}}]}}]}"""
+                : """{"choices":[{"delta":{"content":"PortOwnerFixture owns that port."}}]}""";
+            return new(HttpStatusCode.OK) { Content = new StringContent($"data: {update}\n\ndata: [DONE]") };
+        });
+        using var http = new HttpClient(handler);
+
+        FinishWindowCheck(window.AskAiAsync("Which app is holding my busy socket open?", new AiClient(http, http), _ => null));
+
+        var saved = ((AiMessage[])ui.Field("_aiConversation").GetValue(window)!)[^1];
+        Assert.That(saved.WinMonData, Does.Contain("PortOwnerFixture · PID 1234"));
+        Assert.That(saved.PortOwner?.Identity, Is.EqualTo(owner.Identity));
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public void AskAiPortProcessFollowUpUsesTheCurrentSampleOfTheSavedOwner(bool reused)

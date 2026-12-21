@@ -122,7 +122,7 @@ Ask “Did my PC shut down unexpectedly this week?” or “Any disk errors yest
 
 Ask “CPU temp over last week” or “GPU temp over last week” for the previous calendar week. Follow up with “last 7 days” for a rolling week or “what about yesterday?” for the previous local day. Ask AI shows the dates, recorded coverage, average and timestamped peaks.
 
-Ask “disk latency over last week” for the primary disk or “secondary disk latency over last 24 hours” for the secondary disk. Ask AI shows the resolved window, recorded coverage and timestamped peaks. A time-only follow-up keeps the same disk. Cloud models can also compare disk activity on the primary and secondary disks, such as C: and D:, over a recent window.
+Ask “disk latency over last week” for the primary disk or “secondary disk latency over last 24 hours” for the secondary disk. Ask AI shows the resolved window, recorded coverage and timestamped peaks. A time-only follow-up keeps the same disk. Ask AI can also compare disk activity on the primary and secondary disks, such as C: and D:, over a recent window, and plot either disk's activity. Questions about peaks or spikes list up to five separate spikes, each with its start, end and duration.
 
 Ask “Which apps used the most CPU in the last 12 hours?” for a ranking by recorded CPU time. Ask AI shows the resolved range and how much of it was recorded.
 

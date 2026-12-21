@@ -2858,6 +2858,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon konnte die Ereignisse des Systemprotokolls nicht lesen.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Welchen Zeitraum soll ich prüfen? Wählen Sie heute, gestern, ein Datum (JJJJ-MM-TT) oder die letzten 24 Stunden.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Unerwartete Herunterfahrvorgänge</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>Geplanter Neustart oder geplantes Herunterfahren</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>Hardwarefehler (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>Datenträger- und Speicherfehler</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Dateisystemfehler</value></data>
@@ -2899,6 +2900,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Aufgezeichnete Messungen · {0} – {1} · {2} Messwerte · {3} Messlücken</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Durchschnitt {0} · Spitze {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Minutentrends · {0} – {1} · {2} aufgezeichnete Minuten</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>Spitzenzeitraum · {0} – {1} · {2} bei oder über {3}</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>Abdeckung · {0} aufgezeichnet · {1} fehlen</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Zeiträume ohne aufgezeichnete Temperatur · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon hat für diesen Zeitraum keine Messwerte aufgezeichnet.</value></data>
@@ -3110,6 +3112,16 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Apps mit der meisten Lese-/Schreib-E/A diese Woche</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Aufnahmeregel für CPU-Temperatur entwerfen</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Welche Apps haben diese Woche die meisten Datenträger-E/A-Vorgänge verursacht?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>Von einer App genutzte Ports</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>Welche Ports verwendet {0}?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>Signatur einer App prüfen</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>Ist {0} digital signiert?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>Ereignisse im Systemprotokoll</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>Zeige Ereignisse im Windows-Systemprotokoll der letzten 24 Stunden</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>Datenträgeraktivität vergleichen</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>Vergleiche die Aktivitätsspitzen des primären und des sekundären Datenträgers in der letzten Stunde</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>Ihre Aufzeichnungsregeln</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>Welche Aufzeichnungsregeln habe ich?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Entwirf eine Regel für eine automatische Aufzeichnung, wenn die CPU-Temperatur {1} Sekunden lang über {0} °C liegt.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Auswahl untersuchen</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Wie aktiv ist der Windows-Dienst {0}?</value></data>

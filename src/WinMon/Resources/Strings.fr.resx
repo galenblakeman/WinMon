@@ -2858,6 +2858,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon n’a pas pu lire les événements du journal système.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Quelle période dois-je vérifier ? Choisissez aujourd’hui, hier, une date (AAAA-MM-JJ) ou les dernières 24 heures.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Arrêts inattendus</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>Redémarrage ou arrêt planifié</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>Erreurs matérielles (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>Erreurs de disque et de stockage</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Erreurs du système de fichiers</value></data>
@@ -2899,6 +2900,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Échantillons enregistrés · {0} – {1} · {2} mesures · {3} échantillons manquants</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Moyenne {0} · Pic {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Tendances par minute · {0} – {1} · {2} minutes enregistrées</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>Durée du pic · {0} – {1} · {2} à {3} ou plus</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>Couverture des mesures · {0} enregistrés · {1} sans données</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Intervalles sans température enregistrée · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon ne dispose d’aucune mesure enregistrée autour de cette heure.</value></data>
@@ -3110,6 +3112,16 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Applications avec le plus d’E/S de lecture et d’écriture cette semaine</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Préparer une règle de capture de température du CPU</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Quelles applications ont effectué le plus d’opérations d’E/S disque cette semaine ?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>Ports utilisés par une app</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>Quels ports {0} utilise-t-il ?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>Vérifier la signature d’une app</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>{0} est-il signé numériquement ?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>Événements du journal Système</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>Affiche les événements du journal Système de Windows des dernières 24 heures</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>Comparer l’activité des disques</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>Compare les pics d’activité du disque principal et du disque secondaire au cours de la dernière heure</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>Vos règles de capture</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>Quelles règles de capture ai-je ?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Prépare une règle de capture automatique si la température du processeur dépasse {0} °C pendant {1} secondes.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Examiner la sélection</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Quel est le niveau d’activité du service Windows {0} ?</value></data>

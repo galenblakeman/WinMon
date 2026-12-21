@@ -2883,6 +2883,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon could not read System log events.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Which period should I check? Choose today, yesterday, a date (YYYY-MM-DD), or the last 24 hours.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Unexpected shutdowns</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>Planned restart or shutdown</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>Hardware errors (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>Disk and storage errors</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>File system errors</value></data>
@@ -2924,6 +2925,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Recorded samples · {0} – {1} · {2} readings · {3} gap samples</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Average {0} · Peak {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Minute trends · {0} – {1} · {2} recorded minutes</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>Spike span · {0} – {1} · {2} at or above {3}</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>Coverage · {0} recorded · {1} missing</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Intervals without recorded temperature · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>WinMon has no recorded readings around that time.</value></data>
@@ -3135,6 +3137,16 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Top apps by read/write I/O this week</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Draft a CPU temperature capture rule</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Which apps used the most disk I/O this week?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>Ports an app uses</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>Which ports is {0} using?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>Check an app's signature</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>Is {0} digitally signed?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>System log events</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>Show Windows System log events from the last 24 hours</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>Compare disk activity</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>Compare primary disk and secondary disk activity peaks over the last hour</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>Your capture rules</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>What capture rules do I have?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Draft an automatic capture rule for CPU temperature above {0} degrees Celsius for {1} seconds.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Inspect selection</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>How busy is the Windows service {0}?</value></data>

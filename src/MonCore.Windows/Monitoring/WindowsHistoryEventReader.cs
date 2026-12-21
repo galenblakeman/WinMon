@@ -91,7 +91,7 @@ public sealed class WindowsHistoryEventReader
         ("disk", [7, 51, 153]), ("Ntfs", [55, 98]), ("Display", [4101]),
         ("Microsoft-Windows-WHEA-Logger", [17, 18, 19, 47]), ("Microsoft-Windows-Kernel-Processor-Power", [37]),
         ("Microsoft-Windows-WindowsUpdateClient", [19, 20, 43]),
-        ("Microsoft-Windows-Kernel-Power", [41]), ("EventLog", [6008])
+        ("Microsoft-Windows-Kernel-Power", [41]), ("EventLog", [6008]), ("User32", [1074])
     ];
 
     /// <summary>Reads Application and System synchronously on the calling worker thread.</summary>

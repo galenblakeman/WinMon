@@ -2846,6 +2846,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon이 시스템 로그 이벤트를 읽을 수 없습니다.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>어느 기간을 확인할까요? 오늘, 어제, 날짜(YYYY-MM-DD) 또는 지난 24시간 중에서 선택하세요.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>예기치 않은 종료</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>계획된 다시 시작 또는 종료</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>하드웨어 오류(WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>디스크 및 스토리지 오류</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>파일 시스템 오류</value></data>
@@ -2887,6 +2888,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiHistoryCoverage" xml:space="preserve"><value>기록된 샘플 · {0} – {1} · 측정값 {2}개 · 누락 샘플 {3}개</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>평균 {0} · 최고 {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>분 단위 추세 · {0} – {1} · 기록된 시간 {2}분</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>급증 구간 · {0} – {1} · {3} 이상 {2}</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>기록 범위 · 기록 {0} · 누락 {1}</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>온도가 기록되지 않은 구간 · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>해당 시간대에 기록된 WinMon 측정값이 없습니다.</value></data>
@@ -3098,6 +3100,16 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>이번 주 읽기/쓰기 I/O 상위 앱</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>CPU 온도 캡처 규칙 초안 만들기</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>이번 주에 디스크 I/O가 가장 많았던 앱은 무엇인가요?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>앱이 사용하는 포트</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>{0}이(가) 사용하는 포트는 무엇인가요?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>앱 서명 확인</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>{0}에 디지털 서명이 있나요?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>시스템 로그 이벤트</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>지난 24시간 동안의 Windows 시스템 로그 이벤트를 보여 줘</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>디스크 활동 비교</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>지난 1시간 동안 기본 디스크와 보조 디스크의 활동 최고치를 비교해 줘</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>내 캡처 규칙</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>어떤 캡처 규칙이 있나요?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>CPU 온도가 섭씨 {0}도를 초과한 상태가 {1}초 동안 지속되면 실행되는 자동 캡처 규칙 초안을 만들어 주세요.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>선택 항목 확인</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Windows 서비스 {0}의 활동 수준을 알려 주세요.</value></data>

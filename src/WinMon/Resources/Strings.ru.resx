@@ -2846,6 +2846,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSystemEventsUnavailable" xml:space="preserve"><value>WinMon не удалось прочитать события системного журнала.</value></data>
   <data name="AiClarifySystemEventsRange" xml:space="preserve"><value>Какой период проверить? Выберите сегодня, вчера, дату (ГГГГ-ММ-ДД) или последние 24 часа.</value></data>
   <data name="AiSystemEventUnexpectedShutdown" xml:space="preserve"><value>Непредвиденные завершения работы</value></data>
+  <data name="AiSystemEventPlannedShutdown" xml:space="preserve"><value>Плановый перезапуск или завершение работы</value></data>
   <data name="AiSystemEventHardware" xml:space="preserve"><value>Аппаратные ошибки (WHEA)</value></data>
   <data name="AiSystemEventStorage" xml:space="preserve"><value>Ошибки дисков и хранилища</value></data>
   <data name="AiSystemEventFileSystem" xml:space="preserve"><value>Ошибки файловой системы</value></data>
@@ -2887,6 +2888,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiHistoryCoverage" xml:space="preserve"><value>Записанные замеры · {0} – {1} · показаний {2} · пропусков {3}</value></data>
   <data name="AiHistoryMetric" xml:space="preserve"><value>Среднее {0} · Пик {1}</value></data>
   <data name="AiHistoryTrendCoverage" xml:space="preserve"><value>Поминутные тренды · {0} – {1} · записано минут: {2}</value></data>
+  <data name="AiHistorySpikeSpan" xml:space="preserve"><value>Интервал пика · {0} – {1} · {2} на уровне {3} или выше</value></data>
   <data name="AiHistoryDurationCoverage" xml:space="preserve"><value>Охват измерений · записано {0} · нет данных {1}</value></data>
   <data name="AiTemperatureHistoryGaps" xml:space="preserve"><value>Интервалы без записанной температуры · {0}</value></data>
   <data name="AiHistoryNoReadings" xml:space="preserve"><value>У WinMon нет записанных показаний за это время.</value></data>
@@ -3098,6 +3100,16 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiSuggestionTopIoApps" xml:space="preserve"><value>Приложения с наибольшим вводом-выводом за эту неделю</value></data>
   <data name="AiSuggestionTemperatureRule" xml:space="preserve"><value>Подготовить правило записи по температуре ЦП</value></data>
   <data name="AiSuggestionTopIoAppsPrompt" xml:space="preserve"><value>Какие приложения выполнили больше всего операций ввода-вывода на диске на этой неделе?</value></data>
+  <data name="AiSuggestionAppPorts" xml:space="preserve"><value>Порты, используемые приложением</value></data>
+  <data name="AiSuggestionAppPortsPrompt" xml:space="preserve"><value>Какие порты использует {0}?</value></data>
+  <data name="AiSuggestionSignature" xml:space="preserve"><value>Проверить подпись приложения</value></data>
+  <data name="AiSuggestionSignaturePrompt" xml:space="preserve"><value>Есть ли у {0} цифровая подпись?</value></data>
+  <data name="AiSuggestionSystemEvents" xml:space="preserve"><value>События системного журнала</value></data>
+  <data name="AiSuggestionSystemEventsPrompt" xml:space="preserve"><value>Покажи события системного журнала Windows за последние 24 часа</value></data>
+  <data name="AiSuggestionDiskCompare" xml:space="preserve"><value>Сравнить активность дисков</value></data>
+  <data name="AiSuggestionDiskComparePrompt" xml:space="preserve"><value>Сравни пики активности основного и дополнительного дисков за последний час</value></data>
+  <data name="AiSuggestionCaptureRules" xml:space="preserve"><value>Ваши правила записи</value></data>
+  <data name="AiSuggestionCaptureRulesPrompt" xml:space="preserve"><value>Какие у меня правила записи?</value></data>
   <data name="AiSuggestionTemperatureRulePrompt" xml:space="preserve"><value>Подготовь правило автоматической записи при температуре процессора выше {0} °C в течение {1} с.</value></data>
   <data name="AiInspectSelection" xml:space="preserve"><value>Проверить выбранное</value></data>
   <data name="AiInspectServicePrompt" xml:space="preserve"><value>Насколько активна служба Windows {0}?</value></data>

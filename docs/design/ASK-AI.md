@@ -202,6 +202,20 @@ WinMon validates each period. It must have started in the past and fall within t
 
 What landed matches this design. Local question routing still maps "disk" to the primary disk only; a model that calls tools can read either. Neither disk activity metric has a reply chart.
 
+### Spike spans and follow-up tweaks
+
+Rolling peaks listed the three highest minutes, so "the five highest CPU spikes… including duration" could not be answered, and two adjacent minutes of one spike counted as two peaks. Rolling peaks now list up to five separate spikes. Each grows from a local peak through adjacent recorded minutes at or above halfway between the window's median minute peak and that spike's peak, so its span reads as how long the resource stayed high. A gap, a device change or a segment break ends a span. A lower minute next to a higher one is a shoulder of that spike, not a spike of its own. Spans are at minute resolution because rolling peaks come from minute buckets.
+
+Other tweaks in the same change:
+
+- **Suggestions** offer the newer reads: ports an app uses, an app's signature, System log events, comparing disk activity, and the saved capture rules. Each suggestion has a fixed English sentence that routes without a model, so local models can answer them too.
+- **Local routing** reads "second disk" or "secondary disk" as `secondary_io` in history questions. Live rankings have no per-disk metric, so there it still ranks process I/O.
+- **Planned restarts.** The System log query adds User32 1074, which Windows logs when a user or program such as Windows Update starts a restart or shutdown. `system_events` lists them as planned, next to unexpected shutdowns. Saved incidents and the flight recorder read the same list. As before, event messages, which name the account and program, are never sent to the provider.
+- **Disk activity charts.** `io` and `secondary_io` history can plot a reply chart of each disk's active time, labelled by disk.
+- **Port owner follow-ups.** When the model calls `port_owner`, the saved reply keeps the owner's process reference, as the fixed-sentence lookup already did, so "that PID" follow-ups and the follow-up suggestion work after a model lookup.
+
+What landed matches this design. The spike threshold is relative to the window, so a window that is busy throughout reports long spans; the guidance tells the model how the span is defined.
+
 ### Open ports for a named app
 
 “What ports is Codex listening on?” went to the model, which had no skill that returns endpoints. Port lookup works only from a port number, and Live performance ranks processes without their sockets, so the model answered from a general snapshot.

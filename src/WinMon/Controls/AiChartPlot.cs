@@ -29,7 +29,8 @@ internal sealed class AiChartView(AiReplyChart chart)
         PointLabel(point),
         chart.Metric switch
         {
-            AiChartMetric.CpuHistory or AiChartMetric.CommitUtilization or AiChartMetric.GpuUtilization =>
+            AiChartMetric.CpuHistory or AiChartMetric.CommitUtilization or AiChartMetric.GpuUtilization
+                or AiChartMetric.PrimaryDiskActivity or AiChartMetric.SecondaryDiskActivity =>
                 (point.Value / 100).ToString("P1"),
             AiChartMetric.PagingReads => $"{point.Value:0.##} {Strings.CaptureReadsPerSecond}",
             AiChartMetric.CpuTemperature or AiChartMetric.GpuTemperature => $"{point.Value:0.0} °C",

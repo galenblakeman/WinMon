@@ -8,13 +8,14 @@ internal static class AiSystemEvents
 {
     internal const string AnswerGuidance =
         "List each category with its count and latest time. An unexpected shutdown means Windows did not shut down cleanly, " +
-        "such as a power loss, hard reset, or crash; the log does not say which. Hardware, storage and file system errors " +
+        "such as a power loss, hard reset, or crash; the log does not say which. A planned restart or shutdown was " +
+        "started by a user or a program such as Windows Update; its reason is not included. Hardware, storage and file system errors " +
         "are evidence worth checking, not a diagnosis. The System log may not reach back to the start of the window. " +
         "Event messages, service names and device names are not included, so do not guess them. Do not infer missing events.";
 
     private enum Category
     {
-        UnexpectedShutdown, Hardware, Storage, FileSystem, Display, CpuLimited, ServiceStopped, LowMemory,
+        UnexpectedShutdown, PlannedShutdown, Hardware, Storage, FileSystem, Display, CpuLimited, ServiceStopped, LowMemory,
         UpdateFailed, UpdateInstalled
     }
 
@@ -60,6 +61,7 @@ internal static class AiSystemEvents
     private static Category? Classify(IncidentEvent item) => (item.Provider, item.EventId) switch
     {
         ("Microsoft-Windows-Kernel-Power", 41) or ("EventLog", 6008) => Category.UnexpectedShutdown,
+        ("User32", 1074) => Category.PlannedShutdown,
         ("Microsoft-Windows-WHEA-Logger", _) => Category.Hardware,
         ("disk", _) or (_, 129) => Category.Storage,
         // Ntfs 98 is also logged when a volume checks out healthy.
@@ -76,6 +78,7 @@ internal static class AiSystemEvents
     private static string Label(Category category) => category switch
     {
         Category.UnexpectedShutdown => Strings.AiSystemEventUnexpectedShutdown,
+        Category.PlannedShutdown => Strings.AiSystemEventPlannedShutdown,
         Category.Hardware => Strings.AiSystemEventHardware,
         Category.Storage => Strings.AiSystemEventStorage,
         Category.FileSystem => Strings.AiSystemEventFileSystem,
