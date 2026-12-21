@@ -1086,7 +1086,7 @@ public sealed class PreferenceStoreTests
             Theme = "Light", RetentionSeconds = 1800, MinimizeToTray = !opened.MinimizeToTray,
             GaugeStyle = GaugeStyle.SegmentedBar, StartupView = StartupViewMode.Full,
             NetworkInterfaceId = "chosen-adapter", GaugePeakWindowSeconds = 300,
-            KeepResourceTrends = false
+            KeepResourceTrends = false, RecordPerformanceLog = true
         };
         // While the confirmed settings were being saved, the user grouped processes and pinned one.
         var current = opened with
@@ -1107,6 +1107,7 @@ public sealed class PreferenceStoreTests
             Assert.That(applied.StartupView, Is.EqualTo(StartupViewMode.Full));
             Assert.That(applied.NetworkInterfaceId, Is.EqualTo("chosen-adapter"));
             Assert.That(applied.KeepResourceTrends, Is.False);
+            Assert.That(applied.RecordPerformanceLog, Is.True);
             Assert.That(applied.GroupProcesses, Is.True);
             Assert.That(applied.CompactMode, Is.True);
             Assert.That(applied.PinnedProcesses.Single().Name, Is.EqualTo("pinned"));

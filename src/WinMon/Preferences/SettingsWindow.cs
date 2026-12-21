@@ -515,7 +515,7 @@ public sealed partial class SettingsWindow : Window
     {
         var performanceStatus = getPerformanceRecordingStatus?.Invoke();
         var recording = performanceStatus?.State is PerformanceRecordingState.Starting or
-            PerformanceRecordingState.Recording;
+            PerformanceRecordingState.Recording || _initialPreferences.RecordPerformanceLog;
         var checkBox = CreateCheckBox(Strings.RecordPerformanceLog, recording);
         AutomationProperties.SetName(checkBox, Strings.RecordPerformanceLog);
         _performanceRecordingStatus.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
@@ -693,6 +693,7 @@ public sealed partial class SettingsWindow : Window
             GaugePeakWindowSeconds = settings.GaugePeakWindowSeconds,
             RetentionSeconds = settings.RetentionSeconds,
             KeepHistoryAcrossRestarts = settings.KeepHistoryAcrossRestarts,
+            RecordPerformanceLog = settings.RecordPerformanceLog,
             KeepResourceTrends = settings.KeepResourceTrends,
             NetworkProbesEnabled = settings.NetworkProbesEnabled,
             NetworkProbeTargets = settings.NetworkProbeTargets,
@@ -1193,11 +1194,10 @@ public sealed partial class SettingsWindow : Window
         }
 
         var pendingEdit = _performanceRecordingCheckBox.IsChecked != _performanceRecordingEnabledAtOpen;
-        if (!pendingEdit &&
-            status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Recording)
-            _performanceRecordingCheckBox.IsChecked = false;
-        _performanceRecordingEnabledAtOpen =
+        // A saved choice stays checked after a recording ends, so the next launch records again.
+        _performanceRecordingEnabledAtOpen = _initialPreferences.RecordPerformanceLog ||
             status.State is PerformanceRecordingState.Starting or PerformanceRecordingState.Recording;
+        if (!pendingEdit) _performanceRecordingCheckBox.IsChecked = _performanceRecordingEnabledAtOpen;
         _performanceRecordingCheckBox.IsEnabled =
             status.State is not PerformanceRecordingState.Starting and not PerformanceRecordingState.Stopping;
         // Retained recordings can exist before this WinMon process starts a new recording.
@@ -1682,6 +1682,7 @@ public sealed partial class SettingsWindow : Window
             GaugePeakWindowSeconds = SelectedGaugePeakWindow(),
             RetentionSeconds = SelectedRetention(),
             KeepHistoryAcrossRestarts = _keepHistoryCheckBox.IsChecked == true,
+            RecordPerformanceLog = _performanceRecordingCheckBox.IsChecked == true,
             KeepResourceTrends = _keepResourceTrendsCheckBox.IsChecked == true,
             NetworkProbesEnabled = _networkProbesCheckBox.IsChecked == true,
             NetworkProbeTargets = probeTargets,

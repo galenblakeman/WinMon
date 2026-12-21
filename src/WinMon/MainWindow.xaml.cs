@@ -181,6 +181,7 @@ public partial class MainWindow
             await trendLoad;
             SamplingTask = Session.Run(Lifetime.Token);
             Trace.TraceInformation("Startup.SamplingStarted");
+            if (_preferences.RecordPerformanceLog) _ = _performanceRecorder.StartAsync();
             InitializeUpdates();
             _ = RestoreServicesAfterUpdateAsync();
         }

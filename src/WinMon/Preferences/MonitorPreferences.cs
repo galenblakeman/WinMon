@@ -285,6 +285,9 @@ public sealed record MonitorPreferences
     /// <summary>Save retained resource and process samples across ordinary exits.</summary>
     public bool KeepHistoryAcrossRestarts { get; init; }
 
+    /// <summary>Start a performance recording each time WinMon starts.</summary>
+    public bool RecordPerformanceLog { get; init; }
+
     /// <summary>Keep one-minute machine resource averages while WinMon runs.</summary>
     public bool KeepResourceTrends { get; init; } = true;
 

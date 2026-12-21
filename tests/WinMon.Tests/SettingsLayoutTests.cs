@@ -351,6 +351,31 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
+    public void General_SavedPerformanceRecordingStaysCheckedAfterTheRecordingEnds()
+    {
+        var status = new PerformanceRecordingStatus(PerformanceRecordingState.Complete, TimeSpan.FromMinutes(30),
+            0, PerformanceStopReason.Deadline, null);
+        var window = new SettingsWindow(new MonitorPreferences { RecordPerformanceLog = true }, () => [],
+            getPerformanceRecordingStatus: () => status);
+        try
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(window.PerformanceRecordingCheckBox.IsChecked, Is.True);
+                Assert.That(window.PerformanceRecordingRequested, Is.Null);
+            });
+
+            window.PerformanceRecordingCheckBox.IsChecked = false;
+
+            Assert.That(window.PerformanceRecordingRequested, Is.False);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
     public async Task Devices_GpuDefaultsToAutomaticAndKeepsManualIdentityAcrossDiscoveryAndApply()
     {
         var window = new SettingsWindow(new MonitorPreferences(), () => [], loadGpuDevices: () =>
