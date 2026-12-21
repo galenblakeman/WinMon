@@ -209,7 +209,7 @@ public sealed class SensorCollectorManagerTests
             TimeSpan.Zero);
         await using var first = await manager.SubscribeAsync(User, CancellationToken.None);
         await blocked.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        await Task.Delay(80);
+        await WaitUntilAsync(() => manager.Snapshot(User).Quality == SensorCollectorQuality.Failed);
         await using var second = await manager.SubscribeAsync(User, CancellationToken.None);
         Assert.Multiple(() =>
         {
@@ -268,8 +268,7 @@ public sealed class SensorCollectorManagerTests
         var second = await manager.SubscribeAsync(User, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(1));
         await using (second)
         {
-            await Task.Delay(80);
-            Assert.That(manager.Snapshot(User).Quality, Is.EqualTo(SensorCollectorQuality.Failed));
+            await WaitUntilAsync(() => manager.Snapshot(User).Quality == SensorCollectorQuality.Failed);
             Assert.That(providers, Has.Count.EqualTo(1));
         }
 
@@ -286,7 +285,7 @@ public sealed class SensorCollectorManagerTests
         await provider.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
         worker.RequestStop();
         await provider.CloseStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        await Task.Delay(80);
+        await WaitUntilAsync(() => worker.Snapshot.Quality == SensorCollectorQuality.Failed);
         Assert.Multiple(() =>
         {
             Assert.That(worker.Snapshot.Quality, Is.EqualTo(SensorCollectorQuality.Failed));
@@ -306,8 +305,8 @@ public sealed class SensorCollectorManagerTests
             TimeSpan.FromMilliseconds(5), TimeSpan.FromMilliseconds(30), TimeSpan.Zero, TimeSpan.FromMilliseconds(20));
         await using var first = await manager.SubscribeAsync(User, CancellationToken.None);
         await blocked.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        await Task.Delay(80); // Exceeds watchdog and recovery windows while the provider is still live.
-        Assert.That(manager.Snapshot(User).RestartRequired, Is.True);
+        // Exceeds the watchdog and recovery windows while the provider is still live.
+        await WaitUntilAsync(() => manager.Snapshot(User).RestartRequired);
         blocked.ReleaseRead();
         await blocked.Closed.Task.WaitAsync(TimeSpan.FromSeconds(2));
         await Task.Delay(40);
@@ -397,6 +396,12 @@ public sealed class SensorCollectorManagerTests
             while (worker.Snapshot.FailureReason != reason)
                 await Task.Delay(10, timeout.Token);
         }
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        while (!condition()) await Task.Delay(10, timeout.Token);
     }
 
     private static SensorCollectorManager Manager(Func<ISensorProvider> create, TimeSpan idleGrace,
