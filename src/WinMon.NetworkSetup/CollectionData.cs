@@ -13,10 +13,8 @@ internal static class CollectionData
     private const FileSystemRights WriteRights = FileSystemRights.Write | FileSystemRights.Delete |
         FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.TakeOwnership |
         FileSystemRights.ChangePermissions;
-    // Windows derives this SID from the fixed WinMonCollection service name. Name lookup
-    // requires an installed service, but retained history must also be clearable after deletion.
-    internal static readonly SecurityIdentifier ServiceSid =
-        new("S-1-5-80-3664829891-3209951180-783559282-1858867247-265989227");
+    // Name lookup requires an installed service, but retained history must also be clearable after deletion.
+    internal static readonly SecurityIdentifier ServiceSid = new(BackgroundCollection.ServiceSid);
 
     internal static Action Provision(IReadOnlyCollection<string> users)
     {

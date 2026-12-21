@@ -256,6 +256,8 @@ internal sealed class NetworkPipeServer(
 
     private static void RequireAdministrator(NamedPipeServerStream pipe, string sid)
     {
+        // The authenticated collector SID belongs only to the administrator-registered collection service.
+        if (IsCollector(sid)) return;
         pipe.RunAsClient(() =>
         {
             using var identity = WindowsIdentity.GetCurrent(true);
@@ -264,6 +266,9 @@ internal sealed class NetworkPipeServer(
                 throw new UnauthorizedAccessException("All-process traffic requires an elevated administrator.");
         });
     }
+
+    internal static bool IsCollector(string sid) =>
+        string.Equals(sid, BackgroundCollection.ServiceSid, StringComparison.Ordinal);
 
     private ProcessNetworkSnapshot PrepareSnapshot(string sid, bool allProcesses, bool supportsFlowCounterEpochs,
         Guid subscriptionId, ref long lastSnapshot, ref Guid generation, ref long sequence)

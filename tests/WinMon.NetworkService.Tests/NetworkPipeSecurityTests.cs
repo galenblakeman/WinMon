@@ -20,6 +20,14 @@ public sealed partial class NetworkPipeTests
     }
 
     [Test]
+    public void AllProcessTraffic_ExemptsOnlyTheCollectorServiceSid()
+    {
+        Assert.That(NetworkPipeServer.IsCollector(BackgroundCollection.ServiceSid), Is.True);
+        Assert.That(NetworkPipeServer.IsCollector("S-1-5-21-1-2-3-1001"), Is.False);
+        Assert.That(NetworkPipeServer.IsCollector(BackgroundCollection.ServiceSid.ToLowerInvariant()), Is.False);
+    }
+
+    [Test]
     [NUnit.Framework.Category("Integration")]
     public async Task UnprovisionedToken_CannotSubscribeEvenWhenItCanOpenTestServer()
     {

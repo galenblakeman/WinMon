@@ -26,6 +26,18 @@ public sealed class ProtectedServicePolicyTests
     }
 
     [Test]
+    public void WithCollector_AddsTheCollectorOnlyToSensorAndNetworkServices()
+    {
+        IReadOnlyCollection<string> users = [Account];
+        Assert.That(ProtectedServicePolicy.WithCollector(ProtectedServiceEndpoints.Sensor, users),
+            Is.EquivalentTo(new[] { Account, BackgroundCollection.ServiceSid }));
+        Assert.That(ProtectedServicePolicy.WithCollector(ProtectedServiceEndpoints.Network, users),
+            Is.EquivalentTo(new[] { Account, BackgroundCollection.ServiceSid }));
+        Assert.That(ProtectedServicePolicy.WithCollector(ProtectedServiceEndpoints.Collection, users),
+            Is.EqualTo(new[] { Account }));
+    }
+
+    [Test]
     public void ValidateUsers_RequiresExplicitCanonicalSidsAndDeduplicates()
     {
         Assert.That(ProtectedServicePolicy.ValidateUsers([Account, Account]), Is.EqualTo(new[] { Account }));

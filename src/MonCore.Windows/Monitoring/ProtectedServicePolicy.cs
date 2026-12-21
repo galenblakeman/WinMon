@@ -16,7 +16,18 @@ public static class ProtectedServicePolicy
             throw new UnauthorizedAccessException(
                 "Privileged service must run from its protected installation directory.");
         var programFiles = Path.GetFullPath(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
-        return ReadInstallation(new DirectoryInfo(endpoint.InstallDirectory), programFiles, CheckProtected);
+        return WithCollector(endpoint,
+            ReadInstallation(new DirectoryInfo(endpoint.InstallDirectory), programFiles, CheckProtected));
+    }
+
+    /// <summary>Background collection reads the sensor and network services under its fixed service SID.</summary>
+    public static IReadOnlyCollection<string> WithCollector(ProtectedServiceEndpoint endpoint,
+        IReadOnlyCollection<string> users)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        ArgumentNullException.ThrowIfNull(users);
+        if (endpoint != ProtectedServiceEndpoints.Sensor && endpoint != ProtectedServiceEndpoints.Network) return users;
+        return new HashSet<string>(users, StringComparer.Ordinal) { BackgroundCollection.ServiceSid };
     }
 
     public static IReadOnlyCollection<string> ReadInstallation(DirectoryInfo directory, string programFiles,
