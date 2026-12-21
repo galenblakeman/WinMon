@@ -193,10 +193,18 @@ public partial class App
         switch (mode)
         {
             case StartupMode.InstallNetwork:
-                await StartNetworkInstallerAsync(preferenceStore);
+                await StartInstallerAsync("Network", async () =>
+                {
+                    await using var controller = new NetworkMonitoringController();
+                    return await InstallNetworkServiceAsync(controller, preferenceStore);
+                });
                 break;
             case StartupMode.InstallSensors:
-                await StartSensorInstallerAsync(preferenceStore);
+                await StartInstallerAsync("Sensor", async () =>
+                {
+                    await using var client = new CpuTemperatureClient();
+                    return await InstallSensorServiceAsync(client, preferenceStore);
+                });
                 break;
             case StartupMode.InstallCollection:
                 ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -274,35 +282,17 @@ public partial class App
         Shutdown(result);
     }
 
-    private async Task StartNetworkInstallerAsync(PreferenceStore preferenceStore)
+    private async Task StartInstallerAsync(string service, Func<Task<int>> install)
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         var result = 1;
         try
         {
-            await using var controller = new NetworkMonitoringController();
-            result = await InstallNetworkServiceAsync(controller, preferenceStore);
+            result = await install();
         }
         catch (Exception exception)
         {
-            Trace.TraceError("Network.InstallerSetupFailed: {0}", exception);
-        }
-
-        Shutdown(result);
-    }
-
-    private async Task StartSensorInstallerAsync(PreferenceStore preferenceStore)
-    {
-        ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        var result = 1;
-        try
-        {
-            await using var client = new CpuTemperatureClient();
-            result = await InstallSensorServiceAsync(client, preferenceStore);
-        }
-        catch (Exception exception)
-        {
-            Trace.TraceError("Sensor.InstallerSetupFailed: {0}", exception);
+            Trace.TraceError(service + ".InstallerSetupFailed: {0}", exception);
         }
 
         Shutdown(result);
@@ -324,23 +314,24 @@ public partial class App
         Trace.TraceInformation("Startup.WindowShown elapsedMs={0}", _startupTime.ElapsedMilliseconds);
     }
 
-    internal static async Task<int> InstallNetworkServiceAsync(NetworkMonitoringController controller,
+    internal static Task<int> InstallNetworkServiceAsync(NetworkMonitoringController controller,
         PreferenceStore preferenceStore)
     {
-        var result = await controller.ChangeAsync(true, CancellationToken.None);
-        if (!result.Success) return 1;
-        var preferences = await preferenceStore.LoadAsync();
-        await preferenceStore.SaveAsync(preferences with { ProcessNetworkMonitoringEnabled = true });
-        return 0;
+        return InstallServiceAsync(async () => (await controller.ChangeAsync(true, CancellationToken.None)).Success,
+            preferenceStore, preferences => preferences with { ProcessNetworkMonitoringEnabled = true });
     }
 
-    internal static async Task<int> InstallSensorServiceAsync(CpuTemperatureClient client,
-        PreferenceStore preferenceStore)
+    internal static Task<int> InstallSensorServiceAsync(CpuTemperatureClient client, PreferenceStore preferenceStore)
     {
-        var result = await client.ChangeAsync(true, CancellationToken.None);
-        if (!result.Success) return 1;
-        var preferences = await preferenceStore.LoadAsync();
-        await preferenceStore.SaveAsync(preferences with { CpuTemperatureMonitoringEnabled = true });
+        return InstallServiceAsync(async () => (await client.ChangeAsync(true, CancellationToken.None)).Success,
+            preferenceStore, preferences => preferences with { CpuTemperatureMonitoringEnabled = true });
+    }
+
+    private static async Task<int> InstallServiceAsync(Func<Task<bool>> install, PreferenceStore preferenceStore,
+        Func<MonitorPreferences, MonitorPreferences> enable)
+    {
+        if (!await install()) return 1;
+        await preferenceStore.SaveAsync(enable(await preferenceStore.LoadAsync()));
         return 0;
     }
 
