@@ -1,16 +1,17 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
-namespace WinMon.NetworkService.Tests;
+namespace MonCore.Windows.Tests;
 
 [TestFixture]
-public sealed class ServiceProtectionTests
+public sealed class ProtectedServicePolicyProtectionTests
 {
     private const string System = "S-1-5-18";
     private const string Administrators = "S-1-5-32-544";
     private const string Installer = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
-    private const string Account = ServicePolicyOriginalTests.Account;
+    private const string Account = "S-1-5-21-1-2-3-1001";
 
     private static IEnumerable<TestCaseData> TrustedPrincipals()
     {
@@ -24,7 +25,7 @@ public sealed class ServiceProtectionTests
     {
         var security = Descriptor(owner);
         security.AddAccessRule(Rule(writer, FileSystemRights.FullControl));
-        Assert.DoesNotThrow(() => ServicePolicy.ValidateProtection(security));
+        Assert.DoesNotThrow(() => ProtectedServicePolicy.ValidateProtection(security));
     }
 
     [TestCase(Account)]
@@ -35,7 +36,7 @@ public sealed class ServiceProtectionTests
         var security = Descriptor(owner);
         security.AddAccessRule(Rule(Account, FileSystemRights.FullControl));
         Assert.That(
-            Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ValidateProtection(security))!.Message,
+            Assert.Throws<UnauthorizedAccessException>(() => ProtectedServicePolicy.ValidateProtection(security))!.Message,
             Is.EqualTo("Service installation has an untrusted owner."));
     }
 
@@ -66,7 +67,7 @@ public sealed class ServiceProtectionTests
     {
         var security = Descriptor(System);
         security.AddAccessRule(Rule(Account, right));
-        Assert.DoesNotThrow(() => ServicePolicy.ValidateProtection(security));
+        Assert.DoesNotThrow(() => ProtectedServicePolicy.ValidateProtection(security));
     }
 
     [TestCase(FileSystemRights.Write)]
@@ -75,7 +76,7 @@ public sealed class ServiceProtectionTests
     {
         var security = Descriptor(System);
         security.AddAccessRule(new(new SecurityIdentifier(Account), right, AccessControlType.Deny));
-        Assert.DoesNotThrow(() => ServicePolicy.ValidateProtection(security));
+        Assert.DoesNotThrow(() => ProtectedServicePolicy.ValidateProtection(security));
     }
 
     [TestCase(PropagationFlags.None, false)]
@@ -87,7 +88,7 @@ public sealed class ServiceProtectionTests
         var security = Descriptor(System);
         security.AddAccessRule(new(new SecurityIdentifier(Account), FileSystemRights.Write,
             InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, propagation, AccessControlType.Allow));
-        if (accepted) Assert.DoesNotThrow(() => ServicePolicy.ValidateProtection(security));
+        if (accepted) Assert.DoesNotThrow(() => ProtectedServicePolicy.ValidateProtection(security));
         else AssertWriteRejection(security);
     }
 
@@ -114,7 +115,7 @@ public sealed class ServiceProtectionTests
     {
         var security = Descriptor(System);
         Assert.That(security.GetAccessRules(true, true, typeof(SecurityIdentifier)), Is.Empty);
-        Assert.DoesNotThrow(() => ServicePolicy.ValidateProtection(security));
+        Assert.DoesNotThrow(() => ProtectedServicePolicy.ValidateProtection(security));
     }
 
     [Test]
@@ -144,7 +145,7 @@ public sealed class ServiceProtectionTests
     private static void AssertWriteRejection(FileSystemSecurity security)
     {
         Assert.That(
-            Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ValidateProtection(security))!.Message,
+            Assert.Throws<UnauthorizedAccessException>(() => ProtectedServicePolicy.ValidateProtection(security))!.Message,
             Is.EqualTo("Service installation is writable by an untrusted account."));
     }
 }

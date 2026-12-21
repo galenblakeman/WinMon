@@ -1,13 +1,14 @@
 using System.Text.Json;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
-namespace WinMon.NetworkService.Tests;
+namespace MonCore.Windows.Tests;
 
 [TestFixture]
 [Category("Integration")]
-public sealed class ServicePolicyInstallationTests
+public sealed class ProtectedServicePolicyInstallationTests
 {
-    private const string Account = ServicePolicyOriginalTests.Account;
+    private const string Account = "S-1-5-21-1-2-3-1001";
     private const int BelowEntryLimit = 4095;
     private static readonly string Valid = JsonSerializer.Serialize(new[] { Account });
     private PolicyDirectory? _entryLimitTree;
@@ -27,7 +28,7 @@ public sealed class ServicePolicyInstallationTests
         var nested = Path.Combine(child.FullName, "payload.bin");
         File.WriteAllText(nested, "test payload");
         var seen = new List<string>();
-        var users = ServicePolicy.ReadInstallation(tree.Root, tree.Root.Parent!.FullName.ToUpperInvariant(),
+        var users = ProtectedServicePolicy.ReadInstallation(tree.Root, tree.Root.Parent!.FullName.ToUpperInvariant(),
             entry => seen.Add(entry.FullName));
         Assert.That(users, Is.EqualTo(new[] { Account }));
         Assert.That(seen.Take(2), Is.EqualTo(new[] { tree.Root.FullName, tree.Root.Parent.FullName }));
@@ -43,7 +44,7 @@ public sealed class ServicePolicyInstallationTests
         using var tree = new PolicyDirectory();
         File.WriteAllText(tree.Policy, Valid);
         var seen = new List<string>();
-        _ = ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, entry => seen.Add(entry.FullName));
+        _ = ProtectedServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, entry => seen.Add(entry.FullName));
         Assert.That(seen, Is.EqualTo(new[] { tree.Root.FullName, tree.Policy }));
     }
 
@@ -53,7 +54,7 @@ public sealed class ServicePolicyInstallationTests
         using var tree = new PolicyDirectory();
         File.WriteAllText(tree.Policy, Valid);
         var ancestors = new List<string>();
-        _ = ServicePolicy.ReadInstallation(tree.Root, Path.Combine(tree.Root.FullName, "not-an-ancestor"),
+        _ = ProtectedServicePolicy.ReadInstallation(tree.Root, Path.Combine(tree.Root.FullName, "not-an-ancestor"),
             entry =>
             {
                 if (entry is DirectoryInfo) ancestors.Add(entry.FullName);
@@ -77,7 +78,7 @@ public sealed class ServicePolicyInstallationTests
             point == "ancestor" ? tree.Root.Parent!.FullName : child.FullName;
         var expected = new UnauthorizedAccessException("controlled protection failure");
         var seen = new List<string>();
-        var error = Assert.Throws<UnauthorizedAccessException>(() => ServicePolicy.ReadInstallation(tree.Root,
+        var error = Assert.Throws<UnauthorizedAccessException>(() => ProtectedServicePolicy.ReadInstallation(tree.Root,
             tree.Root.Parent!.FullName, entry =>
             {
                 seen.Add(entry.FullName);
@@ -103,11 +104,11 @@ public sealed class ServicePolicyInstallationTests
 
             var checks = 0;
             if (accepted)
-                Assert.That(ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++),
+                Assert.That(ProtectedServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++),
                     Is.EqualTo(new[] { Account }));
             else
                 Assert.That(Assert.Throws<InvalidDataException>(() =>
-                        ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++))!.Message,
+                        ProtectedServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++))!.Message,
                     Is.EqualTo("Service installation contains too many entries."));
             Assert.That(checks, Is.EqualTo(1 + Math.Min(entries, 4096)));
         }
@@ -166,7 +167,7 @@ public sealed class ServicePolicyInstallationTests
         using var tree = new PolicyDirectory();
         var checks = 0;
         var error = Assert.Throws<FileNotFoundException>(() =>
-            ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++));
+            ProtectedServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => checks++));
         Assert.That(error!.FileName, Is.EqualTo(tree.Policy));
         Assert.That(checks, Is.EqualTo(1));
     }
@@ -193,7 +194,7 @@ public sealed class ServicePolicyInstallationTests
 
     private static IReadOnlyCollection<string> Read(PolicyDirectory tree)
     {
-        return ServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => { });
+        return ProtectedServicePolicy.ReadInstallation(tree.Root, tree.Root.FullName, _ => { });
     }
 
     private static PolicyDirectory CreateEntryLimitTree()
@@ -215,5 +216,20 @@ public sealed class ServicePolicyInstallationTests
     private static string EntryPath(PolicyDirectory tree, int index)
     {
         return Path.Combine(tree.Root.FullName, "entry-" + index);
+    }
+}
+
+internal sealed class PolicyDirectory : IDisposable
+{
+    internal readonly DirectoryInfo Root = Directory.CreateTempSubdirectory("WinMon-service-policy-");
+    internal string Policy => Path.Combine(Root.FullName, "allowed-users.json");
+
+    public void Dispose()
+    {
+        var parent = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath()));
+        if (!string.Equals(Root.Parent?.FullName, parent, StringComparison.OrdinalIgnoreCase) ||
+            !Root.Name.StartsWith("WinMon-service-policy-", StringComparison.Ordinal))
+            throw new InvalidOperationException("Refusing cleanup outside the owned policy fixture.");
+        Root.Delete(true);
     }
 }
