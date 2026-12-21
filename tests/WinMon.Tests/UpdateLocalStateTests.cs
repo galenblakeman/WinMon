@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using NUnit.Framework;
 using WinMon.Updates;
 
@@ -13,26 +12,25 @@ public sealed class UpdateLocalStateTests
     [Test]
     public void MissingReadinessEventReturnsWithoutTouchingTransactions()
     {
-        var field = typeof(UpdateRuntime).GetField("_resultToken", BindingFlags.Static | BindingFlags.NonPublic)!;
-        var saved = field.GetValue(null);
+        var saved = UpdateRuntime.ResultForFixture;
         using var capture = new StringWriter();
         using var listener = new TextWriterTraceListener(capture);
         Trace.Listeners.Add(listener);
         try
         {
             var token = Guid.NewGuid().ToString("N");
-            field.SetValue(null, token);
+            UpdateRuntime.ResultForFixture = (token, saved.Directory);
             UpdateRuntime.SignalReady();
             listener.Flush();
             if (UpdatePolicy.GitHubUpdatesEnabled)
                 Assert.That(capture.ToString(), Does.Contain("WinMon update ready signal"));
             else
                 Assert.That(capture.ToString(), Is.Empty);
-            Assert.That(field.GetValue(null), Is.EqualTo(token));
+            Assert.That(UpdateRuntime.ResultForFixture.Token, Is.EqualTo(token));
         }
         finally
         {
-            field.SetValue(null, saved);
+            UpdateRuntime.ResultForFixture = saved;
             Trace.Listeners.Remove(listener);
         }
     }

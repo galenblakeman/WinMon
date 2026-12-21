@@ -67,9 +67,10 @@ public partial class MainWindow
         return SaveUsageArchiveAsync();
     }
 
-    internal void SetUsageArchiveWriteForFixture(Task write)
+    internal Task UsageArchiveWriteForFixture
     {
-        _usageArchiveWrite = write;
+        get => _usageArchiveWrite;
+        set => _usageArchiveWrite = value;
     }
 
     internal ResourceTrendArchive ResourceTrendsForFixture => _resourceTrends;
@@ -217,7 +218,19 @@ public partial class MainWindow
         set => _samplingError = value;
     }
 
-    internal Task? SamplingTask { get; private set; }
+    internal Task? SamplingTask { get; set; }
+
+    /// <summary>Mark preferences ready for a fixture that skipped <c>OnLoaded</c>.</summary>
+    internal bool PreferencesLoaded
+    {
+        set => _preferencesLoaded = value;
+    }
+
+    /// <summary>Start an Ask AI resize at a given pointer position, so a test need not move the real mouse.</summary>
+    internal (double VisibleWidth, double X) AskAiDragStart
+    {
+        set => _askAiDragStart = value;
+    }
 
     internal void InitializeNetworkMonitoringForFixture()
     {

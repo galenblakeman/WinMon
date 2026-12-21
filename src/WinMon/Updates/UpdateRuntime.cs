@@ -16,6 +16,13 @@ internal static class UpdateRuntime
     internal static (string Path, string Token)? RestartHistory =>
         UpdateRestartIdentity.RestartHistory(_resultToken, _resultDirectory);
 
+    /// <summary>The restart input a test sets in place of command-line arguments.</summary>
+    internal static (string? Token, string? Directory) ResultForFixture
+    {
+        get => (_resultToken, _resultDirectory);
+        set => (_resultToken, _resultDirectory) = value;
+    }
+
     internal static bool IsUpdating()
     {
         if (!UpdatePolicy.GitHubUpdatesEnabled) return false;
