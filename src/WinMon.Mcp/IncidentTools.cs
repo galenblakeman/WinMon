@@ -63,7 +63,7 @@ internal sealed partial class DiagnosticTools
 
         return await RunIncidentRead(token =>
         {
-            var recording = IncidentRecording.Load(filePath);
+            var recording = IncidentRecording.Load(filePath, token);
             token.ThrowIfCancellationRequested();
             var observations = recording.Observations;
             if (startIndex > observations.Length || eventOffset > recording.WindowsEvents.Events.Count)

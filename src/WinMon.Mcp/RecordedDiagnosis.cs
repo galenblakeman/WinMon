@@ -39,7 +39,7 @@ internal sealed partial class DiagnosticTools
         {
             const string source = "explicitIncident";
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return Historical("unavailable");
-            var recording = IncidentRecording.Load(path);
+            var recording = IncidentRecording.Load(path, readToken);
             readToken.ThrowIfCancellationRequested();
 
             if (recording.SelectedIndex < 0) return Historical("notObserved");
@@ -160,7 +160,7 @@ internal sealed partial class DiagnosticTools
                 IncidentRecording recording;
                 try
                 {
-                    recording = IncidentRecording.Load(candidate.FullName);
+                    recording = IncidentRecording.Load(candidate.FullName, token);
                 }
                 catch (Exception ex) when (IsArchiveFailure(ex))
                 {
