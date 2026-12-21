@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using WinMon.Preferences;
 
 namespace WinMon.AppExitHost;
 
@@ -69,9 +69,9 @@ internal static class DiagnosticHost
             Failure = ReadIfPresent(failurePath),
             OriginalError = originalError?.ToString(),
             Obstruction = ReadIfPresent(output),
-            LogAttached = ProductField(app, "_log") is not null,
-            InstanceOwned = (bool)ProductField(app, "_ownsInstance")!,
-            ActivationAttached = ProductField(app, "_activation") is not null,
+            LogAttached = app.HasDiagnosticLogForFixture,
+            InstanceOwned = app.OwnsInstanceForFixture,
+            ActivationAttached = app.HasActivationForFixture,
             SettingsWritten = File.Exists(Path.Combine(root, "settings.json"))
         }));
     }
@@ -79,12 +79,6 @@ internal static class DiagnosticHost
     private static string? ReadIfPresent(string path)
     {
         return File.Exists(path) ? File.ReadAllText(path) : null;
-    }
-
-    private static object? ProductField(object target, string name)
-    {
-        return typeof(App)
-            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
     }
 
     private sealed class DiagnosticOnlyApp(string mode, string root, string output, List<string> events)
@@ -99,35 +93,19 @@ internal static class DiagnosticHost
         {
             // Never call product startup: it owns real logging, activation, mutexes and sampling.
             events.Add("host.startup");
-            var constructor = typeof(MainWindow).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
-                .Single(value =>
-                    value.GetParameters().Length == 4 && value.GetParameters()[0].ParameterType == typeof(bool));
-            var storeType = constructor.GetParameters()[2].ParameterType;
-            var store = storeType.GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null,
-                [typeof(string)], null)!.Invoke([Path.Combine(root, "settings.json")]);
-            _window = (MainWindow)constructor.Invoke([true, null, store, null]);
-            var loaded = typeof(MainWindow).GetMethod("OnLoaded",
-                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null,
-                [typeof(object), typeof(RoutedEventArgs)], null)!;
-            _window.Loaded -= loaded.CreateDelegate<RoutedEventHandler>(_window);
+            _window = new MainWindow(true, preferenceStore: new PreferenceStore(Path.Combine(root, "settings.json")));
+            _window.Loaded -= _window.OnLoaded;
             _window.Closed += (_, _) =>
             {
                 WindowClosed = true;
                 events.Add("window.closed");
             };
-            var method = typeof(App).GetMethod(mode == "services"
-                ? "RunServicesDiagnosticsAsync"
-                : "RunDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
             var selected = mode is "recover" or "locked" ? "features" : mode;
-            object?[] arguments = mode == "services"
-                ? [_window, output, "--services-smoke-output"]
-                :
-                [
-                    _window, output, RunsMode(selected, "features"), RunsMode(selected, "snapshots"),
+            Operation = mode == "services"
+                ? RunServicesDiagnosticsAsync(_window, output, "--services-smoke-output")
+                : RunDiagnosticsAsync(_window, output, RunsMode(selected, "features"), RunsMode(selected, "snapshots"),
                     RunsMode(selected, "search"), RunsMode(selected, "compact"), RunsMode(selected, "examples"),
-                    RunsMode(selected, "charts"), RunsMode(selected, "gauges"), false
-                ];
-            Operation = (Task)method.Invoke(this, arguments)!;
+                    RunsMode(selected, "charts"), RunsMode(selected, "gauges"));
         }
 
         private static bool RunsMode(string selected, string candidate)
@@ -137,9 +115,7 @@ internal static class DiagnosticHost
 
         protected override void OnExit(ExitEventArgs e)
         {
-            SamplingStarted = _window is not null && typeof(MainWindow)
-                .GetProperty("SamplingTask", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .GetValue(_window) is not null;
+            SamplingStarted = _window?.SamplingTask is not null;
             events.Add("app.exit:" + e.ApplicationExitCode);
             base.OnExit(e);
         }

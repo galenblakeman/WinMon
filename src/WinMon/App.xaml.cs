@@ -26,6 +26,10 @@ public partial class App
     private DiagnosticLog? _log;
     private readonly Stopwatch _startupTime = Stopwatch.StartNew();
 
+    internal bool HasDiagnosticLogForFixture => _log is not null;
+    internal bool OwnsInstanceForFixture => _ownsInstance;
+    internal bool HasActivationForFixture => _activation is not null;
+
     /// <inheritdoc/>
     // WPF requires a void startup override; awaiting preferences preserves the UI synchronization context.
     // ReSharper disable once AsyncVoidEventHandlerMethod
@@ -340,7 +344,7 @@ public partial class App
         return 0;
     }
 
-    private async Task RunDiagnosticsAsync(MainWindow window, string output, bool featuresOnly,
+    internal async Task RunDiagnosticsAsync(MainWindow window, string output, bool featuresOnly,
         bool snapshotsOnly = false, bool searchOnly = false, bool compactOnly = false, bool examplesOnly = false,
         bool chartsOnly = false, bool gaugesOnly = false, bool popOutOnly = false)
     {
@@ -464,7 +468,7 @@ public partial class App
         }
     }
 
-    private async Task RunServicesDiagnosticsAsync(MainWindow window, string output, string mode)
+    internal async Task RunServicesDiagnosticsAsync(MainWindow window, string output, string mode)
     {
         var exit = 0;
         // The Settings gallery may spend a second per render retrying native-caption activation before its
