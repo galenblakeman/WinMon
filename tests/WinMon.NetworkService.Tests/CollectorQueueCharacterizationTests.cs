@@ -11,7 +11,7 @@ public sealed class CollectorQueueCharacterizationTests
     {
         await using var f = new EtwCallbackFixture();
         f.Lifecycle(false, 42, 100);
-        Assert.That(f.Batch(), Is.False);
+        f.Batch();
         Assert.Multiple(() =>
         {
             Assert.That(f.Count, Is.EqualTo(1));
@@ -21,17 +21,17 @@ public sealed class CollectorQueueCharacterizationTests
         });
     }
 
-    [TestCase(0, false, 0)]
-    [TestCase(4095, false, 0)]
-    [TestCase(4096, true, 0)]
-    [TestCase(4097, true, 1)]
-    public async Task BatchProcessesAtMost4096AndReportsWhetherTheLimitWasReached(int count, bool expected, int left)
+    [TestCase(0, 0)]
+    [TestCase(4095, 0)]
+    [TestCase(4096, 0)]
+    [TestCase(4097, 1)]
+    public async Task BatchProcessesAtMost4096(int count, int left)
     {
         var probe = new ThrowingProbe();
         await using var f = new EtwCallbackFixture(new(["owner"], probe));
         _ = new CollectorOwnershipState(f.Collector, DateTime.UnixEpoch);
         for (var i = 0; i < count; i++) f.Lifecycle(false, i + 1, 100);
-        Assert.That(f.Batch(), Is.EqualTo(expected));
+        f.Batch();
         Assert.Multiple(() =>
         {
             Assert.That(f.Count, Is.EqualTo(left));
@@ -41,7 +41,7 @@ public sealed class CollectorQueueCharacterizationTests
         });
         if (left != 0)
             Assert.That(f.Take(), Is.EqualTo(new QueuedPacket("Stop", 4097, 100, 0, false, null, null, 0, null, 0)));
-        Assert.That(f.Batch(), Is.False);
+        f.Batch();
     }
 
     [Test]

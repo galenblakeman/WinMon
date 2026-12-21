@@ -103,7 +103,7 @@ public sealed class CollectorRegressionTests
             IPAddress.Parse("192.0.2.1"), 123, IPAddress.Parse("198.51.100.2"), 456);
         f.Queue.Network(42, Tick(5), 17, false, TransportProtocol.Tcp,
             IPAddress.Parse("192.0.2.1"), 123, IPAddress.Parse("198.51.100.3"), 456);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
 
         var snapshot = f.Collector.Snapshot(Owner);
         Assert.Multiple(() =>
@@ -118,7 +118,7 @@ public sealed class CollectorRegressionTests
         {
             f.Clock.At(12); // Expire rejection backoff before observing the verified successor.
             f.Queue.Network(42, Tick(8), 19, true);
-            Assert.That(f.Queue.Batch(), Is.False);
+            f.Queue.Batch();
             var successor = f.Collector.Snapshot(Other).Processes.Single();
             Assert.That((successor.CreationTicks, successor.SentBytes), Is.EqualTo((Birth(7), 19L)));
         }
@@ -131,7 +131,7 @@ public sealed class CollectorRegressionTests
         Assert.That(f.Register(), Is.True);
         f.Queue.Lifecycle(false, 42, Tick(6));
         f.Queue.Network(42, Tick(5), 23, false);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         Assert.That(f.Collector.Snapshot(Owner).Processes.Single().ReceivedBytes, Is.EqualTo(23));
         Assert.That(f.Native.Reads, Is.EqualTo(new[] { "owner:42" }));
     }

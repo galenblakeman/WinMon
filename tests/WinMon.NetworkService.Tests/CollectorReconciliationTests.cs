@@ -136,7 +136,7 @@ public sealed class CollectorReconciliationTests
         if (verdict == "other")
         {
             f.Queue.Network(42, Tick(8), 7, true);
-            Assert.That(f.Queue.Batch(), Is.False);
+            f.Queue.Batch();
             f.Clock.At(13);
             Assert.That(f.Collector.Snapshot(Owner).Processes.Single().ReceivedBytes, Is.EqualTo(5));
             var current = f.Collector.Snapshot(Other).Processes.Single();

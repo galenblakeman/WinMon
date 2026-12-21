@@ -322,19 +322,14 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         }
     }
 
-    /// <summary>Processes up to one batch under a single lock hold; returns whether the queue may hold more.</summary>
-    private bool ProcessBatch()
+    /// <summary>Processes up to one batch under a single lock hold.</summary>
+    internal void ProcessBatch()
     {
         lock (_gate)
         {
-            if (_ledger is not { } ledger) return false;
-            for (var count = 0; count < BatchSize; count++)
-            {
-                if (!_events.Reader.TryRead(out var item)) return false;
+            if (_ledger is not { } ledger) return;
+            for (var count = 0; count < BatchSize && _events.Reader.TryRead(out var item); count++)
                 Process(item, ledger);
-            }
-
-            return true;
         }
     }
 
