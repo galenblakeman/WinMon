@@ -4,13 +4,30 @@ using System.Text.Json;
 
 namespace WinMon.NetworkProbe;
 
+internal enum WorkloadKind { ExistingConnection, ShortConnections, Datagrams, Sustained }
+
+internal sealed record WorkloadScenario(string Name, bool Tcp, bool Ipv6, WorkloadKind Kind);
+
 internal static class SocketWorkload
 {
-    internal static readonly string[] Scenarios =
+    private static readonly WorkloadScenario[] ScenarioTable =
     [
-        "tcp4-existing", "tcp6-existing", "tcp4-short", "tcp6-short", "udp4", "udp6", "tcp4-load", "tcp6-load",
-        "udp4-load", "udp6-load"
+        new("tcp4-existing", Tcp: true, Ipv6: false, WorkloadKind.ExistingConnection),
+        new("tcp6-existing", Tcp: true, Ipv6: true, WorkloadKind.ExistingConnection),
+        new("tcp4-short", Tcp: true, Ipv6: false, WorkloadKind.ShortConnections),
+        new("tcp6-short", Tcp: true, Ipv6: true, WorkloadKind.ShortConnections),
+        new("udp4", Tcp: false, Ipv6: false, WorkloadKind.Datagrams),
+        new("udp6", Tcp: false, Ipv6: true, WorkloadKind.Datagrams),
+        new("tcp4-load", Tcp: true, Ipv6: false, WorkloadKind.Sustained),
+        new("tcp6-load", Tcp: true, Ipv6: true, WorkloadKind.Sustained),
+        new("udp4-load", Tcp: false, Ipv6: false, WorkloadKind.Sustained),
+        new("udp6-load", Tcp: false, Ipv6: true, WorkloadKind.Sustained)
     ];
+
+    internal static IReadOnlyList<WorkloadScenario> Scenarios => ScenarioTable;
+
+    internal static WorkloadScenario? FindScenario(string name) =>
+        Array.Find(ScenarioTable, scenario => scenario.Name == name);
 
     internal static Task<int> RunAsync()
     {
@@ -26,13 +43,13 @@ internal static class SocketWorkload
             existing.Add(false, await ConnectAsync(false, timeout.Token));
             if (Socket.OSSupportsIPv6) existing.Add(true, await ConnectAsync(true, timeout.Token));
             Console.WriteLine("ready");
-            while (await Console.In.ReadLineAsync(timeout.Token) is { } scenario && scenario != "stop")
+            while (await Console.In.ReadLineAsync(timeout.Token) is { } name && name != "stop")
             {
-                if (!Scenarios.Contains(scenario)) throw new ArgumentException("Unknown workload scenario.");
-                var ipv6 = scenario.Contains('6');
+                var scenario = FindScenario(name) ?? throw new ArgumentException("Unknown workload scenario.");
+                var ipv6 = scenario.Ipv6;
                 if (ipv6 && !Socket.OSSupportsIPv6)
                 {
-                    Console.WriteLine(JsonSerializer.Serialize(new WorkloadResult(scenario, 0, 0, "IPv6 unavailable")));
+                    Console.WriteLine(JsonSerializer.Serialize(new WorkloadResult(name, 0, 0, "IPv6 unavailable")));
                     continue;
                 }
 
@@ -42,13 +59,13 @@ internal static class SocketWorkload
                 const int datagrams = 1024;
                 const int datagramBytes = 1024;
                 long sent;
-                if (scenario.EndsWith("existing", StringComparison.Ordinal))
+                if (scenario.Kind == WorkloadKind.ExistingConnection)
                 {
                     var pair = existing[ipv6];
                     await TransferAsync(pair.Client, pair.Server, bulkBytes, timeout.Token);
                     sent = bulkBytes;
                 }
-                else if (scenario.EndsWith("short", StringComparison.Ordinal))
+                else if (scenario.Kind == WorkloadKind.ShortConnections)
                 {
                     for (var index = 0; index < connectionCount; index++)
                     {
@@ -67,13 +84,13 @@ internal static class SocketWorkload
 
                     sent = shortBytes * connectionCount;
                 }
-                else if (scenario.EndsWith("load", StringComparison.Ordinal))
+                else if (scenario.Kind == WorkloadKind.Sustained)
                 {
                     var started = clock.GetTimestamp();
                     sent = 0;
                     do
                     {
-                        if (scenario.StartsWith("tcp", StringComparison.Ordinal))
+                        if (scenario.Tcp)
                         {
                             var pair = existing[ipv6];
                             await TransferAsync(pair.Client, pair.Server, bulkBytes, timeout.Token);
@@ -93,7 +110,7 @@ internal static class SocketWorkload
                 }
 
                 // Both socket ends belong to this worker, so each payload is sent and received once.
-                Console.WriteLine(JsonSerializer.Serialize(new WorkloadResult(scenario, sent, sent, null)));
+                Console.WriteLine(JsonSerializer.Serialize(new WorkloadResult(name, sent, sent, null)));
             }
 
             return 0;

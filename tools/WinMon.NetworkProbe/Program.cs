@@ -102,7 +102,7 @@ internal static class Program
                         var phase = await RunPhaseAsync(worker, capture, scenario, lifetime.Token);
                         phases.Add(phase);
                         Console.WriteLine(
-                            $"{scenario}: sent {phase.ObservedSent}, received {phase.ObservedReceived}, payload {phase.Workload!.PayloadSent}");
+                            $"{scenario.Name}: sent {phase.ObservedSent}, received {phase.ObservedReceived}, payload {phase.Workload!.PayloadSent}");
                     }
 
                     await worker.StandardInput.WriteLineAsync("stop");
@@ -135,44 +135,40 @@ internal static class Program
     }
 
     private static async Task<PhaseResult> RunPhaseAsync(Process worker, NetworkCapture capture,
-        string scenario, CancellationToken token)
+        WorkloadScenario scenario, CancellationToken token)
     {
         var before = capture.Snapshot();
         var performance = PerformanceMark.Now();
-        await worker.StandardInput.WriteLineAsync(scenario);
+        await worker.StandardInput.WriteLineAsync(scenario.Name);
         var resultLine = await worker.StandardOutput.ReadLineAsync(token)
                          ?? throw new IOException("Socket workload closed unexpectedly.");
         var workload = JsonSerializer.Deserialize<WorkloadResult>(resultLine)
                        ?? throw new IOException("Socket workload returned no result.");
-        var (tcp, ipv6) = ScenarioKind(scenario);
+        var (tcp, ipv6) = (scenario.Tcp, scenario.Ipv6);
         var after = await capture.DrainBytesAsync(before, tcp, ipv6, workload.PayloadSent, workload.PayloadReceived,
             token);
         var sent = NetworkCapture.Count(after, tcp, ipv6, true) - NetworkCapture.Count(before, tcp, ipv6, true);
         var received = NetworkCapture.Count(after, tcp, ipv6, false) - NetworkCapture.Count(before, tcp, ipv6, false);
-        return new PhaseResult(scenario, workload, sent, received,
+        return new PhaseResult(scenario.Name, workload, sent, received,
             after.EventsLost - before.EventsLost, after.RealTimeBuffersLost - before.RealTimeBuffersLost,
             performance.Finish());
     }
 
     internal static bool CapturePassed(bool stopped, CaptureSnapshot final, IReadOnlyList<PhaseResult> phases)
     {
-        var traffic = phases.Where(p => p.Workload is { Skipped: null }).ToArray();
+        var traffic = phases.Where(p => p.Workload is { Skipped: null })
+            .Select(p => (Phase: p, Scenario: SocketWorkload.FindScenario(p.Scenario))).ToArray();
         return stopped && final.EventsLost == 0 && final.RealTimeBuffersLost == 0 && final.PayloadPidMismatches == 0 &&
                final.UnattributedWorkerEvents == 0 && final.UnsupportedWorkerEvents == 0 &&
                final.PayloadKindsChecked == 8 &&
-               traffic.Length == SocketWorkload.Scenarios.Length &&
-               traffic.All(p => p.ObservedSent == p.Workload!.PayloadSent &&
-                                p.ObservedReceived == p.Workload.PayloadReceived) &&
-               traffic.GroupBy(p => ScenarioKind(p.Scenario)).All(group =>
+               traffic.Length == SocketWorkload.Scenarios.Count &&
+               traffic.All(p => p.Scenario is not null && p.Phase.ObservedSent == p.Phase.Workload!.PayloadSent &&
+                                p.Phase.ObservedReceived == p.Phase.Workload.PayloadReceived) &&
+               traffic.GroupBy(p => (p.Scenario!.Tcp, p.Scenario.Ipv6)).All(group =>
                    NetworkCapture.Count(final, group.Key.Tcp, group.Key.Ipv6, true) ==
-                   group.Sum(p => p.Workload!.PayloadSent) &&
+                   group.Sum(p => p.Phase.Workload!.PayloadSent) &&
                    NetworkCapture.Count(final, group.Key.Tcp, group.Key.Ipv6, false) ==
-                   group.Sum(p => p.Workload!.PayloadReceived));
-    }
-
-    private static (bool Tcp, bool Ipv6) ScenarioKind(string scenario)
-    {
-        return (scenario.StartsWith("tcp", StringComparison.Ordinal), scenario.Contains('6'));
+                   group.Sum(p => p.Phase.Workload!.PayloadReceived));
     }
 
     private static async Task StopWorkerAsync(Process worker)

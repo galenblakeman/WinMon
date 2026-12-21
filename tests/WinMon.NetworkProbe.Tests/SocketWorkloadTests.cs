@@ -8,13 +8,24 @@ namespace WinMon.NetworkProbe.Tests;
 [NonParallelizable]
 public sealed class SocketWorkloadTests
 {
+    private static readonly (string Name, bool Ipv6, int Bytes)[] ExpectedScenarios =
+    [
+        ("tcp4-existing", false, 16 * 1024 * 1024), ("tcp6-existing", true, 16 * 1024 * 1024),
+        ("tcp4-short", false, 32 * 4096), ("tcp6-short", true, 32 * 4096),
+        ("udp4", false, 1024 * 1024), ("udp6", true, 1024 * 1024),
+        ("tcp4-load", false, 32 * 1024 * 1024), ("tcp6-load", true, 32 * 1024 * 1024),
+        ("udp4-load", false, 2 * 1024 * 1024), ("udp6-load", true, 2 * 1024 * 1024)
+    ];
+
     [Test]
     [Category("Integration")]
     public async Task Scenarios_TransferTheReportedPayloadAndStopCleanly()
     {
         var input = Console.In;
         var output = Console.Out;
-        using var commands = new StringReader(string.Join('\n', SocketWorkload.Scenarios.Append("stop")));
+        var names = ExpectedScenarios.Select(scenario => scenario.Name).ToArray();
+        Assert.That(SocketWorkload.Scenarios.Select(scenario => scenario.Name), Is.EqualTo(names));
+        using var commands = new StringReader(string.Join('\n', names.Append("stop")));
         using var report = new StringWriter();
         try
         {
@@ -31,10 +42,10 @@ public sealed class SocketWorkloadTests
         var lines = report.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.That(lines[0], Is.EqualTo("ready"));
         var results = lines.Skip(1).Select(line => JsonSerializer.Deserialize<WorkloadResult>(line)!).ToArray();
-        Assert.That(results.Select(result => result.Scenario), Is.EqualTo(SocketWorkload.Scenarios));
-        foreach (var result in results)
+        Assert.That(results.Select(result => result.Scenario), Is.EqualTo(names));
+        foreach (var (result, expected) in results.Zip(ExpectedScenarios))
         {
-            if (result.Scenario.Contains('6') && !Socket.OSSupportsIPv6)
+            if (expected.Ipv6 && !Socket.OSSupportsIPv6)
             {
                 Assert.That(result.Skipped, Is.EqualTo("IPv6 unavailable"));
                 Assert.That(result.PayloadSent, Is.Zero);
@@ -42,17 +53,10 @@ public sealed class SocketWorkloadTests
                 continue;
             }
 
-            var load = result.Scenario.EndsWith("load", StringComparison.Ordinal);
-            var batchBytes = result.Scenario.EndsWith("existing", StringComparison.Ordinal) ||
-                             (load && result.Scenario.StartsWith("tcp", StringComparison.Ordinal))
-                ? 16 * 1024 * 1024
-                : result.Scenario.EndsWith("short", StringComparison.Ordinal)
-                    ? 32 * 4096
-                    : 1024 * 1024;
             Assert.Multiple(() =>
             {
                 Assert.That(result.Skipped, Is.Null, result.Scenario);
-                Assert.That(result.PayloadSent, Is.EqualTo(load ? 2 * batchBytes : batchBytes), result.Scenario);
+                Assert.That(result.PayloadSent, Is.EqualTo(expected.Bytes), result.Scenario);
                 Assert.That(result.PayloadReceived, Is.EqualTo(result.PayloadSent), result.Scenario);
             });
         }

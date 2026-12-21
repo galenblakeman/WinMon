@@ -90,7 +90,7 @@ public sealed class ProbeResultTests
 
     private static PhaseResult[] CompletePhases()
     {
-        return SocketWorkload.Scenarios.Select(scenario =>
+        return SocketWorkload.Scenarios.Select(scenario => scenario.Name).Select(scenario =>
             new PhaseResult(scenario, new WorkloadResult(scenario, 10, 20, null), 10, 20, 0, 0,
                 new PerformanceReading(0, 0, 0, 0))).ToArray();
     }
