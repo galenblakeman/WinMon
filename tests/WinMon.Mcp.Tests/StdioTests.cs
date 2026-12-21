@@ -45,6 +45,8 @@ public sealed class StdioTests
             "read_incident_bundle", "compare_incident_bundles",
             "get_resource_trends", "get_recorder_status", "get_resource_trend_summary", "get_detailed_history",
             "get_live_resource_health", "diagnose_system", "record_incident",
+            "get_system_events", "get_network_reliability", "get_process_signature", "get_rolling_usage", "get_port_owner",
+            "get_startup_apps", "get_capture_rules",
             "start_incident_watch", "get_incident_watch_status", "stop_incident_watch"
         }));
         Assert.That(tools.Where(tool => tool.Name is not ("record_incident" or "start_incident_watch" or

@@ -3203,4 +3203,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="PopOutInactive" xml:space="preserve"><value>Неактивно</value></data>
   <data name="PopOutIo" xml:space="preserve"><value>Ввод-вывод процесса</value></data>
   <data name="PopOutResidentMemory" xml:space="preserve"><value>В ОЗУ</value></data>
+  <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Записывать следующие {0} секунд и сохранять инцидент локально только при выполнении этого условия: {1}</value></data>
+  <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>Во время записи условие не выполнено. Инцидент не сохранён.</value></data>
+  <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Укажите окно записи от 1 до 300 секунд, длительность в пределах этого окна и порог от 1 до 100%.</value></data>
 </root>

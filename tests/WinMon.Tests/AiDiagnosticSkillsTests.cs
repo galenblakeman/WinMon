@@ -4,11 +4,28 @@ using NUnit.Framework;
 using WinMon.Ai;
 using WinMon.Monitoring;
 using WinMon.Resources;
+using WinMon.TestFixtures;
 
 namespace WinMon.Tests;
 
 public sealed class AiDiagnosticSkillsTests
 {
+    [Test]
+    public void SharedParityFixtureRetainsIdenticalEventAndProbeEvidence()
+    {
+        var start = AiMcpParityFixture.Start;
+        var end = AiMcpParityFixture.End;
+        var events = AiSystemEvents.Format(AiMcpParityFixture.Events, start, end);
+        Assert.That(events, Does.Contain(Strings.Format(Strings.AiSystemEventRow,
+            Strings.AiSystemEventUnexpectedShutdown, 2, AiSkillData.Timestamp(start.AddMinutes(1))))
+            .And.Not.Contain("private evidence").And.Not.Contain(Strings.AiSystemEventsPartial));
+        var probes = AiNetworkReliability.Capture(AiMcpParityFixture.Probes(), [], start, end);
+        Assert.That(probes, Does.Contain(Strings.Format(Strings.AiProbeSummary, 1, 2, 1, 0, "30.0", "40"))
+            .And.Contain(Strings.Format(Strings.AiHistoryTrendCoverage, AiSkillData.Timestamp(start),
+                AiSkillData.Timestamp(start.AddMinutes(3)), 3))
+            .And.Not.Contain("private.example"));
+    }
+
     private static readonly DateTimeOffset Now = new(2026, 12, 19, 18, 0, 45, TimeSpan.Zero);
 
     [TestCase("""{"scope":"history","history_interval":true,"metric":"paging"}""",

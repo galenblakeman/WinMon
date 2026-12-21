@@ -3203,4 +3203,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="PopOutInactive" xml:space="preserve"><value>不活跃</value></data>
   <data name="PopOutIo" xml:space="preserve"><value>进程 I/O</value></data>
   <data name="PopOutResidentMemory" xml:space="preserve"><value>在内存中</value></data>
+  <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>记录接下来的 {0} 秒，仅在满足以下条件时将事件保存在本地：{1}</value></data>
+  <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>记录期间未满足条件。未保存事件。</value></data>
+  <data name="AiConditionalRecordingRange" xml:space="preserve"><value>请使用 1–300 秒的记录窗口、窗口内的持续时间，以及 1–100% 的阈值。</value></data>
 </root>

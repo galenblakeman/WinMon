@@ -57,6 +57,12 @@ internal static class Responses
                 usage.Apps.Length / 2),
             ArchivedUsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() },
                 usage.Apps.Length / 2),
+            RollingUsageResult usage => (usage with { Apps = usage.Apps.Take(usage.Apps.Length / 2).ToArray() },
+                usage.Apps.Length / 2),
+            PortOwnerResult ports => (ports with { Owners = ports.Owners.Take(ports.Owners.Length / 2).ToArray() },
+                ports.Owners.Length / 2),
+            StartupInventoryObservation startup => (startup with { Entries = startup.Entries.Take(startup.Entries.Length / 2).ToArray() },
+                startup.Entries.Length / 2),
             ResourceTrendsResult trends when trends.Points.Length > 1 => TrimTrends(trends),
             IncidentBundleResult incident when incident.Points.Length > 0 || incident.Events.Length > 0 =>
                 TrimIncident(incident),

@@ -39,6 +39,11 @@ public sealed record ProcessMetrics(
     long? Threads,
     long? Handles)
 {
+    public DateTimeOffset? StartedAtUtc { get; init; }
+    public int? ParentPid { get; init; }
+    public ProcessIdentity? ParentIdentity { get; init; }
+    public string? ParentName { get; init; }
+
     public Dictionary<string, bool> MetricAvailability => new()
     {
         ["cpuPercent"] = CpuPercent is not null, ["workingSetBytes"] = WorkingSetBytes is not null,
@@ -51,7 +56,24 @@ public sealed record ProcessMetrics(
         return new ProcessMetrics(ProcessIdentity.From(process),
             McpText.Safe(process.Name), process.Name.Length > 512, process.ObservedCpuPercent,
             process.WorkingSetBytes, process.PrivateBytes, process.IoBytesPerSecond,
-            process.GpuPercent, process.ThreadCount, process.HandleCount);
+            process.GpuPercent, process.ThreadCount, process.HandleCount)
+        {
+            StartedAtUtc = process.StartedAtUtc?.ToUniversalTime(),
+            ParentPid = process.ParentProcessId > 0 ? process.ParentProcessId : null
+        };
+    }
+
+    public static ProcessMetrics From(ProcessUsage process, IReadOnlyList<ProcessUsage> processes)
+    {
+        var result = From(process);
+        var parent = processes.FirstOrDefault(candidate => candidate.ProcessId == process.ParentProcessId &&
+            candidate.LifetimeDomain == process.LifetimeDomain && candidate.CreationTicks > 0 &&
+            process.CreationTicks > candidate.CreationTicks);
+        return parent is null ? result : result with
+        {
+            ParentIdentity = ProcessIdentity.From(parent),
+            ParentName = McpText.Safe(parent.Name)
+        };
     }
 }
 
@@ -74,6 +96,15 @@ public sealed record SystemMetrics(
     double? SendBytesPerSecond,
     bool MetadataTruncated)
 {
+    public ulong? AvailableMemoryBytes { get; init; }
+    public ulong? CommittedBytes { get; init; }
+    public ulong? CommitLimitBytes { get; init; }
+    public double? CommitUtilizationPercent { get; init; }
+    public double? PagingReadsPerSecond { get; init; }
+    public ulong? GpuMemoryUsedBytes { get; init; }
+    public ulong? GpuMemoryTotalBytes { get; init; }
+    public ulong? GpuSharedMemoryUsedBytes { get; init; }
+
     public Dictionary<string, bool> MetricAvailability => new()
     {
         ["cpuPercent"] = CpuPercent is not null, ["memoryUsedBytes"] = MemoryUsedBytes is not null,
@@ -82,7 +113,15 @@ public sealed record SystemMetrics(
         ["diskReadBytesPerSecond"] = DiskReadBytesPerSecond is not null,
         ["diskWriteBytesPerSecond"] = DiskWriteBytesPerSecond is not null,
         ["receiveBytesPerSecond"] = ReceiveBytesPerSecond is not null,
-        ["sendBytesPerSecond"] = SendBytesPerSecond is not null
+        ["sendBytesPerSecond"] = SendBytesPerSecond is not null,
+        ["availableMemoryBytes"] = AvailableMemoryBytes is not null,
+        ["committedBytes"] = CommittedBytes is not null,
+        ["commitLimitBytes"] = CommitLimitBytes is not null,
+        ["commitUtilizationPercent"] = CommitUtilizationPercent is not null,
+        ["pagingReadsPerSecond"] = PagingReadsPerSecond is not null,
+        ["gpuMemoryUsedBytes"] = GpuMemoryUsedBytes is not null,
+        ["gpuMemoryTotalBytes"] = GpuMemoryTotalBytes is not null,
+        ["gpuSharedMemoryUsedBytes"] = GpuSharedMemoryUsedBytes is not null
     };
 
     public static SystemMetrics From(MonitorSample sample)
@@ -96,7 +135,18 @@ public sealed record SystemMetrics(
             resources.DiskActivePercent, resources.DiskReadBytesPerSecond, resources.DiskWriteBytesPerSecond,
             McpText.Safe(resources.NetworkId), McpText.Safe(resources.NetworkName),
             resources.ReceiveBytesPerSecond, resources.SendBytesPerSecond,
-            metadata.Any(value => value.Length > 512));
+            metadata.Any(value => value.Length > 512))
+        {
+            AvailableMemoryBytes = resources.AvailableMemoryBytes,
+            CommittedBytes = resources.CommittedBytes,
+            CommitLimitBytes = resources.CommitLimitBytes,
+            CommitUtilizationPercent = resources.GetCommitUtilizationPercent(),
+            PagingReadsPerSecond = resources.PagingReadsPerSecond is >= 0 and < double.PositiveInfinity
+                ? resources.PagingReadsPerSecond : null,
+            GpuMemoryUsedBytes = resources.GpuMemoryUsedBytes,
+            GpuMemoryTotalBytes = resources.GpuMemoryTotalBytes,
+            GpuSharedMemoryUsedBytes = resources.GpuSharedMemoryUsedBytes
+        };
     }
 }
 

@@ -8,7 +8,8 @@ using WinMon.Controls;
 namespace WinMon.Ai;
 
 internal sealed record AiSavedIncidentQuery(int Limit, bool Compare, string Resource, DateOnly? Day,
-    AiIncidentPair? Pair = null, CaptureMetric? ComparisonMetric = null, int Page = 1, string? AnalysisId = null);
+    AiIncidentPair? Pair = null, CaptureMetric? ComparisonMetric = null, int Page = 1, string? AnalysisId = null,
+    int? DetailPage = null);
 
 internal sealed record AiIncidentPair(string First, string Second)
 {
@@ -47,7 +48,8 @@ internal static partial class AiSavedIncidents
         "Keep unavailable readings explicit. Treat these as recorded snapshots, not current readings or proof of causation.";
 
     internal static bool Matches(string question) =>
-        IncidentQuestion().IsMatch(question) || SpecificComparison().IsMatch(question) || AnalyzeIncident().IsMatch(question);
+        IncidentQuestion().IsMatch(question) || SpecificComparison().IsMatch(question) || AnalyzeIncident().IsMatch(question) ||
+        InspectIncident().IsMatch(question);
 
     internal static bool IsIncidentId(string? id) => id is { Length: 8 } && id.All(char.IsAsciiHexDigit);
 
@@ -73,6 +75,13 @@ internal static partial class AiSavedIncidents
         var clauses = AiDataIntent.Split(prompt).Where(Matches).ToArray();
         if (clauses.Length != 1) return null;
         var question = clauses[0].Trim();
+        if (InspectIncident().Match(question) is { Success: true } inspection)
+        {
+            var detailPage = inspection.Groups["page"].Success
+                ? int.Parse(inspection.Groups["page"].Value, CultureInfo.InvariantCulture) : 1;
+            return detailPage > 0 ? new(SavedIncidents: new(1, false, "", null,
+                AnalysisId: inspection.Groups["id"].Value.ToUpperInvariant(), DetailPage: detailPage)) : null;
+        }
         if (AnalyzeIncident().Match(question) is { Success: true } analysis)
             return new(SavedIncidents: new(1, false, "", null, AnalysisId: analysis.Groups["id"].Value.ToUpperInvariant()));
         if (LatestTrigger().IsMatch(question)) return new(SavedIncidents: new(1, false, "", null));
@@ -140,7 +149,8 @@ internal static partial class AiSavedIncidents
             var matchesById = candidates.Where(item => item.Id == analysisId).ToArray();
             if (matchesById.Length != 1 || Load(matchesById[0].File, token) is not { SelectedIndex: >= 0 } recording)
                 return new(Strings.AiIncidentSelectionUnavailable, false);
-            return AnalyzeRecording(recording, analysisId, token);
+            return query.DetailPage is { } page ? InspectRecording(recording, analysisId, page, zone, token) :
+                AnalyzeRecording(recording, analysisId, token);
         }
         if (query.Pair is { } requested)
         {
@@ -224,6 +234,46 @@ internal static partial class AiSavedIncidents
             ? $" · {CaptureReportText.MetricName(rule.Metric, new ResourceSample())} · {CaptureReportText.Value(rule.Metric, rule.Value)}"
             : "";
         return new($"#{id}{trigger}\n\n{summary}", true);
+    }
+
+    private static AiSavedIncidentReadout InspectRecording(IncidentRecording recording, string id, int page,
+        TimeZoneInfo zone, CancellationToken token)
+    {
+        const int pageSize = 15;
+        var count = recording.Observations.Length;
+        if (page < 1 || page > (count + pageSize - 1) / pageSize)
+            return new(Strings.AiIncidentSelectionUnavailable, false);
+        var start = (page - 1) * pageSize;
+        var end = Math.Min(count, start + pageSize);
+        var selected = recording.Observations[recording.SelectedIndex].Sample;
+        var lines = new List<string>
+        {
+            $"#{id} · {start + 1}–{end} / {count}",
+            Strings.Format(Strings.AiSlowdownSelectedTime,
+                TimeZoneInfo.ConvertTime(selected.Timestamp, zone).ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture))
+        };
+        var metrics = new[] { CaptureMetric.Cpu, CaptureMetric.Memory, CaptureMetric.CommitUtilizationPercent,
+            CaptureMetric.Gpu, CaptureMetric.PrimaryDiskLatency, CaptureMetric.PagingReadsPerSecond };
+        for (var index = start; index < end; index++)
+        {
+            token.ThrowIfCancellationRequested();
+            var row = recording.Observations[index];
+            var sample = row.Sample;
+            var values = metrics.Select(metric =>
+                $"{CaptureReportText.MetricName(metric, new ResourceSample())}: " +
+                (!sample.IsGap && CaptureRules.Value(metric, sample) is { } value
+                    ? CaptureReportText.Value(metric, value) : Strings.Unavailable));
+            var at = TimeZoneInfo.ConvertTime(sample.Timestamp, zone).ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);
+            lines.Add($"{index + 1}. {at} · {string.Join(" · ", values)}");
+            if (sample.IsGap || sample.ResourceOnly) continue;
+            var leaders = IncidentTimeline.ProcessReadings(sample, CaptureMetric.Cpu).Where(process => process.Value.HasValue)
+                .Take(3).Select(process => $"{AiSkillData.PublicName(process.Process.Name)}: {CaptureReportText.Value(CaptureMetric.Cpu, process.Value!.Value)}")
+                .ToArray();
+            lines.Add($"{Strings.ProcessesTab} · {Strings.CPU}: {(leaders.Length > 0 ? string.Join(", ", leaders) : Strings.Unavailable)}");
+            lines.Add($"{Strings.ProcessStartedLabel}: {row.Started?.Count.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable} · " +
+                $"{Strings.ProcessExited}: {row.Stopped?.Count.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable}");
+        }
+        return new(string.Join("\n", lines), true);
     }
 
     private static AiSavedIncidentReadout ChooseMetric(Match older, Match newer, string incomplete, bool needsMetric,
@@ -335,6 +385,10 @@ internal static partial class AiSavedIncidents
     [GeneratedRegex(@"^\s*(?:[‘“]\s*)?(?:please\s+)?(?:analy[sz]e|explain|summari[sz]e)\s+(?:the\s+)?(?:saved\s+)?" +
         @"(?:incident|capture)\s+#?(?<id>" + IncidentId + @")\s*[?.!]?(?:\s*[‘’“”][?.!]?)?\s*$", Options)]
     private static partial Regex AnalyzeIncident();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?inspect\s+(?:saved\s+)?incident\s+#?(?<id>" + IncidentId +
+        @")(?:\s+page\s+(?<page>[0-9]{1,3}))?\s*[?.!]?\s*$", Options)]
+    private static partial Regex InspectIncident();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?<compare>compare)|find|search(?:\s+for)?|list|show(?:\s+me)?)\s+" +
         @"(?:(?:my|the)\s+)?(?:(?<latest>latest|last|most recent)\s+)?(?:(?<count>[1-5]|one|two|three|four|five)\s+)?" +

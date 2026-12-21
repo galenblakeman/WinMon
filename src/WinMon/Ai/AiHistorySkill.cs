@@ -64,7 +64,8 @@ internal static class AiHistorySkill
         var end = requestedEnd <= now ? requestedEnd : now;
         if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
             AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
-            AiSkillMetric.Commit or AiSkillMetric.Gpu)
+            AiSkillMetric.Commit or AiSkillMetric.Gpu or AiSkillMetric.PrimaryDiskTemperature or
+            AiSkillMetric.SecondaryDiskTemperature or AiSkillMetric.CpuPerformanceLimited or AiSkillMetric.GpuThermalLimited)
             return await CaptureRollingPeaksAsync(start, end, zone, samples, trends, peakMetric,
                 token, readBackgroundSamples, readBackgroundTrends, addChart: addChart, addLead: addLead).ConfigureAwait(false);
 
@@ -154,6 +155,18 @@ internal static class AiHistorySkill
                 ResourceTrendMetric.PagingReadsPerSecond, Strings.CaptureReadsPerSecond),
             AiSkillMetric.Commit => new Metric(Strings.DetailCommittedLimit, CaptureMetric.CommitUtilizationPercent,
                 ResourceTrendMetric.CommitUtilizationPercent),
+            AiSkillMetric.PrimaryDiskTemperature => new Metric(
+                CaptureReportText.MetricName(CaptureMetric.PrimaryDiskTemperature, new()), CaptureMetric.PrimaryDiskTemperature,
+                ResourceTrendMetric.PrimaryDiskTemperature, "°C"),
+            AiSkillMetric.SecondaryDiskTemperature => new Metric(
+                CaptureReportText.MetricName(CaptureMetric.SecondaryDiskTemperature, new()), CaptureMetric.SecondaryDiskTemperature,
+                ResourceTrendMetric.SecondaryDiskTemperature, "°C"),
+            AiSkillMetric.CpuPerformanceLimited => new Metric(
+                CaptureReportText.MetricName(CaptureMetric.CpuPerformanceLimited, new()), CaptureMetric.CpuPerformanceLimited,
+                ResourceTrendMetric.CpuPerformanceLimited),
+            AiSkillMetric.GpuThermalLimited => new Metric(
+                CaptureReportText.MetricName(CaptureMetric.GpuThermalLimited, new()), CaptureMetric.GpuThermalLimited,
+                ResourceTrendMetric.GpuThermalLimited),
             _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
         };
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
@@ -216,13 +229,14 @@ internal static class AiHistorySkill
                     continue;
                 var device = metric.Recent switch
                 {
-                    CaptureMetric.Gpu => sample.Resources.GpuName,
-                    CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency => sample.Resources.DiskName,
-                    CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency => sample.Resources.SecondaryDiskName,
+                    CaptureMetric.Gpu or CaptureMetric.GpuThermalLimited => sample.Resources.GpuName,
+                    CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.PrimaryDiskTemperature => sample.Resources.DiskName,
+                    CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency or CaptureMetric.SecondaryDiskTemperature => sample.Resources.SecondaryDiskName,
                     _ => ""
                 };
                 Keep(RollingUsageArchive.CompletedMinuteEnd(sample.Timestamp),
                     new(value, sample.Timestamp, device, background ? null : sample, background,
+                        ThermalMetrics.IsThermal(metric.Recent) ? ThermalMetrics.Identity(metric.Recent, sample.Resources) :
                         metric.Recent == CaptureMetric.Gpu ? sample.Resources.GpuId : device));
                 if (sample.Timestamp > start)
                     sampleCoverage.Add(metric.Recent == CaptureMetric.Cpu ? CpuOnly(sample, start) :
@@ -302,6 +316,7 @@ internal static class AiHistorySkill
         {
             CommittedBytes = resources.CommittedBytes, CommitLimitBytes = resources.CommitLimitBytes
         },
+        _ when ThermalMetrics.IsThermal(metric) => resources,
         _ => new()
     };
 
@@ -332,6 +347,14 @@ internal static class AiHistorySkill
                 Stamp(last < end ? last : end, zone), peaks.Count)
         };
         if (coverage is not null) lines.Add(coverage);
+        if (metric.Recent is CaptureMetric.CpuPerformanceLimited or CaptureMetric.GpuThermalLimited)
+        {
+            var peak = peaks.MaxBy(pair => pair.Value.Value);
+            lines.Add($"{metric.Label} · {CaptureReportText.Value(metric.Recent, peak.Value.Value)} " +
+                $"({Stamp(peak.Value.At ?? peak.Key, zone)})");
+            if (peak.Value.Value > 0) addLead?.Invoke(new(peak.Value.At ?? peak.Key, metric.Recent, null));
+            return string.Join("\n", lines);
+        }
         if (metric.Recent is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk || CaptureRules.IsDiskLatency(metric.Recent))
             lines.Add(Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations);
         AiLead? lead = null;

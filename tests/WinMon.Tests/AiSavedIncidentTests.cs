@@ -54,6 +54,26 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     [Test]
+    public void AskAiInspectsOnlyRequestedIncidentPage()
+    {
+        var at = DateTimeOffset.UtcNow.AddHours(-1);
+        Directory.CreateDirectory(_directory);
+        var path = Path.Combine(_directory, "private-timeline.wmincident");
+        var observations = Enumerable.Range(0, 17).Select(i =>
+            new IncidentObservation(new MonitorSample(at.AddSeconds(i), i + 20, [], 0), null, [], null, null)).ToArray();
+        new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, CaptureMetric.Cpu, 12).Save(path);
+        var id = AiSavedIncidents.IdFor(new(path, File.GetLastWriteTimeUtc(path)));
+        var prompt = $"Inspect incident #{id} page 2";
+        Assert.That(AiDataIntent.Identify(prompt).Sources, Is.EqualTo(AiDataSources.SavedIncidents));
+        var query = AiSavedIncidents.Resolve(prompt, DateTimeOffset.UtcNow, TimeZoneInfo.Utc)!.Value.SavedIncidents!;
+        var result = AiSavedIncidents.Read(_directory, query, TimeZoneInfo.Utc, default);
+        Assert.That(result.HasData, Is.True);
+        Assert.That(result.Text, Does.Contain("16–17 / 17").And.Contain("35.0%").And.Contain("36.0%")
+            .And.Not.Contain("20.0%").And.Not.Contain("private-timeline"));
+        Assert.That(AiSavedIncidents.Read(_directory, query with { DetailPage = 3 }, TimeZoneInfo.Utc, default).HasData, Is.False);
+    }
+
+    [Test]
     [SetCulture("en-US")]
     public void AskAiComparesLatestMatchingSavedIncidentsOnlyAfterCloudApproval()
     {

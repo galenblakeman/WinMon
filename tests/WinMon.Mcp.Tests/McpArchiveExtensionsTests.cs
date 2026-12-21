@@ -142,6 +142,12 @@ public sealed class McpArchiveExtensionsTests
         });
         var second = Json(await tools.GetDetailedHistory(Start, Start.AddSeconds(4), "Cpu", offset: 2, filePath: file));
         Assert.That(second.GetProperty("data").GetProperty("points")[0].GetProperty("index").GetInt32(), Is.EqualTo(2));
+        var filtered = Json(await tools.GetDetailedHistory(Start, Start.AddSeconds(4), "Cpu", filePath: file,
+            application: "worker"));
+        Assert.That(filtered.GetProperty("data").GetProperty("points")[0].GetProperty("processes").GetArrayLength(), Is.EqualTo(1));
+        var noMatch = Json(await tools.GetDetailedHistory(Start, Start.AddSeconds(4), "Cpu", filePath: file,
+            application: "private-secret"));
+        Assert.That(noMatch.GetProperty("data").GetProperty("points")[0].GetProperty("processes").GetArrayLength(), Is.Zero);
     }
 
     [Test]
@@ -151,6 +157,7 @@ public sealed class McpArchiveExtensionsTests
         var tools = new DiagnosticTools(owner);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddHours(2))).IsError, Is.True);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), "Process")).IsError, Is.True);
+        Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), pid: 42)).IsError, Is.True);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), filePath: "history.txt")).IsError,
             Is.True);
     }

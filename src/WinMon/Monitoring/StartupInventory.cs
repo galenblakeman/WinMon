@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using MonCore.Windows.Monitoring;
 using WinMon.Shortcuts;
 
 namespace WinMon.Monitoring;
@@ -19,22 +20,12 @@ internal sealed record StartupInventoryResult(IReadOnlyList<StartupEntry> Entrie
 
 internal static class StartupInventory
 {
-    private const string RunPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string Run32Path = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
-    private const string ApprovalPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
-
     internal static StartupInventoryResult Read()
     {
-        var entries = new List<StartupEntry>();
-        var complete = ReadRun(Registry.CurrentUser, StartupSource.UserRun, entries);
-        complete &= ReadRun(Registry.LocalMachine, StartupSource.MachineRun, entries);
-        complete &= ReadRun(Registry.LocalMachine, StartupSource.MachineRun, entries, Run32Path);
-        complete &= ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-            Registry.CurrentUser, StartupSource.UserFolder, entries);
-        complete &= ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup),
-            Registry.LocalMachine, StartupSource.MachineFolder, entries);
+        var inventory = WindowsStartupInventory.Read();
         return new StartupInventoryResult(
-            entries.Select(WithMetadata).OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(), complete);
+            inventory.Entries.Select(Convert).Select(WithMetadata).OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(),
+            inventory.Complete);
     }
 
     internal static StartupEntry WithMetadata(StartupEntry entry)
@@ -72,75 +63,24 @@ internal static class StartupInventory
     }
 
     internal static bool ReadRun(RegistryKey hive, StartupSource source, List<StartupEntry> entries,
-        string path = RunPath)
+        string path = WindowsStartupInventory.RunPath)
     {
-        try
-        {
-            using var key = hive.OpenSubKey(path, false);
-            if (key is null) return true;
-            foreach (var name in key.GetValueNames())
-            {
-                if (key.GetValue(name) is not string command || string.IsNullOrWhiteSpace(command)) continue;
-                entries.Add(new StartupEntry(name, source, command, $"{hive.Name}\\{path}",
-                    State: ReadApprovalState(hive, path == Run32Path ? "Run32" : "Run", name)));
-            }
-            return true;
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
-        {
-            return false;
-        }
+        var registrations = new List<WindowsStartupRegistration>();
+        var complete = WindowsStartupInventory.ReadRun(hive, (WindowsStartupSource)source, registrations, path);
+        entries.AddRange(registrations.Select(Convert));
+        return complete;
     }
 
     internal static bool ReadFolder(string path, RegistryKey hive, StartupSource source, List<StartupEntry> entries)
     {
-        if (string.IsNullOrWhiteSpace(path)) return true;
-        try
-        {
-            foreach (var file in Directory.EnumerateFiles(path))
-            {
-                if (Path.GetFileName(file).Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
-                entries.Add(new StartupEntry(Path.GetFileNameWithoutExtension(file), source, file, path,
-                    State: ReadApprovalState(hive, "StartupFolder", Path.GetFileName(file))));
-            }
-            return true;
-        }
-        catch (DirectoryNotFoundException)
-        {
-            return true;
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
-        {
-            return false;
-        }
+        var registrations = new List<WindowsStartupRegistration>();
+        var complete = WindowsStartupInventory.ReadFolder(path, hive, (WindowsStartupSource)source, registrations);
+        entries.AddRange(registrations.Select(Convert));
+        return complete;
     }
 
-    private static StartupState ReadApprovalState(RegistryKey hive, string category, string name)
-    {
-        try
-        {
-            using var approval = hive.OpenSubKey(ApprovalPath + category, false);
-            if (approval is null || !approval.GetValueNames().Contains(name, StringComparer.OrdinalIgnoreCase))
-                return StartupState.Enabled;
-            return DecodeApprovalState(approval.GetValue(name) as byte[]);
-        }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
-        {
-            return StartupState.Unknown;
-        }
-    }
+    internal static StartupState DecodeApprovalState(byte[]? data) => (StartupState)WindowsStartupInventory.DecodeApprovalState(data);
 
-    // Explorer's StartupApproved format is undocumented. Decode only the two observed state bytes;
-    // leave other values unknown rather than presenting a guess as Windows' decision.
-    internal static StartupState DecodeApprovalState(byte[]? data)
-    {
-        if (data is not { Length: >= 4 } || data[1] != 0 || data[2] != 0 || data[3] != 0)
-            return StartupState.Unknown;
-        return data[0] switch
-        {
-            0x02 => StartupState.Enabled,
-            0x03 => StartupState.Disabled,
-            _ => StartupState.Unknown
-        };
-    }
+    private static StartupEntry Convert(WindowsStartupRegistration entry) =>
+        new(entry.Name, (StartupSource)entry.Source, entry.Command, entry.Location, State: (StartupState)entry.State);
 }

@@ -72,7 +72,7 @@ public sealed class AiSystemHealthTests
     }
 
     [Test]
-    public void GpuOnlyHealthUsesTheFreshSelectedAdapterWithoutTheCpuSensorService()
+    public void GpuOnlyHealthReportsAllAdaptersWithoutAssigningSelectedClockToOthers()
     {
         var readings = new ResourceSample
         {
@@ -92,12 +92,13 @@ public sealed class AiSystemHealthTests
             .And.Contain($"{Strings.DetailClockSpeed} · {GaugeReadoutText.GpuClock(1675)}")
             .And.Contain($"{Strings.AiGpuAdapterWarningTemperature} · {Strings.Format(Strings.TemperatureCelsiusValue, 83)}")
             .And.Contain($"{Strings.AiGpuAdapterMaximumTemperature} · {Strings.Format(Strings.TemperatureCelsiusValue, 95)}")
-            .And.Not.Contain(Strings.Format(Strings.TemperatureCelsiusValue, 99))
-            .And.Not.Contain(Strings.Format(Strings.TemperatureFanRpmValue, 915)));
+            .And.Contain($"{Strings.GPU} (Other GPU) · {Strings.DetailTemperature} · {Strings.Format(Strings.TemperatureCelsiusValue, 99)}")
+            .And.Contain($"{Strings.GPU} (Other GPU) · {Strings.DetailFanSpeed} · {Strings.Format(Strings.TemperatureFanRpmValue, 915)}")
+            .And.Contain($"{Strings.GPU} (Other GPU) · {Strings.DetailClockSpeed} · {Strings.Unavailable}"));
         Assert.That(AiSystemHealth.Capture(sample, Now.AddSeconds(4), null, false, false), Is.Null);
         Assert.That(AiSystemHealth.Capture(sample with
             { Resources = readings with { GpuId = "missing", GpuGraphicsClockMhz = null } },
-            Now, null, false, false), Is.Null);
+            Now, null, false, false), Does.Contain("Other GPU"));
     }
 
     [Test]

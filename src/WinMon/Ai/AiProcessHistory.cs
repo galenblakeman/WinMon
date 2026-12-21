@@ -79,6 +79,11 @@ internal static partial class AiProcessHistory
             AddMetric(lines, readings, Strings.CPU, process => Percent(process.ObservedCpuPercent), FormatPercent);
             AddMetric(lines, readings, Strings.GPU, process => Percent(process.GpuPercent), FormatPercent);
             AddMetric(lines, readings, Strings.ResidentMemory, process => process.WorkingSetBytes, UsageText.Bytes);
+            AddMetric(lines, readings, Strings.ProcessPrivateMemoryLabel, process => process.PrivateBytes, UsageText.Bytes);
+            AddMetric(lines, readings, Strings.Threads, process => process.ThreadCount,
+                value => value.ToString("N1", CultureInfo.CurrentCulture));
+            AddMetric(lines, readings, Strings.Handles, process => process.HandleCount,
+                value => value.ToString("N1", CultureInfo.CurrentCulture));
             AddMetric(lines, readings, Strings.ReadWriteIO, process => process.IoBytesPerSecond,
                 value => UsageText.Bytes(value) + "/s");
         }

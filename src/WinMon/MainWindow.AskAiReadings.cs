@@ -233,6 +233,10 @@ public partial class MainWindow
 
         private async Task<string?> ReadLiveDataAsync(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
         {
+            if (selection.Sources == AiDataSources.SamplePerformance)
+                return RecordSnapshot(await SamplePerformanceAsync(selection), history: true);
+            if (selection.Sources == AiDataSources.RecorderStatus)
+                return RecordSnapshot(await ReadRecorderStatusAsync(now), history: true);
             if (selection.Sources == AiDataSources.HardwareInfo)
                 return RecordSnapshot(await AiHardwareSkill.ReadAsync(operation.Token, overrides.Hardware));
             if (selection.Sources == AiDataSources.DiskCapacity)
@@ -303,6 +307,83 @@ public partial class MainWindow
             var temperature = window._diagnosticMode ? sample?.Resources.CpuTemperature : window._cpuTemperature?.Reading;
             var enabled = window._preferences.CpuTemperatureMonitoringEnabled || window._diagnosticMode && temperature is not null;
             return RecordSnapshot(AiSystemHealth.Capture(sample, DateTimeOffset.UtcNow, temperature, enabled, window._viewPaused));
+        }
+
+        private async Task<string?> SamplePerformanceAsync(AiSkillRequest request)
+        {
+            if (request.DurationSeconds is not (>= 1 and <= 60)) return null;
+            var token = operation.Token;
+            var start = operation.Clock.GetUtcNow();
+            var end = start.AddSeconds(request.DurationSeconds.Value);
+            ProcessLifetimeIdentity? identity = null;
+            if (request.ProcessId is { } pid)
+            {
+                var current = window.Session.LatestFull;
+                var process = current is not null && AiCurrentReadings.IsFresh(current, start)
+                    ? current.Processes.FirstOrDefault(row => row.ProcessId == pid && row.CreationTicks > 0) : null;
+                if (process is null) return null;
+                identity = process.Identity;
+            }
+            var samples = new List<MonitorSample>();
+            var startedAt = operation.Clock.GetTimestamp();
+            void Observe(MonitorSample sample)
+            {
+                if (sample.Timestamp <= start || sample.Timestamp > end || token.IsCancellationRequested ||
+                    operation.Clock.GetElapsedTime(startedAt) >= TimeSpan.FromSeconds(request.DurationSeconds.Value)) return;
+                samples.Add(identity is { } lifetime
+                    ? sample with { Processes = sample.Processes.Where(process => process.Identity == lifetime).ToArray() }
+                    : sample);
+            }
+            window.Session.LiveSampleRecorded += Observe;
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(request.DurationSeconds.Value), operation.Clock, token);
+            }
+            finally
+            {
+                window.Session.LiveSampleRecorded -= Observe;
+            }
+            token.ThrowIfCancellationRequested();
+            if (identity.HasValue)
+                return AiProcessHistory.Capture(new(AiDataSources.ProcessHistory, ProcessId: request.ProcessId),
+                    start, end, samples, NoteLead);
+            return AiSlowdown.Capture(samples, start, end, addLead: NoteLead);
+        }
+
+        private async Task<string> ReadRecorderStatusAsync(DateTimeOffset now)
+        {
+            var end = RollingUsageArchive.CompletedMinuteEnd(now);
+            var start = end.AddHours(-1);
+            var lines = new List<string> { Strings.History, Strings.Format(Strings.AiHistoryWindow,
+                AiSkillData.Timestamp(start), AiSkillData.Timestamp(end)) };
+            Append(window._resourceTrends, Strings.History);
+            if (overrides.BackgroundTrends is not null || !window._diagnosticMode && BackgroundTrendReader.Supported)
+            {
+                try
+                {
+                    var archive = await (overrides.BackgroundTrends ?? LoadBackgroundArchiveAsync)(operation.Token);
+                    Append(archive, Strings.BackgroundCollectionTitle);
+                }
+                catch (Exception error) when (AiText.IsHistoryReadFailure(error))
+                {
+                    lines.Add($"{Strings.BackgroundCollectionTitle}: {Strings.Unavailable}");
+                }
+            }
+            return string.Join("\n", lines);
+
+            void Append(ResourceTrendArchive archive, string label)
+            {
+                lines.Add(label);
+                var all = archive.Snapshot().Buckets.Where(bucket => bucket.Values.Values.Any(value => value.Average.HasValue))
+                    .ToArray();
+                if (all.Length == 0) { lines.Add(Strings.AiHistoryNoReadings); return; }
+                lines.Add(Strings.Format(Strings.AiHistoryTrendCoverage, AiSkillData.Timestamp(all[0].StartUtc),
+                    AiSkillData.Timestamp(all[^1].StartUtc.AddMinutes(1)), all.Length));
+                var seconds = all.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end)
+                    .Sum(bucket => bucket.Values.GetValueOrDefault(ResourceTrendMetric.Cpu)?.Average is not null
+                        ? bucket.Values[ResourceTrendMetric.Cpu].ObservedSeconds : 0);
+                lines.Add($"{Strings.CPU}: {AiHistorySkill.FormatDurationCoverage(end - start, Math.Max(0, 3600 - seconds))}");
+            }
         }
 
         private async Task<string?> ReadSlowdownAsync(AiQuestionRange range, DateTimeOffset now, TimeZoneInfo zone)

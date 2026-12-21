@@ -25,6 +25,39 @@ public sealed class AiProcessReadsTests
     private static AiSkillRequest Parse(AiDataSources source, string json) => Call(source, json).Request;
 
     [Test]
+    public void TimedSampleRequiresAValidBoundedDurationAndOptionalPid()
+    {
+        Assert.That(Parse(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30,"pid":42}"""),
+            Is.EqualTo(new AiSkillRequest(AiDataSources.SamplePerformance, ProcessId: 42, DurationSeconds: 30)));
+        Assert.That(Call(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":61}""").Rejection, Is.Not.Null);
+        Assert.That(Call(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30,"pid":0}""").Rejection, Is.Not.Null);
+        Assert.That(Call(AiDataSources.RecorderStatus, """{"scope":"recorder_status","duration_seconds":30}""").Rejection, Is.Not.Null);
+        Assert.That(Parse(AiDataSources.RecorderStatus, """{"scope":"recorder_status"}""").Sources, Is.EqualTo(AiDataSources.RecorderStatus));
+        Assert.That(AiDataIntent.Identify("Sample PID 42 for 30 seconds"), Is.EqualTo(
+            new AiSkillRequest(AiDataSources.SamplePerformance, ProcessId: 42, DurationSeconds: 30)));
+        Assert.That(AiDataIntent.Identify("Is background collection working?").Sources, Is.EqualTo(AiDataSources.RecorderStatus));
+    }
+
+    [Test]
+    public void ThreadAndHandleRankingsAreLiveOnly()
+    {
+        Assert.That(AiDataIntent.Identify("Show top processes by threads"),
+            Is.EqualTo(new AiSkillRequest(AiDataSources.LivePerformance, AiSkillMetric.Threads)));
+        Assert.That(Parse(AiDataSources.LivePerformance, """{"scope":"live_performance","metric":"handles"}"""),
+            Is.EqualTo(new AiSkillRequest(AiDataSources.LivePerformance, AiSkillMetric.Handles)));
+        Assert.That(Call(AiDataSources.AppUsage, """{"scope":"app_usage","metric":"handles"}""").Rejection, Is.Not.Null);
+        var sample = new MonitorSample(Now.AddSeconds(-1), 10,
+            [new ProcessUsage(1, 1, "many-handles", 1) { HandleCount = 400, ThreadCount = 2 },
+                new ProcessUsage(2, 2, "many-threads", 2) { HandleCount = 10, ThreadCount = 30 }], 0);
+        var handles = AiSkillData.LivePerformance(sample, Now, false, AiSkillMetric.Handles)!;
+        var threads = AiSkillData.LivePerformance(sample, Now, false, AiSkillMetric.Threads)!;
+        Assert.That(handles.IndexOf("many-handles", StringComparison.Ordinal),
+            Is.LessThan(handles.IndexOf("many-threads", StringComparison.Ordinal)));
+        Assert.That(threads.IndexOf("many-threads", StringComparison.Ordinal),
+            Is.LessThan(threads.IndexOf("many-handles", StringComparison.Ordinal)));
+    }
+
+    [Test]
     public void ModelToolReadsProcessDetailsByNameOrPid()
     {
         Assert.That(Parse(AiDataSources.ProcessDetails, """{"scope":"process_details","application":"Codex"}"""),

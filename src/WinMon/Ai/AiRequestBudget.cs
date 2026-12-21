@@ -8,6 +8,7 @@ internal sealed class AiRequestBudget(CancellationToken request, TimeProvider cl
     private CancellationTokenSource? _operation;
 
     internal CancellationToken Token => _operation?.Token ?? request;
+    internal TimeProvider Clock => clock;
 
     internal void Start()
     {

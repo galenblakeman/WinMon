@@ -357,7 +357,7 @@ public sealed record MonitorPreferences
 /// <summary>Automatic capture rules, cooldown, reports folder and notifications.</summary>
 public sealed record AutoCapturePreferences
 {
-    internal const int MaxTargetsPerMetric = 8;
+    internal const int MaxTargetsPerMetric = CaptureRuleSetting.MaxTargetsPerMetric;
 
     /// <summary>Gets a value indicating whether any rule may fire; reports contain process names, so off by default.</summary>
     public bool Enabled { get; init; }
@@ -399,22 +399,10 @@ public sealed record AutoCapturePreferences
         var rules = Rules ?? [];
         return this with
         {
-            Rules = CaptureRuleSetting.Defaults.SelectMany(fallback => RulesForMetric(rules, fallback)).ToArray(),
+            Rules = CaptureRuleSetting.NormalizeRules(rules),
             CooldownMinutes = Math.Clamp(CooldownMinutes, 1, 1440),
             Folder = string.IsNullOrWhiteSpace(Folder) ? null : Folder.Trim()
         };
     }
 
-    private static IEnumerable<CaptureRuleSetting> RulesForMetric(CaptureRuleSetting[] rules,
-        CaptureRuleSetting fallback)
-    {
-        var matching = rules.Where(rule => rule?.Metric == fallback.Metric).Select(rule => rule.Normalized());
-        if (!fallback.IsTargeted) return [matching.FirstOrDefault() ?? fallback];
-
-        var targets = matching.Where(rule => rule.Target.Length > 0 &&
-                                             (!rule.IsProbe || NetworkProbeReading.IsValidTarget(rule.Target)))
-            .DistinctBy(rule => rule.Target, StringComparer.OrdinalIgnoreCase).Take(MaxTargetsPerMetric).ToArray();
-        return targets.Length > 0 ? targets :
-            [(fallback.IsProbe ? fallback : matching.FirstOrDefault() ?? fallback) with { Enabled = false }];
-    }
 }

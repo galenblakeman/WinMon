@@ -19,10 +19,9 @@ internal sealed partial class DiagnosticTools
         if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         try
         {
-            var path = filePath ?? DefaultTrendsPath();
-            var archive = await ResourceTrendArchive.LoadAsync(path, cancellationToken);
+            var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var buckets = archive.Snapshot().Buckets;
+            var buckets = archive.Buckets;
             var now = owner.UtcNow;
             var last = buckets.LastOrDefault();
             var lastObserved = buckets.LastOrDefault(bucket => bucket.Values.Values.Any(value => value.Average.HasValue));
@@ -36,10 +35,10 @@ internal sealed partial class DiagnosticTools
             var ageSeconds = lastObserved is null ? (double?)null :
                 Math.Max(0, (now - lastObserved.StartUtc.AddMinutes(1)).TotalSeconds);
             var data = new RecorderStatusResult(buckets.FirstOrDefault()?.StartUtc, last?.StartUtc,
-                lastObserved?.StartUtc, File.Exists(path) ? new DateTimeOffset(File.GetLastWriteTimeUtc(path)) : null,
+                lastObserved?.StartUtc, archive.Sources.Max(source => source.LastWriteUtc),
                 hourStart, hourEnd, Math.Clamp(cpuSeconds / 3600d, 0, 1), ageSeconds,
-                ageSeconds is <= 120);
-            return Historical(lastObserved is null ? "notObserved" : "ok", data);
+                ageSeconds is <= 120) { Sources = archive.Sources };
+            return Historical(archive.Status(lastObserved is not null), data);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
                                        JsonException or ArgumentException or OverflowException)
@@ -73,15 +72,15 @@ internal sealed partial class DiagnosticTools
         if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         try
         {
-            var archive = await ResourceTrendArchive.LoadAsync(filePath ?? DefaultTrendsPath(), cancellationToken);
+            var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var rows = metrics.Select(metric =>
             {
-                var result = ProjectTrendWindow(archive, metric, (int)hours, start, end, end, 1);
+                var result = ProjectTrendWindow(archive.Buckets, metric, (int)hours, start, end, end, 1);
                 return result with { Points = [], NextBeforeUtc = null };
             }).ToArray();
-            return Historical(rows.Any(row => row.ObservedSeconds > 0) ? "ok" : "notObserved",
-                new ResourceTrendSummaryResult(start, end, rows), rows.Length);
+            return Historical(archive.Status(rows.Any(row => row.ObservedSeconds > 0)),
+                new ResourceTrendSummaryResult(start, end, rows) { Sources = archive.Sources }, rows.Length);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
                                        JsonException or ArgumentException or OverflowException)
@@ -115,9 +114,15 @@ internal sealed record RecorderStatusResult(
     DateTimeOffset CoverageUntilUtc,
     double LastHourCpuCoverage,
     double? SecondsSinceLastObservedMinute,
-    bool HasRecentObservations);
+    bool HasRecentObservations)
+{
+    public TrendArchiveSource[] Sources { get; init; } = [];
+}
 
 internal sealed record ResourceTrendSummaryResult(
     DateTimeOffset SinceUtc,
     DateTimeOffset UntilUtc,
-    ResourceTrendsResult[] Metrics);
+    ResourceTrendsResult[] Metrics)
+{
+    public TrendArchiveSource[] Sources { get; init; } = [];
+}

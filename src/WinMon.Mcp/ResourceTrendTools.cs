@@ -42,11 +42,11 @@ internal sealed partial class DiagnosticTools
         if (!await _trendSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         try
         {
-            var path = filePath ?? DefaultTrendsPath();
-            var archive = await ResourceTrendArchive.LoadAsync(path, cancellationToken);
+            var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var result = ProjectTrendWindow(archive, metric, hours, start, end, cursor, limit);
-            return Historical(result.ObservedSeconds > 0 ? "ok" : "notObserved", result,
+            var result = ProjectTrendWindow(archive.Buckets, metric, hours, start, end, cursor, limit)
+                with { Sources = archive.Sources };
+            return Historical(archive.Status(result.ObservedSeconds > 0), result,
                 result.Points.Length, result.NextBeforeUtc.HasValue);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
@@ -78,13 +78,12 @@ internal sealed partial class DiagnosticTools
         return cursor > start && cursor <= end && cursor.UtcTicks % minute == 0;
     }
 
-    private static ResourceTrendsResult ProjectTrendWindow(ResourceTrendArchive archive, string metric,
+    private static ResourceTrendsResult ProjectTrendWindow(ResourceTrendBucket[] buckets, string metric,
         int hours, DateTimeOffset start, DateTimeOffset end, DateTimeOffset cursor, int limit)
     {
-        var saved = archive.Snapshot();
         var selected = Enum.Parse<ResourceTrendMetric>(metric, true);
         var peakOnly = ResourceTrendArchive.IsThermal(selected);
-        var matches = saved.Buckets.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end &&
+        var matches = buckets.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end &&
                                                     bucket.Values.ContainsKey(selected))
             .Select(bucket => (bucket.StartUtc, Value: bucket.Values[selected])).ToArray();
         var readable = matches.Where(point => point.Value.Average.HasValue).ToArray();
@@ -99,7 +98,7 @@ internal sealed partial class DiagnosticTools
             .ToArray();
         return new ResourceTrendsResult(selected.ToString(), TrendUnit(selected),
             peakOnly ? "minutePeak" : "weightedAverage", start, end,
-            saved.Buckets.FirstOrDefault()?.StartUtc, saved.Buckets.LastOrDefault()?.StartUtc,
+            buckets.FirstOrDefault()?.StartUtc, buckets.LastOrDefault()?.StartUtc,
             sum, sum / (hours * 3600d),
             sum > 0 && !mixedTargets && !peakOnly ? readable.Sum(point => point.Value.WeightedSum) / sum : null,
             mixedTargets, peak, page.Length > limit ? points[0].MinuteUtc : null, points);
@@ -145,9 +144,6 @@ internal sealed partial class DiagnosticTools
                path.AsSpan(2).IndexOfAny(':', '\0') < 0;
     }
 
-    private static string DefaultTrendsPath() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "WinMon", "resource-trends.json.gz");
 }
 
 internal sealed record ResourceTrendPoint(
@@ -174,4 +170,7 @@ internal sealed record ResourceTrendsResult(
     bool TargetsChanged,
     ResourceTrendPoint? Peak,
     DateTimeOffset? NextBeforeUtc,
-    ResourceTrendPoint[] Points);
+    ResourceTrendPoint[] Points)
+{
+    public TrendArchiveSource[] Sources { get; init; } = [];
+}

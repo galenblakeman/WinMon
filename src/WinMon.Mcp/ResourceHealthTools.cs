@@ -92,8 +92,15 @@ internal sealed partial class DiagnosticTools
         {
             var temperature = ThermalMetrics.Temperature(gpu.TemperatureCelsius);
             var warning = ThermalMetrics.Temperature(gpu.WarningCelsius);
-            return new LiveGpuHealth(Responses.Text(gpu.Name), gpu.AdapterId == resources.GpuId,
-                temperature, warning, temperature.HasValue && warning.HasValue ? temperature >= warning : null);
+            var selected = gpu.AdapterId == resources.GpuId;
+            return new LiveGpuHealth(Responses.Text(gpu.Name), selected,
+                temperature, warning, temperature.HasValue && warning.HasValue ? temperature >= warning : null)
+            {
+                MaximumCelsius = ThermalMetrics.Temperature(gpu.MaxCelsius),
+                FanRpm = gpu.FanRpm is >= 0 and < double.PositiveInfinity ? gpu.FanRpm : null,
+                GraphicsClockMhz = selected && resources.GpuGraphicsClockMhz is >= 0 and < double.PositiveInfinity
+                    ? resources.GpuGraphicsClockMhz : null
+            };
         }).ToArray() ?? [];
         return new LiveResourceHealth(volume, diskFresh ? latency : null, diskFresh ? latencyUtc : null,
             ThermalMetrics.Temperature(diskTemperature), sensors.ReadAt.HasValue && !cpuFresh ? "stale" : sensors.State,
@@ -200,7 +207,12 @@ internal sealed record LiveGpuHealth(
     bool Selected,
     double? TemperatureCelsius,
     double? WarningCelsius,
-    bool? AtOrAboveWarning);
+    bool? AtOrAboveWarning)
+{
+    public double? MaximumCelsius { get; init; }
+    public double? FanRpm { get; init; }
+    public double? GraphicsClockMhz { get; init; }
+}
 
 internal sealed record LiveResourceHealth(
     string Volume,

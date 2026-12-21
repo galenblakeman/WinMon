@@ -71,6 +71,88 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     [Test]
     [SetCulture("en-US")]
+    public void AskAiTimedSampleUsesOnlyNewReadingsAndRequiresCloudReview()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.Review);
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var clock = new DiagnosticClock();
+        AddRecordingSample(window.Session, DateTimeOffset.UtcNow.AddSeconds(-3), 99);
+        var pending = window.AskAiAsync("Sample performance for 3 seconds", new AiClient(http, http),
+            UnexpectedProviderKey, requestClock: clock);
+        FinishWindowCheck(clock.WaitForDelayAsync(TimeSpan.FromSeconds(3), timeout.Token, 1));
+        var start = DateTimeOffset.UtcNow;
+        clock.Advance(TimeSpan.FromSeconds(1));
+        AddRecordingSample(window.Session, start.AddSeconds(1), 71);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        AddRecordingSample(window.Session, start.AddSeconds(2), 42);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        FinishWindowCheck(WaitForPreview());
+        Assert.That(panel.ReadingValues.Text, Does.Contain("71.0").And.Not.Contain("99.0"));
+        Assert.That(handler.Payloads, Is.Empty);
+        panel.DeclineReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        FinishWindowCheck(pending);
+        Assert.That(handler.Payloads, Is.Empty);
+
+        async Task WaitForPreview()
+        {
+            while (panel.ReadingPreview.Visibility != Visibility.Visible)
+                await Task.Delay(10, timeout.Token);
+        }
+    }
+
+    [Test]
+    [SetCulture("en-US")]
+    public void AskAiConditionalRecordingSavesOnlyWhenThresholdHolds([Values(true, false)] bool reachesThreshold)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove) with
+        {
+            AutoCapture = window.Preferences.AutoCapture with { Folder = _directory }
+        };
+        using var handler = new UsageReplyHandler();
+        using var http = new HttpClient(handler);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var clock = new DiagnosticClock();
+        var pending = window.AskAiAsync("Record an incident if CPU exceeds 90% for 2 seconds within 5 seconds",
+            new AiClient(http, http), UnexpectedProviderKey, requestClock: clock);
+        Assert.That(panel.ReadingPreview.Visibility, Is.EqualTo(Visibility.Visible));
+        Assert.That(panel.ReadingValues.Text, Does.Contain("90"));
+        panel.ApproveReadings.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        FinishWindowCheck(clock.WaitForDelayAsync(TimeSpan.FromSeconds(5), timeout.Token, 1));
+        var start = DateTimeOffset.UtcNow;
+        clock.Advance(TimeSpan.FromSeconds(1));
+        AddRecordingSample(window.Session, start.AddSeconds(1), 95);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        AddRecordingSample(window.Session, start.AddSeconds(2), reachesThreshold ? 96 : 40);
+        clock.Advance(TimeSpan.FromSeconds(3));
+        FinishWindowCheck(pending);
+        var files = FlightRecorderWindow.ListSavedIncidents(_directory, default);
+        if (reachesThreshold)
+        {
+            var incident = IncidentRecording.Load(files.Single().Path);
+            Assert.That(incident.Trigger, Is.Not.Null);
+            Assert.That(incident.Trigger!.Threshold, Is.EqualTo(90));
+            Assert.That(incident.Trigger.HoldSeconds, Is.EqualTo(2));
+            Assert.That(incident.Trigger.Value, Is.EqualTo(96));
+            Assert.That(incident.SelectedIndex, Is.EqualTo(1));
+        }
+        else
+        {
+            Assert.That(files, Is.Empty);
+            Assert.That(panel.Status.Text, Is.EqualTo(Strings.AiConditionalRecordingNoTrigger));
+        }
+        Assert.That(handler.Payloads, Is.Empty);
+    }
+
+    [Test]
+    [SetCulture("en-US")]
     public void AskAiRecordingActionReopensAndUsesTheIncidentApproval()
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);

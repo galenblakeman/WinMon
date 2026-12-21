@@ -126,6 +126,8 @@ Ask “disk latency over last week” for the primary disk or “secondary disk 
 
 Ask “Which apps used the most CPU in the last 12 hours?” for a ranking by recorded CPU time. Ask AI shows the resolved range and how much of it was recorded.
 
+Ask “Sample performance for 30 seconds” for a bounded live observation, “Is background collection working?” for recent archive coverage, or “Show top processes by handles” for a live count ranking. For a one-time threshold recording, ask “Record an incident if CPU exceeds 90% for 5 seconds within 60 seconds”. Approve the recording locally; no incident is saved unless the condition holds.
+
 Ask “Do I need more disk space?” for current free and total space on local fixed drives. Ask “Show live memory pressure” for available RAM, commit and paging, or “How much VRAM am I using?” for dedicated and shared GPU memory.
 
 Ask “Are any of my disks getting full?” to check current free space on local fixed drives.

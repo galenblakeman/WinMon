@@ -31,10 +31,8 @@ internal static class AiNetworkReliability
             new NetworkProbeMinute(row.Probe.Target, row.Probe.Outcome == NetworkProbeOutcome.Reply ? 1 : 0,
                 row.Probe.Outcome == NetworkProbeOutcome.Timeout ? 1 : 0,
                 row.Probe.Outcome == NetworkProbeOutcome.Unavailable ? 1 : 0,
-                row.Probe.RoundTripMilliseconds ?? 0, row.Probe.RoundTripMilliseconds)))
-            .GroupBy(probe => probe.Target, StringComparer.OrdinalIgnoreCase)
-            .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+                row.Probe.RoundTripMilliseconds ?? 0, row.Probe.RoundTripMilliseconds)));
+        var summaries = NetworkProbeSummary.Aggregate(targets);
         var lines = new List<string> { Strings.AiNetworkReliability };
         if (!sharedWindow)
             lines.Add(Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end)));
@@ -44,24 +42,22 @@ internal static class AiNetworkReliability
         if (recent.Length > 0)
             lines.Add(Strings.Format(Strings.AiProbeRecentCoverage, AiSkillData.Timestamp(recent.Min(row => row.Timestamp)),
                 AiSkillData.Timestamp(recent.Max(row => row.Timestamp)), recent.Length));
-        AddTargetSummaries(lines, targets);
+        AddTargetSummaries(lines, summaries);
         return string.Join("\n", lines);
     }
 
-    private static void AddTargetSummaries(List<string> lines, IGrouping<string, NetworkProbeMinute>[] targets)
+    private static void AddTargetSummaries(List<string> lines, NetworkProbeSummary[] targets)
     {
         const int targetLimit = 12;
         if (targets.Length > targetLimit)
             lines.Add(Strings.Format(Strings.AiProbeTargetLimit, targetLimit, targets.Length));
         foreach (var (target, index) in targets.Take(targetLimit).Select((target, index) => (target, index)))
         {
-            var replies = target.Sum(probe => probe.Replies);
-            var average = replies == 0 ? Strings.Unavailable :
-                ((double)target.Sum(probe => probe.TotalRoundTripMilliseconds) / replies)
-                    .ToString("0.0", CultureInfo.InvariantCulture);
-            var peak = target.Max(probe => probe.PeakRoundTripMilliseconds)?.ToString(CultureInfo.InvariantCulture);
-            lines.Add(Strings.Format(Strings.AiProbeSummary, index + 1, replies, target.Sum(probe => probe.Timeouts),
-                target.Sum(probe => probe.Unavailable), average, peak ?? Strings.Unavailable));
+            var average = target.AverageRoundTripMilliseconds?.ToString("0.0", CultureInfo.InvariantCulture)
+                ?? Strings.Unavailable;
+            var peak = target.PeakRoundTripMilliseconds?.ToString(CultureInfo.InvariantCulture);
+            lines.Add(Strings.Format(Strings.AiProbeSummary, index + 1, target.Replies, target.Timeouts,
+                target.Unavailable, average, peak ?? Strings.Unavailable));
         }
     }
 

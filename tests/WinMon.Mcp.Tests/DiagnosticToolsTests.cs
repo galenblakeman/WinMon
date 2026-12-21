@@ -59,6 +59,40 @@ public sealed class DiagnosticToolsTests
     }
 
     [Test]
+    public async Task PortOwnerDisclosesOnlyRequestedPortAndConfirmsLifetime()
+    {
+        await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 9007199254740993, "owner", 1))),
+            TimeProvider.System, TimeSpan.FromMilliseconds(5));
+        var result = Json(await new DiagnosticTools(owner).GetPortOwner(1234));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.GetProperty("data").GetProperty("owners")[0].GetProperty("name").GetString(), Is.EqualTo("owner"));
+            Assert.That(result.GetRawText(), Does.Not.Contain("10.1.2.3").And.Not.Contain("192.168.1.2"));
+            Assert.That(result.GetProperty("data").GetProperty("partiallyAvailable").GetBoolean(), Is.True);
+        });
+    }
+
+    [Test]
+    public async Task SignatureRejectsReusedPidAndReadsOnlyConfirmedLifetime()
+    {
+        await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 2, "owner", 1))),
+            TimeProvider.System, TimeSpan.FromMilliseconds(5));
+        var reads = 0;
+        var tools = new DiagnosticTools(owner, readProcessSignature: (_, token) =>
+        {
+            reads++;
+            Assert.That(token, Is.EqualTo(2));
+            return new(ProcessSignatureStatus.Verified, "Publisher");
+        });
+        Assert.That(Json(await tools.GetProcessSignature(10, "1", "WindowsFileTime")).GetProperty("status").GetString(),
+            Is.EqualTo("identityMismatch"));
+        Assert.That(reads, Is.Zero);
+        var result = Json(await tools.GetProcessSignature(10, "2", "WindowsFileTime"));
+        Assert.That(result.GetProperty("data").GetProperty("signer").GetString(), Is.EqualTo("Publisher"));
+        Assert.That(reads, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task ConnectionProjectionRetainsUnixDomainAndMatchesFullLifetime()
     {
         var unix = Process(42, 100, "unix-owner", 1) with

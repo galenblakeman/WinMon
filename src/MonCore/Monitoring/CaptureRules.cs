@@ -42,6 +42,8 @@ public enum CaptureMetric
 /// <param name="Seconds">Consecutive qualifying samples, or completed probes for a probe rule.</param>
 public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, double Threshold, int Seconds)
 {
+    public const int MaxTargetsPerMetric = 8;
+
     public string Target { get; init; } = "";
 
     [JsonIgnore]
@@ -119,6 +121,22 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
             Seconds = Math.Clamp(Seconds, 1, 300),
             Target = target.Length > 512 ? target[..512] : target
         };
+    }
+
+    /// <summary>Normalize stored rules without reading the desktop's other preferences.</summary>
+    public static CaptureRuleSetting[] NormalizeRules(IEnumerable<CaptureRuleSetting> rules)
+    {
+        var stored = rules.ToArray();
+        return Defaults.SelectMany(fallback =>
+        {
+            var matching = stored.Where(rule => rule?.Metric == fallback.Metric).Select(rule => rule.Normalized());
+            if (!fallback.IsTargeted) return new[] { matching.FirstOrDefault() ?? fallback };
+            var targets = matching.Where(rule => rule.Target.Length > 0 &&
+                    (!rule.IsProbe || NetworkProbeReading.IsValidTarget(rule.Target)))
+                .DistinctBy(rule => rule.Target, StringComparer.OrdinalIgnoreCase).Take(MaxTargetsPerMetric).ToArray();
+            return targets.Length > 0 ? targets :
+                [(fallback.IsProbe ? fallback : matching.FirstOrDefault() ?? fallback) with { Enabled = false }];
+        }).ToArray();
     }
 }
 

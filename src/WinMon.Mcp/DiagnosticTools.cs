@@ -20,7 +20,11 @@ internal sealed partial class DiagnosticTools(
     Func<string, CancellationToken, Task<double?>>? readVolumeTemperature = null,
     Func<CancellationToken, Task<ISensorTemperatureConnection>>? connectSensors = null,
     string? diagnosisDataDirectory = null,
-    Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult>? readDiagnosisEvents = null) : IAsyncDisposable
+    Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult>? readDiagnosisEvents = null,
+    Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult>? readSystemEvents = null,
+    string? backgroundDataDirectory = null,
+    Func<int, long, ProcessSignature>? readProcessSignature = null,
+    Func<WindowsStartupInventoryResult>? readStartupInventory = null) : IAsyncDisposable
 {
     private readonly SemaphoreSlim _samplingSlots = new(4, 4);
     private readonly SemaphoreSlim _hardwareSlot = new(1, 1);
@@ -34,7 +38,7 @@ internal sealed partial class DiagnosticTools(
     [McpServerTool(Name = "get_system_snapshot", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
     [Description(
-        "Read current system CPU, memory, selected disk/adapter and GPU. Null metrics are unavailable; CPU percent uses total machine capacity.")]
+        "Read current system CPU, memory pressure (available RAM, commit, paging), selected disk/adapter and GPU including dedicated and shared memory. Null metrics are unavailable; CPU percent uses total machine capacity.")]
     public async Task<CallToolResult> GetSystemSnapshot(CancellationToken cancellationToken)
     {
         await using var request = await owner.AcquireAsync(cancellationToken);
@@ -91,7 +95,7 @@ internal sealed partial class DiagnosticTools(
             ExpectedIdentity(pid, expectedStartToken, expectedDomain));
         var status = QueryStatus(detail?.Status ?? LifetimeQueryStatus.NotObserved);
         var response = Responses.Envelope(owner, frame,
-            detail?.Status == LifetimeQueryStatus.Ok ? ProcessMetrics.From(detail.Process!) : null);
+            detail?.Status == LifetimeQueryStatus.Ok ? ProcessMetrics.From(detail.Process!, frame!.Frame.Full.Processes) : null);
         return Responses.Result(response.Status == "ok" ? response with { Status = status } : response);
     }
 

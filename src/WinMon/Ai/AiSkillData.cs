@@ -18,6 +18,8 @@ internal static class AiSkillData
             AiSkillMetric.Memory => ProcessSort.Memory,
             AiSkillMetric.Io => ProcessSort.Io,
             AiSkillMetric.Gpu => ProcessSort.Gpu,
+            AiSkillMetric.Threads => ProcessSort.Threads,
+            AiSkillMetric.Handles => ProcessSort.Handles,
             _ => ProcessSort.Cpu
         };
         var processes = UsageLedger.IsValid(sample)
@@ -36,6 +38,8 @@ internal static class AiSkillData
             AiSkillMetric.Memory => Strings.ResidentMemory,
             AiSkillMetric.Io => Strings.ReadWriteIO,
             AiSkillMetric.Gpu => Strings.GPU,
+            AiSkillMetric.Threads => Strings.Threads,
+            AiSkillMetric.Handles => Strings.Handles,
             _ => Strings.CPU
         };
         lines.Add($"{Strings.ProcessesTab} · {Strings.Format(Strings.ActivityTopCountFormat, Top)} · " +
@@ -48,6 +52,8 @@ internal static class AiSkillData
                 AiSkillMetric.Memory => process.WorkingSetBytes is { } bytes ? UsageText.Bytes(bytes) : Strings.MissingReading,
                 AiSkillMetric.Io => process.IoBytesPerSecond is { } rate ? UsageText.Bytes(rate) + "/s" : Strings.MissingReading,
                 AiSkillMetric.Gpu => Percent(process.GpuPercent),
+                AiSkillMetric.Threads => process.ThreadCount?.ToString("N0", CultureInfo.CurrentCulture) ?? Strings.MissingReading,
+                AiSkillMetric.Handles => process.HandleCount?.ToString("N0", CultureInfo.CurrentCulture) ?? Strings.MissingReading,
                 _ => Percent(process.ObservedCpuPercent)
             };
             return $"{PublicName(name)} · {label}: {value}";

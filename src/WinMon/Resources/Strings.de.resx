@@ -3215,4 +3215,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Inaktiv</value></data>
   <data name="PopOutIo" xml:space="preserve"><value>Prozess-E/A</value></data>
   <data name="PopOutResidentMemory" xml:space="preserve"><value>Im RAM</value></data>
+  <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Die nächsten {0} Sekunden aufzeichnen und nur dann einen Vorfall lokal speichern, wenn diese Bedingung erfüllt ist: {1}</value></data>
+  <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>Die Bedingung wurde während der Aufzeichnung nicht erfüllt. Kein Vorfall wurde gespeichert.</value></data>
+  <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Wählen Sie ein Aufzeichnungsfenster von 1–300 Sekunden, eine Haltedauer innerhalb dieses Fensters und einen Schwellenwert von 1–100 %.</value></data>
 </root>

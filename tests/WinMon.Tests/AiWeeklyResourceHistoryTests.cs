@@ -39,6 +39,32 @@ public sealed class AiWeeklyResourceHistoryTests
     }
 
     [Test]
+    public async Task AdditionalThermalHistoryReadsOnlyObservedValues()
+    {
+        var readings = new ResourceSample
+        {
+            DiskName = "C:",
+            DiskTemperatureCelsius = 61,
+            CpuPerformanceLimitPercent = 85
+        };
+        var sample = new MonitorSample(Now.AddMinutes(-2), 10, [], 0)
+            { Resources = readings, IntervalSeconds = 1 };
+        var archive = new ResourceTrendArchive();
+        archive.Add(sample);
+        Assert.That(AiDataIntent.Identify("Show primary disk temperature over last 24 hours").Metric,
+            Is.EqualTo(AiSkillMetric.PrimaryDiskTemperature));
+        var (disk, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, [], archive,
+            lookbackMinutes: 5, peakMetric: AiSkillMetric.PrimaryDiskTemperature);
+        Assert.That(disk, Does.Contain("61.0 °C"));
+        var (limit, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, [], archive,
+            lookbackMinutes: 5, peakMetric: AiSkillMetric.CpuPerformanceLimited);
+        Assert.That(limit, Does.Contain(Strings.PerformanceLimited).And.Contain(Strings.SettingsOn));
+        var (missing, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, [], archive,
+            lookbackMinutes: 5, peakMetric: AiSkillMetric.GpuThermalLimited);
+        Assert.That(missing, Is.Null);
+    }
+
+    [Test]
     public void SevenDayModelWindowMustMatchTheUserQuestion()
     {
         var request = new AiSkillRequest(AiDataSources.History, AiSkillMetric.Paging, HistoryMinutes: 10_080);

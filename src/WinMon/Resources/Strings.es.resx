@@ -3215,4 +3215,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Inactivo</value></data>
   <data name="PopOutIo" xml:space="preserve"><value>E/S de proceso</value></data>
   <data name="PopOutResidentMemory" xml:space="preserve"><value>En RAM</value></data>
+  <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Registrar los próximos {0} segundos y guardar un incidente localmente solo si se cumple esta condición: {1}</value></data>
+  <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>No se cumplió la condición durante el registro. No se guardó ningún incidente.</value></data>
+  <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Use un intervalo de 1–300 segundos, una duración dentro de ese intervalo y un umbral de 1–100 %.</value></data>
 </root>

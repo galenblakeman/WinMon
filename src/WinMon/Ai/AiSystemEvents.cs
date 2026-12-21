@@ -13,12 +13,6 @@ internal static class AiSystemEvents
         "are evidence worth checking, not a diagnosis. The System log may not reach back to the start of the window. " +
         "Event messages, service names and device names are not included, so do not guess them. Do not infer missing events.";
 
-    private enum Category
-    {
-        UnexpectedShutdown, PlannedShutdown, Hardware, Storage, FileSystem, Display, CpuLimited, ServiceStopped, LowMemory,
-        UpdateFailed, UpdateInstalled
-    }
-
     private static readonly WindowsHistoryEventReader Reader = new();
 
     internal static async Task<string?> ReadAsync(DateTimeOffset start, DateTimeOffset end, CancellationToken token,
@@ -35,13 +29,7 @@ internal static class AiSystemEvents
     {
         var status = result.Coverage.FirstOrDefault(coverage => coverage.Log == "System")?.Status ??
                      IncidentEventCoverageStatus.Unknown;
-        var groups = result.Events
-            .Where(item => item.Timestamp >= start && item.Timestamp < end)
-            .Select(item => (Item: item, Category: Classify(item)))
-            .Where(row => row.Category is not null)
-            .GroupBy(row => row.Category!.Value)
-            .OrderBy(group => group.Key)
-            .ToArray();
+        var groups = SystemEventSummary.Count(result, start, end);
         if (groups.Length == 0 && status is IncidentEventCoverageStatus.Unreadable or IncidentEventCoverageStatus.TimedOut)
             return null;
 
@@ -52,41 +40,23 @@ internal static class AiSystemEvents
         };
         if (status != IncidentEventCoverageStatus.Complete || result.LimitReached) lines.Add(Strings.AiSystemEventsPartial);
         if (groups.Length == 0) lines.Add(Strings.AiSystemEventsNone);
-        lines.AddRange(groups.Select(group => Strings.Format(Strings.AiSystemEventRow, Label(group.Key), group.Count(),
-            AiSkillData.Timestamp(group.Max(row => row.Item.Timestamp)))));
+        lines.AddRange(groups.Select(group => Strings.Format(Strings.AiSystemEventRow, Label(group.Category), group.Count,
+            AiSkillData.Timestamp(group.LatestUtc))));
         return string.Join("\n", lines);
     }
 
-    // The query selects these providers and IDs; 129 is a storage reset from any miniport driver.
-    private static Category? Classify(IncidentEvent item) => (item.Provider, item.EventId) switch
+    private static string Label(SystemEventCategory category) => category switch
     {
-        ("Microsoft-Windows-Kernel-Power", 41) or ("EventLog", 6008) => Category.UnexpectedShutdown,
-        ("User32", 1074) => Category.PlannedShutdown,
-        ("Microsoft-Windows-WHEA-Logger", _) => Category.Hardware,
-        ("disk", _) or (_, 129) => Category.Storage,
-        // Ntfs 98 is also logged when a volume checks out healthy.
-        ("Ntfs", _) when item.Level is IncidentEventLevel.Error or IncidentEventLevel.Warning => Category.FileSystem,
-        ("Display", 4101) => Category.Display,
-        ("Microsoft-Windows-Kernel-Processor-Power", 37) => Category.CpuLimited,
-        ("Service Control Manager", _) => Category.ServiceStopped,
-        ("Microsoft-Windows-Resource-Exhaustion-Detector", _) => Category.LowMemory,
-        ("Microsoft-Windows-WindowsUpdateClient", 20) => Category.UpdateFailed,
-        ("Microsoft-Windows-WindowsUpdateClient", 19) => Category.UpdateInstalled,
-        _ => null
-    };
-
-    private static string Label(Category category) => category switch
-    {
-        Category.UnexpectedShutdown => Strings.AiSystemEventUnexpectedShutdown,
-        Category.PlannedShutdown => Strings.AiSystemEventPlannedShutdown,
-        Category.Hardware => Strings.AiSystemEventHardware,
-        Category.Storage => Strings.AiSystemEventStorage,
-        Category.FileSystem => Strings.AiSystemEventFileSystem,
-        Category.Display => Strings.AiSystemEventDisplay,
-        Category.CpuLimited => Strings.AiSystemEventCpuLimited,
-        Category.ServiceStopped => Strings.AiSystemEventServiceStopped,
-        Category.LowMemory => Strings.AiSystemEventLowMemory,
-        Category.UpdateFailed => Strings.AiSystemEventUpdateFailed,
+        SystemEventCategory.UnexpectedShutdown => Strings.AiSystemEventUnexpectedShutdown,
+        SystemEventCategory.PlannedShutdown => Strings.AiSystemEventPlannedShutdown,
+        SystemEventCategory.Hardware => Strings.AiSystemEventHardware,
+        SystemEventCategory.Storage => Strings.AiSystemEventStorage,
+        SystemEventCategory.FileSystem => Strings.AiSystemEventFileSystem,
+        SystemEventCategory.Display => Strings.AiSystemEventDisplay,
+        SystemEventCategory.CpuLimited => Strings.AiSystemEventCpuLimited,
+        SystemEventCategory.ServiceStopped => Strings.AiSystemEventServiceStopped,
+        SystemEventCategory.LowMemory => Strings.AiSystemEventLowMemory,
+        SystemEventCategory.UpdateFailed => Strings.AiSystemEventUpdateFailed,
         _ => Strings.AiSystemEventUpdateInstalled
     };
 }

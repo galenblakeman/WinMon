@@ -18,6 +18,32 @@ public partial class MainWindow
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AskAiIncidentRecordingPrompt();
 
+    [GeneratedRegex(@"^\s*(?:record|capture)\s+(?:an?\s+incident\s+)?if\s+(?<metric>cpu|gpu|memory|commit)\s+(?:exceeds|is above|reaches)\s+(?<threshold>[0-9]+(?:\.[0-9]+)?)\s*%\s+for\s+(?<hold>[0-9]+)\s+seconds?\s+within\s+(?<window>[0-9]+)\s+seconds?[.!?]?\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AskAiConditionalRecordingPrompt();
+
+    private async Task RecordConditionalAskAiIncidentAsync(string prompt, Match match, TimeProvider clock)
+    {
+        var metric = match.Groups["metric"].Value.ToLowerInvariant() switch
+        {
+            "gpu" => CaptureMetric.Gpu,
+            "memory" => CaptureMetric.Memory,
+            "commit" => CaptureMetric.CommitUtilizationPercent,
+            _ => CaptureMetric.Cpu
+        };
+        if (!int.TryParse(match.Groups["window"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
+            !int.TryParse(match.Groups["hold"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var hold) ||
+            !double.TryParse(match.Groups["threshold"].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var threshold) ||
+            seconds is < 1 or > MaximumAskAiRecordingSeconds || hold < 1 || hold > seconds ||
+            threshold is < 1 or > 100)
+        {
+            _aiStatus = Strings.AiConditionalRecordingRange;
+            UpdateAskAi();
+            return;
+        }
+        await RecordAskAiIncidentAsync(prompt, seconds, clock, new(metric, true, threshold, hold));
+    }
+
     private async Task RecordAskAiIncidentAsync(string prompt, Match recording, TimeProvider clock)
     {
         var count = recording.Groups["count"].Value.ToLowerInvariant();
@@ -35,6 +61,11 @@ public partial class MainWindow
             UpdateAskAi();
             return;
         }
+        await RecordAskAiIncidentAsync(prompt, number * secondsPerUnit, clock);
+    }
+
+    private async Task RecordAskAiIncidentAsync(string prompt, int seconds, TimeProvider clock, CaptureRuleSetting? rule = null)
+    {
         if (_preferences.DataMode == AiDataMode.Off)
         {
             _aiStatus = Strings.AiRecordingNeedsData;
@@ -42,14 +73,15 @@ public partial class MainWindow
             return;
         }
 
-        var seconds = number * secondsPerUnit;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token);
         _aiRequest = request;
         var conversationVersion = _aiConversationVersion;
         AiMessage[] turn = [.. _aiConversation, new("user", prompt) { UsesWinMonContext = true }];
         try
         {
-            await ApproveAiSendAsync(new(Strings.AiRecordingStart, Strings.Format(Strings.AiRecordingConfirm, seconds),
+            var confirmation = rule is null ? Strings.Format(Strings.AiRecordingConfirm, seconds) :
+                Strings.Format(Strings.AiConditionalRecordingConfirm, seconds, CaptureReportText.Rule(rule, new ResourceSample()));
+            await ApproveAiSendAsync(new(Strings.AiRecordingStart, confirmation,
                 Strings.AiRecordingStart, ActionIcon: ButtonIcon.Start), turn, request);
 
             var folder = _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
@@ -58,6 +90,8 @@ public partial class MainWindow
             var duration = TimeSpan.FromSeconds(seconds);
             var end = start + duration;
             var startedAt = clock.GetTimestamp();
+            var trigger = rule is null ? null : new CaptureRules([rule], TimeSpan.Zero, Environment.ProcessorCount);
+            CaptureFired? fired = null;
             void Observe(MonitorSample sample)
             {
                 if (request.IsCancellationRequested || sample.Timestamp < start || sample.Timestamp >= end ||
@@ -69,6 +103,8 @@ public partial class MainWindow
                               SampleKey.Of(capture.Sample) == SampleKey.Of(sample)
                     ? WithoutIncidentEndpoints(traffic) : null;
                 observations.Add(new(sample, network, network is null ? [] : capture!.Owners, null, null));
+                if (fired is null && trigger is not null)
+                    fired = trigger.Observe(sample).FirstOrDefault();
             }
 
             Session.LiveSampleRecorded += Observe;
@@ -90,8 +126,13 @@ public partial class MainWindow
                 _aiStatus = Strings.AiRecordingNoReadings;
                 return;
             }
+            if (rule is not null && fired is null)
+            {
+                _aiStatus = Strings.AiConditionalRecordingNoTrigger;
+                return;
+            }
 
-            var write = Task.Run(() => SaveAskAiIncident(folder, start, observations, request.Token), request.Token);
+            var write = Task.Run(() => SaveAskAiIncident(folder, start, observations, fired, request.Token), request.Token);
             ExportWrites.Add(write);
             try
             {
@@ -125,17 +166,22 @@ public partial class MainWindow
     }
 
     private static string SaveAskAiIncident(string folder, DateTimeOffset start, List<IncidentObservation> captured,
-        CancellationToken token)
+        CaptureFired? fired, CancellationToken token)
     {
         var samples = captured.Select(row => row.Sample).ToArray();
-        var selected = IncidentTimeline.Peak(samples, CaptureMetric.Cpu) ?? samples.First(sample => !sample.IsGap);
+        var metric = fired?.Rule.Metric ?? CaptureMetric.Cpu;
+        var selected = fired?.Fired ?? IncidentTimeline.Peak(samples, metric) ?? samples.First(sample => !sample.IsGap);
         var observations = captured.Select((row, index) =>
         {
             var changes = IncidentTimeline.Changes(index > 0 ? samples[index - 1] : null, row.Sample);
             return row with { Started = changes?.Started, Stopped = changes?.Stopped };
         }).ToArray();
         var recording = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations,
-            CaptureMetric.Cpu, Array.IndexOf(samples, selected));
+            metric, Array.IndexOf(samples, selected))
+        {
+            Trigger = fired is null ? null : new IncidentTrigger(metric, fired.Rule.Threshold, fired.Rule.Seconds,
+                fired.Run[^1], fired.Rule.Target, fired.Process?.Identity, fired.Process?.Name)
+        };
         var name = FormattableString.Invariant($"WinMon-recording_{start:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.wmincident");
         var path = Path.GetFullPath(Path.Combine(folder, name));
         token.ThrowIfCancellationRequested();

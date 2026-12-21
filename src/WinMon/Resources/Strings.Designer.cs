@@ -64,6 +64,9 @@ public static partial class Strings
     public static string AiCloudNote => Get(nameof(AiCloudNote));
     public static string AiCloudProviderDescription => Get(nameof(AiCloudProviderDescription));
     public static string AiCloudProviders => Get(nameof(AiCloudProviders));
+    public static string AiConditionalRecordingConfirm => Get(nameof(AiConditionalRecordingConfirm));
+    public static string AiConditionalRecordingNoTrigger => Get(nameof(AiConditionalRecordingNoTrigger));
+    public static string AiConditionalRecordingRange => Get(nameof(AiConditionalRecordingRange));
     public static string AiConnectionProblem => Get(nameof(AiConnectionProblem));
     public static string AiCopyQuestion => Get(nameof(AiCopyQuestion));
     public static string AiCopyResponse => Get(nameof(AiCopyResponse));

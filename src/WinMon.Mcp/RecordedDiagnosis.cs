@@ -101,6 +101,12 @@ internal sealed partial class DiagnosticTools
             diagnosis = await AddArchivedTrendsAsync(diagnosis, Path.Combine(winMonFolder, "resource-trends.json.gz"),
                 useAllTrendMetrics, token);
 
+        // Fall back to the independent machine archive only for still-missing measurements.
+        // Do not add desktop and background coverage for overlapping minutes.
+        if (diagnosis.Measurements.Any(row => !row.Peak.HasValue) && IsLocalDiagnosticPath(BackgroundTrendsPath()))
+            diagnosis = await AddArchivedTrendsAsync(diagnosis, BackgroundTrendsPath(),
+                useAllTrendMetrics, token, "backgroundTrendMinutes");
+
         if (lookup.Recording is { } matched)
         {
             var savedEvents = matched.WindowsEvents;
@@ -220,16 +226,15 @@ internal sealed partial class DiagnosticTools
     }
 
     private static async Task<SystemDiagnosis> AddArchivedTrendsAsync(SystemDiagnosis diagnosis, string path,
-        bool useAllTrendMetrics, CancellationToken token)
+        bool useAllTrendMetrics, CancellationToken token, string source = "desktopTrendMinutes")
     {
-        const string source = "desktopTrendMinutes";
         try
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 return diagnosis with { Coverage = [.. diagnosis.Coverage, new(source, "unavailable", 0, 0)] };
             var archive = await ResourceTrendArchive.LoadAsync(path, token);
             var minutes = archive.GetBuckets(diagnosis.EndUtc, diagnosis.EndUtc - diagnosis.StartUtc);
-            var measurements = ProjectArchivedTrendMeasurements(diagnosis, minutes, useAllTrendMetrics);
+            var measurements = ProjectArchivedTrendMeasurements(diagnosis, minutes, useAllTrendMetrics, source);
 
             if (measurements.Count == 0)
                 return diagnosis with
@@ -243,8 +248,8 @@ internal sealed partial class DiagnosticTools
                 return diagnosis with
                 {
                     Summary = diagnosis.Verdict == "noPressureObserved"
-                        ? "Available detailed readings stayed below triage thresholds. Desktop minute peaks may fall outside the requested window."
-                        : diagnosis.Summary + " Desktop minute peaks may fall outside the requested window.",
+                        ? "Available detailed readings stayed below triage thresholds. Archive minute peaks may fall outside the requested window."
+                        : diagnosis.Summary + " Archive minute peaks may fall outside the requested window.",
                     Coverage = [.. diagnosis.Coverage, coverage],
                     Measurements = diagnosis.Measurements.Select(row => byMetric.GetValueOrDefault(row.Metric, row))
                         .ToArray()
@@ -255,7 +260,7 @@ internal sealed partial class DiagnosticTools
             {
                 Verdict = "aggregateContextOnly",
                 Summary =
-                "Desktop minute aggregates overlap the incident window. A minute peak may have occurred outside the requested window. Process attribution is unavailable.",
+                "Archive minute aggregates overlap the incident window. A minute peak may have occurred outside the requested window. Process attribution is unavailable.",
                 NextCheck = measurements.Any(row =>
                     row.Metric == SystemDiagnosis.CommitMetric && row.ElevatedObservations > 0)
                     ? SystemDiagnosis.Next(SystemDiagnosis.CommitMetric)
@@ -275,9 +280,8 @@ internal sealed partial class DiagnosticTools
     }
 
     private static List<DiagnosisMeasurement> ProjectArchivedTrendMeasurements(SystemDiagnosis diagnosis,
-        IReadOnlyList<ResourceTrendBucket> minutes, bool useAllTrendMetrics)
+        IReadOnlyList<ResourceTrendBucket> minutes, bool useAllTrendMetrics, string source)
     {
-        const string source = "desktopTrendMinutes";
         var observed = diagnosis.Measurements.Where(row => row.Peak.HasValue).Select(row => row.Metric).ToHashSet();
         var measurements = new List<DiagnosisMeasurement>();
         foreach (var (metric, name, threshold) in DiagnosisTrendMetrics)

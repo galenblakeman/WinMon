@@ -41,26 +41,45 @@ internal static class AiSystemHealth
 
     private static string[]? GpuReadings(ResourceSample? resources)
     {
-        if (resources is not { GpuId.Length: > 0 }) return null;
+        if (resources is null) return null;
+        var lines = new List<string>();
+        var selected = ThermalMetrics.Gpu(resources);
+        if (!string.IsNullOrEmpty(resources.GpuId))
+        {
+            var primary = FormatGpu(Strings.GPU, selected, GaugeReadoutText.GpuClock(resources.GpuGraphicsClockMhz));
+            if (primary is not null)
+            {
+                if (selected is not null) lines.Add(AiSkillData.PublicName(selected.Name));
+                lines.AddRange(primary);
+            }
+        }
+        foreach (var adapter in resources.GpuThermals.Where(adapter => adapter.AdapterId != resources.GpuId)
+                     .DistinctBy(adapter => adapter.AdapterId).Take(16))
+        {
+            var label = $"{Strings.GPU} ({AiSkillData.PublicName(adapter.Name)})";
+            if (FormatGpu(label, adapter, null) is { } other) lines.AddRange(other);
+        }
+        return lines.Count > 0 ? lines.ToArray() : null;
+    }
 
-        var thermal = ThermalMetrics.Gpu(resources);
+    private static string[]? FormatGpu(string label, GpuThermalReading? thermal, string? clock)
+    {
         var temperature = ThermalMetrics.Temperature(thermal?.TemperatureCelsius);
         var warning = ThermalMetrics.Temperature(thermal?.WarningCelsius);
         var maximum = ThermalMetrics.Temperature(thermal?.MaxCelsius);
         var fan = thermal?.FanRpm is >= 0 and < double.PositiveInfinity and var rpm
             ? Strings.Format(Strings.TemperatureFanRpmValue, rpm) : null;
-        var clock = GaugeReadoutText.GpuClock(resources.GpuGraphicsClockMhz);
         if (temperature is null && warning is null && maximum is null && fan is null && clock is null) return null;
 
         var current = temperature is { } value
             ? WithReference(CaptureMetric.GpuTemperature, value, Temperature) : Strings.Unavailable;
         return
         [
-            $"{Strings.GPU} · {Strings.DetailTemperature} · {current}",
-            $"{Strings.GPU} · {Strings.DetailFanSpeed} · {fan ?? Strings.Unavailable}",
-            $"{Strings.GPU} · {Strings.DetailClockSpeed} · {clock ?? Strings.Unavailable}",
-            $"{Strings.GPU} · {Strings.AiGpuAdapterWarningTemperature} · {(warning is { } warn ? Temperature(warn) : Strings.Unavailable)}",
-            $"{Strings.GPU} · {Strings.AiGpuAdapterMaximumTemperature} · {(maximum is { } max ? Temperature(max) : Strings.Unavailable)}"
+            $"{label} · {Strings.DetailTemperature} · {current}",
+            $"{label} · {Strings.DetailFanSpeed} · {fan ?? Strings.Unavailable}",
+            $"{label} · {Strings.DetailClockSpeed} · {clock ?? Strings.Unavailable}",
+            $"{label} · {Strings.AiGpuAdapterWarningTemperature} · {(warning is { } warn ? Temperature(warn) : Strings.Unavailable)}",
+            $"{label} · {Strings.AiGpuAdapterMaximumTemperature} · {(maximum is { } max ? Temperature(max) : Strings.Unavailable)}"
         ];
     }
 

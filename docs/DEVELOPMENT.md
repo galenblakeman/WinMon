@@ -812,6 +812,8 @@ The CLI compact summary (at least 24 terminal rows and fewer than 120 columns) u
 
 ## MCP build and verification
 
+Ask AI and MCP share portable system-event classification, network-probe summaries and capture-rule normalization, plus Windows startup registration inventory. MCP defaults to desktop and Background Collection trend archives, selecting one metric per UTC minute (desktop first) and one probe per target/minute. Detailed history falls back to background resource-only observations when desktop detail is absent. The desktop keeps its own approval and presentation flow; bounded Ask AI sampling listens to the existing session rather than opening another collector. Conditional Ask AI recordings use the same `CaptureRules` engine as automatic capture, but never modify the configured rules. See [the capability parity checklist](design/AI-MCP-CAPABILITY-PARITY.md).
+
 From the repository root with the pinned .NET 10 SDK and PowerShell:
 
 ```powershell

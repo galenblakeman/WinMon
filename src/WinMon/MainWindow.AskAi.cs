@@ -464,6 +464,11 @@ public partial class MainWindow
         }
         _aiRetry = null;
         var routingPrompt = AiLocalizedPrompts.ForRouting(prompt);
+        if (spike is null && AskAiConditionalRecordingPrompt().Match(routingPrompt) is { Success: true } conditional)
+        {
+            await RecordConditionalAskAiIncidentAsync(prompt, conditional, requestClock ?? TimeProvider.System);
+            return;
+        }
         if (spike is null && AskAiIncidentRecordingPrompt().Match(routingPrompt) is { Success: true } recording)
         {
             await RecordAskAiIncidentAsync(prompt, recording, requestClock ?? TimeProvider.System);
@@ -839,7 +844,8 @@ public partial class MainWindow
             AiDataSources.MemoryPressure | AiDataSources.GpuMemory | AiDataSources.StartupApps |
             AiDataSources.ProcessHistory | AiDataSources.SavedIncidents | AiDataSources.AppPorts |
             AiDataSources.SystemEvents | AiDataSources.ProcessDetails | AiDataSources.PortOwner |
-            AiDataSources.CaptureRules | AiDataSources.ProcessSignature;
+            AiDataSources.CaptureRules | AiDataSources.ProcessSignature | AiDataSources.RecorderStatus |
+            AiDataSources.SamplePerformance;
         return mode == AiDataMode.AutoApprove ? sources | AiDataSources.CurrentReadings : sources;
     }
 

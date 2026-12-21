@@ -3240,4 +3240,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="PopOutInactive" xml:space="preserve"><value>Inactive</value></data>
   <data name="PopOutIo" xml:space="preserve"><value>Process I/O</value></data>
   <data name="PopOutResidentMemory" xml:space="preserve"><value>In RAM</value></data>
+  <data name="AiConditionalRecordingConfirm" xml:space="preserve"><value>Record for the next {0} seconds and save an incident locally only if this condition is met: {1}</value></data>
+  <data name="AiConditionalRecordingNoTrigger" xml:space="preserve"><value>The condition was not met during the recording. No incident was saved.</value></data>
+  <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Use a recording window of 1–300 seconds, a hold duration within that window, and a threshold of 1–100%.</value></data>
 </root>

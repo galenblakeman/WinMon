@@ -50,6 +50,7 @@ internal static partial class AiDataIntent
     /// </summary>
     internal static bool IsPlainDataRequest(string question) => Split(question).All(part =>
         PlainDataRequest().IsMatch(part) || AiSavedIncidents.Matches(part) || AiDiskCapacity.Matches(part) ||
+        SamplePerformanceQuestion().IsMatch(part) || RecorderStatusQuestion().IsMatch(part) || ProcessCountRanking().IsMatch(part) ||
         Identify(part) is { ServiceHostPid: not null } or { Sources: AiDataSources.StartupApps, Application: not null });
 
     // Every word must be one that the router reads as a resource, period, ranking or app subject.
@@ -197,6 +198,18 @@ internal static partial class AiDataIntent
     internal static AiSkillRequest Identify(string question)
     {
         if (GeneralQuestion().IsMatch(question)) return default;
+        if (RecorderStatusQuestion().IsMatch(question)) return new(AiDataSources.RecorderStatus);
+        if (ProcessCountRanking().Match(question) is { Success: true } ranking)
+            return new(AiDataSources.LivePerformance, ranking.Groups["metric"].Value.StartsWith("thread",
+                StringComparison.OrdinalIgnoreCase) ? AiSkillMetric.Threads : AiSkillMetric.Handles);
+        if (SamplePerformanceQuestion().Match(question) is { Success: true } sample &&
+            int.TryParse(sample.Groups["seconds"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) &&
+            seconds is >= 1 and <= 60)
+        {
+            if (!sample.Groups["pid"].Success) return new(AiDataSources.SamplePerformance, DurationSeconds: seconds);
+            if (int.TryParse(sample.Groups["pid"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) && pid > 0)
+                return new(AiDataSources.SamplePerformance, ProcessId: pid, DurationSeconds: seconds);
+        }
         if (AiSavedIncidents.Matches(question)) return new(AiDataSources.SavedIncidents);
         var processHistory = AiProcessHistory.Identify(question);
         if (processHistory.Sources != AiDataSources.None) return processHistory;
@@ -218,6 +231,15 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:show|tell|teach)\s+me\s+how\s+to\b|" +
         @"^\s*what\s+(?:is|are)\s+an?\b|\b(?:price|costs?|best)\b", IgnoreCase)]
     private static partial Regex GeneralQuestion();
+
+    [GeneratedRegex(@"^\s*(?:(?:show|list)\s+(?:me\s+)?(?:the\s+)?top\s+processes\s+by|which\s+processes\s+have\s+the\s+most)\s+(?<metric>threads?|handles?)(?:\s+(?:right\s+)?now)?[?.!]?\s*$", IgnoreCase)]
+    private static partial Regex ProcessCountRanking();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:sample|monitor)\s+(?:system\s+performance|performance|pid\s+(?<pid>[0-9]+))\s+for\s+(?:the\s+next\s+)?(?<seconds>[0-9]+)\s+seconds?\s*[?.!]*\s*$", IgnoreCase)]
+    private static partial Regex SamplePerformanceQuestion();
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:show|check)\s+(?:the\s+)?(?:recorder|background collection)\s+status|is\s+background collection\s+working)\s*[?.!]*\s*$", IgnoreCase)]
+    private static partial Regex RecorderStatusQuestion();
 
     private static AiSkillRequest IdentifyCapacityOrServices(string question)
     {
@@ -308,6 +330,10 @@ internal static partial class AiDataIntent
 
     private static AiSkillMetric? HistoryTopic(string question)
     {
+        if (HistoryMetricName().Match(question) is { Success: true } thermal &&
+            (thermal.Groups["primaryTemperature"].Success || thermal.Groups["secondaryTemperature"].Success ||
+             thermal.Groups["cpuLimited"].Success || thermal.Groups["gpuLimited"].Success))
+            return PeakMetrics(question).First();
         var match = DayAndWeekTrendQuestion().Match(question);
         if (GpuDetailsQuestion().IsMatch(question)) return null;
         if (!match.Success)
@@ -435,6 +461,10 @@ internal static partial class AiDataIntent
                 "commit" => AiSkillMetric.Commit,
                 "cpuTemperature" => AiSkillMetric.CpuTemperature,
                 "gpuTemperature" => AiSkillMetric.GpuTemperature,
+                "primaryTemperature" => AiSkillMetric.PrimaryDiskTemperature,
+                "secondaryTemperature" => AiSkillMetric.SecondaryDiskTemperature,
+                "cpuLimited" => AiSkillMetric.CpuPerformanceLimited,
+                "gpuLimited" => AiSkillMetric.GpuThermalLimited,
                 _ => AiSkillMetric.Cpu
             });
         // A temperature question about load needs the same device's utilization to line the two up.
@@ -567,6 +597,9 @@ internal static partial class AiDataIntent
     private static partial Regex PeakWord();
 
     [GeneratedRegex(@"\b(?:(?<secondLatency>(?:second|secondary)\s+" + DiskLatencyTopic + @")|" +
+        @"(?<secondaryTemperature>(?:second|secondary)\s+(?:disk|drive)\s+temp(?:erature)?s?)|" +
+        @"(?<primaryTemperature>(?:primary\s+)?(?:disk|drive)\s+temp(?:erature)?s?)|" +
+        @"(?<cpuLimited>cpu\s+performance\s+limit(?:ed|s)?)|(?<gpuLimited>gpu\s+thermal\s+limit(?:ed|s)?)|" +
         @"(?<secondDisk>(?:second|secondary)\s+(?:disk|drive)s?)|" +
         @"(?<latency>" + DiskLatencyTopic + @")|(?<cpuTemperature>(?:cpu|processor)\s+temp(?:erature)?s?)|" +
         @"(?<gpuTemperature>gpu\s+temp(?:erature)?s?)|(?<commit>(?:memory\s+)?commit(?:ted)?(?:\s+(?:utilization|memory|charge))?)|" +
