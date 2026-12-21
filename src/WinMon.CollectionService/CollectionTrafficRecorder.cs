@@ -25,8 +25,9 @@ internal sealed class CollectionTrafficRecorder
     private readonly Func<string, string?, FileStream> _create;
     private readonly Dictionary<string, (AppTrafficArchive Archive, string? Reader, bool Dirty)> _archives =
         new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<(int, long), (long Received, long Sent)> _previous = [];
-    private readonly object _gate = new();
+    // Observe and SaveAsync run one after the other on the RunAsync flow, so this state needs no lock.
+    private Dictionary<(int, long), (long Received, long Sent)> _previous = [];
+    private Dictionary<(int, long), (long Received, long Sent)> _current = [];
     private Guid _generation;
     private long _lastQpc;
     private volatile bool _checkpointFailed;
@@ -103,7 +104,7 @@ internal sealed class CollectionTrafficRecorder
                                               or Win32Exception or InvalidOperationException or JsonException
                                               or TimeoutException or OperationCanceledException)
             {
-                lock (_gate) _generation = Guid.Empty;
+                _generation = Guid.Empty;
                 // The network service is optional, so a missing service is logged once rather than every retry.
                 if (!warned) Trace.TraceWarning("Background app traffic is unavailable: {0}", error.Message);
                 warned = true;
@@ -117,51 +118,47 @@ internal sealed class CollectionTrafficRecorder
     /// <summary>Adds the traffic since the previous snapshot of the same service generation.</summary>
     internal void Observe(ProcessNetworkSnapshot snapshot, DateTimeOffset utcNow)
     {
-        lock (_gate)
+        var seconds = snapshot.Generation == _generation && snapshot.Frequency > 0
+            ? (snapshot.TimestampQpc - _lastQpc) / (double)snapshot.Frequency
+            : 0;
+        var usable = !snapshot.Quality.HasFlag(ProcessNetworkQuality.Unavailable) &&
+                     snapshot.Generation != Guid.Empty;
+        var incomplete = (snapshot.Quality & Lossy) != 0;
+        var apps = new Dictionary<string, List<AppTrafficApp>>(StringComparer.OrdinalIgnoreCase);
+        _current.Clear();
+        foreach (var reading in usable ? snapshot.Processes : Array.Empty<ProcessNetworkReading>())
         {
-            var seconds = snapshot.Generation == _generation && snapshot.Frequency > 0
-                ? (snapshot.TimestampQpc - _lastQpc) / (double)snapshot.Frequency
-                : 0;
-            var usable = !snapshot.Quality.HasFlag(ProcessNetworkQuality.Unavailable) &&
-                         snapshot.Generation != Guid.Empty;
-            var incomplete = (snapshot.Quality & Lossy) != 0;
-            var apps = new Dictionary<string, List<AppTrafficApp>>(StringComparer.OrdinalIgnoreCase);
-            var current = new Dictionary<(int, long), (long Received, long Sent)>();
-            foreach (var reading in usable ? snapshot.Processes : Array.Empty<ProcessNetworkReading>())
+            var identity = (reading.ProcessId, reading.CreationTicks);
+            _current[identity] = (reading.ReceivedBytes, reading.SentBytes);
+            if (reading.OwnerSid is null) continue;
+            var (received, sent) = _previous.TryGetValue(identity, out var prior)
+                ? (reading.ReceivedBytes - prior.Received, reading.SentBytes - prior.Sent)
+                : (reading.ReceivedBytes, reading.SentBytes);
+            var file = BackgroundCollection.AppTrafficFileName(reading.OwnerSid);
+            if (!apps.TryGetValue(file, out var list)) apps[file] = list = [];
+            if (received < 0 || sent < 0)
             {
-                var identity = (reading.ProcessId, reading.CreationTicks);
-                current[identity] = (reading.ReceivedBytes, reading.SentBytes);
-                if (reading.OwnerSid is null) continue;
-                var (received, sent) = _previous.TryGetValue(identity, out var prior)
-                    ? (reading.ReceivedBytes - prior.Received, reading.SentBytes - prior.Sent)
-                    : (reading.ReceivedBytes, reading.SentBytes);
-                var file = BackgroundCollection.AppTrafficFileName(reading.OwnerSid);
-                if (!apps.TryGetValue(file, out var list)) apps[file] = list = [];
-                if (received < 0 || sent < 0)
-                {
-                    incomplete = true;
-                    continue;
-                }
-
-                var key = reading.ImagePath ?? "";
-                list.Add(new AppTrafficApp(key, key.Length == 0 ? "" : Path.GetFileName(key), received, sent));
+                incomplete = true;
+                continue;
             }
 
-            _previous.Clear();
-            foreach (var pair in current) _previous[pair.Key] = pair.Value;
-            _generation = usable ? snapshot.Generation : Guid.Empty;
-            _lastQpc = snapshot.TimestampQpc;
-            // The first snapshot of a generation is only a baseline; later gaps stay unobserved.
-            if (!usable || seconds is <= 0 or > 60) return;
+            var key = reading.ImagePath ?? "";
+            list.Add(new AppTrafficApp(key, key.Length == 0 ? "" : Path.GetFileName(key), received, sent));
+        }
 
-            foreach (var file in apps.Keys.Where(file => !_archives.ContainsKey(file)).ToArray())
-                _archives[file] = (new AppTrafficArchive(ProcessIdentityPolicy.Windows.Comparer), Reader(file), false);
-            foreach (var file in _archives.Keys.ToArray())
-            {
-                var entry = _archives[file];
-                entry.Archive.Add(utcNow, seconds, incomplete, apps.GetValueOrDefault(file) ?? []);
-                _archives[file] = entry with { Dirty = true };
-            }
+        (_previous, _current) = (_current, _previous);
+        _generation = usable ? snapshot.Generation : Guid.Empty;
+        _lastQpc = snapshot.TimestampQpc;
+        // The first snapshot of a generation is only a baseline; later gaps stay unobserved.
+        if (!usable || seconds is <= 0 or > 60) return;
+
+        foreach (var file in apps.Keys.Where(file => !_archives.ContainsKey(file)).ToArray())
+            _archives[file] = (new AppTrafficArchive(ProcessIdentityPolicy.Windows.Comparer), Reader(file), false);
+        foreach (var file in _archives.Keys.ToArray())
+        {
+            var entry = _archives[file];
+            entry.Archive.Add(utcNow, seconds, incomplete, apps.GetValueOrDefault(file) ?? []);
+            _archives[file] = entry with { Dirty = true };
         }
     }
 
@@ -169,13 +166,9 @@ internal sealed class CollectionTrafficRecorder
 
     private async Task SaveAsync(CancellationToken token)
     {
-        List<(string Name, AppTrafficArchiveState State, string? Reader)> pending;
-        lock (_gate)
-        {
-            pending = _archives.Where(pair => pair.Value.Dirty)
-                .Select(pair => (pair.Key, pair.Value.Archive.Snapshot(), pair.Value.Reader)).ToList();
-            foreach (var (name, _, _) in pending) _archives[name] = _archives[name] with { Dirty = false };
-        }
+        var pending = _archives.Where(pair => pair.Value.Dirty)
+            .Select(pair => (Name: pair.Key, State: pair.Value.Archive.Snapshot(), pair.Value.Reader)).ToList();
+        foreach (var (name, _, _) in pending) _archives[name] = _archives[name] with { Dirty = false };
 
         var failed = false;
         foreach (var (name, state, reader) in pending)
@@ -188,7 +181,7 @@ internal sealed class CollectionTrafficRecorder
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 failed = true;
-                lock (_gate) _archives[name] = _archives[name] with { Dirty = true };
+                _archives[name] = _archives[name] with { Dirty = true };
                 Trace.TraceWarning("Background app traffic checkpoint failed: {0}", error);
             }
         }
