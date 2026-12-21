@@ -391,7 +391,8 @@ public sealed class IncidentRecordingTests
 
         Assert.Throws<InvalidDataException>(() => IncidentRecording.Load(FilePath));
         WriteJson("{\"Version\":1,");
-        Assert.Throws<JsonException>(() => IncidentRecording.Load(FilePath));
+        Assert.That(() => IncidentRecording.Load(FilePath),
+            Throws.InstanceOf<InvalidDataException>().With.InnerException.InstanceOf<JsonException>());
         WriteJson("{}");
         Assert.Throws<InvalidDataException>(() => IncidentRecording.Load(FilePath));
     }

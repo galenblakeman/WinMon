@@ -175,6 +175,25 @@ public sealed class RollingUsageArchiveTests
         }
     }
 
+    [Test]
+    [Category("Integration")]
+    public void LoadReportsMalformedJsonAsInvalidData()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"rolling-usage-{Guid.NewGuid():N}.json.gz");
+        try
+        {
+            using (var compressed = new System.IO.Compression.GZipStream(File.Create(path),
+                       System.IO.Compression.CompressionLevel.Fastest))
+                compressed.Write("{\"Version\":1,"u8);
+            Assert.That(() => RollingUsageArchive.LoadAsync(path, CancellationToken.None),
+                Throws.InstanceOf<InvalidDataException>());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static MonitorSample Sample(DateTimeOffset end, string name) =>
         new(end, 50, [new ProcessUsage(1, 1, name, 50, IoBytesPerSecond: 100) { GpuPercent = 25 }], 0)
         { IntervalSeconds = 60, IntervalCpuTicks = TimeSpan.TicksPerSecond * 60 };

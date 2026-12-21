@@ -1,6 +1,3 @@
-using System.IO.Compression;
-using System.Text.Json;
-
 namespace MonCore.Monitoring;
 
 public sealed partial class InvestigationHistory
@@ -90,25 +87,13 @@ public sealed partial class InvestigationHistory
             ? frame with { Network = null, Owners = [] } : frame).ToArray();
         ValidateArchive(frames, correlationId);
         var archive = Encode(frames, correlationId);
-        AtomicFile.Write(path, file =>
-        {
-            using (var compressed = new GZipStream(file, CompressionLevel.Fastest, true))
-            using (var budget = Budget(compressed)) JsonSerializer.Serialize(budget, archive, Json);
-            if (file.Length > MaximumArchiveBytes) throw new InvalidDataException("Investigation archive is too large.");
-        });
+        GzipJson.Save(path, archive, "investigation archive", MaximumArchiveBytes, MaximumArchiveDecodedBytes, Json);
     }
-
-    private static BoundedStream Budget(Stream compressed) =>
-        new(compressed, MaximumArchiveDecodedBytes, "Decoded investigation archive is too large.");
 
     /// <summary>Load only observations belonging to the exact resource file. A stale correlation returns null.</summary>
     public static InvestigationHistory? LoadArchive(string path, string correlationId)
     {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        if (file.Length is <= 0 or > MaximumArchiveBytes) throw new InvalidDataException("Invalid investigation archive size.");
-        using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        using var budget = Budget(compressed);
-        var archive = JsonSerializer.Deserialize<Archive>(budget, Json) ?? throw new InvalidDataException("Empty investigation archive.");
+        var archive = GzipJson.Load<Archive>(path, "investigation archive", MaximumArchiveBytes, MaximumArchiveDecodedBytes, Json);
         if (archive.Version is not (1 or 2) || !ValidCorrelation(archive.CorrelationId)) throw new InvalidDataException("Unsupported investigation archive.");
         if (archive.CorrelationId != correlationId) return null;
         var frames = Decode(archive);

@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Collections.ObjectModel;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
@@ -353,23 +352,8 @@ public sealed class ResourceTrendArchive
     public static async Task<ResourceTrendArchive> LoadAsync(string path, CancellationToken token = default)
     {
         if (!File.Exists(path)) return new ResourceTrendArchive();
-        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
-            4096, FileOptions.Asynchronous);
-        if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Resource trend archive is too large.");
-        await using var compressed = new GZipStream(stream, CompressionMode.Decompress);
-        await using var decoded = new BoundedStream(compressed, MaximumDecodedBytes,
-            "Resource trend archive expands too large.");
-        try
-        {
-            var state =
-                await JsonSerializer.DeserializeAsync<ResourceTrendArchiveState>(decoded, cancellationToken: token)
-                ?? throw new InvalidDataException("Empty resource trend archive.");
-            return Restore(state);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException("Invalid resource trend archive.", ex);
-        }
+        return Restore(await GzipJson.LoadAsync<ResourceTrendArchiveState>(path, "resource trend archive",
+            MaximumFileBytes, MaximumDecodedBytes, token).ConfigureAwait(false));
     }
 
     public static Task SaveAsync(string path, ResourceTrendArchiveState state, CancellationToken token = default) =>

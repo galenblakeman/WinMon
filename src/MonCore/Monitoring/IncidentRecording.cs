@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.IO.Compression;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
@@ -55,29 +53,17 @@ public sealed record IncidentRecording(
     public void Save(string path, bool overwrite)
     {
         Validate();
-        AtomicFile.Write(path, file =>
-        {
-            using (var compressed = new GZipStream(file, CompressionLevel.Fastest, true))
-            using (var bounded = new BoundedStream(compressed, MaximumDecodedBytes, DecodedLimitMessage))
-                JsonSerializer.Serialize(bounded, this with { Version = CurrentVersion }, InvestigationHistory.Json);
-            if (file.Length > MaximumBytes) throw new InvalidDataException("Incident exceeds 64 MiB.");
-        }, overwrite, hidden: true);
+        GzipJson.Save(path, this with { Version = CurrentVersion }, "incident", MaximumBytes, MaximumDecodedBytes,
+            InvestigationHistory.Json, overwrite, hidden: true);
     }
-
-    // Bound decoded bytes as well as file size so a compressed input cannot exhaust memory.
-    private const string DecodedLimitMessage = "Incident exceeds 256 MiB decoded.";
 
     public static IncidentRecording Load(string path) => Load(path, CancellationToken.None);
 
     public static IncidentRecording Load(string path, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (file.Length is <= 0 or > MaximumBytes) throw new InvalidDataException("Invalid incident size.");
-        using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        using var bounded = new BoundedStream(compressed, MaximumDecodedBytes, DecodedLimitMessage, cancellationToken);
-        var recording = JsonSerializer.Deserialize<IncidentRecording>(bounded, InvestigationHistory.Json)
-                        ?? throw new InvalidDataException("Missing incident recording.");
+        var recording = GzipJson.Load<IncidentRecording>(path, "incident", MaximumBytes, MaximumDecodedBytes,
+            InvestigationHistory.Json, cancellationToken);
         // Version 1 has no event coverage, even if an unrelated extra JSON property uses that name.
         if (recording.Version == 1) recording = recording with { WindowsEvents = IncidentEventResult.Unknown };
         recording.Validate(cancellationToken);

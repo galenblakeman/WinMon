@@ -143,12 +143,14 @@ public sealed class PortableInvestigationArchiveTests
             json["EncodedFrames"]![0]!["Usage"]!["Observations"]![0]!.AsObject().Remove("Owner");
             using (var compressed = new System.IO.Compression.GZipStream(File.Create(file), System.IO.Compression.CompressionLevel.Fastest))
                 System.Text.Json.JsonSerializer.Serialize(compressed, json, InvestigationHistory.Json);
-            Assert.Throws<System.Text.Json.JsonException>(() => InvestigationHistory.LoadArchive(file, "sha"));
+            Assert.That(() => InvestigationHistory.LoadArchive(file, "sha"),
+                Throws.InstanceOf<InvalidDataException>().With.InnerException.InstanceOf<System.Text.Json.JsonException>());
         }
         finally { File.Delete(file); }
     }
 
     [Test]
+    [Category("Integration")]
     public void MetadataTablesPreserveDistinctExactPathsForOneLifetime()
     {
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");

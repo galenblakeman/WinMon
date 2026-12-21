@@ -1,6 +1,3 @@
-using System.IO.Compression;
-using System.Text.Json;
-
 namespace MonCore.Monitoring;
 
 /// <summary>Bytes one app received and sent in a retained hour. <see cref="Key"/> is the image path, or empty when unknown.</summary>
@@ -129,22 +126,8 @@ public sealed class AppTrafficArchive
         CancellationToken token = default)
     {
         if (!File.Exists(path)) return new AppTrafficArchive(keyComparer);
-        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
-            4096, FileOptions.Asynchronous);
-        if (file.Length is <= 0 or > MaximumFileBytes) throw new InvalidDataException("Invalid app traffic archive size.");
-        await using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        await using var decoded = new BoundedStream(compressed, MaximumDecodedBytes,
-            "App traffic archive expands beyond its size limit.");
-        try
-        {
-            var state = await JsonSerializer.DeserializeAsync<AppTrafficArchiveState>(decoded, cancellationToken: token)
-                .ConfigureAwait(false);
-            return Restore(state ?? throw new InvalidDataException("Missing app traffic archive."), keyComparer);
-        }
-        catch (JsonException error)
-        {
-            throw new InvalidDataException("Invalid app traffic archive.", error);
-        }
+        return Restore(await GzipJson.LoadAsync<AppTrafficArchiveState>(path, "app traffic archive", MaximumFileBytes,
+            MaximumDecodedBytes, token).ConfigureAwait(false), keyComparer);
     }
 
     /// <param name="create">Creates the temporary file, so a caller can set its permissions when it is created.</param>
@@ -153,14 +136,7 @@ public sealed class AppTrafficArchive
     {
         ArgumentNullException.ThrowIfNull(state);
         _ = Restore(state);
-        return AtomicFile.WriteAsync(path, async file =>
-        {
-            await using (var compressed = new GZipStream(file, CompressionLevel.Fastest, leaveOpen: true))
-            await using (var budget = new BoundedStream(compressed, MaximumDecodedBytes,
-                             "App traffic archive exceeds its size limit."))
-                await JsonSerializer.SerializeAsync(budget, state, cancellationToken: token).ConfigureAwait(false);
-            if (file.Length > MaximumFileBytes) throw new InvalidDataException("App traffic archive exceeds its file size limit.");
-        }, token, create);
+        return GzipJson.SaveAsync(path, state, "app traffic archive", MaximumFileBytes, MaximumDecodedBytes, token, create);
     }
 
     private void Prune(long latestHour)

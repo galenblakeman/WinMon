@@ -1,6 +1,3 @@
-using System.IO.Compression;
-using System.Text.Json;
-
 namespace MonCore.Monitoring;
 
 /// <summary>One day of UTC minute rollups, independent of the detailed capture history.</summary>
@@ -134,13 +131,7 @@ public sealed class RollingUsageArchive
     {
         var result = new RollingUsageArchive();
         if (!File.Exists(path)) return result;
-        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
-            4096, FileOptions.Asynchronous);
-        if (file.Length is <= 0 or > FileBytes) throw new InvalidDataException("Invalid rolling usage archive size.");
-        await using var compressed = new GZipStream(file, CompressionMode.Decompress);
-        await using var decoded = new BoundedStream(compressed, DecodedBytes,
-            "Rolling usage archive expands beyond its size limit.");
-        var state = await JsonSerializer.DeserializeAsync<State>(decoded, cancellationToken: token).ConfigureAwait(false);
+        var state = await GzipJson.LoadAsync<State>(path, "rolling usage archive", FileBytes, DecodedBytes, token).ConfigureAwait(false);
         if (state is not { Version: 1, Minutes.Length: <= RetainedMinutes } ||
             state.Through is { } through && (through != CompletedMinuteEnd(through) || through.UtcTicks < TimeSpan.TicksPerDay))
             throw new InvalidDataException("Invalid rolling usage archive.");
@@ -163,14 +154,5 @@ public sealed class RollingUsageArchive
         double.IsFinite(app.IoBytes) && app.IoBytes >= 0 &&
         (app.GpuSeconds is null || double.IsFinite(app.GpuSeconds.Value) && app.GpuSeconds.Value >= 0);
 
-    public static async Task SaveAsync(string path, State state)
-    {
-        await AtomicFile.WriteAsync(path, async file =>
-        {
-            await using (var compressed = new GZipStream(file, CompressionLevel.Fastest, leaveOpen: true))
-            using (var budget = new BoundedStream(compressed, DecodedBytes, "Rolling usage archive exceeds its size limit."))
-                await JsonSerializer.SerializeAsync(budget, state).ConfigureAwait(false);
-            if (file.Length > FileBytes) throw new InvalidDataException("Rolling usage archive exceeds its file size limit.");
-        }).ConfigureAwait(false);
-    }
+    public static Task SaveAsync(string path, State state) => GzipJson.SaveAsync(path, state, "rolling usage archive", FileBytes, DecodedBytes);
 }
