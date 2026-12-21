@@ -654,7 +654,7 @@ public partial class MainWindow
                     var calls = await ReadReplyAsync(direct.Length == 0 ? offered : AiDataSources.None, null);
                     while (calls.Length > 0)
                     {
-                        var taken = calls.Take(AiDataTool.MaxQuestionCalls - callCount).ToArray();
+                        var taken = calls.Take(Math.Min(AiDataTool.MaxCalls, AiDataTool.MaxQuestionCalls - callCount)).ToArray();
                         var requests = taken.Where(call => call.Rejection is null).Select(call => call.Request).ToArray();
                         var chartCount = readings.ChartOffers.Count;
                         var read = await readings.ReadResultsAsync(requests, modelPeriod: preferences.IsCloud || rounds.Count > 0);
@@ -671,9 +671,11 @@ public partial class MainWindow
                             readingsAt ??= collectedAt;
                         }
                         callCount += taken.Length;
+                        var canReadAgain = rounds.Count + 1 < AiDataTool.MaxRounds && callCount < AiDataTool.MaxQuestionCalls;
                         // Every call needs a result, including calls past the limit.
                         rounds.Add(new(calls.Select((call, index) => new AiDataExchange(call,
-                            index < results.Length ? results[index].Text : AiDataTool.LimitReached)).ToArray(), ChartGuidance(chartCount)));
+                            index < results.Length ? results[index].Text
+                            : canReadAgain ? AiDataTool.RoundLimitReached : AiDataTool.LimitReached)).ToArray(), ChartGuidance(chartCount)));
                         response.Clear();
                         UpdateAskAi(shown);
                         calls = await ReadReplyAsync(rounds.Count < AiDataTool.MaxRounds && callCount < AiDataTool.MaxQuestionCalls

@@ -152,6 +152,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     // A full first round plus as many follow-up reads. This bounds the readings sent to a provider for one question.
     internal const int MaxQuestionCalls = 2 * MaxCalls;
     internal const string LimitReached = "Not read. This question has reached WinMon's read limit. Answer from the readings already collected.";
+    internal const string RoundLimitReached = "Not read. WinMon reads at most four items at a time. Request it again if you still need it.";
+    // Models can ask for more reads at once than a round takes; the extras are answered, so only bound the parse.
+    private const int MaxStreamedCalls = 16;
     // Thinking counts toward this limit, so leave room for an answer after it.
     private const int ClaudeMaxTokens = 16_000;
     private readonly SortedDictionary<int, PendingCall> _pending = new();
@@ -729,7 +732,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             throw new AiException(AiFailure.Response);
         if (_pending.TryGetValue(index, out var existing))
             return existing.Id == id ? existing : throw new AiException(AiFailure.Response);
-        if (_pending.Count == (draftMetric is null ? MaxCalls : 1) || _pending.Values.Any(call => call.Id == id))
+        if (_pending.Count == (draftMetric is null ? MaxStreamedCalls : 1) || _pending.Values.Any(call => call.Id == id))
             throw new AiException(AiFailure.Response);
         var pending = new PendingCall(id);
         _pending.Add(index, pending);

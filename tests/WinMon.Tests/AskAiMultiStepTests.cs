@@ -122,6 +122,32 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(last.GetProperty("content").GetString(), Is.EqualTo(AiDataTool.LimitReached));
     }
 
+    [Test]
+    public void AskAiReadsFourAndAnswersExtraParallelCalls()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads(LiveRead, LiveRead, LiveRead, LiveRead, LiveRead, LiveRead), Says("Done."));
+        using var http = new HttpClient(provider);
+        var reads = 0;
+        FinishWindowCheck(window.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
+        {
+            reads++;
+            return ApprovalSample();
+        }));
+
+        Assert.That(panel.Lines[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
+        Assert.That(reads, Is.EqualTo(AiDataTool.MaxCalls));
+        var results = JsonSerializer.Deserialize<JsonElement>(provider.Payloads[^1]).GetProperty("messages").EnumerateArray()
+            .Where(message => message.GetProperty("role").GetString() == "tool")
+            .Select(message => message.GetProperty("content").GetString()).ToArray();
+        Assert.That(results, Has.Length.EqualTo(6));
+        Assert.That(results[4..], Is.All.EqualTo(AiDataTool.RoundLimitReached));
+    }
+
     [TestCase(false, TestName = "AskAiRoundTwo_DecliningSendsNothingFurther")]
     [TestCase(true, TestName = "AskAiRoundTwo_StopCancelsTheProviderRequest")]
     public void AskAiCanEndInTheSecondRound(bool stopWhileSending)
