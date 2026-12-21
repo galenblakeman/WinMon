@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http;
 using System.Net.WebSockets;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -39,7 +38,7 @@ internal partial class SpeedTestView : PerformanceTestPage
             ? CloudflareSpeedTestClient.RunAsync(progress, token)
             : Ndt7Client.RunAsync(progress, token));
         InitializeComponent();
-        EnableCopy(OnCopy);
+        EnableCopy(() => _resultText);
         Chart.Points = _points;
         RunButton.IsEnabled = false;
         Provider.SelectedIndex = 0;
@@ -235,21 +234,6 @@ internal partial class SpeedTestView : PerformanceTestPage
         RunLabel.Text = label;
         RunButton.SetResourceReference(BackgroundProperty, active ? "Raised" : "Accent");
         RunButton.SetResourceReference(ForegroundProperty, active ? "Text" : "AccentButtonText");
-    }
-
-    private void OnCopy(object sender, RoutedEventArgs e)
-    {
-        if (_resultText is not { } result) return;
-        try
-        {
-            Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, result), true);
-        }
-        catch (ExternalException ex)
-        {
-            Trace.TraceWarning("SpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain,
-                Strings.CopyResult);
-        }
     }
 
     private static string FormatRate(double mbps)

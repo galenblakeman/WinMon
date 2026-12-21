@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using WinMon.Controls;
+using WinMon.PerformanceTests;
 using WinMon.Preferences;
 
 namespace WinMon.Stress;
@@ -70,7 +71,7 @@ internal sealed class StressChart : FrameworkElement
         {
             var y = plot.Bottom - plot.Height * step / percentTicks;
             dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
-            var label = Text((step / (double)percentTicks).ToString("P0", CultureInfo.CurrentCulture));
+            var label = this.MutedText((step / (double)percentTicks).ToString("P0", CultureInfo.CurrentCulture));
             dc.DrawText(label, new Point(plot.Left - label.Width - 6, y - label.Height / 2));
         }
 
@@ -81,7 +82,7 @@ internal sealed class StressChart : FrameworkElement
             var x = plot.Left + plot.Width * step / ticks;
             dc.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
             if (Points.Count == 0) continue;
-            var label = Text(TimeSpan.FromSeconds(horizon * step / ticks)
+            var label = this.MutedText(TimeSpan.FromSeconds(horizon * step / ticks)
                 .ToString(@"mm\:ss", CultureInfo.InvariantCulture));
             dc.DrawText(label, new Point(Math.Clamp(x - label.Width / 2, 0, Math.Max(0, ActualWidth - label.Width)),
                 plot.Bottom + 5));
@@ -161,7 +162,7 @@ internal sealed class StressChart : FrameworkElement
 
     private double DrawLegend(DrawingContext dc, double x, string name, Brush brush, DashStyle pattern)
     {
-        var label = Text($"{name} · {Strings.StressTemperature}");
+        var label = this.MutedText($"{name} · {Strings.StressTemperature}");
         dc.DrawLine(new Pen(brush, 1.25) { DashStyle = pattern }, new Point(x, 12), new Point(x + 20, 12));
         dc.DrawText(label, new Point(x + 24, 12 - label.Height / 2));
         return x + 24 + label.Width + 16;
@@ -179,7 +180,7 @@ internal sealed class StressChart : FrameworkElement
     {
         if (value is not { } limit) return;
         var y = PlotY(plot, limit, axis.Minimum, axis.Maximum);
-        var title = Text(Strings.Format(Strings.StressLimitLabel, resource,
+        var title = this.MutedText(Strings.Format(Strings.StressLimitLabel, resource,
             GaugeReadoutText.Temperature(limit, TemperatureUnit)));
         var x = alignRight ? plot.Right - title.Width - 6 : plot.Left + 6;
         var textTop = Math.Clamp(y - title.Height, plot.Top, Math.Max(plot.Top, plot.Bottom - title.Height));
@@ -243,13 +244,7 @@ internal sealed class StressChart : FrameworkElement
 
     private FormattedText AxisTemperature(int value)
     {
-        return Text(GaugeReadoutText.Temperature(value, TemperatureUnit));
-    }
-
-    private FormattedText Text(string value)
-    {
-        return new FormattedText(value, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        return this.MutedText(GaugeReadoutText.Temperature(value, TemperatureUnit));
     }
 
     private readonly record struct TemperatureRange(int Minimum, int Maximum, bool HasCpu, bool HasGpu);

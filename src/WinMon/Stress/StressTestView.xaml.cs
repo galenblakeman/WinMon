@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -50,7 +49,7 @@ internal partial class StressTestView : PerformanceTestPage
     {
         _preferences = preferences;
         InitializeComponent();
-        EnableCopy(OnCopy);
+        EnableCopy(() => _resultText);
         Durations.ItemsSource = new[] { 1, 3, 5, 10, 15, 30 }
             .Select(minutes => new Choice(minutes * 60, Strings.Format(Strings.StressMinutes, minutes))).ToArray();
         Durations.SelectedIndex = 0;
@@ -393,21 +392,6 @@ internal partial class StressTestView : PerformanceTestPage
         }
 
         return string.Join(Environment.NewLine, lines);
-    }
-
-    private void OnCopy(object sender, RoutedEventArgs e)
-    {
-        if (_resultText is not { } result) return;
-        try
-        {
-            Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, result), true);
-        }
-        catch (ExternalException ex)
-        {
-            Trace.TraceWarning("StressTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain,
-                Strings.CopyResult);
-        }
     }
 
     internal bool TryLimit(TextBox input, bool applies, double? temperature, out double? limit)

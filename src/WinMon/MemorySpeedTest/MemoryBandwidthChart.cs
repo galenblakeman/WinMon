@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using WinMon.PerformanceTests;
 
 namespace WinMon.MemorySpeedTest;
 
@@ -15,7 +16,7 @@ internal sealed class MemoryBandwidthChart : FrameworkElement
         base.OnRender(drawing);
         var peak = Points.Count == 0 ? 0 : Points.Max(pass => Math.Max(pass.Read, Math.Max(pass.Write, pass.Copy)));
         var step = RateStep(peak);
-        var unit = Text(Strings.GigabytesPerSecond);
+        var unit = this.MutedText(Strings.GigabytesPerSecond);
         var left = Math.Max(Number(RateDivisions * step).Width, unit.Width) + 8;
         const int right = 8;
         if (ActualWidth <= left + right || ActualHeight <= 50) return;
@@ -86,13 +87,6 @@ internal sealed class MemoryBandwidthChart : FrameworkElement
 
     private FormattedText Number(double value)
     {
-        return Text(value.ToString("0.#", CultureInfo.CurrentCulture));
-    }
-
-    private FormattedText Text(string text)
-    {
-        return new FormattedText(text, CultureInfo.CurrentUICulture,
-            FlowDirection, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"),
-            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        return this.MutedText(value.ToString("0.#", CultureInfo.CurrentCulture));
     }
 }

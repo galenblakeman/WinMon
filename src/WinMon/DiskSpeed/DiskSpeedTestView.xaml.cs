@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using WinMon.Controls;
@@ -28,7 +27,8 @@ internal partial class DiskSpeedTestView : PerformanceTestPage
     {
         _measure = measure ?? DiskBenchmark.Run;
         InitializeComponent();
-        EnableCopy(OnCopy);
+        EnableCopy(() => _report,
+            copied => Status.Text = copied ? Strings.DiskTestCopied : Strings.DiskTestCopyFailed);
         CopyButton.Content = Strings.DiskTestCopyResults;
         ReadHeading.Text = Strings.Format(Strings.DiskTestMedian, Strings.DiskTestSequentialRead);
         WriteHeading.Text = Strings.Format(Strings.DiskTestMedian, Strings.DiskTestSequentialWrite);
@@ -345,20 +345,6 @@ internal partial class DiskSpeedTestView : PerformanceTestPage
         ReadLegend.SetResourceReference(TextBlock.ForegroundProperty, "DiskChartAccent");
         WriteLegend.SetResourceReference(TextBlock.ForegroundProperty, "MemoryChartAccent");
         Chart.SetPasses([]);
-    }
-
-    private void OnCopy(object sender, RoutedEventArgs e)
-    {
-        if (_report is not { } report) return;
-        try
-        {
-            Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, report), true);
-            Status.Text = Strings.DiskTestCopied;
-        }
-        catch (ExternalException)
-        {
-            Status.Text = Strings.DiskTestCopyFailed;
-        }
     }
 
     private static string FormatRate(double rate)

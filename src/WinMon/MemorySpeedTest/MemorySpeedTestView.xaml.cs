@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using WinMon.Controls;
@@ -16,7 +14,7 @@ internal partial class MemorySpeedTestView : PerformanceTestPage
     internal MemorySpeedTestView()
     {
         InitializeComponent();
-        EnableCopy(OnCopy);
+        EnableCopy(ResultText);
         Chart.Points = _points;
         RunDetails.Text =
             Strings.Format(Strings.MemoryTestDetails, MemoryBenchmark.BufferMiB, MemoryBenchmark.PassCount);
@@ -115,20 +113,6 @@ internal partial class MemorySpeedTestView : PerformanceTestPage
         _points.Clear();
         Chart.InvalidateVisual();
         CopyButton.IsEnabled = false;
-    }
-
-    private void OnCopy(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, ResultText()), true);
-        }
-        catch (ExternalException ex)
-        {
-            Trace.TraceWarning("MemorySpeedTest.ClipboardFailed: {0}", ex.ErrorCode);
-            MessageDialog.ShowNotice(Window.GetWindow(this), Strings.TheClipboardIsUnavailableTryCopyAgain,
-                Strings.CopyResult);
-        }
     }
 
     private string ResultText()

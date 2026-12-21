@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using WinMon.PerformanceTests;
 
 namespace WinMon.SpeedTest;
 
@@ -26,7 +27,7 @@ internal sealed class SpeedTestChart : FrameworkElement
 
         var downloadStep = RateStep(downloadPeak);
         var uploadStep = RateStep(uploadPeak);
-        var unit = Text(Strings.SpeedTestMbps);
+        var unit = this.MutedText(Strings.SpeedTestMbps);
         var left = Math.Max(RateLabel(downloadStep * RateDivisions).Width, unit.Width) + 10;
         var right = Math.Max(RateLabel(uploadStep * RateDivisions).Width, unit.Width) + 10;
         if (ActualWidth <= left + right || ActualHeight <= 44) return;
@@ -52,7 +53,7 @@ internal sealed class SpeedTestChart : FrameworkElement
         {
             var x = plot.Left + plot.Width * tick / timeDivisions;
             drawing.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
-            var label = Text(Strings.Format(Strings.SpeedTestSeconds, tick * secondsPerDivision));
+            var label = this.MutedText(Strings.Format(Strings.SpeedTestSeconds, tick * secondsPerDivision));
             drawing.DrawText(label, new Point(x - label.Width / 2, plot.Bottom + 4));
         }
 
@@ -119,13 +120,6 @@ internal sealed class SpeedTestChart : FrameworkElement
 
     private FormattedText RateLabel(double rate)
     {
-        return Text(rate.ToString("0.###", CultureInfo.CurrentCulture));
-    }
-
-    private FormattedText Text(string text)
-    {
-        return new FormattedText(text, CultureInfo.CurrentUICulture,
-            FlowDirection, new Typeface("Segoe UI"), 11, (Brush)FindResource("Muted"),
-            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        return this.MutedText(rate.ToString("0.###", CultureInfo.CurrentCulture));
     }
 }
