@@ -81,10 +81,8 @@ public partial class MainWindow
         var end = _diagnosticMode && SelectedSample is null && Session.LatestFull is { } latest
             ? new ConnectionCapture(latest, frame, owners, network)
             : capture;
-        var history = networkEnabled
-            ? Session.Connections.Captures.Where(past => end is not null &&
-                                                         CpuGraph.Moment(past.Sample) <= CpuGraph.Moment(end.Sample))
-                .ToArray()
+        var history = networkEnabled && end is not null
+            ? Before(Session.Connections.Captures, CpuGraph.Moment(end.Sample))
             : [];
         var totals = networkEnabled
             ? ConnectionTrafficTotals.Build(history, end, _preferences.ConnectionTrafficSeconds)
@@ -93,6 +91,14 @@ public partial class MainWindow
         if (!_preferences.ActivityPanelCollapsed)
             ConnectionView.Update(frame, owners, SelectedSample is not null, network, networkEnabled,
                 history, end, totals, SelectedCapture()?.Fired.Process, _preferences.TrafficSetupBannerDismissed);
+    }
+
+    // Live views end at the newest capture, so the retained list is usually used as it is rather than copied.
+    private static IReadOnlyList<ConnectionCapture> Before(IReadOnlyList<ConnectionCapture> captures, double end)
+    {
+        return captures.All(past => CpuGraph.Moment(past.Sample) <= end)
+            ? captures
+            : captures.Where(past => CpuGraph.Moment(past.Sample) <= end).ToArray();
     }
 
     internal (ConnectionCapture? Capture, NetworkConnectionsFrame? Frame, IReadOnlyList<ProcessUsage> Owners,
