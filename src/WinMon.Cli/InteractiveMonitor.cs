@@ -435,8 +435,8 @@ public static class InteractiveMonitor
     {
         var key = SortKey(state, index);
         var arrow = index != sortColumn ? "" : index == 0 ? "↑" : "↓";
-        var cell = Cell((arrow + key).Length > 0 ? $"{arrow}{key} {label}" : label, index == 0 ? nameWidth : valueWidth,
-            index != 0 && IsRightAligned(state.Tab, index));
+        var cell = TerminalText.Pad((arrow + key).Length > 0 ? $"{arrow}{key} {label}" : label,
+            index == 0 ? nameWidth : valueWidth, index != 0 && IsRightAligned(state.Tab, index));
         var start = cell.Length - cell.TrimStart().Length;
         var style = index == sortColumn ? TerminalChrome.Accent : Style.Plain;
         header.Append((index == 0 ? " " : "  ") + cell[..start]).Append(cell.Substring(start, arrow.Length), style)
@@ -467,11 +467,12 @@ public static class InteractiveMonitor
         var style = selected ? TerminalChrome.Selected : Style.Plain;
         var line = new Paragraph((selected ? ">" : " ") + (pinned ? "*" : " "),
                 pinned ? new Style(TerminalChrome.Gold, style.Background, style.Decoration) : style)
-            .Append(" " + Cell(row.Cells[0], nameWidth, false), style);
+            .Append(" " + TerminalText.Pad(row.Cells[0], nameWidth), style);
         foreach (var index in indices)
         {
             var value = row.Cells.ElementAtOrDefault(index);
-            line.Append("  " + Cell(value is null || value == Strings.Unavailable ? Strings.MissingReading : value,
+            line.Append("  " + TerminalText.Pad(
+                value is null || value == Strings.Unavailable ? Strings.MissingReading : value,
                 valueWidth, IsRightAligned(state.Tab, index)), style);
         }
 
@@ -482,13 +483,6 @@ public static class InteractiveMonitor
     {
         return !(tab == TerminalTab.Hardware || (tab == TerminalTab.Services && index == 1) ||
                  (tab == TerminalTab.Usage && index == 6));
-    }
-
-    private static string Cell(string text, int width, bool right)
-    {
-        var fitted = TerminalText.Fit(text, width);
-        var padding = new string(' ', Math.Max(0, width - new Segment(fitted).CellCount()));
-        return right ? padding + fitted : fitted + padding;
     }
 
     private static Text Line(string value, int width, Style? style = null)

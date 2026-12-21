@@ -90,7 +90,7 @@ internal static class TerminalCharts
         int width, int labelWidth, bool unicode)
     {
         return Line(width,
-            ($"{Pad(label, labelWidth)} [{Gauge(value, 10, unicode)}] {display ?? Pad(Percent(value), 6)} {details}",
+            ($"{TerminalText.Pad(label, labelWidth)} [{Gauge(value, 10, unicode)}] {display ?? TerminalText.Pad(Percent(value), 6)} {details}",
                 style));
     }
 
@@ -130,7 +130,7 @@ internal static class TerminalCharts
             labelWidths[i] = labels[i].Length;
             cells[i] =
             [
-                (unicode ? "╭" : "+") + Pad(" " + labels[i] + " ", inner, unicode ? '─' : '-') + (unicode ? "╮" : "+"),
+                (unicode ? "╭" : "+") + TerminalText.Pad(" " + labels[i] + " ", inner, padding: unicode ? '─' : '-') + (unicode ? "╮" : "+"),
                 Box(values[i]), Box(Gauge(current[i], inner - 2, unicode)),
                 Box(details[i]),
                 Box(i == 1
@@ -147,7 +147,7 @@ internal static class TerminalCharts
 
         string Box(string text)
         {
-            return (unicode ? "│ " : "| ") + Pad(text, inner - 2) + (unicode ? " │" : " |");
+            return (unicode ? "│ " : "| ") + TerminalText.Pad(text, inner - 2) + (unicode ? " │" : " |");
         }
     }
 
@@ -204,12 +204,6 @@ internal static class TerminalCharts
         }
 
         return result;
-    }
-
-    private static string Pad(string text, int width, char padding = ' ')
-    {
-        var clipped = TerminalText.Fit(text, width);
-        return clipped + new string(padding, Math.Max(0, width - new Segment(clipped).CellCount()));
     }
 
     private static IRenderable ComposePanels(int width, string[][] cells, ReadOnlySpan<int> labelWidths)

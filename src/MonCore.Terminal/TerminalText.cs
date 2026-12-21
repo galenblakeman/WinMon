@@ -16,6 +16,14 @@ public static class TerminalText
         return clipped == clean ? clean : (Segment.Truncate(segment, width - 1)?.Text ?? "") + truncationMarker;
     }
 
+    /// <summary>Fit <paramref name="value"/> to <paramref name="width"/> terminal cells and pad it to fill them.</summary>
+    public static string Pad(string value, int width, bool alignRight = false, char padding = ' ')
+    {
+        var fitted = Fit(value, width);
+        var fill = new string(padding, Math.Max(0, width - new Segment(fitted).CellCount()));
+        return alignRight ? fill + fitted : fitted + fill;
+    }
+
     /// <summary>Remove terminal controls and Unicode formatting characters from untrusted text.</summary>
     public static string SafeText(string value)
     {
