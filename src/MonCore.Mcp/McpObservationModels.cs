@@ -156,7 +156,20 @@ public static class McpText
     {
         var end = Math.Min(value.Length, 512);
         if (end < value.Length && end > 0 && char.IsHighSurrogate(value[end - 1])) end--;
-        return string.Concat(value.AsSpan(0, end).ToString().Where(c => !char.IsControl(c)));
+        var bounded = value.AsSpan(0, end);
+        for (var index = 0; index < bounded.Length; index++)
+        {
+            if (!char.IsControl(bounded[index])) continue;
+
+            Span<char> cleaned = stackalloc char[end];
+            bounded[..index].CopyTo(cleaned);
+            var written = index;
+            foreach (var character in bounded[(index + 1)..])
+                if (!char.IsControl(character)) cleaned[written++] = character;
+            return new string(cleaned[..written]);
+        }
+
+        return end == value.Length ? value : new string(bounded);
     }
 }
 

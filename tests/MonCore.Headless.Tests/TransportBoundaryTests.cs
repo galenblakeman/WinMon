@@ -15,6 +15,16 @@ public sealed class TransportBoundaryTests
         var text = new string('a', 511) + "\ud83d\ude00" + "\nprivate";
         Assert.That(McpText.Safe(text), Is.EqualTo(new string('a', 511)));
         Assert.That(McpText.Safe("name\r\n\tvalue"), Is.EqualTo("namevalue"));
+        Assert.That(McpText.Safe(new string('a', 511) + "\nb"), Is.EqualTo(new string('a', 511)));
+        Assert.That(McpText.Safe("\r\n"), Is.Empty);
+    }
+
+    [TestCase(10)]
+    [TestCase(512)]
+    public void McpTextReusesCleanStringsWithinTheLimit(int length)
+    {
+        var text = new string('a', length);
+        Assert.That(McpText.Safe(text), Is.SameAs(text));
     }
 
     [Test]
