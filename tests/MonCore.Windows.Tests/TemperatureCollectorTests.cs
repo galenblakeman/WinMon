@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
@@ -12,10 +11,7 @@ public sealed class TemperatureCollectorTests
     [Test]
     public void TemperatureCapability_AcceptsEachExistingResourceSignal()
     {
-        var method =
-            typeof(WindowsResourceSampler).GetMethod("HasTemperatureReading",
-                BindingFlags.Static | BindingFlags.NonPublic)!;
-        var hasReading = method.CreateDelegate<Func<ResourceSample, ResourceSample, bool>>();
+        var hasReading = WindowsResourceSampler.HasTemperatureReading;
         var empty = new ResourceSample();
         Assert.That(hasReading(empty, empty), Is.False);
         Assert.That(

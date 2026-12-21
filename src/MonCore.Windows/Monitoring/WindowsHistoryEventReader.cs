@@ -249,7 +249,7 @@ public sealed class WindowsHistoryEventReader
                "</Query></QueryList>";
     }
 
-    private static IEnumerable<IncidentEvent> ReadLog(string log, DateTimeOffset startUtc, DateTimeOffset endUtc,
+    internal static IEnumerable<IncidentEvent> ReadLog(string log, DateTimeOffset startUtc, DateTimeOffset endUtc,
         Stopwatch started,
         TimeSpan budget, CancellationToken cancellationToken)
     {

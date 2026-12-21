@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
@@ -45,15 +43,10 @@ public sealed class StressGraphicsBatchPolicyTests
     [TestCase(8, 4, false, 8)]
     public void AdjustBatchSize_AdaptsOnlyTheCurrentBatch(int current, int completed, bool fast, int expected)
     {
-        var type = typeof(WindowsStressGraphics);
-        var graphics = (WindowsStressGraphics)RuntimeHelpers.GetUninitializedObject(type);
-        var size = type.GetField("_drawsPerBatch", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        size.SetValue(graphics, current);
-        var batchType = type.GetNestedType("Batch", BindingFlags.NonPublic)!;
+        var graphics = new WindowsStressGraphics(0) { _drawsPerBatch = current };
         var submittedAt = Stopwatch.GetTimestamp() + (fast ? 60 : -60) * Stopwatch.Frequency;
-        var batch = Activator.CreateInstance(batchType, 0UL, submittedAt, completed)!;
-        type.GetMethod("AdjustBatchSize", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(graphics, [batch]);
-        Assert.That(size.GetValue(graphics), Is.EqualTo(expected));
+        graphics.AdjustBatchSize(new WindowsStressGraphics.Batch(0, submittedAt, completed));
+        Assert.That(graphics._drawsPerBatch, Is.EqualTo(expected));
     }
 
     [Test]
@@ -191,9 +184,7 @@ public sealed class StressGraphicsBatchPolicyTests
     {
         using var fixture = new FakeGraphics { FailedQuery = failedQuery, CreateFenceResult = createResult };
         fixture.EnableFenceCreation();
-        var method =
-            typeof(WindowsStressGraphics).GetMethod("TryCreateFence", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        Assert.That(method.Invoke(fixture.Graphics, null), Is.EqualTo(expected));
+        Assert.That(fixture.Graphics.TryCreateFence(), Is.EqualTo(expected));
         Assert.That(fixture.Releases, Is.EqualTo(releases));
         Assert.That(fixture.Interfaces[0], Is.EqualTo(new Guid("8ffde202-a0e7-45df-9e01-e837801b5ea0")));
         if (failedQuery != 1)
@@ -357,21 +348,12 @@ public sealed class StressGraphicsBatchPolicyTests
             Marshal.WriteIntPtr(_table, 111 * IntPtr.Size, Marshal.GetFunctionPointerForDelegate(_flush));
             Marshal.WriteIntPtr(_table, 147 * IntPtr.Size, Marshal.GetFunctionPointerForDelegate(_signal));
             Marshal.WriteIntPtr(_context, _table);
-            var type = typeof(WindowsStressGraphics);
-            Graphics = (WindowsStressGraphics)RuntimeHelpers.GetUninitializedObject(type);
-            type.GetField("_context", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Graphics, _context);
-            type.GetField("_drawsPerBatch", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Graphics, 8);
-            type.GetField("_batchQueries", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Graphics,
-                new IntPtr[4]);
-            var batch = type.GetNestedType("Batch", BindingFlags.NonPublic)!;
-            type.GetField("_batches", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Graphics,
-                Array.CreateInstance(batch, 4));
+            Graphics = new WindowsStressGraphics(_context);
         }
 
         public void EnableFenceCreation()
         {
-            typeof(WindowsStressGraphics).GetField("_device", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(
-                Graphics, _context);
+            Graphics._device = _context;
         }
 
         public void EnablePreview()
@@ -391,21 +373,15 @@ public sealed class StressGraphicsBatchPolicyTests
 
         public void EnableFence()
         {
-            var type = typeof(WindowsStressGraphics);
-            type.GetField("_fence", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Graphics, _context);
-            type.GetField("_fenceContext", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(Graphics, _context);
-            type.GetField("_batchCompleted", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(Graphics, _event);
-            type.GetField("_batchWait", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Graphics,
-                new[] { _event, CancellationToken.None.WaitHandle });
+            Graphics._fence = _context;
+            Graphics._fenceContext = _context;
+            Graphics._batchCompleted = _event;
+            Graphics._batchWait = [_event, CancellationToken.None.WaitHandle];
         }
 
         public void Dispose()
         {
-            var createdEvent =
-                typeof(WindowsStressGraphics).GetField("_batchCompleted",
-                    BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Graphics) as AutoResetEvent;
+            var createdEvent = Graphics._batchCompleted;
             if (createdEvent is not null && !ReferenceEquals(createdEvent, _event)) createdEvent.Dispose();
             Marshal.FreeHGlobal(_context);
             Marshal.FreeHGlobal(_table);

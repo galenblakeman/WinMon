@@ -166,7 +166,7 @@ internal sealed class WindowsResourceSampler : IDisposable
         (_cpuClock.ReadMhz(pressure.ProcessorPerformancePercent), pressure.ProcessorPerformanceLimitPercent,
             pressure.ProcessorPerformanceLimitFlags, _thermalZones.Read(pressure.ThermalZones, cpuPercent, reset));
 
-    private static bool HasTemperatureReading(ResourceSample resources, ResourceSample sampledResources)
+    internal static bool HasTemperatureReading(ResourceSample resources, ResourceSample sampledResources)
     {
         return resources.CpuTemperature is not null || resources.CpuPerformanceLimitPercent is not null ||
                resources.ThermalZones.Count > 0 ||

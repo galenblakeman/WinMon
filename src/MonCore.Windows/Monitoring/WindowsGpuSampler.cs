@@ -48,7 +48,7 @@ internal sealed class WindowsGpuSampler : IDisposable
         _discoverDevices = discoverDevices ?? WindowsGpuDevices.Discover;
     }
 
-    private void RefreshDevices(string? deviceId)
+    internal void RefreshDevices(string? deviceId)
     {
         var now = Stopwatch.GetTimestamp();
         if (_devicesRead == 0 || _deviceId != deviceId || now - _devicesRead > 30 * Stopwatch.Frequency)

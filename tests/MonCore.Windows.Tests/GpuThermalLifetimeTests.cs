@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -37,30 +36,23 @@ public sealed class GpuThermalLifetimeTests
         }
 
         using var sampler = new WindowsGpuSampler(discoverDevices: Discover);
-        var method =
-            typeof(WindowsGpuSampler).GetMethod("RefreshDevices", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var refresh = method.CreateDelegate<Action<string?>>(sampler);
-        var devices = typeof(WindowsGpuSampler).GetField("_devices", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var devicesRead =
-            typeof(WindowsGpuSampler).GetField("_devicesRead", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
-        refresh("first");
-        devicesRead.SetValue(sampler, Stopwatch.GetTimestamp() - 29 * Stopwatch.Frequency);
-        refresh("first");
+        sampler.RefreshDevices("first");
+        sampler._devicesRead = Stopwatch.GetTimestamp() - 29 * Stopwatch.Frequency;
+        sampler.RefreshDevices("first");
         Assert.That(calls, Is.EqualTo(1));
-        devicesRead.SetValue(sampler, Stopwatch.GetTimestamp() - 31 * Stopwatch.Frequency);
-        refresh("first");
+        sampler._devicesRead = Stopwatch.GetTimestamp() - 31 * Stopwatch.Frequency;
+        sampler.RefreshDevices("first");
         Assert.That(calls, Is.EqualTo(2));
-        refresh("FIRST");
+        sampler.RefreshDevices("FIRST");
         Assert.That(calls, Is.EqualTo(3));
-        Assert.That(((WindowsGpuDevice[])devices.GetValue(sampler)!).Single().Id, Is.EqualTo("device-3"));
+        Assert.That(sampler._devices.Single().Id, Is.EqualTo("device-3"));
         fail = true;
-        Assert.Throws<InvalidOperationException>(() => refresh("second"));
-        Assert.That(((WindowsGpuDevice[])devices.GetValue(sampler)!).Single().Id, Is.EqualTo("device-3"));
+        Assert.Throws<InvalidOperationException>(() => sampler.RefreshDevices("second"));
+        Assert.That(sampler._devices.Single().Id, Is.EqualTo("device-3"));
         fail = false;
-        refresh("second");
+        sampler.RefreshDevices("second");
         Assert.That(calls, Is.EqualTo(5));
-        Assert.That(((WindowsGpuDevice[])devices.GetValue(sampler)!).Single().Id, Is.EqualTo("device-5"));
+        Assert.That(sampler._devices.Single().Id, Is.EqualTo("device-5"));
     }
 
     [Test]

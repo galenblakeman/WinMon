@@ -20,15 +20,16 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
     private const int StillDrawing = unchecked((int)0x887A000A);
     private readonly nint[] _batchQueries = new nint[MaxQueuedBatches];
     private readonly Batch[] _batches = new Batch[MaxQueuedBatches];
-    private nint _device, _context, _texture, _target, _vertex, _pixel, _staging, _scene;
-    private nint _fence, _fenceContext;
+    internal nint _device;
+    private nint _context, _texture, _target, _vertex, _pixel, _staging, _scene;
+    internal nint _fence, _fenceContext;
     private nint _geometryVertex, _geometryPixel, _texturePixel, _workTexture, _workView;
     private long[]? _phasePixels;
     private int _textureSize = 4096;
-    private AutoResetEvent? _batchCompleted;
-    private WaitHandle[]? _batchWait;
+    internal AutoResetEvent? _batchCompleted;
+    internal WaitHandle[]? _batchWait;
     private ulong _submitted;
-    private int _drawsPerBatch = 8;
+    internal int _drawsPerBatch = 8;
     private int _nextQuery, _queuedBatches;
     private bool _hasScene, _previewPending;
     private long _completedPixels;
@@ -60,6 +61,12 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         }
 
         return supported;
+    }
+
+    /// <summary>Wraps an existing device context, so tests can drive the batch queue with a fake one.</summary>
+    internal WindowsStressGraphics(nint context)
+    {
+        _context = context;
     }
 
     public WindowsStressGraphics(string adapterId, WindowsStressPhase workload = WindowsStressPhase.Shader)
@@ -238,7 +245,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         _nextQuery = (_nextQuery + 1) % MaxQueuedBatches;
     }
 
-    private bool TryCreateFence()
+    internal bool TryCreateFence()
     {
         var deviceId = new Guid("8ffde202-a0e7-45df-9e01-e837801b5ea0"); // ID3D11Device5
         if (Marshal.QueryInterface(_device, in deviceId, out var fenceDevice) < 0) return false;
@@ -292,7 +299,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         if (wait == WaitHandle.WaitTimeout || completed(_fence) == ulong.MaxValue) Check(DeviceHung);
     }
 
-    private void AdjustBatchSize(Batch batch)
+    internal void AdjustBatchSize(Batch batch)
     {
         if (batch.Draws != _drawsPerBatch) return;
         // Grow work per flush when a fast adapter retires the queue quickly. Shrink on slower adapters
@@ -559,7 +566,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct MappedTexture(nint Data, uint RowPitch, uint DepthPitch);
 
-    private readonly record struct Batch(ulong Signal, long SubmittedAt, int Draws)
+    internal readonly record struct Batch(ulong Signal, long SubmittedAt, int Draws)
     {
         public WindowsStressPhase Phase { get; init; }
     }
