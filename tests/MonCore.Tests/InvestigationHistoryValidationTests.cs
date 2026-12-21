@@ -268,4 +268,26 @@ public sealed class InvestigationHistoryValidationTests
             Assert.That(first[2].Name, Is.EqualTo(longName));
         });
     }
+
+    [Test]
+    public void JsonSegments_WriteTheSameBytesAsOneArray()
+    {
+        // Many processes and one name longer than a segment, so the JSON spans several pooled pieces.
+        var processes = Enumerable.Range(1, 2_000).Select(id => new ProcessUsage(id, id, $"worker-{id}", 1))
+            .Append(new ProcessUsage(9_999, 9_999, new string('n', 100_000), 1)).ToArray();
+        using var segments = new RestartHistory.JsonSegments();
+        using var written = new MemoryStream();
+        for (var pass = 0; pass < 2; pass++)
+        {
+            segments.Clear();
+            written.SetLength(0);
+            using (var json = new System.Text.Json.Utf8JsonWriter(segments))
+                System.Text.Json.JsonSerializer.Serialize(json, processes, InvestigationHistory.Json);
+            using (var writer = new BinaryWriter(written, System.Text.Encoding.UTF8, true)) segments.WriteTo(writer);
+
+            var expected = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(processes, InvestigationHistory.Json);
+            Assert.That(segments.Length, Is.EqualTo(expected.Length));
+            Assert.That(written.ToArray(), Is.EqualTo(expected));
+        }
+    }
 }

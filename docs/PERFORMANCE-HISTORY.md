@@ -1,5 +1,19 @@
 # WinMon performance history
 
+## Checkpoint investigation JSON off the large object heap (December 21, 2026)
+
+dotMemory on a test machine reported "Fast LOH growth" of 0.27–0.33 GB/s about once a minute, matching the desktop's history checkpoint. With this machine's seeded hour (`history.bin`, 1,898 seconds), one `SaveNormal` allocated 169 MiB, 152 MiB of it byte arrays on the LOH. Each investigation chunk was serialized with `SerializeToUtf8Bytes`, a fresh array per chunk. The JSON is very uneven: the newest chunk is 48.3 MB and another is 47.7 MB, while most are near empty. A single reused `ArrayBufferWriter` was tried first and measured the same, because it grew by doubling to 64 MB on every save. The chunk JSON is now written into pooled 64 KiB segments and copied into the compressed stream piece by piece. The bytes written are unchanged.
+
+Five saves in one process; the first includes warm-up:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Allocated per save | 168–169 MiB | 33–35 MiB |
+| Large object heap allocations per save | 151–152 MiB | 16 MiB |
+| Save time, saves 3–5 | 368–396 ms | 355–384 ms |
+
+Most of the remaining 16 MiB is the `MemoryStream` that holds each compressed chunk before its length and checksum are written. It grows by doubling to the largest compressed chunk on every save.
+
 ## Shared strings in restored investigation history (December 21, 2026)
 
 The restored service, owner and Usage records in this machine's `history.bin` held 804,287 strings with only 1,379 distinct values, each a separate instance: 19.5 million duplicate characters. `InvestigationHistory.Json` now reads every string through a converter that keeps one instance per value in a process-wide table. A known value costs a span lookup and no allocation. Values over 256 UTF-8 bytes are read normally. The table keeps each distinct name for the life of the process, which is the same lifetime `string.Intern` gives. `string.Intern` itself was tried first. It shared the strings just as well but slowed the single-threaded investigation parse from 492 to 710 ms, against 571 ms for the span lookup.

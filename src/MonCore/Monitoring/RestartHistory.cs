@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO.Compression;
@@ -151,6 +152,7 @@ public static class RestartHistory
         int compressionBufferBytes)
     {
         var chunks = 0;
+        using var json = new JsonSegments();
         for (var end = samples.Count;
              end > 0 && clock.SecondsSince(start) < StopChunksAfterSeconds;
              end -= ChunkSamples)
@@ -162,7 +164,7 @@ public static class RestartHistory
             chunks++;
             if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds &&
                 TryWriteSampleChunk(stream, buffer, InvestigationChunk,
-                    writer => WriteInvestigation(writer, samples, first, last, investigation), maxBytes,
+                    writer => WriteInvestigation(writer, samples, first, last, investigation, json), maxBytes,
                     keepNewestThatFit))
                 chunks++;
         }
@@ -182,12 +184,66 @@ public static class RestartHistory
     }
 
     private static void WriteInvestigation(BinaryWriter writer, IReadOnlyList<MonitorSample> samples,
-        int first, int last, InvestigationHistory investigation)
+        int first, int last, InvestigationHistory investigation, JsonSegments json)
     {
         var frames = samples.Skip(first).Take(last - first).Select(investigation.Find).ToArray();
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(frames, InvestigationHistory.Json);
-        writer.Write(bytes.Length);
-        writer.Write(bytes);
+        json.Clear();
+        using (var jsonWriter = new Utf8JsonWriter(json))
+            JsonSerializer.Serialize(jsonWriter, frames, InvestigationHistory.Json);
+        writer.Write(checked((int)json.Length));
+        json.WriteTo(writer);
+    }
+
+    /// <summary>Serialized JSON held in pooled 64 KiB pieces.</summary>
+    /// <remarks>One chunk's JSON can pass 48 MB; a single array for it went on the large object heap every save.</remarks>
+    internal sealed class JsonSegments : IBufferWriter<byte>, IDisposable
+    {
+        private const int SegmentBytes = 64 * 1024;
+        private readonly List<(byte[] Buffer, int Used)> _segments = [];
+
+        internal long Length { get; private set; }
+
+        public void Advance(int count)
+        {
+            var (buffer, used) = _segments[^1];
+            if (count < 0 || used + count > buffer.Length) throw new ArgumentOutOfRangeException(nameof(count));
+            _segments[^1] = (buffer, used + count);
+            Length += count;
+        }
+
+        public Memory<byte> GetMemory(int sizeHint = 0)
+        {
+            var (buffer, used) = Reserve(sizeHint);
+            return buffer.AsMemory(used);
+        }
+
+        public Span<byte> GetSpan(int sizeHint = 0)
+        {
+            var (buffer, used) = Reserve(sizeHint);
+            return buffer.AsSpan(used);
+        }
+
+        internal void WriteTo(BinaryWriter writer)
+        {
+            foreach (var (buffer, used) in _segments) writer.Write(buffer.AsSpan(0, used));
+        }
+
+        internal void Clear()
+        {
+            foreach (var (buffer, _) in _segments) ArrayPool<byte>.Shared.Return(buffer);
+            _segments.Clear();
+            Length = 0;
+        }
+
+        public void Dispose() => Clear();
+
+        private (byte[] Buffer, int Used) Reserve(int sizeHint)
+        {
+            var needed = Math.Max(sizeHint, 1);
+            if (_segments.Count > 0 && _segments[^1].Buffer.Length - _segments[^1].Used >= needed) return _segments[^1];
+            _segments.Add((ArrayPool<byte>.Shared.Rent(Math.Max(needed, SegmentBytes)), 0));
+            return _segments[^1];
+        }
     }
 
     private static void CheckSavedSize(Stream stream, long maxBytes)
