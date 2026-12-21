@@ -110,19 +110,7 @@ public static class InteractiveMonitor
             return;
         }
 
-        if (!hardwareTask.IsCanceled) SetHardware(state, hardwareTask);
-    }
-
-    private static void SetHardware(InteractiveState state, Task<HardwareInventorySnapshot> hardwareTask)
-    {
-        try
-        {
-            state.Hardware = hardwareTask.Result;
-        }
-        catch (Exception)
-        {
-            state.HardwareReadFailed = true;
-        }
+        if (!hardwareTask.IsCanceled) state.Hardware = hardwareTask.Result;
     }
 
     private static void ObserveHardwareFailure(InteractiveState state, Task<HardwareInventorySnapshot> hardwareTask)
@@ -390,7 +378,7 @@ public static class InteractiveMonitor
     {
         return state.Tab == TerminalTab.Hardware
             ? Math.Max(1, height - 10)
-            : Math.Max(1, TerminalCharts.PageSize(width, height, state.Tab) - (FilterShown(state) ? 1 : 0));
+            : Math.Max(1, TerminalCharts.PageSize(width, height) - (FilterShown(state) ? 1 : 0));
     }
 
     // Lines are composed by hand so the selection fills the whole row and the first column takes the spare width.

@@ -31,7 +31,7 @@ internal static class CrashCommand
             if (result.GetValue(format) == "json")
                 await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
             else
-                CrashReport.Render(output, report, result.GetValue(noColor));
+                CrashReport.Render(output, report);
             return 0;
         });
         return command;
@@ -86,7 +86,7 @@ internal sealed record CrashReport(
                 .ToArray());
     }
 
-    internal static void Render(TextWriter output, CrashReport report, bool noColor)
+    internal static void Render(TextWriter output, CrashReport report)
     {
         var console = AnsiConsole.Create(new AnsiConsoleSettings
         {

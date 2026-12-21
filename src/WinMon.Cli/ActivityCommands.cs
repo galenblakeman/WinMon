@@ -51,14 +51,9 @@ internal static class ActivityCommands
                 result.GetValue(filter)!, result.GetValue(top));
             if (result.GetValue(format) == "json")
                 await output.WriteLineAsync(JsonSerializer.Serialize(report.Data, SnapshotReport.JsonOptions));
-            else Render(report.Table, output, result.GetValue(noColor));
+            else TerminalTableRenderer.Render(report.Table, output, result.GetValue(noColor));
             return 0;
         });
         return command;
-    }
-
-    internal static void Render(TerminalTable report, TextWriter output, bool noColor)
-    {
-        TerminalTableRenderer.Render(report, output, noColor);
     }
 }

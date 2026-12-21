@@ -180,7 +180,7 @@ internal static class IncidentCommands
             return new TerminalRow(name, [name, Reading(before), Reading(during), Reading(after)], "");
         }
 
-        ActivityCommands.Render(new TerminalTable(
+        TerminalTableRenderer.Render(new TerminalTable(
             [Strings.Process, Strings.FlightRecorderBefore, Strings.FlightRecorderDuring, Strings.FlightRecorderAfter],
             [
                 Row(metric.ToString(), comparison.Before, comparison.During, comparison.After),
@@ -192,7 +192,7 @@ internal static class IncidentCommands
     private static void RenderContributors(CaptureMetric metric,
         IReadOnlyList<IncidentTimeline.ProcessReading> contributors, TextWriter output)
     {
-        ActivityCommands.Render(new TerminalTable([Strings.FlightRecorderContributors, ContributorUnit(metric) ?? ""],
+        TerminalTableRenderer.Render(new TerminalTable([Strings.FlightRecorderContributors, ContributorUnit(metric) ?? ""],
             contributors.Select(row => new TerminalRow("", [
                 $"{row.Process.Name} ({row.Process.ProcessId})",
                 ReportCommand.Number(row.Value)

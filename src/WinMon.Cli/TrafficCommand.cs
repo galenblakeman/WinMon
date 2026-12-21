@@ -40,7 +40,7 @@ internal static class TrafficCommand
     private static Task WriteReport(TextWriter output, TrafficReport report, string format)
     {
         if (format == "json") return ReportCommand.Json(output, report);
-        ActivityCommands.Render(new TerminalTable(
+        TerminalTableRenderer.Render(new TerminalTable(
             [
                 Strings.Process, Strings.ConnectionsReceived, Strings.ConnectionsSent,
                 Strings.ConnectionsReceiveRate, Strings.ConnectionsSendRate

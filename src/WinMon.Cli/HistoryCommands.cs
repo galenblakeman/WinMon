@@ -107,7 +107,7 @@ internal static class HistoryCommands
                     startUtc = end - duration, endUtc = end, minutes = rows
                 });
             else
-                ActivityCommands.Render(new TerminalTable([
+                TerminalTableRenderer.Render(new TerminalTable([
                         Strings.ExportTime, selected.ToString(),
                         Strings.FlightRecorderPeak, Strings.FlightRecorderMoment, Strings.FlightRecorderResource
                     ],

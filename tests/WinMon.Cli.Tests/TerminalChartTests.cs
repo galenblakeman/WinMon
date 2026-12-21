@@ -247,26 +247,26 @@ public sealed class TerminalChartTests
         var history = Enumerable.Range(0, 61).Select(i => Sample(i)).ToArray();
         var values = Enumerable.Repeat<double?>(0, 61).ToArray();
         values[30] = null;
-        var text = TerminalCharts.Sparkline(history, values, 100, 24, true);
+        var text = TerminalChartPrimitives.Sparkline(history, values, 100, 24, true);
         Assert.Multiple(() =>
         {
             Assert.That(text[0], Is.EqualTo('─'));
             Assert.That(text[12], Is.EqualTo(' '));
             Assert.That(text[^1], Is.EqualTo('─'));
-            Assert.That(TerminalCharts.Sparkline([history[^1]], [100d], 100, 24, true),
+            Assert.That(TerminalChartPrimitives.Sparkline([history[^1]], [100d], 100, 24, true),
                 Is.EqualTo(new string(' ', 23) + "█"));
-            Assert.That(TerminalCharts.Sparkline([history[^1]], [100d], 100, 24, false),
+            Assert.That(TerminalChartPrimitives.Sparkline([history[^1]], [100d], 100, 24, false),
                 Is.EqualTo(new string(' ', 23) + "@"));
         });
         history[20] = history[20] with { IsGap = true };
-        Assert.That(TerminalCharts.Sparkline(history, values, 100, 24, true)[8], Is.EqualTo(' '));
+        Assert.That(TerminalChartPrimitives.Sparkline(history, values, 100, 24, true)[8], Is.EqualTo(' '));
     }
 
     [Test]
     public void SparklineAveragesWithinBucketsAndLeavesUnrecordedTimeBlank()
     {
         var history = new[] { Sample(0), Sample(1), Sample(60) };
-        var text = TerminalCharts.Sparkline(history, [0d, 100d, 100d], 100, 24, true);
+        var text = TerminalChartPrimitives.Sparkline(history, [0d, 100d, 100d], 100, 24, true);
         Assert.Multiple(() =>
         {
             Assert.That(text[0], Is.EqualTo('▄'));
@@ -434,7 +434,7 @@ public sealed class TerminalChartTests
         state.Observe(
             Sample(60) with { Processes = Enumerable.Range(1, 100).Select(i => p with { ProcessId = i }).ToArray() },
             null);
-        var page = TerminalCharts.PageSize(120, 36, TerminalTab.Processes);
+        var page = TerminalCharts.PageSize(120, 36);
         Render(state, 120, 36);
         state.Handle(new ConsoleKeyInfo('\0', ConsoleKey.PageDown, false, false, false), page);
         Render(state, 120, 36);

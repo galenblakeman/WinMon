@@ -22,7 +22,7 @@ internal static class TerminalCharts
         return Wide(width, height) ? 7 : height >= GaugeMinHeight ? 5 : 3;
     }
 
-    internal static int PageSize(int width, int height, TerminalTab tab)
+    internal static int PageSize(int width, int height)
     {
         return Math.Max(1,
             height - 16 - (SummaryHeight(width, height) - 3));
@@ -30,10 +30,6 @@ internal static class TerminalCharts
 
     internal static string Gauge(double? value, int width, bool unicode) =>
         MonCore.Terminal.TerminalChartPrimitives.Gauge(value, width, unicode, Strings.Unavailable);
-
-    internal static string Sparkline(IReadOnlyList<MonitorSample> samples, IReadOnlyList<double?> values,
-        double maximum, int width, bool unicode, double minimum = 0) =>
-        MonCore.Terminal.TerminalChartPrimitives.Sparkline(samples, values, maximum, width, unicode, minimum);
 
     internal static IRenderable Summary(MonitorSample sample, IReadOnlyList<MonitorSample> history,
         int width, int height, bool unicode)
@@ -138,8 +134,8 @@ internal static class TerminalCharts
                 Box(values[i]), Box(Gauge(current[i], inner - 2, unicode)),
                 Box(details[i]),
                 Box(i == 1
-                    ? Sparkline(visible, series, memoryHigh, inner - 2, unicode, memoryLow)
-                    : Sparkline(visible, series, 100, inner - 2, unicode)),
+                    ? TerminalChartPrimitives.Sparkline(visible, series, memoryHigh, inner - 2, unicode, memoryLow)
+                    : TerminalChartPrimitives.Sparkline(visible, series, 100, inner - 2, unicode)),
                 Box(i == 3 ? Strings.Format(Strings.CliRateHistory, HistorySeconds, RateText.Short(networkScale)) :
                     i == 1 ? Strings.Format(Strings.CliScaledHistory, HistorySeconds, memoryLow, memoryHigh) :
                     Strings.Format(Strings.CliResourceHistory, HistorySeconds)),

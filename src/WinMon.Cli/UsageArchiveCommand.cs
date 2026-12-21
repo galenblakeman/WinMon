@@ -63,7 +63,7 @@ internal static class UsageArchiveCommand
                     })
                 }, SnapshotReport.JsonOptions));
             else
-                ActivityCommands.Render(UsageTab.Build(period.Apps, period.Since, period.MachineBusyTicks,
+                TerminalTableRenderer.Render(UsageTab.Build(period.Apps, period.Since, period.MachineBusyTicks,
                         period.Latest, 0, "", false, 0, true) with
                     {
                         Note = Strings.Format(Strings.UsageArchiveObserved, observedSeconds)

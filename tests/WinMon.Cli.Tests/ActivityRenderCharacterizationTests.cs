@@ -39,7 +39,7 @@ public sealed class ActivityRenderCharacterizationTests
         using var output = Writer();
         var row = new TerminalRow("owned", ["Row:" + raw, "value"],
             () => throw new AssertionException("Rendering a table must not open row details."));
-        ActivityCommands.Render(new TerminalTable(["Header:" + raw, "Second"], [row], "Note:" + raw), output, noColor);
+        TerminalTableRenderer.Render(new TerminalTable(["Header:" + raw, "Second"], [row], "Note:" + raw), output, noColor);
         var text = output.ToString();
         Assert.That(text.Contains("Header:" + expected, StringComparison.Ordinal), Is.True);
         Assert.That(text.Contains("Row:" + expected, StringComparison.Ordinal), Is.True);
@@ -60,7 +60,7 @@ public sealed class ActivityRenderCharacterizationTests
         {
             Environment.SetEnvironmentVariable("NO_COLOR", environment);
             using var output = Writer();
-            ActivityCommands.Render(
+            TerminalTableRenderer.Render(
                 new TerminalTable(["Column"], [new TerminalRow("row", ["[green]literal[/]"], "unused")], "note"),
                 output, noColor);
             Assert.That(output.ToString(), Does.Contain("[green]literal[/]").And.Contain("note"));
@@ -91,7 +91,7 @@ public sealed class ActivityRenderCharacterizationTests
             },
             () => throw new AssertionException("Second details must remain lazy."));
         var report = new TerminalTable(["HEADER", "Value"], [first, second], "FINAL-NOTE");
-        ActivityCommands.Render(report, output, false);
+        TerminalTableRenderer.Render(report, output, false);
         var text = output.ToString();
         var header = text.IndexOf("HEADER", StringComparison.Ordinal);
         var firstRow = text.IndexOf("ROW-FIRST", StringComparison.Ordinal);
@@ -103,7 +103,7 @@ public sealed class ActivityRenderCharacterizationTests
         Assert.That(note, Is.GreaterThan(secondRow));
         Assert.That(text.Split("FINAL-NOTE", StringSplitOptions.None), Has.Length.EqualTo(2));
         Assert.That(text.EndsWith("FINAL-NOTE" + Environment.NewLine, StringComparison.Ordinal), Is.True);
-        ActivityCommands.Render(report, output, true);
+        TerminalTableRenderer.Render(report, output, true);
         Assert.That(firstReads, Is.EqualTo(1));
         Assert.That(secondReads, Is.EqualTo(1));
         Assert.That(report.Rows.Select(row => row.Key), Is.EqualTo(new[] { "first", "second" }));
@@ -117,7 +117,7 @@ public sealed class ActivityRenderCharacterizationTests
     {
         using var output = Writer();
         var note = emptyNote ? "" : "NO-ROWS-NOTE";
-        ActivityCommands.Render(new TerminalTable(["HEADER", "Value"], [], note), output, true);
+        TerminalTableRenderer.Render(new TerminalTable(["HEADER", "Value"], [], note), output, true);
         var text = output.ToString();
         Assert.That(text, Does.Contain("HEADER").And.Contain("Value"));
         Assert.That(text.EndsWith(note + Environment.NewLine, StringComparison.Ordinal), Is.True);
@@ -128,7 +128,7 @@ public sealed class ActivityRenderCharacterizationTests
     public void EmptyColumnsAndRowsStillWriteTheNote()
     {
         using var output = Writer();
-        ActivityCommands.Render(new TerminalTable([], [], "EMPTY-TABLE-NOTE"), output, false);
+        TerminalTableRenderer.Render(new TerminalTable([], [], "EMPTY-TABLE-NOTE"), output, false);
         Assert.That(output.ToString().EndsWith("EMPTY-TABLE-NOTE" + Environment.NewLine, StringComparison.Ordinal),
             Is.True);
     }
@@ -141,7 +141,7 @@ public sealed class ActivityRenderCharacterizationTests
         var report = new TerminalTable(["Header"],
             [new TerminalRow("row", () => throw expected, () => throw new AssertionException("No details"))],
             "NOTE-MUST-NOT-BE-WRITTEN");
-        Assert.That(Assert.Catch(() => ActivityCommands.Render(report, output, false)), Is.SameAs(expected));
+        Assert.That(Assert.Catch(() => TerminalTableRenderer.Render(report, output, false)), Is.SameAs(expected));
         Assert.That(output.ToString(), Is.Empty);
         output.Write("still-owned");
         Assert.That(output.ToString(), Is.EqualTo("still-owned"));
@@ -153,7 +153,7 @@ public sealed class ActivityRenderCharacterizationTests
         var expected = new IOException("owned writer failure");
         using var output = new FailingWriter(expected);
         Assert.That(
-            Assert.Catch(() => ActivityCommands.Render(new TerminalTable(["Header"], [], "note"), output, false)),
+            Assert.Catch(() => TerminalTableRenderer.Render(new TerminalTable(["Header"], [], "note"), output, false)),
             Is.SameAs(expected));
         Assert.That(output.Disposed, Is.False);
     }
