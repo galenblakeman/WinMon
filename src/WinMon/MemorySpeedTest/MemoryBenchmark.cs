@@ -124,7 +124,7 @@ internal static class MemoryBenchmark
         return elements * (double)sizeof(int) / (elapsed.TotalSeconds * 1e9);
     }
 
-    private static void BuildAccessChain(int[] buffer, CancellationToken token)
+    internal static void BuildAccessChain(int[] buffer, CancellationToken token)
     {
         for (var offset = 0; offset < buffer.Length; offset += CacheLineStride)
         {

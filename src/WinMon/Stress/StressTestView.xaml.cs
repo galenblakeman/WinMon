@@ -197,6 +197,29 @@ internal partial class StressTestView : PerformanceTestPage
         _run?.Cancel();
     }
 
+    internal void StartRunForFixture(CancellationTokenSource run, int duration)
+    {
+        _run = run;
+        _duration = duration;
+        _elapsed.Start();
+    }
+
+    internal void TickWatchdogForFixture()
+    {
+        OnWatchdog(this, EventArgs.Empty);
+    }
+
+    internal string CompleteRunForFixture(StressOutcome outcome, StressWork work)
+    {
+        _outcome = outcome;
+        _resultWork = work;
+        ShowThroughput();
+        RefreshReadouts();
+        return FormatResult();
+    }
+
+    internal bool IsLifetimeCancellationRequestedForFixture => _lifetime.IsCancellationRequested;
+
     private void OnSelectionChanged(object sender, RoutedEventArgs e)
     {
         if (!_initialized) return;
@@ -387,7 +410,7 @@ internal partial class StressTestView : PerformanceTestPage
         }
     }
 
-    private bool TryLimit(TextBox input, bool applies, double? temperature, out double? limit)
+    internal bool TryLimit(TextBox input, bool applies, double? temperature, out double? limit)
     {
         limit = null;
         if (!applies || string.IsNullOrWhiteSpace(input.Text)) return true;
@@ -420,7 +443,7 @@ internal partial class StressTestView : PerformanceTestPage
             UpdateRunningStatus();
     }
 
-    private void UpdateReadings(double? cpu, double? gpu, double? cpuTemperature, double? gpuTemperature,
+    internal void UpdateReadings(double? cpu, double? gpu, double? cpuTemperature, double? gpuTemperature,
         double? workerGpu = null, IReadOnlyList<double?>? processors = null, double? cpuTemperatureForDisplay = null,
         long timestamp = 0)
     {
@@ -590,7 +613,7 @@ internal partial class StressTestView : PerformanceTestPage
         return duration.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
     }
 
-    private static string OutcomeText(StressOutcome result)
+    internal static string OutcomeText(StressOutcome result)
     {
         return result switch
         {

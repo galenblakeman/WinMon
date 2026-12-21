@@ -101,7 +101,7 @@ internal partial class MemorySpeedTestView : PerformanceTestPage
         }
     }
 
-    private void SetRunning(bool active)
+    internal void SetRunning(bool active)
     {
         RunLabel.Text = active ? Strings.StressStop : Strings.StressStart;
         RunButton.SetResourceReference(BackgroundProperty, active ? "Raised" : "Accent");

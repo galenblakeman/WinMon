@@ -248,7 +248,7 @@ public partial class MainWindow
         }
     }
 
-    private static bool IsIncidentWriteError(Exception error)
+    internal static bool IsIncidentWriteError(Exception error)
     {
         return error is IOException or UnauthorizedAccessException or
             ArgumentException or NotSupportedException or JsonException or InvalidDataException;

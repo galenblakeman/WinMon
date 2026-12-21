@@ -219,6 +219,25 @@ public partial class MainWindow
 
     internal Task? SamplingTask { get; private set; }
 
+    internal void InitializeNetworkMonitoringForFixture()
+    {
+        InitializeNetworkMonitoring();
+    }
+
+    internal NetworkMonitoringController? NetworkMonitoringForFixture => _networkMonitoring;
+    internal Task? NetworkRestoreForFixture => _networkRestore;
+
+    internal Task<NetworkMonitoringChangeResult> ChangeNetworkMonitoringForFixtureAsync(bool enabled,
+        CancellationToken cancellationToken)
+    {
+        return ChangeNetworkMonitoringAsync(enabled, cancellationToken);
+    }
+
+    internal Task ShutdownNetworkMonitoringForFixtureAsync()
+    {
+        return ShutdownNetworkMonitoringAsync();
+    }
+
     internal bool ServiceActionBusy
     {
         set => _serviceActionBusy = value;

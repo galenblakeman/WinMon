@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using NUnit.Framework;
@@ -57,7 +56,7 @@ public sealed class WindowNetworkInitializationCharacterizationTests
             // RestoreAsync must finish at its canceled gate before any connection/setup work.
             // The normal enabled/noncanceled branch is deliberately outside this fixture.
             if (enabled) window.StopForFixtureAsync().GetAwaiter().GetResult();
-            Method("InitializeNetworkMonitoring").CreateDelegate<Action>(window)();
+            window.InitializeNetworkMonitoringForFixture();
 
 #if WINMON_STORE
             const bool supported = false;
@@ -65,8 +64,8 @@ public sealed class WindowNetworkInitializationCharacterizationTests
             const bool supported = true;
 #endif
             Assert.That(NetworkSetupBroker.Supported, Is.EqualTo(supported));
-            var controller = Field<NetworkMonitoringController>(window, "_networkMonitoring");
-            var restore = Field<Task>(window, "_networkRestore");
+            var controller = window.NetworkMonitoringForFixture;
+            var restore = window.NetworkRestoreForFixture;
             if (diagnostic || !supported)
             {
                 Assert.That(controller, Is.Null);
@@ -90,9 +89,7 @@ public sealed class WindowNetworkInitializationCharacterizationTests
                 }
             }
 
-            var change = Method("ChangeNetworkMonitoringAsync")
-                .CreateDelegate<Func<bool, CancellationToken, Task<NetworkMonitoringChangeResult>>>(window)(false,
-                    CancellationToken.None);
+            var change = window.ChangeNetworkMonitoringForFixtureAsync(false, CancellationToken.None);
             Assert.That(change.IsCompletedSuccessfully, Is.True);
             var expected = diagnostic || !supported
                 ? new NetworkMonitoringChangeResult(false,
@@ -114,7 +111,7 @@ public sealed class WindowNetworkInitializationCharacterizationTests
             if (window is not null)
             {
                 window.StopForFixtureAsync().GetAwaiter().GetResult();
-                var shutdown = Method("ShutdownNetworkMonitoringAsync").CreateDelegate<Func<Task>>(window)();
+                var shutdown = window.ShutdownNetworkMonitoringForFixtureAsync();
                 Assert.That(shutdown.IsCompletedSuccessfully, Is.True);
                 shutdown.GetAwaiter().GetResult();
                 foreach (var view in new FrameworkElement[]
@@ -130,13 +127,4 @@ public sealed class WindowNetworkInitializationCharacterizationTests
         }
     }
 
-    private static MethodInfo Method(string name)
-    {
-        return typeof(MainWindow).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
-    }
-
-    private static T? Field<T>(MainWindow window, string name) where T : class
-    {
-        return (T?)typeof(MainWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window);
-    }
 }

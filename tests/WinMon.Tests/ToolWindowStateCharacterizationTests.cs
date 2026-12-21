@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,14 +20,6 @@ namespace WinMon.Tests;
 [SetUICulture("en-US")]
 public sealed class ToolWindowStateCharacterizationTests
 {
-    private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic;
-    private const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
-
-    private delegate bool ReadLimit(TextBox input, bool applies, double? temperature, out double? limit);
-
-    private delegate void Readings(double? cpu, double? gpu, double? cpuTemperature, double? gpuTemperature,
-        double? workerGpu, IReadOnlyList<double?>? processors, double? cpuTemperatureForDisplay, long timestamp);
-
     private bool _addedSegment;
 
     [SetUp]
@@ -52,12 +43,10 @@ public sealed class ToolWindowStateCharacterizationTests
     [Test]
     public void MemoryLatencyChainVisitsOneSlotPerCacheLineAndHonorsCancellation()
     {
-        var build = typeof(MemoryBenchmark).GetMethod("BuildAccessChain", Static)!
-            .CreateDelegate<Action<int[], CancellationToken>>();
         const int stride = 16;
         const int count = 64;
         var buffer = Enumerable.Repeat(-1, count * stride).ToArray();
-        build(buffer, CancellationToken.None);
+        MemoryBenchmark.BuildAccessChain(buffer, CancellationToken.None);
         var visited = new HashSet<int>();
         var node = 0;
         do
@@ -70,7 +59,8 @@ public sealed class ToolWindowStateCharacterizationTests
 
         Assert.That(visited, Has.Count.EqualTo(count));
         Assert.That(buffer.Where((_, index) => index % stride != 0), Is.All.EqualTo(-1));
-        Assert.That(() => build(buffer, new CancellationToken(true)), Throws.TypeOf<OperationCanceledException>());
+        Assert.That(() => MemoryBenchmark.BuildAccessChain(buffer, new CancellationToken(true)),
+            Throws.TypeOf<OperationCanceledException>());
     }
 
     [Test]
@@ -79,13 +69,11 @@ public sealed class ToolWindowStateCharacterizationTests
         var window = new MemorySpeedTestView();
         try
         {
-            var setRunning = typeof(MemorySpeedTestView).GetMethod("SetRunning", Instance)!
-                .CreateDelegate<Action<bool>>(window);
             Assert.That(window.Footer.RunLabel.Text, Is.EqualTo(Strings.StressStart));
-            setRunning(true);
+            window.SetRunning(true);
             Assert.That(window.Footer.RunLabel.Text, Is.EqualTo(Strings.StressStop));
             Assert.That(window.Footer.RunButton.IsEnabled, Is.True);
-            setRunning(false);
+            window.SetRunning(false);
             Assert.That(window.Footer.RunLabel.Text, Is.EqualTo(Strings.StressStart));
         }
         finally
@@ -114,8 +102,6 @@ public sealed class ToolWindowStateCharacterizationTests
     [Test]
     public void StressOutcomeTextDistinguishesSafetyAndGpuFailures()
     {
-        var format = typeof(StressTestView).GetMethod("OutcomeText", Static)!
-            .CreateDelegate<Func<StressOutcome, string>>();
         var cases = new (StressOutcome Outcome, string Text)[]
         {
             (StressOutcome.Completed, Strings.StressCompleted), (StressOutcome.Stopped, Strings.StressStopped),
@@ -125,7 +111,8 @@ public sealed class ToolWindowStateCharacterizationTests
             (StressOutcome.GpuDeviceLost, Strings.StressGpuLost),
             (StressOutcome.Failed, Strings.StressFailed)
         };
-        foreach (var (outcome, text) in cases) Assert.That(format(outcome), Is.EqualTo(text), outcome.ToString());
+        foreach (var (outcome, text) in cases)
+            Assert.That(StressTestView.OutcomeText(outcome), Is.EqualTo(text), outcome.ToString());
     }
 
     [Test]
@@ -135,28 +122,26 @@ public sealed class ToolWindowStateCharacterizationTests
         try
         {
             window.CpuMode.IsChecked = true;
-            var parse = typeof(StressTestView).GetMethod("TryLimit", Instance)!.CreateDelegate<ReadLimit>(window);
-            Assert.That(parse(window.CpuLimit, true, null, out var limit), Is.True);
+            Assert.That(window.TryLimit(window.CpuLimit, true, null, out var limit), Is.True);
             Assert.That(limit, Is.Null);
             window.CpuLimit.Text = "75";
-            Assert.That(parse(window.CpuLimit, true, 60, out _), Is.False);
+            Assert.That(window.TryLimit(window.CpuLimit, true, 60, out _), Is.False);
             Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.StressSensorRequired));
-            var show = typeof(StressTestView).GetMethod("UpdateReadings", Instance)!.CreateDelegate<Readings>(window);
-            show(31, null, 60, null, null, [31, null], null, Stopwatch.GetTimestamp());
+            window.UpdateReadings(31, null, 60, null, null, [31, null], null, Stopwatch.GetTimestamp());
             Assert.That(window.CpuLimit.IsEnabled, Is.True);
             Assert.That(window.CpuUsage.Text, Is.EqualTo(0.31.ToString("P0")));
             Assert.That(window.ProcessorPreview.ItemsSource, Is.Not.Null);
             var preview = window.ProcessorPreview.ItemsSource;
-            show(31, null, 60, null, null, [31, null], null, Stopwatch.GetTimestamp());
+            window.UpdateReadings(31, null, 60, null, null, [31, null], null, Stopwatch.GetTimestamp());
             Assert.That(window.ProcessorPreview.ItemsSource, Is.SameAs(preview));
-            Assert.That(parse(window.CpuLimit, true, 60, out limit), Is.True);
+            Assert.That(window.TryLimit(window.CpuLimit, true, 60, out limit), Is.True);
             Assert.That(limit, Is.EqualTo(75));
-            Assert.That(parse(window.CpuLimit, true, 75, out _), Is.False);
+            Assert.That(window.TryLimit(window.CpuLimit, true, 75, out _), Is.False);
             Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.StressLimitReached));
             window.CpuLimit.Text = "bad";
-            Assert.That(parse(window.CpuLimit, true, 60, out _), Is.False);
+            Assert.That(window.TryLimit(window.CpuLimit, true, 60, out _), Is.False);
             Assert.That(window.Footer.Status.Text, Is.EqualTo(Strings.StressInvalidLimit));
-            show(null, null, null, null, null, null, null, 0);
+            window.UpdateReadings(null, null, null, null, null, null, null, 0);
             Assert.That(window.CpuLimit.IsEnabled, Is.True);
             Assert.That(window.GpuLimit.IsEnabled, Is.False);
         }
@@ -173,29 +158,19 @@ public sealed class ToolWindowStateCharacterizationTests
         var window = new StressTestView(new MonitorPreferences());
         try
         {
-            var type = typeof(StressTestView);
             window.Adapters.ItemsSource = new[]
                 { new WindowsGpuDevice("fixture-id", "Fixture GPU", "fixture-adapter") };
             window.Adapters.SelectedIndex = 0;
             window.BothMode.IsChecked = true;
-            type.GetField("_run", Instance)!.SetValue(window, run);
-            type.GetField("_duration", Instance)!.SetValue(window, 60);
-            var elapsed = (Stopwatch)type.GetField("_elapsed", Instance)!.GetValue(window)!;
-            elapsed.Start();
-            var show = type.GetMethod("UpdateReadings", Instance)!.CreateDelegate<Readings>(window);
-            var tick = type.GetMethod("OnWatchdog", Instance)!.CreateDelegate<EventHandler>(window);
-            tick(window, EventArgs.Empty);
+            window.StartRunForFixture(run, 60);
+            window.TickWatchdogForFixture();
             Assert.That(window.Footer.Status.Text, Does.Contain("00:"));
-            show(84, 68, 61, 66, 51, null, 63, Stopwatch.GetTimestamp());
-            show(42, 20, 50, 56, 24, null, null, Stopwatch.GetTimestamp());
+            window.UpdateReadings(84, 68, 61, 66, 51, null, 63, Stopwatch.GetTimestamp());
+            window.UpdateReadings(42, 20, 50, 56, 24, null, null, Stopwatch.GetTimestamp());
             Assert.That(window.Chart.Points, Has.Count.EqualTo(2));
             Assert.That(window.CpuUsage.Text, Is.EqualTo(0.42.ToString("P0")));
-            type.GetField("_outcome", Instance)!.SetValue(window, StressOutcome.Completed);
-            type.GetField("_resultWork", Instance)!.SetValue(window,
+            var result = window.CompleteRunForFixture(StressOutcome.Completed,
                 new StressWork(TimeSpan.TicksPerMinute, 2_000_000, 3_000_000_000));
-            type.GetMethod("ShowThroughput", Instance)!.CreateDelegate<Action>(window)();
-            type.GetMethod("RefreshReadouts", Instance)!.CreateDelegate<Action>(window)();
-            var result = type.GetMethod("FormatResult", Instance)!.CreateDelegate<Func<string>>(window)();
             Assert.Multiple(() =>
             {
                 Assert.That(window.CpuUsage.Text, Is.EqualTo(0.84.ToString("P0")));
@@ -255,15 +230,13 @@ public sealed class ToolWindowStateCharacterizationTests
         {
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(window.Dispatcher));
             window.CpuMode.IsChecked = true;
-            var lifetime =
-                (CancellationTokenSource)typeof(StressTestView).GetField("_lifetime", Instance)!.GetValue(window)!;
             window.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
             PumpStressDispatcher(WaitForAsync(() =>
                 window.Adapters.ItemsSource is not null && window.ProcessorPreview.ItemsSource is not null));
             Assert.That(window.GpuMode.IsEnabled, Is.EqualTo(window.Adapters.Items.Count > 0));
             window.ClosePage();
             closed = true;
-            Assert.That(lifetime.IsCancellationRequested, Is.True);
+            Assert.That(window.IsLifetimeCancellationRequestedForFixture, Is.True);
         }
         finally
         {
@@ -296,15 +269,13 @@ public sealed class ToolWindowStateCharacterizationTests
     [Test]
     public void AutomaticIncidentSaveClassifiesExpectedStorageFailuresOnly()
     {
-        var handled = typeof(MainWindow).GetMethod("IsIncidentWriteError", Static)!
-            .CreateDelegate<Func<Exception, bool>>();
         Exception[] expected =
         [
             new IOException(), new UnauthorizedAccessException(), new ArgumentException(),
             new NotSupportedException(), new JsonException(), new InvalidDataException()
         ];
-        Assert.That(expected.Select(handled), Is.All.True);
-        Assert.That(handled(new InvalidOperationException()), Is.False);
-        Assert.That(handled(new OperationCanceledException()), Is.False);
+        Assert.That(expected.Select(MainWindow.IsIncidentWriteError), Is.All.True);
+        Assert.That(MainWindow.IsIncidentWriteError(new InvalidOperationException()), Is.False);
+        Assert.That(MainWindow.IsIncidentWriteError(new OperationCanceledException()), Is.False);
     }
 }
