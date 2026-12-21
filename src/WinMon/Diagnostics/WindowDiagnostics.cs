@@ -34,6 +34,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
     private readonly TimeProvider _timeProvider = timeProvider;
     internal Func<string, CancellationToken, Task>? MainFeatureDiagnostics { get; init; }
     internal Func<string, CancellationToken, Task>? MainDesignFixture { get; init; }
+    internal Func<string, CancellationToken, Task>? MainChartDiagnostics { get; init; }
 
     internal WindowDiagnostics(MainWindow window) : this(window, TimeProvider.System)
     {
@@ -311,7 +312,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
             .Select(p => new { p.ProcessId, p.Name, p.GpuPercent, p.GpuEngine, p.GpuId }).ToArray();
         if (nativeResources.MemoryPercent is null)
             throw new InvalidOperationException("Native physical-memory sampling did not arrive.");
-        await CaptureChartDiagnosticsAsync(outputDirectory, cancellationToken);
+        await (MainChartDiagnostics ?? CaptureChartDiagnosticsAsync)(outputDirectory, cancellationToken);
         await (MainFeatureDiagnostics ?? CaptureFeatureDiagnosticsAsync)(outputDirectory, cancellationToken);
         await CaptureToolTipAsync(Path.Combine(outputDirectory, "tooltip-dark.png"), cancellationToken);
         await CaptureMetricDetailsAsync(outputDirectory, "dark", cancellationToken);

@@ -36,6 +36,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var clock = new DiagnosticClock();
         var featureCalls = 0;
         var designCalls = 0;
+        var chartCalls = 0;
         var featureStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finishFeature = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
@@ -65,6 +66,15 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                         Assert.That(designOutput, Is.EqualTo(output));
                         Assert.That(designToken, Is.EqualTo(token));
                         Assert.That(File.Exists(Path.Combine(output, "smoke.json")), Is.False);
+                        return Task.CompletedTask;
+                    },
+                    // ChartsWorkflowDiagnosticPreservesSamplesAndExercisesChoicesFocusAndGermanLegend covers the charts.
+                    MainChartDiagnostics = (chartOutput, chartToken) =>
+                    {
+                        chartCalls++;
+                        Assert.That(chartOutput, Is.EqualTo(output));
+                        Assert.That(chartToken, Is.EqualTo(token));
+                        Assert.That(featureCalls, Is.Zero);
                         return Task.CompletedTask;
                     }
                 };
@@ -123,6 +133,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Assert.That(File.Exists(Path.Combine(_directory, name)), Is.True, name);
             Assert.That(featureCalls, Is.EqualTo(1));
             Assert.That(designCalls, Is.EqualTo(1));
+            Assert.That(chartCalls, Is.EqualTo(1));
             using var feature = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "features.json")));
             Assert.That(feature.RootElement.GetProperty("FixtureReport").GetBoolean(), Is.True);
             var images = Directory.GetFiles(_directory, "*.png");
