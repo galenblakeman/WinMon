@@ -221,27 +221,9 @@ begin
 end;
 
 #include "VersionComparison.iss"
-
-function IsDowngrade: Boolean;
-var Existing: String;
-begin
-  Result := False;
-  if not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{D736D24F-6A1E-4FD4-AC66-790F93DC61B4}_is1', 'DisplayVersion', Existing) then Exit;
-  Result := IsOlderVersion('{#AppVersion}', Existing);
-end;
-
-function NextButtonClick(CurPageID: Integer): Boolean;
-begin
-  Result := (CurPageID <> wpSelectDir) or not HasConflictingDirectory(WizardDirValue);
-  if not Result then SuppressibleMsgBox('{#DesktopDirectoryConflict}', mbError, MB_OK, IDOK);
-end;
-
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  Result := '';
-  if HasConflictingDirectory(WizardDirValue) then Result := '{#DesktopDirectoryConflict}';
-  if (Result = '') and IsDowngrade then Result := '{#DowngradeBlocked}';
-end;
+#define UninstallKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\{D736D24F-6A1E-4FD4-AC66-790F93DC61B4}_is1"
+#define DirectoryConflict DesktopDirectoryConflict
+#include "InstallGuards.iss"
 
 #if (NetworkServiceSetup == "1") || (SensorServiceSetup == "1") || (CollectionServiceSetup == "1")
 procedure InstallOptionalService(const TaskName, Argument, FailureMessage: String);
@@ -331,22 +313,13 @@ begin
 end;
 
 procedure RemoveLegacyCliPath;
-var Owned, Directory, Current, Remaining, Item, Updated: String; Separator: Integer; First, Last: Boolean;
+var Owned, Directory, Current, Updated: String;
 begin
   Directory := ExpandConstant('{app}');
   if not RegQueryStringValue(HKCU, 'Software\WinMon', 'CliPathDirectory', Owned) or
     (CompareText(RemoveBackslashUnlessRoot(ExpandFileName(Owned)), RemoveBackslashUnlessRoot(ExpandFileName(Directory))) <> 0) then Exit;
   if RegQueryStringValue(HKCU, 'Environment', 'Path', Current) then begin
-    Remaining := Current; Updated := ''; First := True;
-    repeat
-      Separator := Pos(';', Remaining);
-      if Separator = 0 then begin Item := Remaining; Remaining := ''; Last := True; end
-      else begin Item := Copy(Remaining, 1, Separator - 1); Delete(Remaining, 1, Separator); Last := False; end;
-      if CompareText(Trim(Item), Owned) <> 0 then begin
-        if not First then Updated := Updated + ';';
-        Updated := Updated + Item; First := False;
-      end;
-    until Last;
+    Updated := RemovePathEntry(Current, Owned);
     if (Updated <> Current) and not RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Updated) then begin
       Log('Could not remove the legacy installer-owned CLI PATH entry; leaving its ownership record for manual cleanup.');
       Exit;

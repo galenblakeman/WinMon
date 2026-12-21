@@ -69,14 +69,6 @@ end;
 
 #include "VersionComparison.iss"
 
-function IsDowngrade: Boolean;
-var Existing: String;
-begin
-  Result := False;
-  if not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C69DAA2-DA6F-4952-BBE8-8AD1FDC6E2B9}_is1', 'DisplayVersion', Existing) then Exit;
-  Result := IsOlderVersion('{#AppVersion}', Existing);
-end;
-
 function PathContains(const Value, Entry: String): Boolean;
 var Item, Remaining: String; Separator: Integer;
 begin
@@ -89,20 +81,21 @@ begin
   end;
 end;
 
+function HasConflictingDirectory(const Directory: String): Boolean;
+begin
+  Result := HasReparsePoint(Directory) or ConflictsWithRegisteredProduct(Directory) or FileExists(AddBackslash(Directory) + 'WinMon.exe') or FileExists(AddBackslash(Directory) + 'WinMon.Mcp.exe');
+end;
+
+#define UninstallKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C69DAA2-DA6F-4952-BBE8-8AD1FDC6E2B9}_is1"
+#define DirectoryConflict CliDirectoryConflict
+#include "InstallGuards.iss"
+
 procedure RemovePath(const ValueName, Directory: String);
-var Current, Item, Remaining, Updated, Owned: String; Separator: Integer; First, Last: Boolean;
+var Current, Owned: String;
 begin
   if not RegQueryStringValue(HKCU, 'Software\WinMon', ValueName, Owned) or (CompareText(Owned, Directory) <> 0) then Exit;
-  if RegQueryStringValue(HKCU, 'Environment', 'Path', Current) and PathContains(Current, Directory) then begin
-    Remaining := Current; Updated := ''; First := True;
-    repeat
-      Separator := Pos(';', Remaining);
-      if Separator = 0 then begin Item := Remaining; Remaining := ''; Last := True; end
-      else begin Item := Copy(Remaining, 1, Separator - 1); Delete(Remaining, 1, Separator); Last := False; end;
-      if CompareText(Trim(Item), Directory) <> 0 then begin if not First then Updated := Updated + ';'; Updated := Updated + Item; First := False; end;
-    until Last;
-    if not RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Updated) then RaiseException('{#CliPathFailed}');
-  end;
+  if RegQueryStringValue(HKCU, 'Environment', 'Path', Current) and PathContains(Current, Directory) and
+    not RegWriteExpandStringValue(HKCU, 'Environment', 'Path', RemovePathEntry(Current, Directory)) then RaiseException('{#CliPathFailed}');
   if not RegDeleteValue(HKCU, 'Software\WinMon', ValueName) then RaiseException('{#CliPathFailed}');
 end;
 
@@ -116,24 +109,6 @@ begin
   if not RegWriteStringValue(HKCU, 'Software\WinMon', 'CliStandalonePathDirectory', Directory) then begin
     RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Original); RaiseException('{#CliPathFailed}');
   end;
-end;
-
-function HasConflictingFiles(const Directory: String): Boolean;
-begin
-  Result := HasReparsePoint(Directory) or ConflictsWithRegisteredProduct(Directory) or FileExists(AddBackslash(Directory) + 'WinMon.exe') or FileExists(AddBackslash(Directory) + 'WinMon.Mcp.exe');
-end;
-
-function NextButtonClick(CurPageID: Integer): Boolean;
-begin
-  Result := (CurPageID <> wpSelectDir) or not HasConflictingFiles(WizardDirValue);
-  if not Result then SuppressibleMsgBox('{#CliDirectoryConflict}', mbError, MB_OK, IDOK);
-end;
-
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  Result := '';
-  if HasConflictingFiles(WizardDirValue) then Result := '{#CliDirectoryConflict}';
-  if (Result = '') and IsDowngrade then Result := '{#DowngradeBlocked}';
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

@@ -77,31 +77,14 @@ end;
 
 #include "VersionComparison.iss"
 
-function IsDowngrade: Boolean;
-var Existing: String;
-begin
-  Result := False;
-  if not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{9A78FCFC-CCEE-4D67-9FFB-CA1DA6E1DDE0}_is1', 'DisplayVersion', Existing) then Exit;
-  Result := IsOlderVersion('{#AppVersion}', Existing);
-end;
-
-function HasConflictingFiles(const Directory: String): Boolean;
+function HasConflictingDirectory(const Directory: String): Boolean;
 begin
   Result := HasReparsePoint(Directory) or ConflictsWithRegisteredProduct(Directory) or FileExists(AddBackslash(Directory) + 'WinMon.exe') or FileExists(AddBackslash(Directory) + 'WinMon.Cli.exe');
 end;
 
-function NextButtonClick(CurPageID: Integer): Boolean;
-begin
-  Result := (CurPageID <> wpSelectDir) or not HasConflictingFiles(WizardDirValue);
-  if not Result then SuppressibleMsgBox('{#McpDirectoryConflict}', mbError, MB_OK, IDOK);
-end;
-
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  Result := '';
-  if HasConflictingFiles(WizardDirValue) then Result := '{#McpDirectoryConflict}';
-  if (Result = '') and IsDowngrade then Result := '{#DowngradeBlocked}';
-end;
+#define UninstallKey "Software\Microsoft\Windows\CurrentVersion\Uninstall\{9A78FCFC-CCEE-4D67-9FFB-CA1DA6E1DDE0}_is1"
+#define DirectoryConflict McpDirectoryConflict
+#include "InstallGuards.iss"
 
 procedure LogRegistrationFailure(const Client, Operation: String; Started: Boolean; ResultCode: Integer);
 var Reason: String;

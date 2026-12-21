@@ -24,7 +24,7 @@ Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $run 
 New-Item -ItemType Directory -Path (Join-Path $run 'src/WinMon/Assets') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'src/WinMon/Assets/WinMon.ico') -Destination (Join-Path $run 'src/WinMon/Assets/WinMon.ico')
 $contents = Get-Content -LiteralPath (Join-Path $root 'packaging/WinMon.iss') -Raw
-Copy-Item -LiteralPath (Join-Path $root 'packaging/VersionComparison.iss'), (Join-Path $root 'packaging/InstallDirectoryChecks.iss') -Destination $scriptDirectory
+Copy-Item -LiteralPath (Join-Path $root 'packaging/VersionComparison.iss'), (Join-Path $root 'packaging/InstallDirectoryChecks.iss'), (Join-Path $root 'packaging/InstallGuards.iss') -Destination $scriptDirectory
 $contents = $contents.Replace('D736D24F-6A1E-4FD4-AC66-790F93DC61B4', $appId)
 $contents = $contents.Replace("'Software\WinMon'", "'Software\WinMon.Migration.$appId'")
 $contents = $contents.Replace('AppMutex=Local\WinMon.CpuMonitor', "AppMutex=Local\WinMon.Migration.$appId")

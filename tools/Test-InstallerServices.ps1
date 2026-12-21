@@ -17,7 +17,7 @@ $pawn = Join-Path $run 'PawnIO_setup.exe'
 Set-Content $pawn 'Compile-only PawnIO fixture; never executed.'
 $hash = (Get-FileHash $pawn -Algorithm SHA256).Hash
 $source = Get-Content (Join-Path $root 'packaging/WinMon.iss') -Raw
-Copy-Item -LiteralPath (Join-Path $root 'packaging/VersionComparison.iss'), (Join-Path $root 'packaging/InstallDirectoryChecks.iss') -Destination $packaging
+Copy-Item -LiteralPath (Join-Path $root 'packaging/VersionComparison.iss'), (Join-Path $root 'packaging/InstallDirectoryChecks.iss'), (Join-Path $root 'packaging/InstallGuards.iss') -Destination $packaging
 $script = Join-Path $packaging 'WinMon.iss'
 Set-Content $script $source -Encoding utf8NoBOM
 [xml]$strings = Get-Content (Join-Path $root 'src/WinMon/Resources/Strings.resx') -Raw
