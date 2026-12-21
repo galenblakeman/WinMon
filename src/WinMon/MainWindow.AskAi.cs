@@ -687,6 +687,7 @@ public partial class MainWindow
                 catch (Exception error) when (error is AiException { Failure: AiFailure.Response } or JsonException)
                 {
                     operation.Token.ThrowIfCancellationRequested();
+                    TraceAskAiReplyFailure(error, rounds.Count, callCount);
                     if (context is null)
                     {
                         _aiStatus = replacesReply ? Strings.AiRetryKeptReply : Strings.Format(Strings.AiQuestionReplyProblem, Strings.AskAi);
@@ -699,6 +700,7 @@ public partial class MainWindow
                 catch (Exception error) when (context is not null && rounds.Count > 0 && !request.IsCancellationRequested &&
                                               AiText.IsRequestFailure(error))
                 {
+                    TraceAskAiReplyFailure(error, rounds.Count, callCount);
                     showReadingsWithoutAnalysis = true;
                     replyProblem = AiText.Error(error);
                 }
@@ -820,6 +822,11 @@ public partial class MainWindow
                 reused?.SnapshotAutoApproval == preferences.Provider ? preferences.Provider : null
         };
     }
+
+    // The log keeps numbers, enums and exception type and stack, never reply text, so the stack shows which check failed.
+    private static void TraceAskAiReplyFailure(Exception error, int rounds, int calls) =>
+        Trace.TraceWarning("Ask AI reply failed after {0} read rounds and {1} read calls: failure {2}, {3}",
+            rounds, calls, (error as AiException)?.Failure, error);
 
     private static AiDataSources OfferedAiSources(AiDataMode mode)
     {
