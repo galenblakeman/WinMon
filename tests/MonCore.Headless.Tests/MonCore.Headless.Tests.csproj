@@ -10,7 +10,6 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="NUnit" Version="4.6.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
-    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
     <ProjectReference Include="../../src/MonCore.Headless/MonCore.Headless.csproj" />
     <ProjectReference Include="../../src/MonCore.Terminal/MonCore.Terminal.csproj" />
     <ProjectReference Include="../../src/MonCore.Mcp/MonCore.Mcp.csproj" />
