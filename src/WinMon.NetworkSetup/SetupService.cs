@@ -618,7 +618,7 @@ internal static class SetupService
             }
             else
             {
-                ProtectFile((FileInfo)item);
+                ((FileInfo)item).SetAccessControl(ProtectedInstallation.FileSecurity());
             }
         }
     }
@@ -629,23 +629,7 @@ internal static class SetupService
             throw new InvalidDataException("Invalid staging tree.");
     }
 
-    private static void ProtectFile(FileInfo file)
-    {
-        var security = new FileSecurity();
-        security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
-        security.SetAccessRuleProtection(true, false);
-        foreach (var (sid, rights) in new[]
-                 {
-                     (WellKnownSidType.LocalSystemSid, FileSystemRights.FullControl),
-                     (WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl),
-                     (WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute)
-                 })
-            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), rights,
-                AccessControlType.Allow));
-        file.SetAccessControl(security);
-    }
-
-    private static void DeleteTree(string path)
+    internal static void DeleteTree(string path)
     {
         if (!Directory.Exists(path)) return;
         foreach (var item in ProtectedInstallation.Tree(path).OrderByDescending(item => item.FullName.Length))
