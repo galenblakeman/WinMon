@@ -46,10 +46,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, true);
         var sections = InfoSections(kind);
         var copies = new List<string>();
-        var dialog = new HardwareInfoWindow(copies.Add);
         var uiThread = Environment.CurrentManagedThreadId;
         var readerThread = uiThread;
-        using var scope = HardwareInfoReader.OverrideForTests(dialog, () =>
+        var dialog = new HardwareInfoWindow(copies.Add, () =>
         {
             readerThread = Environment.CurrentManagedThreadId;
             return sections;
@@ -145,8 +144,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void InfoRefreshFailuresKeepTheGenericNoticeClearPartialUiAndCompleteReady(string kind)
     {
         using var ui = new UpdateUi(_directory, true);
-        var dialog = new HardwareInfoWindow();
-        using var scope = HardwareInfoReader.OverrideForTests(dialog, () => InfoFailedRead(kind));
+        var dialog = new HardwareInfoWindow(null, () => InfoFailedRead(kind));
         using var text = new StringWriter(CultureInfo.InvariantCulture);
         using var trace = new TextWriterTraceListener(text);
         Trace.Listeners.Add(trace);
@@ -177,11 +175,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void InfoRefreshPendingReadRejectsReentryAndDoesNotCompleteReadyEarly()
     {
         using var ui = new UpdateUi(_directory, true);
-        var dialog = new HardwareInfoWindow();
         using var release = new ManualResetEventSlim(false);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
-        using var scope = HardwareInfoReader.OverrideForTests(dialog, () =>
+        var dialog = new HardwareInfoWindow(null, () =>
         {
             Interlocked.Increment(ref calls);
             entered.TrySetResult();
@@ -220,10 +217,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     public void InfoRefreshClosingDuringAReadKeepsTheClosedUiAndStillCompletesReady(bool fail)
     {
         using var ui = new UpdateUi(_directory, true);
-        var dialog = new HardwareInfoWindow();
         using var release = new ManualResetEventSlim(false);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var scope = HardwareInfoReader.OverrideForTests(dialog, () =>
+        var dialog = new HardwareInfoWindow(null, () =>
         {
             entered.TrySetResult();
             if (!release.Wait(TimeSpan.FromSeconds(10)))
@@ -262,9 +258,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var ui = new UpdateUi(_directory, true);
         var copies = new List<string>();
-        var dialog = new HardwareInfoWindow(copies.Add);
         var step = 0;
-        using var scope = HardwareInfoReader.OverrideForTests(dialog, () => step switch
+        var dialog = new HardwareInfoWindow(copies.Add, () => step switch
         {
             0 => [new("First snapshot", "Original details")],
             1 => throw new IOException("Owned retry failure"),
@@ -298,119 +293,5 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             dialog.Close();
         }
-    }
-}
-
-[TestFixture]
-[NonParallelizable]
-public sealed class HardwareInfoReaderTests
-{
-    private static WindowsHardwareInfo.Section[] Rows(string name)
-    {
-        return [new(name, "Owned details")];
-    }
-
-    private static IReadOnlyList<WindowsHardwareInfo.Section> Read(object owner)
-    {
-        return HardwareInfoReader.For(owner)();
-    }
-
-    private static void IsNative(object owner)
-    {
-        var native = WindowsHardwareInfo.Read;
-        var selected = HardwareInfoReader.For(owner);
-        Assert.That(selected.Method, Is.EqualTo(native.Method));
-        Assert.That(selected.Target, Is.Null);
-    }
-
-    [Test]
-    public async Task HardwareReaderOwnedScopesKeepSelectedDelegatesStableAndRestoreNestedProvidersOnce()
-    {
-        var owner = new object();
-        var outer = Rows("Outer");
-        var inner = Rows("Inner");
-        var other = Rows("Other");
-        IsNative(owner);
-        using var parent = HardwareInfoReader.OverrideForTests(owner, () => outer);
-        await Task.Yield();
-        Assert.That(await Task.Run(() => Read(owner)), Is.SameAs(outer));
-        var child = HardwareInfoReader.OverrideForTests(owner, () => inner);
-        var selected = HardwareInfoReader.For(owner);
-        child.Dispose();
-        Assert.That(Read(owner), Is.SameAs(outer));
-        Assert.That(selected(), Is.SameAs(inner), "A scheduled read keeps its selected provider after scope disposal");
-        using (HardwareInfoReader.OverrideForTests(owner, () => other))
-        {
-            child.Dispose();
-            Assert.That(Read(owner), Is.SameAs(other));
-        }
-
-        Assert.Throws<InvalidOperationException>(() =>
-        {
-            using var failed = HardwareInfoReader.OverrideForTests(owner, () => inner);
-            Assert.That(Read(owner), Is.SameAs(inner));
-            throw new InvalidOperationException("Owned scope failure");
-        });
-        await Task.Yield();
-        Assert.That(Read(owner), Is.SameAs(outer));
-        parent.Dispose();
-        IsNative(owner);
-    }
-
-    [Test]
-    public async Task HardwareReaderFreshOverlappingOwnersKeepTheirProvidersIndependent()
-    {
-        var parentOwner = new object();
-        var parentRows = Rows("Parent");
-        using var parent = HardwareInfoReader.OverrideForTests(parentOwner, () => parentRows);
-        using var entered = new CountdownEvent(2);
-        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        Task Child(object owner, string name)
-        {
-            return Task.Run(async () =>
-            {
-                var rows = Rows(name);
-                using (HardwareInfoReader.OverrideForTests(owner, () => rows))
-                {
-                    entered.Signal();
-                    await release.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                    Assert.That(Read(owner), Is.SameAs(rows));
-                    Assert.That(Read(parentOwner), Is.SameAs(parentRows));
-                }
-
-                IsNative(owner);
-            });
-        }
-
-        var first = Child(new object(), "First");
-        var second = Child(new object(), "Second");
-        try
-        {
-            Assert.That(entered.Wait(TimeSpan.FromSeconds(10)), Is.True);
-            Assert.That(Read(parentOwner), Is.SameAs(parentRows));
-        }
-        finally
-        {
-            release.TrySetResult();
-            await Task.WhenAll(first, second);
-        }
-    }
-
-    [Test]
-    public void HardwareReaderNullArgumentsDoNotReplaceTheCurrentOwnerProvider()
-    {
-        var owner = new object();
-        var rows = Rows("Retained");
-        using var scope = HardwareInfoReader.OverrideForTests(owner, () => rows);
-        Assert.That(
-            Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.OverrideForTests(owner, null!))!.ParamName,
-            Is.EqualTo("reader"));
-        Assert.That(
-            Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.OverrideForTests(null!, () => rows))!
-                .ParamName, Is.EqualTo("owner"));
-        Assert.That(Assert.Throws<ArgumentNullException>(() => HardwareInfoReader.For(null!))!.ParamName,
-            Is.EqualTo("owner"));
-        Assert.That(Read(owner), Is.SameAs(rows));
     }
 }

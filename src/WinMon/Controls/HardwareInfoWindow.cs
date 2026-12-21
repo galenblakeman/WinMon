@@ -11,16 +11,19 @@ namespace WinMon.Controls;
 internal sealed partial class HardwareInfoWindow : Window
 {
     private readonly Action<string> _copyToClipboard;
+    private readonly Func<IReadOnlyList<WindowsHardwareInfo.Section>> _readHardware;
     private string _snapshotText = "";
     private bool _closed;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal Task Ready => _ready.Task;
 
-    internal HardwareInfoWindow(Action<string>? copyToClipboard = null)
+    internal HardwareInfoWindow(Action<string>? copyToClipboard = null,
+        Func<IReadOnlyList<WindowsHardwareInfo.Section>>? readHardware = null)
     {
         InitializeComponent();
         _copyToClipboard = copyToClipboard ??
                            (text => Clipboard.SetDataObject(new DataObject(DataFormats.UnicodeText, text), true));
+        _readHardware = readHardware ?? WindowsHardwareInfo.Read;
         WindowTheme.Attach(this);
         Loaded += async (_, _) => await RefreshAsync();
         Closed += (_, _) => _closed = true;
@@ -53,7 +56,7 @@ internal sealed partial class HardwareInfoWindow : Window
         Sections.Children.Add(new TextBlock { Text = Strings.ReadingHardwareInformation });
         try
         {
-            var sections = await Task.Run(HardwareInfoReader.For(this));
+            var sections = await Task.Run(_readHardware);
             var capturedAt = DateTimeOffset.Now;
             if (_closed) return;
             Sections.Children.Clear();
