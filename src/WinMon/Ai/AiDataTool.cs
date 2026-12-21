@@ -390,6 +390,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             AiDataSources.History when selection.Start is not null => new { scope, metric },
             AiDataSources.History when selection.HistoryInterval => new { scope, history_interval = true, metric },
             AiDataSources.History when selection.HistoryMinutes is { } minutes => new { scope, window_minutes = minutes, metric },
+            AiDataSources.History when selection.Metric != AiSkillMetric.Cpu => new { scope, local_time = selection.HistoryTime, metric },
             AiDataSources.History => new { scope, local_time = selection.HistoryTime },
             _ when selection.UsageDate is { } day && selection.Application is { } named =>
                 new { scope, metric, usage_date = day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), application = named },
@@ -492,10 +493,15 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         }
     }
 
-    private static string Rejected(string? scope) => scope is null
-        ? "Not read. Send scope with one of the values listed in the read_winmon_data schema."
-        : $"Not read. WinMon could not use these arguments for {scope}. Check what the read_winmon_data description says to send " +
-          $"for {scope} and call it again, or answer from the readings already collected.";
+    private static string Rejected(string? scope) => scope switch
+    {
+        null => "Not read. Send scope with one of the values listed in the read_winmon_data schema.",
+        "history" => "Not read. For history send scope, optionally metric, and exactly one period: local_time as HH:mm, " +
+                     "yesterday HH:mm or yyyy-MM-ddTHH:mm; window_minutes from 1 to 10080; history_interval=true; " +
+                     "or start and end as yyyy-MM-ddTHH:mm. Call it again, or answer from the readings already collected.",
+        _ => $"Not read. WinMon could not use these arguments for {scope}. Check what the read_winmon_data description says to send " +
+          $"for {scope} and call it again, or answer from the readings already collected."
+    };
 
     private AiSkillRequest ReadRequest(JsonElement root)
     {
@@ -507,8 +513,10 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (start is not null) propertyCount -= 2;
         var request = sources switch
         {
-            AiDataSources.History when start is not null => propertyCount == (root.TryGetProperty("metric", out _) ? 2 : 1)
-                ? new AiSkillRequest(sources, ReadHistoryMetric(root)) : throw new AiException(AiFailure.Response),
+            // start and end take precedence; a model often also sends the window or time it worked them out from.
+            AiDataSources.History when start is not null =>
+                propertyCount - HistoryPeriodCount(root) == (root.TryGetProperty("metric", out _) ? 2 : 1)
+                    ? new AiSkillRequest(sources, ReadHistoryMetric(root)) : throw new AiException(AiFailure.Response),
             AiDataSources.History => ReadHistoryRequest(root, propertyCount),
             AiDataSources.ProcessHistory => ReadProcessHistoryRequest(root, propertyCount),
             AiDataSources.AppPorts or AiDataSources.ProcessDetails or AiDataSources.ProcessSignature =>
@@ -594,10 +602,13 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         }
 
         var time = AiClient.ReadString(root, "local_time");
-        if (propertyCount != 2 || !AiHistorySkill.TryReadTime(time, out _, out _, out _))
+        if (propertyCount != expected || !AiHistorySkill.TryReadTime(time, out _, out _, out _))
             throw new AiException(AiFailure.Response);
-        return new AiSkillRequest(AiDataSources.History, HistoryTime: time);
+        return new AiSkillRequest(AiDataSources.History, ReadHistoryMetric(root), HistoryTime: time);
     }
+
+    private static int HistoryPeriodCount(JsonElement root) =>
+        new[] { "local_time", "window_minutes", "history_interval" }.Count(name => root.TryGetProperty(name, out _));
 
     private static AiSkillMetric ReadHistoryMetric(JsonElement root)
     {

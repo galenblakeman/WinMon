@@ -27,8 +27,9 @@ internal static class AiHistorySkill
         yesterday = false;
         clock = default;
         if (input is null) return false;
-        if (DateTime.TryParseExact(input, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var dated))
+        // Models sometimes add seconds or use a space instead of T.
+        if (DateTime.TryParseExact(input, ["yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm"],
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var dated))
         {
             date = DateOnly.FromDateTime(dated);
             clock = TimeOnly.FromDateTime(dated);
@@ -36,7 +37,7 @@ internal static class AiHistorySkill
         }
 
         yesterday = input.StartsWith("yesterday ", StringComparison.Ordinal);
-        return TimeOnly.TryParseExact(yesterday ? input["yesterday ".Length..] : input, "HH:mm",
+        return TimeOnly.TryParseExact(yesterday ? input["yesterday ".Length..] : input, ["HH:mm", "HH:mm:ss"],
             CultureInfo.InvariantCulture, DateTimeStyles.None, out clock);
     }
 

@@ -385,6 +385,37 @@ public sealed class AiHistorySkillTests
         Assert.That(missing.Status, Is.EqualTo(Strings.AiHistoryBackgroundReadFailed));
     }
 
+    [TestCase("""{"scope":"history","local_time":"yesterday 18:24","metric":"cpu_temperature"}""",
+        (int)AiSkillMetric.CpuTemperature, "yesterday 18:24", false)]
+    [TestCase("""{"scope":"history","local_time":"2026-12-19T18:24:30"}""", (int)AiSkillMetric.Cpu, "2026-12-19T18:24:30", false)]
+    [TestCase("""{"scope":"history","start":"2026-12-20T18:00","end":"2026-12-20T18:10","window_minutes":10,"metric":"io"}""",
+        (int)AiSkillMetric.Io, null, true)]
+    public void ToolCallsAcceptCommonHistoryVariants(string json, int metric, string? time, bool range)
+    {
+        using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            content_block = new { type = "tool_use", id = "history_2", name = "read_winmon_data",
+                input = JsonSerializer.Deserialize<JsonElement>(json) }
+        }));
+        var tool = new AiDataTool(AiDataSources.History);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+        var call = tool.Complete().Single();
+        Assert.That(call.Rejection, Is.Null);
+        Assert.That((call.Request.Metric, call.Request.HistoryTime, call.Request.Start is not null),
+            Is.EqualTo(((AiSkillMetric)metric, time, range)));
+    }
+
+    [Test]
+    public void RefusedHistoryCallsSayWhichArgumentsHistoryTakes()
+    {
+        using var block = JsonDocument.Parse("""
+            {"content_block":{"type":"tool_use","id":"history_3","name":"read_winmon_data","input":{"scope":"history","local_time":"18:24","window_minutes":10}}}
+            """);
+        var tool = new AiDataTool(AiDataSources.History);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+        Assert.That(tool.Complete().Single().Rejection, Does.Contain("exactly one period").And.Contain("window_minutes"));
+    }
+
     [TestCase("14:15", true)]
     [TestCase("yesterday 00:00", true)]
     [TestCase("25:15", false)]
