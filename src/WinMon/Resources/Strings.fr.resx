@@ -2742,7 +2742,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Voir les conditions de {0}</value></data>
   <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Collecte en arrière-plan</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Collecter les tendances de ressources lorsque WinMon est fermé</value></data>
-  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Un service Windows enregistre les tendances des ressources pendant sept jours, même après la déconnexion. Une autorisation administrateur est nécessaire.</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Un service Windows enregistre les tendances des ressources de l’ordinateur pendant sept jours, y compris après la déconnexion. Avec le service réseau, il enregistre aussi le trafic horaire par application, visible uniquement par le compte de l’application et les administrateurs. L’approbation d’un administrateur est requise.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>La collecte en arrière-plan est disponible dans la version de bureau signée.</value></data>
   <data name="BackgroundCollectionStarting" xml:space="preserve"><value>La collecte en arrière-plan démarre.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>La collecte en arrière-plan nécessite votre attention. Vérifiez le service ou essayez de le réparer.</value></data>
@@ -2777,7 +2777,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Capteurs matériels</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Collecte en arrière-plan / historique</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Collecte en arrière-plan: Enregistrer l’historique des ressources lorsque WinMon est fermé</value></data>
-  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>La collecte en arrière-plan installe un service qui démarre avec Windows et continue après la déconnexion. Il enregistre les ressources sans noms de processus ni activité par application. Gérez-le dans Paramètres &gt; Collecte en arrière-plan.</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>La collecte en arrière-plan installe un service qui démarre avec Windows et continue après la déconnexion. Il enregistre les ressources et, avec le service réseau, le trafic horaire par application, lisible uniquement par le compte de l’application et les administrateurs. Gérez-le dans Paramètres &gt; Collecte en arrière-plan.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon a été installé, mais la collecte en arrière-plan n’a pas pu être activée. Réessayez dans Paramètres &gt; Collecte en arrière-plan.</value></data>
   <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Application des modifications de la collecte en arrière-plan…</value></data>
   <data name="Saving" xml:space="preserve"><value>Enregistrement…</value></data>

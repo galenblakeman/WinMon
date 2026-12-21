@@ -401,9 +401,13 @@ Open **History → Longer trends** and set **History source** to **This computer
 
 Ask AI can compare primary-disk latency and paging reads captured while WinMon was closed. If an older collector has gaps for these counters, use **Repair** in **Background collection** with a current WinMon build. Existing readings are retained and the counters are recorded from that point forward.
 
-Background samples contain machine resource readings only. They cannot identify processes, reconstruct Usage totals or list connections. Unsupported counters, sleep and interrupted collection remain gaps. Check the last reading and service status in Preferences if history is missing; use **Repair** when the service needs attention.
+Background samples also carry CPU, GPU and disk temperatures, CPU and GPU limits and the CPU fan. CPU temperature and fans need the hardware sensor service; the collector records without it and reconnects about once a minute. **Longer trends** shows the CPU fan as **CPU fan**.
 
-Disabling collection retains recorded history within its retention windows. **Clear background history** deletes both trend and recent history, including temporary snapshots from interrupted writes. Removal offers a choice to keep or delete history. If a recent-history file is rejected, it is preserved and a save error is reported; clear background history to allow recording to resume.
+With the network service installed, the collector also records hourly bytes received and sent per app for seven days. Each Windows account can read only its own apps; system processes and other accounts are visible only to an elevated administrator. There is no traffic view; ask Ask AI, for example **"Which apps used the most network in the last 3 hours?"**, **"…overnight?"** or **"…while WinMon was closed?"**, or use the MCP tool `get_background_app_traffic`. The latest five minutes may not be saved yet.
+
+Background resource samples cannot identify processes, reconstruct Usage totals or list connections. Unsupported counters, sleep and interrupted collection remain gaps. Check the last reading and service status in Preferences if history is missing; use **Repair** when the service needs attention.
+
+Disabling collection retains recorded history within its retention windows. **Clear background history** deletes trend, recent and app traffic history, including temporary snapshots from interrupted writes. Removal offers a choice to keep or delete history. If a recent-history file is rejected, it is preserved and a save error is reported; clear background history to allow recording to resume.
 
 The signed desktop installer offers **Background collection: Collect resource history when WinMon is closed**, unchecked by default. Selecting it installs and enables the service with administrator approval. Leaving it unchecked keeps any existing service and history unchanged. If setup fails, WinMon still installs; retry in **Preferences → Background collection**.
 

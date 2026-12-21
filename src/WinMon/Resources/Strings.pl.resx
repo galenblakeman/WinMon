@@ -2730,7 +2730,7 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Wyświetl warunki dla {0}</value></data>
   <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Zbieranie w tle</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Zbieraj dane o zasobach, gdy WinMon jest zamknięty</value></data>
-  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Usługa systemu Windows rejestruje trendy wykorzystania zasobów przez siedem dni, także po wylogowaniu. Wymagana jest zgoda administratora.</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Usługa systemu Windows zapisuje trendy zasobów komputera przez siedem dni, także po wylogowaniu. Z usługą sieciową zapisuje też godzinowy ruch każdej aplikacji, widoczny tylko dla konta aplikacji i administratorów. Wymagana jest zgoda administratora.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Zbieranie w tle jest dostępne w podpisanej instalacji klasycznej.</value></data>
   <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Uruchamianie zbierania w tle.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Zbieranie w tle wymaga uwagi. Sprawdź usługę lub wybierz opcję Napraw.</value></data>
@@ -2765,7 +2765,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Czujniki sprzętowe</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Zbieranie w tle / historia</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Zbieranie w tle: Zbieraj historię zasobów po zamknięciu WinMon</value></data>
-  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Zbieranie w tle instaluje usługę uruchamianą z systemem Windows, działającą również po wylogowaniu. Zapisuje odczyty zasobów bez nazw procesów i aktywności aplikacji. Zarządzaj nią w Ustawienia &gt; Zbieranie w tle.</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Zbieranie w tle instaluje usługę uruchamianą z systemem Windows, działającą również po wylogowaniu. Zapisuje odczyty zasobów oraz, z usługą sieciową, godzinowy ruch każdej aplikacji, który mogą odczytać tylko konto aplikacji i administratorzy. Zarządzaj nią w Ustawienia &gt; Zbieranie w tle.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>Zainstalowano WinMon, ale nie udało się włączyć zbierania w tle. Spróbuj ponownie w Ustawienia &gt; Zbieranie w tle.</value></data>
   <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Stosowanie zmian zbierania danych w tle…</value></data>
   <data name="Saving" xml:space="preserve"><value>Zapisywanie…</value></data>

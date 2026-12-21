@@ -19,7 +19,7 @@ Keep the existing task spacing, native checkbox appearance and keyboard behavior
 >
 > PawnIO is installed if needed for hardware sensors.
 >
-> Background collection installs a Windows service that starts with Windows and continues after sign-out. It records resource readings, without process names or per-app activity. Manage it in Settings > Background collection.
+> Background collection installs a Windows service that starts with Windows and continues after sign-out. It records resource readings and, with the network service, hourly traffic per app, readable only by that app's account and administrators. Manage it in Settings > Background collection.
 
 The new checkbox is unchecked by default. It is independent of network monitoring and hardware sensors; neither is required. Checking it requests installation **and enablement**, rather than merely copying service files. Keep history retention and device selection in the existing Settings/History experience.
 

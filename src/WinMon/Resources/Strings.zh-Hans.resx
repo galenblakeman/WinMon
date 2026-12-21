@@ -2730,7 +2730,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ViewTermsFor" xml:space="preserve"><value>查看 {0} 的条款</value></data>
   <data name="BackgroundCollectionTitle" xml:space="preserve"><value>后台收集</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>关闭 WinMon 后继续收集资源趋势</value></data>
-  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Windows 服务会记录七天的资源趋势，注销后仍会继续收集。需要管理员批准。</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Windows 服务会记录计算机七天内的资源趋势，包括注销之后。安装网络服务后，它还会记录每个应用的每小时流量，仅该应用所属帐户和管理员可见。需要管理员批准。</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>已签名的桌面安装版提供后台收集功能。</value></data>
   <data name="BackgroundCollectionStarting" xml:space="preserve"><value>正在启动后台收集。</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>后台收集遇到问题。请检查服务或尝试修复。</value></data>
@@ -2765,7 +2765,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>硬件传感器</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>后台收集 / 历史记录</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>后台收集: 在 WinMon 关闭时收集资源历史记录</value></data>
-  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>后台收集会安装一个随 Windows 启动并在注销后继续运行的服务。它记录资源读数，不包含进程名称或各应用的活动。可在“设置 &gt; 后台收集”中管理。</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>后台收集会安装一个随 Windows 启动并在注销后继续运行的服务。它记录资源读数；安装网络服务后，还会记录每个应用的每小时流量，仅该应用所属帐户和管理员可以读取。可在“设置 &gt; 后台收集”中管理。</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon 已安装，但无法启用后台收集。可在“设置 &gt; 后台收集”中重试。</value></data>
   <data name="BackgroundCollectionApplying" xml:space="preserve"><value>正在应用后台收集更改…</value></data>
   <data name="Saving" xml:space="preserve"><value>正在保存…</value></data>

@@ -2742,7 +2742,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Bedingungen für {0} anzeigen</value></data>
   <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Hintergrunderfassung</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Ressourcentrends bei geschlossenem WinMon erfassen</value></data>
-  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Ein Windows-Dienst erfasst Ressourcentrends sieben Tage lang, auch nach der Abmeldung. Administratorrechte sind erforderlich.</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Ein Windows-Dienst zeichnet Ressourcentrends des Computers sieben Tage lang auf, auch nach der Abmeldung. Mit dem Netzwerkdienst zeichnet er außerdem den stündlichen Datenverkehr pro App auf, sichtbar nur für das Konto der App und für Administratoren. Administratorgenehmigung erforderlich.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>Die Hintergrunderfassung ist in der signierten Desktopinstallation verfügbar.</value></data>
   <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Die Hintergrunderfassung wird gestartet.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>Die Hintergrunderfassung erfordert Ihre Aufmerksamkeit. Prüfen Sie den Dienst oder wählen Sie Reparieren.</value></data>
@@ -2777,7 +2777,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Hardwaresensoren</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Hintergrunderfassung / Verlauf</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Hintergrunderfassung: Ressourcenverlauf bei geschlossenem WinMon erfassen</value></data>
-  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Die Hintergrunderfassung installiert einen Windows-Dienst, der mit Windows startet und nach der Abmeldung weiterläuft. Er erfasst Ressourcenwerte ohne Prozessnamen oder App-Aktivitäten. Verwaltung unter Einstellungen &gt; Hintergrunderfassung.</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>Die Hintergrunderfassung installiert einen Windows-Dienst, der mit Windows startet und nach der Abmeldung weiterläuft. Er erfasst Ressourcenwerte und mit dem Netzwerkdienst den stündlichen Datenverkehr pro App, lesbar nur für das Konto der App und Administratoren. Verwaltung unter Einstellungen &gt; Hintergrunderfassung.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon wurde installiert, aber die Hintergrunderfassung konnte nicht aktiviert werden. Versuchen Sie es erneut unter Einstellungen &gt; Hintergrunderfassung.</value></data>
   <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Änderungen an der Hintergrundaufzeichnung werden angewendet…</value></data>
   <data name="Saving" xml:space="preserve"><value>Speichern…</value></data>

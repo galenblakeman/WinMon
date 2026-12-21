@@ -2730,7 +2730,7 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="ViewTermsFor" xml:space="preserve"><value>Ver termos de {0}</value></data>
   <data name="BackgroundCollectionTitle" xml:space="preserve"><value>Coleta em segundo plano</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>Coletar tendências de recursos quando o WinMon estiver fechado</value></data>
-  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Um serviço do Windows registra tendências de recursos por sete dias, inclusive após sair da conta. É necessária a aprovação de um administrador.</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Um serviço do Windows registra as tendências de recursos do computador por sete dias, inclusive após sair da conta. Com o serviço de rede, também registra o tráfego por hora de cada aplicativo, visível apenas para a conta do aplicativo e para administradores. É necessária a aprovação de um administrador.</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>A coleta em segundo plano está disponível na instalação assinada para desktop.</value></data>
   <data name="BackgroundCollectionStarting" xml:space="preserve"><value>Iniciando a coleta em segundo plano.</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>A coleta em segundo plano requer atenção. Verifique o serviço ou tente repará-lo.</value></data>
@@ -2765,7 +2765,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>Sensores de hardware</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>Coleta em segundo plano / histórico</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>Coleta em segundo plano: Coletar histórico de recursos com o WinMon fechado</value></data>
-  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>A coleta em segundo plano instala um serviço que inicia com o Windows e continua após sair da conta. Registra leituras de recursos sem nomes de processos ou atividade por aplicativo. Gerencie em Configurações &gt; Coleta em segundo plano.</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>A coleta em segundo plano instala um serviço que inicia com o Windows e continua após sair da conta. Registra leituras de recursos e, com o serviço de rede, o tráfego por hora de cada aplicativo, que só a conta do aplicativo e os administradores podem ler. Gerencie em Configurações &gt; Coleta em segundo plano.</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>O WinMon foi instalado, mas não foi possível ativar a coleta em segundo plano. Tente novamente em Configurações &gt; Coleta em segundo plano.</value></data>
   <data name="BackgroundCollectionApplying" xml:space="preserve"><value>Aplicando alterações à coleta em segundo plano…</value></data>
   <data name="Saving" xml:space="preserve"><value>Salvando…</value></data>

@@ -2730,7 +2730,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ViewTermsFor" xml:space="preserve"><value>{0} の利用条件を表示</value></data>
   <data name="BackgroundCollectionTitle" xml:space="preserve"><value>バックグラウンド収集</value></data>
   <data name="BackgroundCollectionEnable" xml:space="preserve"><value>WinMon を閉じている間もリソースの傾向を収集する</value></data>
-  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Windows サービスが、サインアウト後も含めてリソースの傾向を 7 日間記録します。管理者の承認が必要です。</value></data>
+  <data name="BackgroundCollectionHelp" xml:space="preserve"><value>Windows サービスが、サインアウト後も含めて 7 日間、コンピューターのリソースの傾向を記録します。ネットワーク サービスがある場合は、アプリごとの 1 時間単位のトラフィックも記録します。これはそのアプリのアカウントと管理者だけが表示できます。管理者の承認が必要です。</value></data>
   <data name="BackgroundCollectionUnavailable" xml:space="preserve"><value>バックグラウンド収集は、署名付きのデスクトップ版で利用できます。</value></data>
   <data name="BackgroundCollectionStarting" xml:space="preserve"><value>バックグラウンド収集を開始しています。</value></data>
   <data name="BackgroundCollectionNeedsAttention" xml:space="preserve"><value>バックグラウンド収集に問題があります。サービスを確認するか、修復してください。</value></data>
@@ -2765,7 +2765,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="InstallerServiceUninstallSensor" xml:space="preserve"><value>ハードウェアセンサー</value></data>
   <data name="InstallerServiceUninstallCollection" xml:space="preserve"><value>バックグラウンド収集 / 履歴</value></data>
   <data name="InstallerCollectionServiceTask" xml:space="preserve"><value>バックグラウンド収集: WinMon を閉じている間もリソース履歴を収集</value></data>
-  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>バックグラウンド収集は Windows と共に起動し、サインアウト後も動作するサービスをインストールします。プロセス名やアプリごとの動作を含まず、リソースの測定値を記録します。設定 &gt; バックグラウンド収集で管理できます。</value></data>
+  <data name="InstallerCollectionServiceNote" xml:space="preserve"><value>バックグラウンド収集は Windows と共に起動し、サインアウト後も動作するサービスをインストールします。リソースの測定値と、ネットワーク サービスがある場合はアプリごとの 1 時間単位のトラフィックを記録します。トラフィックはそのアプリのアカウントと管理者だけが読み取れます。設定 &gt; バックグラウンド収集で管理します。</value></data>
   <data name="InstallerCollectionServiceSetupFailed" xml:space="preserve"><value>WinMon はインストールされましたが、バックグラウンド収集を有効にできませんでした。設定 &gt; バックグラウンド収集で再試行できます。</value></data>
   <data name="BackgroundCollectionApplying" xml:space="preserve"><value>バックグラウンド収集の変更を適用しています…</value></data>
   <data name="Saving" xml:space="preserve"><value>保存中…</value></data>

@@ -16,7 +16,7 @@ Put **Clear background history** and any **Repair** action on **Background colle
 
 Record machine CPU and memory, the system volume, an automatically selected network adapter, and GPU utilization where available under the service account. Show actual recorded device labels. Use machine defaults so collection can start before sign-in and a second user cannot change targets by opening WinMon. Store one minute aggregates for seven elapsed days, using the same interval weighting, coverage, device breaks and gap semantics as Longer trends.
 
-Process names, app Usage totals, process traffic, Connections, detailed history and automatic incidents stay with the desktop session in this release. Background temperature and hardware sensors can be evaluated separately with the existing sensor service. Keep both existing desktop history options independent of the machine collection setting.
+Process names, app Usage totals, Connections, detailed history and automatic incidents stay with the desktop session in this release. Temperatures, fans and hourly per-app traffic were added later; see [Background sensors and per-app traffic](BACKGROUND-SENSORS-TRAFFIC.md). Keep both existing desktop history options independent of the machine collection setting.
 
 ## Collection and persistence
 

@@ -1,5 +1,21 @@
 # WinMon performance history
 
+## Background sensors and per-app traffic (December 21, 2026)
+
+A Release probe alternated the previous and updated `WindowsResourceTrendSampler` in separate processes on the same machine, 40 readings each. The updated sampler keeps the processor performance limit, GPU thermals and disk temperatures that the trend archive stores.
+
+| Workload | Before | After |
+| --- | ---: | ---: |
+| Trend sample, median ms per run (three runs) | 3.149, 2.812, 3.808 | 2.809, 2.443, 13.902 |
+| Trend sample, managed bytes per reading | 15,152 | 16,216 |
+| Readings with a CPU limit value | 0 / 40 | 40 / 40 |
+
+The third updated run included one slow outlier on a busy machine; the other medians did not increase. This machine reports no disk temperature or GPU thermal sensor, so those reads returned nothing in both builds.
+
+A separate probe measured the portable `AppTrafficArchive` with 300 apps per interval. One interval added in 0.056 ms and 172 managed bytes. A full archive of 169 hours, each with 100 apps plus Other apps, saved to a 146,515-byte file. Snapshot and save took a median 30.2 ms and load 25.7 ms over seven runs; the collector saves every five minutes.
+
+Not measured: sustained CPU and memory of the installed services with the Sensor and Network subscriptions held around the clock. While collection is on, both services now run continuously.
+
 ## Detached metric-brush benchmark startup (December 21, 2026)
 
 Compared five alternating runs per harness on the same Release `WinMon.dll` with .NET SDK 10.0.405. Each `--metric-brush-only --without-logging` run executed the same seven fixed chart cases. Case names, drawing checks and raw pixel hashes matched, and the paired PNG exports were byte-identical. The detached harness applies the normal startup palette with no dashboard or collector. It also skips building the unused 600-frame synthetic history.
