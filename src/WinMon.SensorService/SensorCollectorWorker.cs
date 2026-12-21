@@ -186,7 +186,7 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
             try
             {
                 // The same worker is the only caller that may close native resources.
-                await RunCloseAsync().ConfigureAwait(false);
+                await RunOperationAsync(_ => _provider.DisposeAsync().AsTask(), "close").ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -234,22 +234,16 @@ internal sealed class SensorCollectorWorker : IAsyncDisposable
 
     private async Task RunOperationAsync(Func<CancellationToken, Task> operation, string name)
     {
-        var task = Task.Run(async () => await operation(_stop.Token).ConfigureAwait(false), CancellationToken.None);
+        var task = Task.Run(() => operation(_stop.Token), CancellationToken.None);
         await AwaitOperationAsync(task, name).ConfigureAwait(false);
     }
 
     private async Task<T> RunOperationAsync<T>(Func<CancellationToken, Task<T>> operation, string name,
         PeripheralCategory category = PeripheralCategory.None)
     {
-        var task = Task.Run(async () => await operation(_stop.Token).ConfigureAwait(false), CancellationToken.None);
+        var task = Task.Run(() => operation(_stop.Token), CancellationToken.None);
         await AwaitOperationAsync(task, name, category).ConfigureAwait(false);
         return await task.ConfigureAwait(false);
-    }
-
-    private async Task RunCloseAsync()
-    {
-        var task = Task.Run(async () => await _provider.DisposeAsync().ConfigureAwait(false), CancellationToken.None);
-        await AwaitOperationAsync(task, "close").ConfigureAwait(false);
     }
 
     private async Task AwaitOperationAsync(Task task, string name,
