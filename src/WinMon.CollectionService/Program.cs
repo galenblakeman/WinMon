@@ -91,9 +91,11 @@ internal sealed class CollectionService : ServiceBase
 
     private Task CollectAsync(CancellationToken token) =>
         CollectionArchiveSession.RunAsync(new(BackgroundCollection.WriterLockPath, BackgroundCollection.HealthPath,
-            BackgroundCollection.ArchivePath), () => new WindowsCollectionSamples(_power), TimeProvider.System, token);
+            BackgroundCollection.ArchivePath), () => new WindowsCollectionSamples(_power, CollectionSensorReader.Create()),
+            TimeProvider.System, token);
 
-    internal sealed class WindowsCollectionSamples(CollectionPowerState power) : ICollectionSampleSource
+    internal sealed class WindowsCollectionSamples(CollectionPowerState power, CollectionSensorReader? sensors = null)
+        : ICollectionSampleSource
     {
         private WindowsResourceTrendSampler _sampler = new();
 
@@ -105,8 +107,15 @@ internal sealed class CollectionService : ServiceBase
                 _sampler.Dispose();
                 _sampler = new WindowsResourceTrendSampler();
             }
-            return _sampler.Sample();
+            if (sensors is null) return _sampler.Sample();
+            var (cpu, fans) = sensors.Read(Stopwatch.GetTimestamp());
+            return _sampler.Sample(cpu, fans);
         }
-        public void Dispose() => _sampler.Dispose();
+
+        public void Dispose()
+        {
+            sensors?.Dispose();
+            _sampler.Dispose();
+        }
     }
 }

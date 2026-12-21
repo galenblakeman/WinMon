@@ -11,7 +11,9 @@ public sealed class WindowsResourceTrendSampler : IDisposable
     private readonly WindowsResourceSampler _resources = new();
     private long _previous;
 
-    public MonitorSample Sample()
+    /// <summary>Reads one trend sample; sensor-service readings are passed in because the service is optional.</summary>
+    public MonitorSample Sample(CpuTemperatureReading? cpuTemperature = null,
+        IReadOnlyList<HardwareFanReading>? hardwareFans = null)
     {
         var now = Stopwatch.GetTimestamp();
         var elapsed = _previous == 0 ? 0 : Stopwatch.GetElapsedTime(_previous, now).TotalSeconds;
@@ -34,7 +36,8 @@ public sealed class WindowsResourceTrendSampler : IDisposable
             ResourceOnly = true,
             MonotonicTimestamp = now,
             IntervalSeconds = gap ? 0 : elapsed
-        }, includeDiskTemperatures: true, includeGpuDeviceIdentity: true, trendsOnly: true);
+        }, cpuTemperature: cpuTemperature, hardwareFans: hardwareFans, includeDiskTemperatures: true,
+            includeGpuDeviceIdentity: true, trendsOnly: true);
     }
 
     public void Dispose()
