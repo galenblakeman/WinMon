@@ -48,7 +48,7 @@ public sealed class NetworkSetupAvailabilityCharacterizationTests
         Trace.Listeners.Add(trace);
         try
         {
-            var task = new NetworkSetupBroker().RunAsync(operation, verify, cancellation.Token);
+            var task = NetworkSetupBroker.Network.RunAsync(operation, verify, cancellation.Token);
             Assert.That(task.IsCompleted, Is.True);
             Assert.That(task.IsFaulted, Is.True);
             Assert.That(task.IsCanceled, Is.False);

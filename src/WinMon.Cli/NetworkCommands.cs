@@ -38,7 +38,7 @@ public static class NetworkCommands
                         if (operation == "install")
                         {
                             await output.WriteLineAsync(Strings.NetworkProcessMonitoringNote);
-                            await new NetworkSetupBroker().RunAsync("install", VerifyAsync, token);
+                            await NetworkSetupBroker.Network.RunAsync("install", VerifyAsync, token);
                         }
                         else
                         {

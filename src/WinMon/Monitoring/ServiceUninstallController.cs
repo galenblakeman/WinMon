@@ -43,8 +43,10 @@ internal sealed class ServiceUninstallHost
     internal Func<bool> HistoryExists { get; init; } = () => Directory.Exists(BackgroundCollection.DataDirectory);
     internal Func<Func<Task>, Task> RunBatch { get; init; } = action => ServiceSetupBatch.RunAsync(action);
     internal Func<string, string, CancellationToken, Task> Remove { get; init; } = (service, operation, token) =>
-        service == "sensor"
-            ? new SensorSetupBroker().RunAsync(operation, static _ => Task.CompletedTask, token)
-            : new NetworkSetupBroker(collection: service == "collection")
-                .RunAsync(operation, static _ => Task.CompletedTask, token);
+        (service switch
+        {
+            "sensor" => NetworkSetupBroker.Sensor,
+            "collection" => NetworkSetupBroker.Collection,
+            _ => NetworkSetupBroker.Network
+        }).RunAsync(operation, static _ => Task.CompletedTask, token);
 }

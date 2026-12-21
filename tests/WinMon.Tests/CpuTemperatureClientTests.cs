@@ -142,7 +142,7 @@ public sealed class CpuTemperatureClientTests
     public async Task PawnIoSetupFailurePreventsEnableAndReportsTheOutcome(int exitCode, SensorMonitoringState expected)
     {
         await using var client = new CpuTemperatureClient(_ => throw new IOException("Service missing"),
-            (_, _, _) => throw new SensorSetupFailedException("pawnio", exitCode), () => true);
+            (_, _, _) => throw new NetworkSetupFailedException("pawnio", exitCode), () => true);
 
         var result = await client.ChangeAsync(true, CancellationToken.None);
 

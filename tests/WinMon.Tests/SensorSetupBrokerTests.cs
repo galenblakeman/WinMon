@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Monitoring;
@@ -27,8 +26,8 @@ public sealed class SensorSetupBrokerTests
     public async Task ProtocolDefinedFailuresPreservePhaseAndCode(string phase)
     {
         await using var pipe = await Reply(new(NetworkSetupWire.Version, "failed", phase, 5));
-        var error = Assert.ThrowsAsync<SensorSetupFailedException>(async () =>
-            await SensorSetupBroker.ExpectAsync(pipe, "ready", CancellationToken.None));
+        var error = Assert.ThrowsAsync<NetworkSetupFailedException>(async () =>
+            await NetworkSetupBroker.Sensor.ExpectAsync(pipe, "ready", CancellationToken.None));
         Assert.That(error!.Phase, Is.EqualTo(phase));
         Assert.That(error.ErrorCode, Is.EqualTo(5));
     }
@@ -44,7 +43,15 @@ public sealed class SensorSetupBrokerTests
     {
         await using var pipe = await Reply(new(version, phase, failure, code));
         Assert.ThrowsAsync<InvalidDataException>(async () =>
-            await SensorSetupBroker.ExpectAsync(pipe, "ready", CancellationToken.None));
+            await NetworkSetupBroker.Sensor.ExpectAsync(pipe, "ready", CancellationToken.None));
+    }
+
+    [Test]
+    public async Task SuccessReplyCarryingAFailureMessageIsRejected()
+    {
+        await using var pipe = await Reply(new(NetworkSetupWire.Version, "ready", null, 0, "detail"));
+        Assert.ThrowsAsync<InvalidDataException>(async () =>
+            await NetworkSetupBroker.Sensor.ExpectAsync(pipe, "ready", CancellationToken.None));
     }
 
     [TestCase(false)]
@@ -63,7 +70,7 @@ public sealed class SensorSetupBrokerTests
         await NetworkSetupWire.WriteAsync(incoming, new NetworkSetupReply(NetworkSetupWire.Version, "complete"),
             context.NetworkSetupReply, token);
         incoming.Position = 0;
-        var exchange = SensorSetupBroker.ExchangeAsync(pipe, nonce, "install", async receivedToken =>
+        var exchange = NetworkSetupBroker.Sensor.ExchangeAsync(pipe, nonce, "install", async receivedToken =>
         {
             Assert.That(incoming.Position, Is.EqualTo(afterReady));
             outgoing.Position = 0;
@@ -96,23 +103,20 @@ public sealed class SensorSetupBrokerTests
     [TestCase("service", false)]
     public void CleanupIsDeferredOnlyWhileTheDriverInstallerIsPending(string phase, bool expected)
     {
-        Assert.That(SensorSetupBroker.DriverInstallerPending(new SensorSetupFailedException(phase, 5)),
+        Assert.That(NetworkSetupBroker.DriverInstallerPending(new NetworkSetupFailedException(phase, 5)),
             Is.EqualTo(expected));
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public void CleanupWithoutAnOwnedProcessRemovesTheStagingDirectory(bool pending)
+    public async Task CleanupWithoutAnOwnedProcessRemovesTheStagingDirectory(bool pending)
     {
         var temporary = Directory.CreateTempSubdirectory("WinMon-sensor-cleanup-");
         try
         {
             var path = temporary.CreateSubdirectory("staging").FullName;
             File.WriteAllText(Path.Combine(path, "fixture.txt"), "owned by the test");
-            var cleanup =
-                typeof(SensorSetupBroker).GetMethod("CompleteCleanup", BindingFlags.Static | BindingFlags.NonPublic)!
-                    .CreateDelegate<Action<SetupHelperProcess?, string, bool>>();
-            cleanup(null, path, pending);
+            await NetworkSetupBroker.CleanupAsync(null, path, !pending, pending);
             Assert.That(Directory.Exists(path), Is.False);
             Assert.That(temporary.Exists, Is.True);
         }
@@ -125,15 +129,20 @@ public sealed class SensorSetupBrokerTests
     [Test]
     public void InvalidSetupRequestStopsBeforeLaunchingAnyHelper()
     {
-        var broker = new SensorSetupBroker();
-        Assert.ThrowsAsync<ArgumentNullException>(async () =>
-            await broker.RunAsync("install", null!, CancellationToken.None));
+        var broker = NetworkSetupBroker.Sensor;
+        var missingVerifier = () => broker.RunAsync("install", null!, CancellationToken.None);
         var task = () => broker.RunAsync("unsupported", _ =>
             throw new AssertionException("An invalid request reached verification."), CancellationToken.None);
         if (SensorSetupBroker.IsAvailable)
+        {
+            Assert.ThrowsAsync<ArgumentNullException>(async () => await missingVerifier());
             Assert.ThrowsAsync<ArgumentException>(async () => await task());
+        }
         else
+        {
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await missingVerifier());
             Assert.ThrowsAsync<InvalidOperationException>(async () => await task());
+        }
     }
 
     [TestCase(null)]
@@ -142,10 +151,7 @@ public sealed class SensorSetupBrokerTests
     [TestCase("uninstall")]
     public void UnsupportedOperationIsRejectedBeforeSetup(string? operation)
     {
-        var validate = typeof(SensorSetupBroker)
-            .GetMethod("ValidateOperation", BindingFlags.Static | BindingFlags.NonPublic)!
-            .CreateDelegate<Action<string>>();
-        var error = Assert.Throws<ArgumentException>(() => validate(operation!));
+        var error = Assert.Throws<ArgumentException>(() => NetworkSetupBroker.ValidateOperation(operation!));
         Assert.That(error!.ParamName, Is.EqualTo("operation"));
     }
 
@@ -153,10 +159,7 @@ public sealed class SensorSetupBrokerTests
     [TestCase("remove")]
     public void SupportedOperationPassesValidation(string operation)
     {
-        var validate = typeof(SensorSetupBroker)
-            .GetMethod("ValidateOperation", BindingFlags.Static | BindingFlags.NonPublic)!
-            .CreateDelegate<Action<string>>();
-        Assert.DoesNotThrow(() => validate(operation));
+        Assert.DoesNotThrow(() => NetworkSetupBroker.ValidateOperation(operation));
     }
 
     [Test]
@@ -165,10 +168,9 @@ public sealed class SensorSetupBrokerTests
         var temporary = Directory.CreateTempSubdirectory("WinMon-sensor-extract-");
         try
         {
-            var extract = typeof(SensorSetupBroker).GetMethod("Extract", BindingFlags.Static | BindingFlags.NonPublic)!
-                .CreateDelegate<Action<string, CancellationToken>>();
             var staging = Path.Combine(temporary.FullName, "staging");
-            Assert.Throws<OperationCanceledException>(() => extract(staging, new CancellationToken(true)));
+            Assert.Throws<OperationCanceledException>(() =>
+                NetworkSetupBroker.Sensor.Extract(staging, new CancellationToken(true)));
             Assert.That(Directory.Exists(staging), Is.True);
             Assert.That(Directory.EnumerateFileSystemEntries(staging), Is.Empty);
         }

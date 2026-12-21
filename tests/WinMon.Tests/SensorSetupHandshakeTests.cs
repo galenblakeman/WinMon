@@ -52,7 +52,7 @@ public sealed class SensorSetupHandshakeTests
             await NetworkSetupWire.WriteAsync(pipe, new NetworkSetupRequest(NetworkSetupWire.Version, nonce, "install"),
                 NetworkSetupWireJsonContext.Default.NetworkSetupRequest, deadline.Token);
             await using var client = new CpuTemperatureClient(_ => throw new IOException("No installed service."),
-                (_, _, token) => SensorSetupBroker.ExpectAsync(pipe, "ready", token), () => true);
+                (_, _, token) => NetworkSetupBroker.Sensor.ExpectAsync(pipe, "ready", token), () => true);
             var result = await client.ChangeAsync(true, deadline.Token);
             Assert.That(result, Is.EqualTo(new SensorMonitoringChangeResult(false, expected)));
             if (installerPending)

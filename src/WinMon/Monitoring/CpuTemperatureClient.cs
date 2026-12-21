@@ -32,7 +32,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
     private readonly HashSet<Guid> _retiredGenerationSet = [];
 
     internal CpuTemperatureClient() : this(async token => await SensorServiceClient.ConnectAsync(token)
-            .ConfigureAwait(false), new SensorSetupBroker().RunAsync,
+            .ConfigureAwait(false), NetworkSetupBroker.Sensor.RunAsync,
         () => SensorSetupBroker.IsAvailable, SensorSetupBroker.Supported,
         outdated: () => SensorSetupBroker.ServiceOutdated)
     {
@@ -185,7 +185,7 @@ internal sealed class CpuTemperatureClient : IAsyncDisposable
                 await DisconnectAsync().ConfigureAwait(false);
                 return Result(false, SensorMonitoringState.Cancelled);
             }
-            catch (SensorSetupFailedException exception) when (exception.Phase is "pawnio" or "pawnio-pending")
+            catch (NetworkSetupFailedException exception) when (exception.Phase is "pawnio" or "pawnio-pending")
             {
                 Trace.TraceWarning("WinMon PawnIO setup returned {0}.", exception.ErrorCode);
                 await DisconnectAsync().ConfigureAwait(false);

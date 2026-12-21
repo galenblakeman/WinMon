@@ -36,7 +36,7 @@ public sealed class CollectionSetupRequestTests
     public void UnsignedAppRejectsCollectionSetupBeforeLaunchingAnything()
     {
         Assert.That(NetworkSetupBroker.CollectionAvailable, Is.False);
-        Assert.That(async () => await new NetworkSetupBroker(collection: true).RunAsync("clear",
+        Assert.That(async () => await NetworkSetupBroker.Collection.RunAsync("clear",
                 _ => throw new AssertionException("Unavailable setup must not launch."), CancellationToken.None),
             Throws.InvalidOperationException.With.Message.EqualTo("Signed collection setup is unavailable."));
     }

@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
@@ -12,9 +11,7 @@ namespace WinMon.Tests;
 [Category("Integration")]
 public sealed class NetworkSetupExtractionCharacterizationTests
 {
-    private static readonly Action<string, CancellationToken> Extract = typeof(NetworkSetupBroker)
-        .GetMethod("Extract", BindingFlags.NonPublic | BindingFlags.Instance)!
-        .CreateDelegate<Action<string, CancellationToken>>(new NetworkSetupBroker());
+    private static readonly Action<string, CancellationToken> Extract = NetworkSetupBroker.Network.Extract;
 
     private static readonly (string Resource, string File)[] Assets =
     [

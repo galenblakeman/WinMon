@@ -58,7 +58,7 @@ internal static class BackgroundCollectionController
 
     internal static Task ApplyAsync(string operation, CancellationToken token)
     {
-        return new NetworkSetupBroker(collection: true).RunAsync(operation,
+        return NetworkSetupBroker.Collection.RunAsync(operation,
             VerificationFor(operation, VerifyInstallationAsync), token);
     }
 

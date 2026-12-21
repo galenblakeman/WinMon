@@ -35,7 +35,7 @@ internal sealed class NetworkMonitoringController : IAsyncDisposable
     private long _lastDiagnosticAt;
     private NetworkMonitoringSample _sample = new(Guid.Empty, null);
 
-    internal NetworkMonitoringController() : this(ConnectAsync, new NetworkSetupBroker().RunAsync,
+    internal NetworkMonitoringController() : this(ConnectAsync, NetworkSetupBroker.Network.RunAsync,
         () => NetworkSetupBroker.IsAvailable, NetworkSetupBroker.Supported,
         outdated: () => NetworkSetupBroker.ServiceOutdated,
         allProcessesByDefault: NetworkSetupBroker.Supported && NetworkSetupBroker.IsAdministrator())

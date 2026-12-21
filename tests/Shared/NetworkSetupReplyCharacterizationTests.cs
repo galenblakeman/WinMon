@@ -172,7 +172,7 @@ public sealed class NetworkSetupReplyCharacterizationTests
     public async Task MatchingExpectedPhaseWithoutFailureMetadataRetainsExistingSuccess(string? phase)
     {
         await using var pipe = await Reply(new(1, phase!));
-        await NetworkSetupBroker.ExpectAsync(pipe, phase!, default);
+        await NetworkSetupBroker.Network.ExpectAsync(pipe, phase!, default);
         Assert.Multiple(() =>
         {
             Assert.That(_trace.Events, Is.Empty);
@@ -191,9 +191,9 @@ public sealed class NetworkSetupReplyCharacterizationTests
             NetworkSetupWireJsonContext.Default.NetworkSetupReply, default);
         var bytes = pipe.ToArray();
         pipe.Position = 0;
-        await NetworkSetupBroker.ExpectAsync(pipe, "ready", default);
+        await NetworkSetupBroker.Network.ExpectAsync(pipe, "ready", default);
         Assert.That(pipe.Position, Is.EqualTo(firstEnd));
-        await NetworkSetupBroker.ExpectAsync(pipe, "complete", default);
+        await NetworkSetupBroker.Network.ExpectAsync(pipe, "complete", default);
         Assert.Multiple(() =>
         {
             Assert.That(pipe.Position, Is.EqualTo(pipe.Length));
@@ -208,7 +208,7 @@ public sealed class NetworkSetupReplyCharacterizationTests
     {
         await using var source = await Reply(new(1, "ready"));
         await using var pipe = new FragmentedStream(source.ToArray());
-        await NetworkSetupBroker.ExpectAsync(pipe, "ready", default);
+        await NetworkSetupBroker.Network.ExpectAsync(pipe, "ready", default);
         Assert.Multiple(() =>
         {
             Assert.That(pipe.Position, Is.EqualTo(pipe.Length));
@@ -226,7 +226,7 @@ public sealed class NetworkSetupReplyCharacterizationTests
         await using var pipe = new CancelingStream(source.ToArray(), cancel, duringBody);
         if (!duringBody) cancel.Cancel();
         var error = Assert.CatchAsync<OperationCanceledException>(async () =>
-            await NetworkSetupBroker.ExpectAsync(pipe, "ready", cancel.Token));
+            await NetworkSetupBroker.Network.ExpectAsync(pipe, "ready", cancel.Token));
         Assert.Multiple(() =>
         {
             Assert.That(error!.CancellationToken, Is.EqualTo(cancel.Token));
@@ -296,7 +296,7 @@ public sealed class NetworkSetupReplyCharacterizationTests
             NetworkSetupWireJsonContext.Default.NetworkSetupReply);
         json.CopyTo(bytes, 0);
         await using var pipe = new MemoryStream(Frame(bytes));
-        await NetworkSetupBroker.ExpectAsync(pipe, "ready", default);
+        await NetworkSetupBroker.Network.ExpectAsync(pipe, "ready", default);
         Assert.Multiple(() =>
         {
             Assert.That(pipe.Position, Is.EqualTo(bytes.Length + 4));
@@ -320,7 +320,7 @@ public sealed class NetworkSetupReplyCharacterizationTests
     {
         try
         {
-            await NetworkSetupBroker.ExpectAsync(pipe, expected, default);
+            await NetworkSetupBroker.Network.ExpectAsync(pipe, expected, default);
         }
         catch (Exception error)
         {

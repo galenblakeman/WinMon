@@ -11,7 +11,7 @@ public sealed class NetworkSetupBrokerTests
     [Test]
     public void InvalidSetupRequestStopsBeforeLaunchingAnyHelper()
     {
-        var task = () => new NetworkSetupBroker().RunAsync("unsupported", _ =>
+        var task = () => NetworkSetupBroker.Network.RunAsync("unsupported", _ =>
             throw new AssertionException("An invalid request reached verification."), CancellationToken.None);
         if (NetworkSetupBroker.IsAvailable)
             Assert.ThrowsAsync<ArgumentException>(async () => await task());
@@ -31,7 +31,7 @@ public sealed class NetworkSetupBrokerTests
         if (accepted)
         {
             var error = Assert.ThrowsAsync<NetworkSetupFailedException>(async () =>
-                await NetworkSetupBroker.ExpectAsync(pipe, "ready", default));
+                await NetworkSetupBroker.Network.ExpectAsync(pipe, "ready", default));
             Assert.That(error!.Phase, Is.EqualTo("service"));
             Assert.That(error.ErrorCode, Is.EqualTo(5));
             Assert.That(error.Message, Does.Contain("service").And.Contain("5"));
@@ -39,7 +39,7 @@ public sealed class NetworkSetupBrokerTests
         else
         {
             Assert.ThrowsAsync<InvalidDataException>(async () =>
-                await NetworkSetupBroker.ExpectAsync(pipe, "ready", default));
+                await NetworkSetupBroker.Network.ExpectAsync(pipe, "ready", default));
         }
     }
 
@@ -52,7 +52,7 @@ public sealed class NetworkSetupBrokerTests
                 "Could not find installed-files.json."), NetworkSetupWireJsonContext.Default.NetworkSetupReply, default);
         pipe.Position = 0;
         var error = Assert.ThrowsAsync<NetworkSetupFailedException>(() =>
-            NetworkSetupBroker.ExpectAsync(pipe, "ready", default))!;
+            NetworkSetupBroker.Network.ExpectAsync(pipe, "ready", default))!;
         Assert.That(error.Detail, Is.EqualTo("Could not find installed-files.json."));
         Assert.That(error.ErrorCode, Is.EqualTo(unchecked((int)0x80070002)));
     }
