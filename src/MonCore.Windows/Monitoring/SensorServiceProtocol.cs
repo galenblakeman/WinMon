@@ -12,8 +12,6 @@ public static class SensorServiceProtocol
     public const string PipeName = "WinMonSensorMonitor.v1";
     public const int MaximumMessageBytes = LocalServiceWire.MaximumMessageBytes;
     public const int MaximumRequestBytes = LocalServiceWire.MaximumRequestBytes;
-    public static string InstallDirectory => ProtectedServiceEndpoints.Sensor.InstallDirectory;
-    public static string InstalledExecutable => ProtectedServiceEndpoints.Sensor.InstalledServiceExecutable;
 
     public static Task WriteAsync<T>(Stream stream, T value, CancellationToken token)
     {

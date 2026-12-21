@@ -10,8 +10,8 @@ public static class NetworkServiceProtocol
     public const int Version = 1;
     public const string ServiceName = "WinMonNetworkMonitor";
     public const string PipeName = "WinMonNetworkMonitor.v1";
-    public const int MaximumMessageBytes = 2 * 1024 * 1024;
-    public const int MaximumRequestBytes = 4096;
+    public const int MaximumMessageBytes = LocalServiceWire.MaximumMessageBytes;
+    public const int MaximumRequestBytes = LocalServiceWire.MaximumRequestBytes;
 
     // Empty strings and single-digit numbers give a lower bound for each row's JSON size.
     private static readonly int MinimumProcessRowBytes =
@@ -19,10 +19,6 @@ public static class NetworkServiceProtocol
 
     private static readonly int MinimumFlowRowBytes =
         JsonSerializer.SerializeToUtf8Bytes(new ProcessNetworkFlowReading(0, 0, 0, "", "", 0, 0, 0, 0)).Length;
-
-    public static string InstallDirectory => ProtectedServiceEndpoints.Network.InstallDirectory;
-
-    internal static string InstalledExecutable => ProtectedServiceEndpoints.Network.InstalledServiceExecutable;
 
     public static Task WriteAsync<T>(Stream stream, T value, CancellationToken token)
     {
