@@ -5,7 +5,6 @@ using Microsoft.Win32.SafeHandles;
 
 namespace MonCore.Windows.Monitoring;
 
-/// <summary>One process handle used to validate and apply a single control operation.</summary>
 /// <summary>The checks every process action makes on its handle before acting.</summary>
 public interface IProcessLifetimeTarget : IDisposable
 {
@@ -14,6 +13,7 @@ public interface IProcessLifetimeTarget : IDisposable
     bool IsCritical { get; }
 }
 
+/// <summary>One process handle used to validate and apply a single control operation.</summary>
 public interface IProcessControlTarget : IProcessLifetimeTarget
 {
     void Suspend();
@@ -45,6 +45,9 @@ public static class WindowsProcessControlTarget
     internal static IProcessPriorityTarget OpenPriority(int processId) =>
         new Native(processId, ProcessControlAccess.Priority);
 
+    internal static IProcessTerminationTarget OpenTermination(int processId) =>
+        new Native(processId, ProcessControlAccess.Terminate);
+
     [Flags]
     public enum ProcessControlAccess : uint
     {
@@ -52,16 +55,17 @@ public static class WindowsProcessControlTarget
         Suspend = 0x0800 | 0x1000,
         Priority = 0x0200 | 0x1000,
         Affinity = 0x0200 | 0x1000,
-        Efficiency = 0x0200 | 0x1000
+        Efficiency = 0x0200 | 0x1000,
+        Terminate = 0x0001 | 0x1000
     }
 
-    private sealed class Native : IProcessControlTarget, IProcessPriorityTarget
+    private sealed class Native : IProcessControlTarget, IProcessPriorityTarget, IProcessTerminationTarget
     {
         private readonly SafeProcessHandle _handle;
 
         internal Native(int pid, ProcessControlAccess access)
         {
-            _handle = OpenProcess((uint)access, false, pid);
+            _handle = ProcessNative.OpenProcess((uint)access, false, pid);
             if (!_handle.IsInvalid) return;
             var error = Marshal.GetLastWin32Error();
             _handle.Dispose();
@@ -149,9 +153,14 @@ public static class WindowsProcessControlTarget
                 throw new Win32Exception();
         }
 
+        public void Terminate()
+        {
+            if (!TerminateProcess(_handle, 1)) throw new Win32Exception();
+        }
+
         private bool Times(out long created, out long exited)
         {
-            return GetProcessTimes(_handle, out created, out exited, out _, out _);
+            return ProcessNative.GetProcessTimes(_handle, out created, out exited, out _, out _);
         }
 
         private void ReadAffinity(out ulong process, out ulong system)
@@ -179,12 +188,6 @@ public static class WindowsProcessControlTarget
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern SafeProcessHandle OpenProcess(uint access, bool inherit, int pid);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetProcessTimes(SafeProcessHandle h, out long c, out long e, out long k, out long u);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool IsProcessCritical(SafeProcessHandle h, out bool critical);
 
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -201,6 +204,9 @@ public static class WindowsProcessControlTarget
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetPriorityClass(SafeProcessHandle h, uint value);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool TerminateProcess(SafeProcessHandle h, uint exitCode);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetProcessInformation(SafeProcessHandle h, int infoClass, ref PowerState value,
