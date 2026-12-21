@@ -17,10 +17,6 @@ internal static class Program
                 throw new UnauthorizedAccessException("Setup requires an elevated administrator token.");
             return await RunInvocationAsync(invocation).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
-        {
-            return 1;
-        }
         catch (Exception)
         {
             return 1;
