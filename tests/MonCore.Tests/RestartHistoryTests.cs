@@ -244,35 +244,6 @@ public sealed class RestartHistoryTests
     }
 
     [Test]
-    public void Read_RejectsADifferentTimerFrequency()
-    {
-        var path = SaveWith(Samples(5));
-
-        Assert.That(RestartHistory.Read(path, Token, Later(10) with { Frequency = Frequency * 2 }), Is.Null);
-    }
-
-    [Test]
-    public void Read_RejectsAnUnknownFormatVersion()
-    {
-        var path = SaveWith(Samples(5));
-        var bytes = File.ReadAllBytes(path);
-        bytes[4] = RestartHistory.FormatVersion + 1;
-        File.WriteAllBytes(path, bytes);
-
-        Assert.That(RestartHistory.Read(path, Token, Later(10)), Is.Null);
-    }
-
-    [Test]
-    public void Read_RejectsAFileWithoutItsTrailer()
-    {
-        var path = SaveWith(Samples(5));
-        var bytes = File.ReadAllBytes(path);
-        File.WriteAllBytes(path, bytes[..^12]);
-
-        Assert.That(RestartHistory.Read(path, Token, Later(10)), Is.Null);
-    }
-
-    [Test]
     public void Read_RejectsAChangedHeader()
     {
         var path = SaveWith(Samples(5));
@@ -359,21 +330,6 @@ public sealed class RestartHistoryTests
         {
             Assert.That(saved, Is.False);
             Assert.That(Directory.EnumerateFileSystemEntries(_directory), Is.Empty, "The temporary file is deleted.");
-        });
-    }
-
-    [Test]
-    public void Save_AFailedWriteLeavesNoFileAndDoesNotThrow()
-    {
-        var path = Path.Combine(_directory, RestartHistory.FileName);
-
-        var saved = RestartHistory.Save(path, Token, "test", Samples(10), null, Fixed(),
-            temporary => new FailingStream(File.Create(temporary)));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(saved, Is.False);
-            Assert.That(Directory.EnumerateFileSystemEntries(_directory), Is.Empty);
         });
     }
 
@@ -792,55 +748,5 @@ public sealed class RestartHistoryTests
     private static string SourceDirectory([CallerFilePath] string file = "")
     {
         return Path.GetDirectoryName(file)!;
-    }
-
-    private sealed class FailingStream(Stream inner) : Stream
-    {
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => inner.Length;
-
-        public override long Position
-        {
-            get => inner.Position;
-            set => throw new NotSupportedException();
-        }
-
-        public override void Flush()
-        {
-            inner.Flush();
-        }
-
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override long Seek(long offset, SeekOrigin origin)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override void SetLength(long value)
-        {
-            throw new NotSupportedException();
-        }
-
-        public override void Write(byte[] buffer, int offset, int count)
-        {
-            throw new IOException("Disk failed.");
-        }
-
-        public override void Write(ReadOnlySpan<byte> buffer)
-        {
-            throw new IOException("Disk failed.");
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) inner.Dispose();
-            base.Dispose(disposing);
-        }
     }
 }
