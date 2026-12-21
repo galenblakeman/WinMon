@@ -6,7 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>true</IsPackable>
-    <Version>0.1.0-preview.4</Version>
     <PackageId>MonCore.Headless</PackageId>
     <Description>Portable headless monitoring session ownership and publications</Description>
   </PropertyGroup>

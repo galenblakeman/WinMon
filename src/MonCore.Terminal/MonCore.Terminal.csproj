@@ -6,7 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>true</IsPackable>
-    <Version>0.1.0-preview.4</Version>
     <PackageId>MonCore.Terminal</PackageId>
     <Description>Portable terminal presentation primitives for monitoring frontends</Description>
   </PropertyGroup>
