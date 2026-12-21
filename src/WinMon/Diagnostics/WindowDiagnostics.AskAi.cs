@@ -167,6 +167,7 @@ internal sealed partial class WindowDiagnostics
         var original = window.Preferences;
         var width = window.Width;
         var originalArchive = window.DailyUsageArchive;
+        string? appliedTheme = null;
         var now = DateTimeOffset.UtcNow;
         var day = new DateTimeOffset(now.LocalDateTime.Date.AddDays(-2).AddHours(12));
         var trends = new ResourceTrendArchive();
@@ -243,7 +244,9 @@ internal sealed partial class WindowDiagnostics
             panel.NewChat.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             window.Preferences = (original with
             {
-                Ai = new AiPreferences { Enabled = true, LocalModel = "demo" }
+                Ai = new AiPreferences { Enabled = true, LocalModel = "demo" },
+                Theme = window.Preferences.Theme,
+                AskAiPanelWidth = window.Preferences.AskAiPanelWidth
             }).WithAiDataMode(AiDataMode.Review);
             using var http = new HttpClient(new AskAiDataHandler(reply, callTool: false));
             await window.AskAiAsync(prompt, new AiClient(http, http), readBackgroundTrends: _ => Task.FromResult(trends),
@@ -253,12 +256,17 @@ internal sealed partial class WindowDiagnostics
             if (line?.Charts is not [{ Chart.Metric: var actual }] || actual != metric)
                 throw new InvalidOperationException($"Ask AI did not attach the {metric} chart.");
 
-            foreach (var theme in new[] { "Dark", "Light" })
+            // Start in the theme already applied: each switch relays out the whole window, so this halves them.
+            foreach (var theme in appliedTheme == "Light" ? new[] { "Light", "Dark" } : new[] { "Dark", "Light" })
             {
-                var dockWidth = theme == "Dark" ? MonitorPreferences.AskAiMinimumWidth : 440;
-                window.Preferences = window.Preferences with { Theme = theme, AskAiPanelWidth = dockWidth };
-                window.Width = window.MinWidth + dockWidth - MonitorPreferences.AskAiMinimumWidth;
-                window.ApplyTheme();
+                if (theme != appliedTheme)
+                {
+                    var dockWidth = theme == "Dark" ? MonitorPreferences.AskAiMinimumWidth : 440;
+                    window.Preferences = window.Preferences with { Theme = theme, AskAiPanelWidth = dockWidth };
+                    window.Width = window.MinWidth + dockWidth - MonitorPreferences.AskAiMinimumWidth;
+                    window.ApplyTheme();
+                    appliedTheme = theme;
+                }
                 panel.Scroll.ScrollToTop();
                 window.UpdateLayout();
                 var data = FindHistoryElement<Expander>(panel.Transcript, "ChartData");
