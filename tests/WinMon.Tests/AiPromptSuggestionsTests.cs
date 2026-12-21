@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
+using System.Text.RegularExpressions;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
@@ -59,6 +60,39 @@ public sealed class AiPromptSuggestionsTests
                 .Append(AiInspectSelection.Usage("editor.exe", null, session: true))
                 .Append(AiInspectSelection.Usage(null, null, session: true))
                 .Select(item => item.CreatePrompt(Now.DateTime)).ToArray();
+    }
+
+    [Test]
+    public void TemplateMatchingAgreesWithLazyRegexFields()
+    {
+        string[][] templates =
+        [
+            ["Why was ", " slow at ", "?"], ["", " を ", " で確認"], ["", "", " end"], ["a", "a", "a"], ["x", ""]
+        ];
+        string[] texts =
+        [
+            "Why was chrome.exe slow at 10:00?", "Why was a slow at b slow at c?", "Why was  slow at ?",
+            "Why was a\nb slow at c?", "Why was a slow at b\n?", "Why was a slow at b", "Edge を 8443 で確認",
+            "a を b を c で確認 で確認", "xy end", "xyz end end", "x end", "aaaaaaa", "aaa", "aaaa", "x\ny", "x", "xyz",
+            "\n を b で確認"
+        ];
+        Assert.Multiple(() =>
+        {
+            foreach (var literals in templates)
+            {
+                var pattern = string.Join("(.+?)", literals.Select(Regex.Escape));
+                var regex = new Regex($@"\A{pattern}\z");
+                foreach (var text in texts)
+                {
+                    var match = regex.Match(text);
+                    string[]? expected = match.Success
+                        ? [.. match.Groups.Cast<Group>().Skip(1).Select(group => group.Value)]
+                        : null;
+                    Assert.That(AiLocalizedPrompts.MatchTemplate(literals, text), Is.EqualTo(expected),
+                        $"{string.Join("|", literals)} / {text}");
+                }
+            }
+        });
     }
 
     [Test]

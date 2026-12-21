@@ -1,5 +1,21 @@
 # WinMon performance history
 
+## Ask AI prompt routing (December 20, 2026)
+
+Idle profiles showed no memory cost from Ask AI before the panel opens. Three side-by-side pairs of 90-second Release profiles compared `33ee9bf3`, the commit before Ask AI, with the current build. Median private bytes were 62.6 and 62.4 MiB, and the median managed heap was 16.8 and 17.3 MiB.
+
+The first question was the cost. Routing a typed question built a NonBacktracking regex for each of 243 translated suggestion templates, and their character-set tables stayed in memory. Each regex held about 1 MiB, so the cache came to about 270 MiB. A literal matcher with the same lazy field rules replaces them. Two runs per build of the new `--ask-ai-memory` benchmark used live sampling, a scripted local provider and readings collection.
+
+| | Before | After |
+| --- | ---: | ---: |
+| Managed memory, panel open | 10.7 MiB | 10.7–11.6 MiB |
+| Managed memory after the first question | 279.2 MiB | 13.5–14.4 MiB |
+| Private bytes after the first question | 391.6–408.2 MiB | 80.4–82.4 MiB |
+| CPU for the first question | 1,109–1,250 ms | 141–156 ms |
+| Managed memory after 60 questions | 298.6 MiB | 32.8–33.8 MiB |
+
+Each later turn retained about 0.33 MiB of managed memory in both builds, mostly the rendered transcript, and New chat released it. Raw results are in `artifacts/ask-ai-memory`.
+
 ## Connection row and GPU reading reuse (December 20, 2026)
 
 An allocation trace of the running Release app attributed about 30% of steady managed allocation to the per-second connection table read, which parsed every socket into a new row and address objects and then copied each row to add its process start time. The reader now keeps last tick's final row for each unchanged raw table row, reuses its process start-time collections, and parses rows straight into the frame list. The GPU sampler reuses its engine readings list. Three side-by-side pairs of 90-second Release profiles, alternating launch order, measured 143 processes on a 24-logical-processor machine. Median managed allocation went from 545 to 434 KiB/s, and gen0 collections fell from 9 to 7 per run. Median process CPU was 36.6 and 36.4 ms/s, with overlapping ranges. Private bytes did not change measurably. The UI benchmark excludes native collection, so it does not cover these paths. Raw profiles are under `artifacts/connection-row-reuse-profile`.
