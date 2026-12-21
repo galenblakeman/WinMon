@@ -659,6 +659,21 @@ public sealed class WindowsCpuSamplerTests
         });
     }
 
+    [Test]
+    public void Sample_CarriesTheNativeParentPidIntoUsageForServiceTreeAttribution()
+    {
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1_000, 100, [new ProcessCpuTimes(10, 100, "host", 100),
+                new ProcessCpuTimes(11, 110, "worker", 100) { ParentProcessId = 10 }]),
+            Snapshot(2, 2_000, 200, [new ProcessCpuTimes(10, 100, "host", 200),
+                new ProcessCpuTimes(11, 110, "worker", 200) { ParentProcessId = 10 }])));
+
+        _ = sampler.Sample();
+        var sample = sampler.Sample();
+
+        Assert.That(sample.Processes.Single(p => p.ProcessId == 11).ParentProcessId, Is.EqualTo(10));
+    }
+
     private static CpuSnapshot Snapshot(
         long seconds,
         long totalTicks,
