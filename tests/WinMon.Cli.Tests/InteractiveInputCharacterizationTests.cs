@@ -11,7 +11,7 @@ namespace WinMon.Cli.Tests;
 [SetUICulture("en-US")]
 public sealed class InteractiveInputCharacterizationTests
 {
-    private Dictionary<string, string> _fingerprints = null!;
+    private Dictionary<string, Dictionary<string, string>> _transitions = null!;
 
     private static IEnumerable<TestCaseData> MatrixCases => PreparedInteractiveInput.Groups.Select(group =>
         new TestCaseData(group.Tab, group.Mode, group.Modifiers));
@@ -20,9 +20,10 @@ public sealed class InteractiveInputCharacterizationTests
     public void LoadOriginalTransitionContracts()
     {
         var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "InteractiveInput",
-            "Fingerprints.json");
-        _fingerprints = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path))!;
-        Assert.That(_fingerprints.Keys.Order(),
+            "Transitions.json");
+        _transitions = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(
+            File.ReadAllText(path))!;
+        Assert.That(_transitions.Keys.Order(),
             Is.EqualTo(PreparedInteractiveInput.Groups.Select(group => group.Name).Order()));
     }
 
@@ -31,7 +32,13 @@ public sealed class InteractiveInputCharacterizationTests
         ConsoleModifiers modifiers)
     {
         var group = new InputGroup(tab, mode, modifiers);
-        Assert.That(PreparedInteractiveInput.Fingerprint(group), Is.EqualTo(_fingerprints[group.Name]));
+        var expected = _transitions[group.Name];
+        var actual = PreparedInteractiveInput.Transcript(group);
+        Assert.That(actual.Keys, Is.EquivalentTo(expected.Keys));
+        Assert.Multiple(() =>
+        {
+            foreach (var (key, change) in expected) Assert.That(actual[key], Is.EqualTo(change), key);
+        });
     }
 
     [TestCase(ConsoleKey.F2, '\0', "draft😀")]

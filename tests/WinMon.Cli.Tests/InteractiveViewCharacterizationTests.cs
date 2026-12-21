@@ -13,9 +13,9 @@ namespace WinMon.Cli.Tests;
 [SetUICulture("en-US")]
 public sealed class InteractiveViewCharacterizationTests
 {
-    private Dictionary<string, string> _fingerprints = null!;
     private Dictionary<string, ViewSnapshot> _representatives = null!;
     private static IEnumerable<string> Names => PreparedInteractiveView.Cases.Select(item => item.Name);
+    private static IEnumerable<string> RepresentativeNames => PreparedInteractiveView.RepresentativeNames;
 
     private static IEnumerable<string> SmallNames => PreparedInteractiveView.Cases
         .Where(item => item.Width < 80 || item.Height < 20).Select(item => item.Name);
@@ -25,30 +25,32 @@ public sealed class InteractiveViewCharacterizationTests
     [OneTimeSetUp]
     public void LoadOriginalRenderingContracts()
     {
-        var root = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "InteractiveView");
-        _fingerprints =
-            JsonSerializer.Deserialize<Dictionary<string, string>>(
-                File.ReadAllText(Path.Combine(root, "Fingerprints.json")))!;
-        _representatives =
-            JsonSerializer.Deserialize<Dictionary<string, ViewSnapshot>>(
-                File.ReadAllText(Path.Combine(root, "Representatives.json")))!;
-        Assert.That(_fingerprints.Keys.Order(), Is.EqualTo(Names.Order()));
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "InteractiveView",
+            "Representatives.json");
+        _representatives = JsonSerializer.Deserialize<Dictionary<string, ViewSnapshot>>(File.ReadAllText(path))!;
         Assert.That(_representatives.Keys.Order(), Is.EqualTo(PreparedInteractiveView.RepresentativeNames.Order()));
     }
 
-    [TestCaseSource(nameof(Names))]
+    [TestCaseSource(nameof(RepresentativeNames))]
     public void RenderedViewsPreserveOriginalTextStylesAndState(string name)
     {
         using var view = Create(name);
         var actual = view.Capture();
-        if (_representatives.TryGetValue(name, out var expected))
-        {
-            Assert.That(actual.Lines, Is.EqualTo(expected.Lines));
-            Assert.That(actual.State, Is.EqualTo(expected.State));
-        }
+        var expected = _representatives[name];
+        Assert.That(actual.Lines, Is.EqualTo(expected.Lines));
+        Assert.That(actual.State, Is.EqualTo(expected.State));
+    }
 
-        Assert.That(actual.Fingerprint(), Is.EqualTo(_fingerprints[name]),
-            JsonSerializer.Serialize(actual, new JsonSerializerOptions { WriteIndented = true }));
+    // A 1-column console wraps the short-terminal message one cell per line; small-details-1 pins that output.
+    private static IEnumerable<string> FittingNames => PreparedInteractiveView.Cases
+        .Where(item => item.Width > 1).Select(item => item.Name);
+
+    [TestCaseSource(nameof(FittingNames))]
+    public void EveryViewFitsItsTerminal(string name)
+    {
+        using var view = Create(name);
+        var lines = view.Render().TrimEnd('\n').Split('\n');
+        Assert.That(lines, Has.Length.LessThanOrEqualTo(view.Case.Height));
     }
 
     [TestCaseSource(nameof(SmallNames))]

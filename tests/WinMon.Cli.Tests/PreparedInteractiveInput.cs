@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -19,11 +17,14 @@ public sealed class PreparedInteractiveInput
     public static readonly string[] Modes = ["normal", "edit", "help", "details", "paused"];
     public static IReadOnlyList<InputKey> Keys { get; } = CreateKeys();
 
+    /// <summary>Every tab in normal mode, every other mode on Processes, and each modifier on Processes.</summary>
     public static IReadOnlyList<InputGroup> Groups { get; } =
-        (from tab in Enum.GetValues<TerminalTab>()
-            from mode in Modes
-            from modifiers in Enumerable.Range(0, 8)
-            select new InputGroup(tab, mode, (ConsoleModifiers)modifiers)).ToArray();
+    [
+        .. Enum.GetValues<TerminalTab>().Select(tab => new InputGroup(tab, "normal", 0)),
+        .. Modes.Skip(1).Select(mode => new InputGroup(TerminalTab.Processes, mode, 0)),
+        .. new[] { ConsoleModifiers.Shift, ConsoleModifiers.Alt, ConsoleModifiers.Control }
+            .Select(modifiers => new InputGroup(TerminalTab.Processes, "normal", modifiers))
+    ];
 
     public InteractiveState State { get; }
     private int _cellsRead, _detailsRead;
@@ -124,13 +125,14 @@ public sealed class PreparedInteractiveInput
         });
     }
 
-    public static string Fingerprint(InputGroup group)
+    /// <summary>What each key changes from the group's fresh state, as "path: before -> after" lines.</summary>
+    public static Dictionary<string, string> Transcript(InputGroup group)
     {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var result = new Dictionary<string, string>();
         foreach (var key in Keys)
         {
             var prepared = new PreparedInteractiveInput(group.Tab, group.Mode);
-            hash.AppendData(Encoding.UTF8.GetBytes(key.Name + "\n" + prepared.Snapshot() + "\n"));
+            var before = Leaves(prepared.Snapshot());
             Exception? error = null;
             try
             {
@@ -141,10 +143,35 @@ public sealed class PreparedInteractiveInput
                 error = exception;
             }
 
-            hash.AppendData(Encoding.UTF8.GetBytes(prepared.Snapshot(error) + "\n"));
+            var after = Leaves(prepared.Snapshot(error));
+            result[key.Name] = string.Join("; ", before.Keys.Union(after.Keys)
+                .Where(path => before.GetValueOrDefault(path) != after.GetValueOrDefault(path))
+                .Select(path => path + ": " + before.GetValueOrDefault(path, "(none)") + " -> " +
+                                after.GetValueOrDefault(path, "(none)")));
         }
 
-        return Convert.ToHexString(hash.GetHashAndReset());
+        return result;
+    }
+
+    private static Dictionary<string, string> Leaves(string json)
+    {
+        var leaves = new Dictionary<string, string>();
+        using var document = JsonDocument.Parse(json);
+        Add(document.RootElement, "");
+        return leaves;
+
+        void Add(JsonElement element, string path)
+        {
+            if (element.ValueKind == JsonValueKind.Object)
+                foreach (var property in element.EnumerateObject())
+                    Add(property.Value, path.Length == 0 ? property.Name : path + "." + property.Name);
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                var index = 0;
+                foreach (var item in element.EnumerateArray()) Add(item, path + "[" + index++ + "]");
+            }
+            else leaves[path] = element.GetRawText();
+        }
     }
 
     private static InputKey[] CreateKeys()

@@ -2,8 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
@@ -29,13 +27,7 @@ public sealed record ViewCase(
     int DetailOffset = 0,
     int HorizontalOffset = 0);
 
-public sealed record ViewSnapshot(string[] Lines, string State)
-{
-    public string Fingerprint()
-    {
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(this))));
-    }
-}
+public sealed record ViewSnapshot(string[] Lines, string State);
 
 /// <summary>Owned observations for rendering tests and the isolated before/after probe; never starts sampling.</summary>
 public sealed class PreparedInteractiveView : IDisposable
@@ -46,7 +38,10 @@ public sealed class PreparedInteractiveView : IDisposable
     [
         "processes-120-unicode", "services-120-unicode", "connections-120-unicode", "usage-120-unicode",
         "hardware-120-unicode",
-        "editing-filter", "details-0-3", "connections-Unavailable-save", "help-hardware-0-0", "small-help-40"
+        "editing-filter", "details-0-3", "connections-Unavailable-save", "help-hardware-0-0", "small-help-40",
+        "processes-80-ascii", "paused", "filter", "columns", "all-entries", "monochrome", "no-frame-error-ascii",
+        "services-2-False", "missing-details", "connections-disabled", "connections-gap", "hardware-empty",
+        "hardware-loading-failed", "hardware-error", "small-live-79", "small-details-1"
     ];
 
     public ViewCase Case { get; }
