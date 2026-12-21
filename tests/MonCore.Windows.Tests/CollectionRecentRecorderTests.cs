@@ -5,6 +5,7 @@ using WinMon.CollectionService;
 
 namespace MonCore.Windows.Tests;
 
+[NUnit.Framework.Category("Integration")]
 public sealed class CollectionRecentRecorderTests
 {
     private sealed class Clock : TimeProvider

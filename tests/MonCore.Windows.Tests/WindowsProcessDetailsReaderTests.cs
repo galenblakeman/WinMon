@@ -94,6 +94,7 @@ public sealed class WindowsProcessDetailsReaderTests
     }
 
     [Test]
+    [Category("Integration")]
     public void Read_DifferentLifetimeReportsExitedWithoutReadingDetails()
     {
         using var process = Process.GetCurrentProcess();
@@ -110,6 +111,7 @@ public sealed class WindowsProcessDetailsReaderTests
     }
 
     [Test]
+    [Category("Integration")]
     public void Read_InvalidPidReturnsUnavailableDetails()
     {
         var details = WindowsProcessDetailsReader.Read(-1, 1);

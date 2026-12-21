@@ -3,6 +3,7 @@ using NUnit.Framework;
 
 namespace MonCore.Windows.Tests;
 
+[NUnit.Framework.Category("Integration")]
 public sealed class BackgroundCollectionHealthTests
 {
     private const string Timestamp = "2026-12-12T10:00:00.0000000-06:00";

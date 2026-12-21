@@ -4,6 +4,7 @@ using WinMon.CollectionService;
 
 namespace MonCore.Windows.Tests;
 
+[NUnit.Framework.Category("Integration")]
 public sealed class CollectionArchiveSessionTests
 {
     [Test]

@@ -7,6 +7,7 @@ using NUnit.Framework;
 namespace MonCore.Windows.Tests;
 
 [TestFixture]
+[NUnit.Framework.Category("Integration")]
 public sealed class BackgroundAppTrafficTests
 {
     private const string Own = "S-1-5-21-1-2-3-1001";

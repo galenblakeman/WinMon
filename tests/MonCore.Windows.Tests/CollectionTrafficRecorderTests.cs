@@ -9,6 +9,7 @@ using WinMon.CollectionService;
 namespace MonCore.Windows.Tests;
 
 [TestFixture]
+[NUnit.Framework.Category("Integration")]
 public sealed class CollectionTrafficRecorderTests
 {
     private const string User = "S-1-5-21-1-2-3-1001";

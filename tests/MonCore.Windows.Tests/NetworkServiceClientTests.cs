@@ -9,6 +9,7 @@ namespace MonCore.Windows.Tests;
 public sealed class NetworkServiceClientTests
 {
     [Test]
+    [NUnit.Framework.Category("Integration")]
     public async Task NetworkServiceClientImplementsTrafficSubscriptionDirectly()
     {
         var name = $"winmon-test-{Guid.NewGuid():N}";
