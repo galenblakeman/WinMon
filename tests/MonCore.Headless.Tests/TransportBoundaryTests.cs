@@ -62,13 +62,15 @@ public sealed class TransportBoundaryTests
         });
     }
 
-    [Test]
-    public async Task BoundedCaptureClosesSourceOnCancellation()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task BoundedCaptureClosesSourceOnCancellation(bool compatibilityOverload)
     {
         var source = new CaptureSource();
         using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
-        Assert.That(async () => await HeadlessCapture.CollectAsync(() => source,
-                ProcessIdentityPolicy.ExactPaths, 1, TimeProvider.System, stop.Token),
+        Assert.That(async () => await (compatibilityOverload
+                ? HeadlessCapture.CollectAsync(() => source, ProcessIdentityPolicy.ExactPaths, 1, TimeProvider.System, stop.Token)
+                : HeadlessCapture.CollectAsync(() => source, 1, TimeProvider.System, stop.Token)),
             Throws.InstanceOf<OperationCanceledException>());
         Assert.Multiple(() =>
         {

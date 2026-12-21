@@ -111,7 +111,7 @@ The Ask AI footer now uses one **WinMon data** menu. It applies the chosen mode 
 
 The transcript review follow-up rendered common Markdown with WPF text and put reply text on solid theme surfaces. It improved composer and scrollbar contrast, added an empty composer cue, named the destination of automatic sends in the footer, and added Retry to the history load error. App usage guidance asks the model to label a partial ranking with the recorded period.
 
-The history dialog groups saved chats by their local update date. Rows open by click or Enter and display up to two lines of the question above the provider and local time. The trash button keeps the existing confirmation before deleting the chat and its snapshots.
+The history dialog groups saved chats by their local update date. Its list scrolls by pixel rather than by group so every chat remains reachable even when a single day's entries overflow the viewport. Rows open by click or Enter and display up to two lines of the question above the provider and local time. The trash button keeps the existing confirmation before deleting the chat and its snapshots.
 
 Preferences shows a localized setup link and hint below the provider picker for Ollama and LM Studio. Each link opens the provider’s homepage in the default browser. The [WinMon App guide](../APP.md#ask-ai) covers downloading the Windows app and a model, starting the local runner, and testing the connection in WinMon.
 ### Saved incident evidence and targeted lookups

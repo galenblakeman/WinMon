@@ -42,14 +42,38 @@ public sealed class RollingUsageArchive
             if (history.RollUpMinute(minute) is not { } rollup) continue;
             var apps = rollup.Period.Apps
                 .Where(app => app.Key != UsageLedger.OtherAppsKey && (app.CpuTicks > 0 || app.IoBytes > 0 || app.GpuSeconds > 0))
-                .Take(MaxAppsPerMinute + 1)
-                .Select(app => new Total(app.Key, app.Name, app.AppName, app.CpuTicks, app.IoBytes, app.GpuSeconds)).ToArray();
+                .ToArray();
             var limited = !rollup.CpuComplete || apps.Length > MaxAppsPerMinute ||
                 rollup.Period.Apps.Any(app => app.Key == UsageLedger.OtherAppsKey);
             _minutes[minute] = new(minute, rollup.ObservedSeconds, limited,
-                apps.Length <= MaxAppsPerMinute ? apps : apps[..MaxAppsPerMinute]);
+                SelectApps(apps).Select(app => new Total(app.Key, app.Name, app.AppName, app.CpuTicks,
+                    app.IoBytes, app.GpuSeconds)).ToArray());
         }
         _through = end;
+    }
+
+    private static AppUsage[] SelectApps(AppUsage[] apps)
+    {
+        if (apps.Length <= MaxAppsPerMinute) return apps;
+        // Preserve leading consumers of all three metrics rather than favoring enumeration order or one unit.
+        AppUsage[][] ranked =
+        [
+            apps.Where(app => app.CpuTicks > 0).OrderByDescending(app => app.CpuTicks).ToArray(),
+            apps.Where(app => app.IoBytes > 0).OrderByDescending(app => app.IoBytes).ToArray(),
+            apps.Where(app => app.GpuSeconds > 0).OrderByDescending(app => app.GpuSeconds).ToArray()
+        ];
+        var selected = new List<AppUsage>(MaxAppsPerMinute);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        for (var rank = 0; selected.Count < MaxAppsPerMinute; rank++)
+        {
+            foreach (var metric in ranked)
+            {
+                if (rank >= metric.Length || !keys.Add(metric[rank].Key)) continue;
+                selected.Add(metric[rank]);
+                if (selected.Count == MaxAppsPerMinute) break;
+            }
+        }
+        return selected.ToArray();
     }
 
     public UsagePeriod? Query(DateTimeOffset now) => Query(now, RetainedMinutes);

@@ -30,35 +30,45 @@ public partial class AiHistoryWindow : Window
 
     private async Task LoadAsync()
     {
-        RetryHistory.IsEnabled = ClearHistory.IsEnabled = false;
+        if (_changing) return;
+        _changing = true;
+        Chats.IsEnabled = CloseHistory.IsEnabled = RetryHistory.IsEnabled = ClearHistory.IsEnabled = false;
         try
         {
-            ShowChats(await _history.ReadAsync());
+            ShowChats(await _history.ReadSummariesAsync());
         }
         catch (Exception error) when (AiChatHistory.IsStorageError(error))
         {
-            Status.Text = Strings.AiHistoryReadFailed;
+            ShowReadFailure();
             ClearHistory.IsEnabled = true;
-            RetryHistory.Visibility = Visibility.Visible;
         }
         finally
         {
-            RetryHistory.IsEnabled = true;
+            _changing = false;
+            Chats.IsEnabled = CloseHistory.IsEnabled = RetryHistory.IsEnabled = true;
             if (RetryHistory.IsVisible) RetryHistory.Focus();
+            else if (Chats.Items.Count > 0) Chats.Focus();
+            else CloseHistory.Focus();
         }
     }
 
     private async void OnRetry(object sender, RoutedEventArgs args) => await LoadAsync();
 
-    private void ShowChats(AiSavedChat[] chats)
+    private void ShowChats(AiChatListing listing)
     {
-        RetryHistory.Visibility = Visibility.Collapsed;
+        var chats = listing.Chats;
         var today = DateOnly.FromDateTime(DateTime.Now);
         var view = new ListCollectionView(chats.Select(chat => new AiHistoryRow(chat, today)).ToArray());
         view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AiHistoryRow.Day)));
         Chats.ItemsSource = view;
-        Status.Text = chats.Length == 0 ? Strings.AiHistoryEmpty : "";
-        ClearHistory.IsEnabled = chats.Length > 0;
+        if (listing.HasUnreadable) ShowReadFailure();
+        else
+        {
+            RetryHistory.Visibility = Visibility.Collapsed;
+            Status.Text = chats.Length == 0 ? Strings.AiHistoryEmpty : "";
+            HistoryStatus.Visibility = chats.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        ClearHistory.IsEnabled = listing.CanClear;
         if (chats.Length == 0) CloseHistory.Focus();
         else
         {
@@ -67,9 +77,15 @@ public partial class AiHistoryWindow : Window
         }
     }
 
-    private void OnChatClick(object sender, RoutedEventArgs args)
+    private void ShowReadFailure()
     {
-        if (sender is FrameworkElement { DataContext: AiHistoryRow row }) OpenChat(row);
+        Status.Text = Strings.AiHistoryReadFailed;
+        HistoryStatus.Visibility = RetryHistory.Visibility = Visibility.Visible;
+    }
+
+    private async void OnChatClick(object sender, RoutedEventArgs args)
+    {
+        if (sender is FrameworkElement { DataContext: AiHistoryRow row }) await OpenChatAsync(row);
     }
 
     private async void OnChatKeyDown(object sender, KeyEventArgs args)
@@ -79,7 +95,7 @@ public partial class AiHistoryWindow : Window
         {
             case Key.Enter:
                 args.Handled = true;
-                OpenChat(row);
+                await OpenChatAsync(row);
                 break;
             case Key.Delete:
                 args.Handled = true;
@@ -103,9 +119,34 @@ public partial class AiHistoryWindow : Window
         return ChangeHistoryAsync(() => _history.DeleteAsync(row.Chat.Id), () => _onDeleted(row.Chat.Id), index);
     }
 
-    internal void OpenChat(AiHistoryRow row)
+    internal async Task OpenChatAsync(AiHistoryRow row)
     {
-        SelectedChat = row.Chat;
+        if (_changing) return;
+        _changing = true;
+        var canClear = ClearHistory.IsEnabled;
+        Chats.IsEnabled = ClearHistory.IsEnabled = CloseHistory.IsEnabled = RetryHistory.IsEnabled = false;
+        AiSavedChat? chat = null;
+        try
+        {
+            chat = await _history.ReadChatAsync(row.Chat.Id);
+            if (chat is null) ShowReadFailure();
+        }
+        catch (Exception error) when (AiChatHistory.IsStorageError(error))
+        {
+            ShowReadFailure();
+        }
+        finally
+        {
+            _changing = false;
+            Chats.IsEnabled = CloseHistory.IsEnabled = RetryHistory.IsEnabled = true;
+            ClearHistory.IsEnabled = canClear;
+        }
+        if (chat is null)
+        {
+            RetryHistory.Focus();
+            return;
+        }
+        SelectedChat = chat;
         DialogResult = true;
     }
 
@@ -115,11 +156,11 @@ public partial class AiHistoryWindow : Window
         await ChangeHistoryAsync(async () =>
         {
             await _history.ClearAsync();
-            return [];
+            return new([], false, false);
         }, _onCleared);
     }
 
-    private async Task ChangeHistoryAsync(Func<Task<AiSavedChat[]>> change, Action completed, int? selection = null)
+    private async Task ChangeHistoryAsync(Func<Task<AiChatListing>> change, Action completed, int? selection = null)
     {
         _changing = true;
         var canClear = ClearHistory.IsEnabled;
@@ -127,12 +168,12 @@ public partial class AiHistoryWindow : Window
         Chats.IsEnabled = ClearHistory.IsEnabled = CloseHistory.IsEnabled = false;
         try
         {
-            var chats = await change();
+            var listing = await change();
             completed();
-            ShowChats(chats);
-            if (selection is { } index && chats.Length > 0)
+            ShowChats(listing);
+            if (selection is { } index && listing.Chats.Length > 0)
             {
-                Chats.SelectedIndex = Math.Clamp(index, 0, chats.Length - 1);
+                Chats.SelectedIndex = Math.Clamp(index, 0, listing.Chats.Length - 1);
                 Chats.ScrollIntoView(Chats.SelectedItem);
             }
         }
@@ -152,7 +193,7 @@ public partial class AiHistoryWindow : Window
     }
 }
 
-internal sealed record AiHistoryRow(AiSavedChat Chat, DateOnly Today)
+internal sealed record AiHistoryRow(AiSavedChatSummary Chat, DateOnly Today)
 {
     private DateTime LocalUpdated { get; } = Chat.Updated.LocalDateTime;
 
@@ -160,8 +201,8 @@ internal sealed record AiHistoryRow(AiSavedChat Chat, DateOnly Today)
     public string DayLabel => Day == Today ? Strings.AiHistoryToday
         : Day == Today.AddDays(-1) ? Strings.AiHistoryYesterday
         : Day.ToString("D", CultureInfo.CurrentCulture);
-    public string Question => Chat.Messages[0].Content.ReplaceLineEndings(" ").Trim();
-    private string Provider => Chat.Messages[^1].Origin?.Provider ?? ((AiProvider?)Chat.Provider is { } provider
+    public string Question => Chat.Question.ReplaceLineEndings(" ").Trim();
+    private string Provider => Chat.OriginProvider ?? (Chat.Provider is { } provider
         ? AiPreferences.DisplayName(provider)
         : Strings.AiDataModeOnDevice);
     public string Details => $"{Provider} · {LocalUpdated:t}";

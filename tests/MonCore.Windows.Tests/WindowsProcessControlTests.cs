@@ -9,6 +9,21 @@ namespace MonCore.Windows.Tests;
 public sealed class WindowsProcessControlTests
 {
     [Test]
+    public void PriorityAndControlReadersAgreeOnTheSameProcessLifetime()
+    {
+        using var process = Process.GetCurrentProcess();
+        using var priority = WindowsProcessPriorityTarget.Open(process.Id);
+        using var control = WindowsProcessControlTarget.Open(process.Id, WindowsProcessControlTarget.ProcessControlAccess.Priority);
+        Assert.Multiple(() =>
+        {
+            Assert.That(priority.CreationTicks, Is.EqualTo(control.CreationTicks));
+            Assert.That(priority.HasExited, Is.False);
+            Assert.That(priority.IsCritical, Is.EqualTo(control.IsCritical));
+            Assert.That(priority.PriorityClass, Is.EqualTo(control.PriorityClass));
+        });
+    }
+
+    [Test]
     public void OwnedHelper_ControlsAndRestoresTheSameProcessLifetime()
     {
         using var helper = Process.Start(new ProcessStartInfo

@@ -1606,13 +1606,15 @@ internal sealed partial class WindowDiagnostics
     {
         var stored = new AiChatHistory(Path.Combine(output, "ask-ai-history-layout.json"));
         var today = new DateTimeOffset(DateTime.Today.AddHours(15));
-        var chats = new[]
-        {
+        AiSavedChat[] chats =
+        [
             Chat(today, "What happened in the last hour?", AiProvider.OpenAi),
             Chat(today.AddHours(-3), "Which apps were driving my CPU peaks during yesterday’s session, and when did those peaks start?", AiProvider.OpenAi),
             Chat(today.AddDays(-1), "Tell me about this computer’s specs", AiProvider.OpenAi),
-            Chat(today.AddDays(-1).AddHours(-3), "Is my computer performing okay? Is there anything in the recent readings that I should check?", AiProvider.Ollama)
-        };
+            Chat(today.AddDays(-1).AddHours(-3), "Is my computer performing okay? Is there anything in the recent readings that I should check?", AiProvider.Ollama),
+            .. Enumerable.Range(1, 12).Select(index => Chat(today.AddDays(-1).AddHours(-3).AddMinutes(-index),
+                $"Earlier chat {index}", AiProvider.OpenAi))
+        ];
         try
         {
             foreach (var chat in chats) await stored.SaveAsync(chat).WaitAsync(token);
@@ -1649,9 +1651,21 @@ internal sealed partial class WindowDiagnostics
                         window.Preferences = original;
                         window.ApplyTheme();
                     }
+                    if (FindHistoryElement<ScrollViewer>(history.Chats, "HistoryScroll") is not { } scroll ||
+                        scroll.ScrollableHeight <= 0 || scroll.ComputedVerticalScrollBarVisibility != Visibility.Visible)
+                        throw new InvalidOperationException("Overflowing chat history did not have a visible scrollbar.");
+                    history.Chats.ScrollIntoView(history.Chats.Items[^1]);
+                    history.UpdateLayout();
+                    if (history.Chats.ItemContainerGenerator.ContainerFromItem(history.Chats.Items[^1]) is not ListBoxItem last ||
+                        scroll.VerticalOffset < scroll.ScrollableHeight - last.Margin.Bottom - 1)
+                        throw new InvalidOperationException("The oldest chat could not be scrolled into view.");
+                    await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-scrolled.png"), 1, token);
+                    history.Chats.ScrollIntoView(first);
+                    history.UpdateLayout();
                     var open = FindHistoryElement<Button>(row, "OpenChatRow")
                         ?? throw new InvalidOperationException("Chat history did not render an open action for the row.");
                     open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    while (history.SelectedChat is null && history.IsVisible) await Task.Delay(10, token);
                 }
                 finally
                 {
@@ -1718,6 +1732,7 @@ internal sealed partial class WindowDiagnostics
                     history.Chats.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
                         PresentationSource.FromVisual(history)!, Environment.TickCount, Key.Enter)
                         { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                    await WaitAsync(() => history.SelectedChat is not null || !history.IsVisible);
                 }
                 finally
                 {
@@ -1879,10 +1894,11 @@ internal sealed partial class WindowDiagnostics
             }).Task.Unwrap();
             Click(panel.ChatHistory);
             await clear.WaitAsync(token);
-            if (panel.Transcript.HasItems || (await storedHistory.ReadAsync()).Length > 0)
+            if (panel.Transcript.HasItems || (await storedHistory.ReadSummariesAsync()).Chats.Length > 0)
                 throw new InvalidOperationException("Clearing chat history did not remove the saved and open chats.");
 
             await File.WriteAllTextAsync(window.Store.AiHistoryPath, "{", token);
+            using var locked = File.Open(window.Store.AiHistoryPath, FileMode.Open, FileAccess.Read, FileShare.None);
             var retry = window.Dispatcher.InvokeAsync(async () =>
             {
                 var history = Application.Current.Windows.OfType<AiHistoryWindow>().Single();
@@ -1890,6 +1906,7 @@ internal sealed partial class WindowDiagnostics
                 {
                     await WaitAsync(() => history.RetryHistory.IsVisible && history.RetryHistory.IsEnabled);
                     await CaptureGalleryVisualAsync(history, Path.Combine(output, "ask-ai-history-retry.png"), 1, token);
+                    locked.Dispose();
                     await File.WriteAllTextAsync(window.Store.AiHistoryPath, "[]", token);
                     Click(history.RetryHistory);
                     await WaitAsync(() => history.Status.Text == Strings.AiHistoryEmpty);

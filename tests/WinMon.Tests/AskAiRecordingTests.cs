@@ -89,9 +89,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             AiSavedMessage.From(new("assistant", "Recording complete") { RecordedIncidentId = id, UsesWinMonContext = true })
         ]);
         FinishWindowCheck(history.SaveAsync(saved));
-        var read = history.ReadAsync();
+        var read = history.ReadChatAsync(saved.Id);
         FinishWindowCheck(read);
-        var reopened = read.Result.Single();
+        var reopened = read.Result!;
         Assert.That(reopened.Messages[^1].Restore().RecordedIncidentId, Is.EqualTo(id));
         typeof(MainWindow).GetMethod("SelectAskAiChat", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(window, [reopened]);

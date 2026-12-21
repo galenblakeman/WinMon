@@ -240,6 +240,39 @@ public sealed class AiClientTests
         Assert.That(await IsCutOffAsync(http, AiProvider.OpenAi), Is.EqualTo(cutOff));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void RejectsAnOversizedEventBeforeParsing(bool terminated)
+    {
+        using var http = new HttpClient(new Reply("data: " + new string('x', AiClient.MaximumEventBytes) +
+                                                  (terminated ? "\r\n" : "")));
+        Assert.That(async () => await IsCutOffAsync(http, AiProvider.OpenAi),
+            Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
+    }
+
+    [Test]
+    public void CountsIgnoredEventsAgainstTheWireBudget()
+    {
+        var comment = ":" + new string('x', AiClient.MaximumEventBytes / 2) + "\n";
+        using var http = new HttpClient(new Reply(string.Concat(Enumerable.Repeat(comment, 17)) + "data: [DONE]"));
+        Assert.That(async () => await IsCutOffAsync(http, AiProvider.OpenAi),
+            Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
+    }
+
+    [Test]
+    public async Task ReadsUtf8AndCrLfAcrossBufferBoundaries()
+    {
+        var message = new string('x', 8190) + "雪";
+        using var http = new HttpClient(new Reply("\uFEFFdata: {\"choices\":[{\"delta\":{\"content\":\"" +
+            message + "\"}}]}\r\ndata: [DONE]\r\n"));
+        var text = new List<string>();
+        await foreach (var update in new AiClient(http, http).ChatAsync(
+            new AiPreferences { Provider = AiProvider.OpenAi, CloudModel = "test" }, "test-key",
+            [new("user", "Question")], AiDataSources.None, null, CancellationToken.None))
+            if (update.Text is { } part) text.Add(part);
+        Assert.That(string.Concat(text), Is.EqualTo(message));
+    }
+
     private static async Task<bool> IsCutOffAsync(HttpClient http, AiProvider provider)
     {
         var cutOff = false;

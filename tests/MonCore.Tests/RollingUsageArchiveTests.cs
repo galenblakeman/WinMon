@@ -68,6 +68,60 @@ public sealed class RollingUsageArchiveTests
         });
     }
 
+    [Test]
+    public void RepeatedWallClockIntervalsDoNotDoubleCountCoverageOrUsage()
+    {
+        var detailed = new UsageHistory();
+        var rolling = new RollingUsageArchive();
+        var first = Sample(Start.AddSeconds(30), "App") with
+        {
+            IntervalSeconds = 30, IntervalCpuTicks = 30 * TimeSpan.TicksPerSecond,
+            MonotonicTimestamp = 30 * System.Diagnostics.Stopwatch.Frequency
+        };
+        detailed.Add(first);
+        detailed.Add(first with { MonotonicTimestamp = 60 * System.Diagnostics.Stopwatch.Frequency });
+        // Advance the clock past the minute without an observation covering its second half.
+        detailed.Add(first with { Timestamp = Start.AddMinutes(1), IsGap = true, IntervalSeconds = 0,
+            MonotonicTimestamp = 90 * System.Diagnostics.Stopwatch.Frequency });
+        rolling.Capture(detailed, Start.AddMinutes(1));
+        var minute = rolling.Export().Minutes.Single();
+        var direct = detailed.QueryRecordedWindow(Start, Start.AddMinutes(1))!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(minute.ObservedSeconds, Is.EqualTo(30));
+            Assert.That(minute.Limited, Is.True);
+            Assert.That(minute.Apps.Single().CpuTicks, Is.EqualTo(150_000_000));
+            Assert.That(rolling.Query(Start.AddMinutes(1), 1)!.Complete, Is.False);
+            Assert.That(direct.ObservedSeconds, Is.EqualTo(30));
+            Assert.That(direct.Apps.Single().CpuTicks, Is.EqualTo(150_000_000));
+            Assert.That(direct.Complete, Is.False);
+        });
+    }
+
+    [Test]
+    public void OverflowRetainsLargestCpuIoAndGpuConsumersRegardlessOfEnumerationOrder()
+    {
+        var detailed = new UsageHistory();
+        var rolling = new RollingUsageArchive();
+        ProcessUsage[] apps =
+        [
+            .. Enumerable.Range(1, 512).Select(i => new ProcessUsage(i, i, $"App{i}", 0.01, IoBytesPerSecond: 1)
+                { GpuPercent = 0.01 }),
+            new(513, 513, "CpuLeader", 20),
+            new(514, 514, "IoLeader", 0, IoBytesPerSecond: 100_000),
+            new(515, 515, "GpuLeader", 0) { GpuPercent = 50 }
+        ];
+        detailed.Add(Sample(Start.AddMinutes(1), "Unused") with { Processes = apps });
+        rolling.Capture(detailed, Start.AddMinutes(1));
+        var minute = rolling.Export().Minutes.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(minute.Apps, Has.Length.EqualTo(512));
+            Assert.That(minute.Apps.Select(app => app.Name), Does.Contain("CpuLeader").And.Contain("IoLeader").And.Contain("GpuLeader"));
+            Assert.That(minute.Limited, Is.True);
+        });
+    }
+
     private static MonitorSample Sample(DateTimeOffset end, string name) =>
         new(end, 50, [new ProcessUsage(1, 1, name, 50, IoBytesPerSecond: 100) { GpuPercent = 25 }], 0)
         { IntervalSeconds = 60, IntervalCpuTicks = TimeSpan.TicksPerSecond * 60 };

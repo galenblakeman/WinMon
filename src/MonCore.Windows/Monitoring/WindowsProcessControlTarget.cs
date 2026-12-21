@@ -32,26 +32,30 @@ public static class WindowsProcessControlTarget
 {
     public static IProcessControlTarget Open(int processId, ProcessControlAccess access)
     {
+        if (!Environment.Is64BitProcess)
+            throw new PlatformNotSupportedException("Process controls require a 64-bit process.");
         return new Native(processId, access);
     }
+
+    internal static IProcessPriorityTarget OpenPriority(int processId) =>
+        new Native(processId, ProcessControlAccess.Priority);
 
     [Flags]
     public enum ProcessControlAccess : uint
     {
         Inspect = 0x1000,
         Suspend = 0x0800 | 0x1000,
+        Priority = 0x0200 | 0x1000,
         Affinity = 0x0200 | 0x1000,
         Efficiency = 0x0200 | 0x1000
     }
 
-    private sealed class Native : IProcessControlTarget
+    private sealed class Native : IProcessControlTarget, IProcessPriorityTarget
     {
         private readonly SafeProcessHandle _handle;
 
         internal Native(int pid, ProcessControlAccess access)
         {
-            if (!Environment.Is64BitProcess)
-                throw new PlatformNotSupportedException("Process controls require a 64-bit process.");
             _handle = OpenProcess((uint)access, false, pid);
             if (!_handle.IsInvalid) return;
             var error = Marshal.GetLastWin32Error();

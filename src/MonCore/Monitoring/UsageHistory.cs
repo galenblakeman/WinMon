@@ -194,11 +194,11 @@ public sealed class UsageHistory
                 frame.Key.Timestamp <= end && frame.IntervalSeconds <= (frame.Key.Timestamp - start).TotalSeconds)
             .OrderBy(frame => frame.Key.Timestamp).ToArray();
         if (frames.Length == 0) return null;
-        var observed = frames.Sum(frame => frame.IntervalSeconds);
         var complete = frames[0].Key.Timestamp - TimeSpan.FromSeconds(frames[0].IntervalSeconds) == start &&
-                       frames[^1].Key.Timestamp == end &&
-                       observed >= (end - start).TotalSeconds - 0.001 && frames.All(frame => frame.CpuComplete);
-        return BuildPeriod(frames, complete) with { ObservedSeconds = observed };
+                       frames[^1].Key.Timestamp == end;
+        var period = BuildPeriod(frames, complete, (start, end), out var observed, out var overlapped);
+        return period with { ObservedSeconds = observed,
+            Complete = period.Complete && !overlapped && observed >= (end - start).TotalSeconds - 0.001 };
     }
 
     internal (UsagePeriod Period, double ObservedSeconds, bool CpuComplete)? RollUpMinute(DateTimeOffset start)
@@ -207,30 +207,57 @@ public sealed class UsageHistory
         var frames = _frames.Where(frame => frame.Valid && frame.IntervalSeconds is > 0 and <= 60 &&
             frame.Key.Timestamp > start && frame.Key.Timestamp.AddSeconds(-frame.IntervalSeconds) < end).ToArray();
         if (frames.Length == 0) return null;
-        var observed = frames.Sum(frame => OverlapSeconds(frame, start, end));
-        return (BuildPeriod(frames, false, (start, end)), Math.Min(60, observed), frames.All(frame => frame.CpuComplete));
+        // A clock correction can reorder observation timestamps while their monotonic times still increase.
+        for (var index = 1; index < frames.Length; index++)
+        {
+            if (frames[index].Key.Timestamp >= frames[index - 1].Key.Timestamp) continue;
+            frames = frames.OrderBy(frame => frame.Key.Timestamp).ToArray();
+            break;
+        }
+        var period = BuildPeriod(frames, false, (start, end), out var observed, out var overlapped);
+        return (period, Math.Min(60, observed), !overlapped && frames.All(frame => frame.CpuComplete));
     }
 
-    private static double OverlapSeconds(Frame frame, DateTimeOffset start, DateTimeOffset end)
+    private static double UncoveredSeconds(Frame frame, DateTimeOffset start, DateTimeOffset end,
+        ref DateTimeOffset coveredThrough, ref bool overlapped)
     {
         var from = frame.Key.Timestamp.AddSeconds(-frame.IntervalSeconds);
         var until = frame.Key.Timestamp < end ? frame.Key.Timestamp : end;
-        return (until - (from > start ? from : start)).TotalSeconds;
+        if (from < start) from = start;
+        // Allow sub-millisecond wall-clock/monotonic rounding differences without calling them clock corrections.
+        if ((coveredThrough - from).TotalSeconds > 0.001) overlapped = true;
+        if (from < coveredThrough) from = coveredThrough;
+        if (until <= from) return 0;
+        coveredThrough = until;
+        return (until - from).TotalSeconds;
     }
 
+    private UsagePeriod BuildPeriod(IReadOnlyList<Frame> frames, bool complete) =>
+        BuildPeriod(frames, complete, null, out _, out _);
+
     private UsagePeriod BuildPeriod(IReadOnlyList<Frame> frames, bool complete,
-        (DateTimeOffset Start, DateTimeOffset End)? clip = null)
+        (DateTimeOffset Start, DateTimeOffset End)? clip, out double observed, out bool overlapped)
     {
         var entries = new Dictionary<string, Entry>(_identityPolicy.Comparer);
         var busy = 0d;
         var attributed = 0d;
         var end = frames[^1].Key;
         Frame? previous = null;
+        observed = 0;
+        overlapped = false;
+        var coveredThrough = clip?.Start ?? default;
         foreach (var frame in frames)
         {
             complete &= frame.Valid && frame.CpuComplete;
             if (previous is not null && frame.StartMoment > previous.Key.Moment + 0.000001) complete = false;
-            var fraction = clip is { } bounds ? OverlapSeconds(frame, bounds.Start, bounds.End) / frame.IntervalSeconds : 1;
+            var fraction = 1d;
+            if (clip is { } bounds)
+            {
+                var seconds = UncoveredSeconds(frame, bounds.Start, bounds.End, ref coveredThrough, ref overlapped);
+                if (seconds <= 0) continue;
+                observed += seconds;
+                fraction = Math.Min(1, seconds / frame.IntervalSeconds);
+            }
             busy += frame.MachineBusyTicks * fraction;
             attributed += frame.AttributedTicks * fraction;
             AccumulatePeriodFrame(entries, frame, end, fraction);

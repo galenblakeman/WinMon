@@ -1,5 +1,16 @@
 # WinMon performance history
 
+## Bounded Ask AI history and usage rollups (December 21, 2026)
+
+A focused Release-build probe ran five iterations of each workload on the same development machine and recorded median elapsed time and managed allocations. The chat fixture used 100 conversations of 25 turns with a 12,000-character reply and an 8,000-character snapshot per turn. The usage fixture sampled 600 frames with 300 processes per frame, then rolled the recorded minutes into the archive.
+
+| Workload | Before time | After time | Before allocated | After allocated |
+| --- | ---: | ---: | ---: | ---: |
+| List saved chats | 88.50 ms | 7.65 ms | 102,220,704 B | 144,640 B |
+| Roll up usage | 21.69 ms | 20.05 ms | 2,005,472 B | 2,027,776 B |
+
+Chat listings now read only the bounded summary prefix of each current-format file; reopening one conversation still reads its complete bounded transcript. Legacy per-chat files require a one-time upgrade. Usage rollups allocate a small additional array to select the leading CPU, I/O and GPU consumers when the app limit is exceeded; the measured time did not regress. These are targeted synthetic workloads, not whole-application startup or UI frame measurements.
+
 ## Ask AI reply rendering (December 21, 2026)
 
 A 114-second dotTrace sampling snapshot of the Debug desktop build showed one `AiReplyText.Render` call holding the UI thread for 1,832 ms when a long reply arrived, then about 1.2 s of WPF text layout. Under the render, 1,262 ms went to `TextBlock.OnTextChanged` reading the block's whole text through `TextRangeBase.GetTextInternal`. A shown `TextBlock` re-reads all of its text each time it gains an inline, so building a reply one run at a time is quadratic in its length. `Render` now builds the reply in a detached `Span` and adds it once. The smoke check and the reply test read the formatting inside that span.

@@ -48,7 +48,7 @@ public static class CliCommand
         ReportCommand.SetAction(snapshot, error, async (result, token) =>
         {
             var frame = (await HeadlessCapture.CollectAsync(platform.CreateSource,
-                platform.IdentityPolicy, 1, samplingClock, token))[1];
+                1, samplingClock, token))[1];
             var report = SnapshotReport.Create(frame, Environment.MachineName, result.GetValue(top),
                 Enum.Parse<ProcessSort>(result.GetValue(sort)!, true), result.GetValue(filter) ?? "");
             if (result.GetValue(format) == "json")

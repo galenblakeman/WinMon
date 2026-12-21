@@ -21,8 +21,9 @@ public sealed class AiChatHistoryTests
             var content = JsonSerializer.Serialize(new[] { chat });
             await File.WriteAllTextAsync(path, content);
 
-            Assert.ThrowsAsync<JsonException>(async () => await new AiChatHistory(path).ReadAsync());
-            Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(content));
+            var history = new AiChatHistory(path);
+            Assert.That((await history.ReadSummariesAsync()).Chats, Is.Empty);
+            Assert.That(await File.ReadAllTextAsync(directory.GetFiles("*.invalid-*").Single().FullName), Is.EqualTo(content));
         }
         finally
         {
@@ -45,7 +46,7 @@ public sealed class AiChatHistoryTests
             await history.SaveAsync(first);
             await history.SaveAsync(second);
             var reopened = new AiChatHistory(path);
-            var chats = await reopened.ReadAsync();
+            var chats = await ReadAllAsync(reopened);
             Assert.That(chats.Select(chat => chat.Id), Is.EqualTo(new[] { second.Id, first.Id }));
             var reply = chats[1].Messages[1].Restore();
             Assert.That(reply.WinMonData, Is.EqualTo("WinMon hardware snapshot"));
@@ -62,7 +63,7 @@ public sealed class AiChatHistoryTests
                 Updated = second.Updated.AddMinutes(1),
                 Messages = [first.Messages[0], approved, second.Messages[0], dependent]
             });
-            var continued = await history.ReadAsync();
+            var continued = await ReadAllAsync(history);
             Assert.That(continued.Select(chat => chat.Id), Is.EqualTo(new[] { first.Id, second.Id }));
             Assert.That(continued[0].Messages, Has.Length.EqualTo(4));
             Assert.That(continued[0].Provider, Is.EqualTo(AiProvider.Claude));
@@ -77,7 +78,7 @@ public sealed class AiChatHistoryTests
             await File.WriteAllTextAsync(ChatPath(path, first.Id) + ".tmp", "interrupted chat write");
             await File.WriteAllTextAsync(path + ".tmp", "interrupted legacy write");
             await reopened.ClearAsync();
-            Assert.That(await history.ReadAsync(), Is.Empty);
+            Assert.That(await ReadAllAsync(history), Is.Empty);
             Assert.That(directory.GetFiles("*", SearchOption.AllDirectories), Is.Empty);
         }
         finally
@@ -99,8 +100,8 @@ public sealed class AiChatHistoryTests
             await history.SaveAsync(deleted);
             await history.SaveAsync(kept);
 
-            Assert.That((await history.DeleteAsync(deleted.Id)).Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
-            var reloaded = await new AiChatHistory(path).ReadAsync();
+            Assert.That((await history.DeleteAsync(deleted.Id)).Chats.Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
+            var reloaded = await ReadAllAsync(new AiChatHistory(path));
             Assert.That(reloaded.Single().Messages[1].WinMonData, Is.EqualTo("Kept snapshot"));
             Assert.That(File.Exists(ChatPath(path, deleted.Id)), Is.False);
 
@@ -129,7 +130,7 @@ public sealed class AiChatHistoryTests
             await history.SaveAsync(continued);
             await history.SaveAsync(added);
 
-            var saved = await history.ReadAsync();
+            var saved = await ReadAllAsync(history);
             Assert.That(saved.Select(chat => chat.Id), Is.EqualTo(
                 new[] { added.Id, continued.Id }.Concat(starting.Skip(2).Reverse().Select(chat => chat.Id))));
         }
@@ -148,7 +149,7 @@ public sealed class AiChatHistoryTests
         {
             var starting = ChatsByAge(AiChatHistory.MaxSavedChats + 1);
             await File.WriteAllTextAsync(path, JsonSerializer.Serialize(starting));
-            var retained = (await new AiChatHistory(path).ReadAsync()).Select(chat => chat.Id);
+            var retained = (await ReadAllAsync(new AiChatHistory(path))).Select(chat => chat.Id);
             Assert.That(retained, Is.EqualTo(starting.Skip(1).Reverse().Select(chat => chat.Id)));
             Assert.That(File.Exists(path), Is.False);
             Assert.That(File.Exists(ChatPath(path, starting[0].Id)), Is.False);
@@ -178,7 +179,7 @@ public sealed class AiChatHistoryTests
                 await history.SaveAsync(second with { Updated = second.Updated.AddMinutes(1) });
 
             Assert.That(File.GetLastWriteTimeUtc(untouched), Is.EqualTo(before));
-            Assert.That((await history.ReadAsync())[0].Updated, Is.EqualTo(second.Updated.AddMinutes(1)));
+            Assert.That((await ReadAllAsync(history))[0].Updated, Is.EqualTo(second.Updated.AddMinutes(1)));
         }
         finally
         {
@@ -198,9 +199,9 @@ public sealed class AiChatHistoryTests
             await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new[] { chat }));
             var history = new AiChatHistory(path);
 
-            Assert.That((await history.ReadAsync()).Single().Provider, Is.Null);
+            Assert.That((await ReadAllAsync(history)).Single().Provider, Is.Null);
             Assert.That(File.Exists(path), Is.False);
-            Assert.That((await new AiChatHistory(path).ReadAsync()).Single().Messages[1].WinMonData,
+            Assert.That((await ReadAllAsync(new AiChatHistory(path))).Single().Messages[1].WinMonData,
                 Is.EqualTo("Free space"));
         }
         finally
@@ -223,8 +224,8 @@ public sealed class AiChatHistoryTests
             foreach (var chat in new[] { kept, removed, damaged }) await history.SaveAsync(chat);
             await File.WriteAllTextAsync(ChatPath(path, damaged.Id), "{");
 
-            Assert.That((await history.ReadAsync()).Select(chat => chat.Id), Is.EquivalentTo(new[] { kept.Id, removed.Id }));
-            Assert.That((await history.DeleteAsync(removed.Id)).Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
+            Assert.That((await ReadAllAsync(history)).Select(chat => chat.Id), Is.EquivalentTo(new[] { kept.Id, removed.Id }));
+            Assert.That((await history.DeleteAsync(removed.Id)).Chats.Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
             Assert.That(File.Exists(ChatPath(path, damaged.Id)), Is.True);
         }
         finally
@@ -281,7 +282,7 @@ public sealed class AiChatHistoryTests
     }
 
     [Test]
-    public void AReadFailureDoesNotReplaceSavedHistory()
+    public async Task DamagedLegacyHistoryIsPreservedWithoutBlockingNewChats()
     {
         var directory = Directory.CreateTempSubdirectory();
         var path = Path.Combine(directory.FullName, "ask-ai-history.json");
@@ -290,14 +291,94 @@ public sealed class AiChatHistoryTests
             const string invalid = "[\"damaged chat history\"";
             File.WriteAllText(path, invalid);
             var history = new AiChatHistory(path);
-            Assert.ThrowsAsync<JsonException>(() => history.SaveAsync(Chat(AiProvider.Ollama, "New question")));
-            Assert.ThrowsAsync<JsonException>(() => history.DeleteAsync(Guid.NewGuid()));
-            Assert.That(File.ReadAllText(path), Is.EqualTo(invalid));
+            var chat = Chat(AiProvider.Ollama, "New question");
+            await history.SaveAsync(chat);
+            var listing = await history.ReadSummariesAsync();
+            Assert.That(listing.Chats.Select(row => row.Id), Is.EqualTo(new[] { chat.Id }));
+            Assert.That(listing.HasPreservedLegacy, Is.True);
+            Assert.That(await File.ReadAllTextAsync(directory.GetFiles("*.invalid-*").Single().FullName), Is.EqualTo(invalid));
+            Assert.That(File.Exists(path), Is.False);
+            await history.ClearAsync();
+            Assert.That(directory.GetFiles("*", SearchOption.AllDirectories), Is.Empty);
         }
-        finally
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
+    public async Task LockedChatDoesNotBlockListingOrDeletingOtherChats()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
         {
-            directory.Delete(recursive: true);
+            var history = new AiChatHistory(path);
+            var locked = Chat(AiProvider.Ollama, "Locked");
+            var kept = Chat(AiProvider.Ollama, "Kept");
+            var deleted = Chat(AiProvider.Ollama, "Deleted");
+            foreach (var chat in new[] { locked, kept, deleted }) await history.SaveAsync(chat);
+            using (File.Open(ChatPath(path, locked.Id), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                var listing = await history.ReadSummariesAsync();
+                Assert.That(listing.HasUnreadable, Is.True);
+                Assert.That(listing.Chats.Select(chat => chat.Id), Is.EquivalentTo(new[] { kept.Id, deleted.Id }));
+                Assert.That((await history.DeleteAsync(deleted.Id)).Chats.Select(chat => chat.Id), Is.EqualTo(new[] { kept.Id }));
+                Assert.That(await history.ReadChatAsync(locked.Id), Is.Null);
+            }
+            Assert.That((await history.ReadSummariesAsync()).Chats.Select(chat => chat.Id),
+                Is.EquivalentTo(new[] { kept.Id, locked.Id }));
         }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
+    public async Task ListingDoesNotReadTranscriptAndOversizedSavePreservesPreviousChat()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var history = new AiChatHistory(path);
+            var chat = Chat(AiProvider.Ollama, "First", new string('x', 100_000));
+            await history.SaveAsync(chat);
+            var file = ChatPath(path, chat.Id);
+            var small = await File.ReadAllTextAsync(file);
+            var large = chat with { Messages = [chat.Messages[0], chat.Messages[1] with
+                { WinMonData = new string('x', (int)AiChatHistory.MaximumChatBytes) }] };
+            Assert.ThrowsAsync<InvalidDataException>(() => history.SaveAsync(large));
+            Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo(small));
+
+            // The valid summary precedes the transcript, so a broken transcript is discovered only on selection.
+            await File.WriteAllTextAsync(file, small[..small.IndexOf("\"Messages\"", StringComparison.Ordinal)] + "\"Messages\":}");
+            var listing = await history.ReadSummariesAsync();
+            Assert.That(listing.Chats.Single().Question, Is.EqualTo("First"));
+            Assert.That(await history.ReadChatAsync(chat.Id), Is.Null);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Test]
+    public async Task OldIndividualChatIsUpgradedOnFirstListing()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(directory.FullName, "ask-ai-history.json");
+        try
+        {
+            var chat = Chat(AiProvider.Ollama, "Old question", "Evidence");
+            var file = ChatPath(path, chat.Id);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            await File.WriteAllTextAsync(file, JsonSerializer.Serialize(chat));
+            var history = new AiChatHistory(path);
+            Assert.That((await history.ReadSummariesAsync()).Chats.Single().Question, Is.EqualTo("Old question"));
+            Assert.That(await File.ReadAllTextAsync(file), Does.StartWith("{\"Summary\":"));
+            Assert.That((await history.ReadChatAsync(chat.Id))!.Messages[^1].WinMonData, Is.EqualTo("Evidence"));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    private static async Task<AiSavedChat[]> ReadAllAsync(AiChatHistory history)
+    {
+        var listing = await history.ReadSummariesAsync();
+        return (await Task.WhenAll(listing.Chats.Select(chat => history.ReadChatAsync(chat.Id)))).OfType<AiSavedChat>().ToArray();
     }
 
     private static AiSavedChat[] ChatsByAge(int count) =>

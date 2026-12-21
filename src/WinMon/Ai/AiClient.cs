@@ -1,9 +1,11 @@
+using System.Buffers;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MonCore.Monitoring;
@@ -75,6 +77,8 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
 {
     internal const int PromptLimit = 4_000;
     internal const int ReplyLimit = 16_000;
+    internal const int MaximumStreamBytes = 2 * 1024 * 1024;
+    internal const int MaximumEventBytes = 256 * 1024;
     private const string ClaudeApiVersion = "2026-10-21";
     internal static AiClient Shared { get; } = new(
         new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false })
@@ -165,7 +169,8 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         var isClaude = preferences.Provider == AiProvider.Claude;
         using var response = await OpenStreamAsync().ConfigureAwait(false);
         CheckStatus(response.StatusCode);
-        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false));
+        using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        var reader = new SseReader(stream);
         var tool = available != AiDataSources.None || draftMetric is not null ? new AiDataTool(available, draftMetric) : null;
 
         await foreach (var update in ReadStreamUpdatesAsync(reader, isClaude, tool, token).ConfigureAwait(false))
@@ -198,7 +203,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         }
     }
 
-    private static async IAsyncEnumerable<AiChatUpdate> ReadStreamUpdatesAsync(StreamReader reader, bool isClaude,
+    private static async IAsyncEnumerable<AiChatUpdate> ReadStreamUpdatesAsync(SseReader reader, bool isClaude,
         AiDataTool? tool, [EnumeratorCancellation] CancellationToken token)
     {
         var remaining = ReplyLimit;
@@ -208,7 +213,7 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         long? claudeOutput = null;
         string? reportedModel = null;
         string? stopReason = null;
-        while (await ReadSseDataAsync(reader, token).ConfigureAwait(false) is { } payload)
+        while (await reader.ReadDataAsync(token).ConfigureAwait(false) is { } payload)
         {
             if (!isClaude && payload == "[DONE]")
             {
@@ -278,12 +283,57 @@ internal sealed class AiClient(HttpClient local, HttpClient cloud)
         usage.ValueKind == JsonValueKind.Object && usage.TryGetProperty(field, out var count) &&
         count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var value) && value >= 0 ? value : null;
 
-    private static async ValueTask<string?> ReadSseDataAsync(StreamReader reader, CancellationToken token)
+    // Bound both the wire response and individual lines, including ignored comments and unterminated lines.
+    private sealed class SseReader(Stream stream)
     {
-        while (await reader.ReadLineAsync(token).ConfigureAwait(false) is { } line)
-            if (line.StartsWith("data:", StringComparison.Ordinal))
-                return line[5..].Trim();
-        return null;
+        private readonly byte[] _buffer = new byte[8192];
+        private readonly ArrayBufferWriter<byte> _line = new();
+        private int _position, _length, _received;
+        private bool _first = true, _skipLf;
+
+        internal async ValueTask<string?> ReadDataAsync(CancellationToken token)
+        {
+            while (await ReadLineAsync(token).ConfigureAwait(false))
+            {
+                var line = _line.WrittenSpan;
+                if (_first && line.StartsWith("\uFEFF"u8)) line = line[3..];
+                _first = false;
+                if (line.StartsWith("data:"u8))
+                    return Encoding.UTF8.GetString(line[5..]).Trim();
+            }
+            return null;
+        }
+
+        private async ValueTask<bool> ReadLineAsync(CancellationToken token)
+        {
+            _line.Clear();
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                if (_position == _length)
+                {
+                    _length = await stream.ReadAsync(_buffer, token).ConfigureAwait(false);
+                    _position = 0;
+                    if (_length == 0) return _line.WrittenCount > 0;
+                    _received += _length;
+                    if (_received > MaximumStreamBytes) throw new AiException(AiFailure.Response);
+                }
+                if (_skipLf)
+                {
+                    _skipLf = false;
+                    if (_buffer[_position] == (byte)'\n' && ++_position == _length) continue;
+                }
+                var remaining = _buffer.AsSpan(_position, _length - _position);
+                var separator = remaining.IndexOfAny((byte)'\r', (byte)'\n');
+                var count = separator < 0 ? remaining.Length : separator;
+                if (count > MaximumEventBytes - _line.WrittenCount) throw new AiException(AiFailure.Response);
+                _line.Write(remaining[..count]);
+                _position += count;
+                if (separator < 0) continue;
+                _skipLf = _buffer[_position++] == (byte)'\r';
+                return true;
+            }
+        }
     }
 
     private static JsonDocument ReadStreamDocument(string payload)

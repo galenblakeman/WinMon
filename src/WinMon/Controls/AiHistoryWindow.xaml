@@ -9,14 +9,22 @@
     Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}">
     <Grid Margin="16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ListBox x:Name="Chats" Style="{StaticResource SettingsNavigation}"
-                 VirtualizingPanel.ScrollUnit="Pixel"
+        <ListBox x:Name="Chats" Grid.Row="1" Background="Transparent" BorderThickness="0"
                  AutomationProperties.Name="{Binding [AiChatHistory], Source={x:Static resources:Strings.Text}}"
                  PreviewKeyDown="OnChatKeyDown">
+            <ListBox.Template>
+                <ControlTemplate TargetType="ListBox">
+                    <ScrollViewer x:Name="HistoryScroll" CanContentScroll="False" Focusable="False"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ListBox.Template>
             <ListBox.GroupStyle>
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
@@ -82,16 +90,16 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <StackPanel Margin="12" VerticalAlignment="Top">
+        <StackPanel x:Name="HistoryStatus" Margin="0,0,0,8" Visibility="Collapsed">
             <TextBlock x:Name="Status" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
                        AutomationProperties.LiveSetting="Polite" IsHitTestVisible="False" />
             <Button x:Name="RetryHistory" HorizontalAlignment="Left" Visibility="Collapsed" Margin="0,8,0,0"
                     Content="{Binding [AiRetryHistory], Source={x:Static resources:Strings.Text}}"
                     Click="OnRetry" />
         </StackPanel>
-        <TextBlock x:Name="Retention" Grid.Row="1" Margin="0,8,0,0"
+        <TextBlock x:Name="Retention" Grid.Row="2" Margin="0,8,0,0"
                    TextWrapping="Wrap" Foreground="{DynamicResource Muted}" />
-        <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
+        <DockPanel Grid.Row="3" Margin="0,12,0,0" LastChildFill="False">
             <Button x:Name="ClearHistory" DockPanel.Dock="Left" IsEnabled="False"
                     Content="{Binding [AiClearHistory], Source={x:Static resources:Strings.Text}}"
                     local:ButtonIcon.Data="{x:Static local:ButtonIcon.Cancel}" Click="OnClear" />

@@ -52,7 +52,7 @@ internal static class ActivityCommands
         ReportCommand.SetAction(command, error, async (result, token) =>
         {
             var frames = await HeadlessCapture.CollectAsync(
-                platform.CreateSource, platform.IdentityPolicy,
+                platform.CreateSource,
                 result.GetValue(duration), samplingClock, token);
             var samples = new ActivitySamples(name, frames[0].Full.Timestamp);
             foreach (var frame in frames.Skip(1)) samples.Add(frame);
