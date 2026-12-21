@@ -38,7 +38,9 @@ internal static class AiAppPorts
         }
         if (frame.PartiallyAvailable) lines.Add(Strings.ConnectionsPartial);
 
-        var rows = frame.Connections.Where(row => processes.Any(process => Owns(process, row))).ToArray();
+        var owners = processes.ToLookup(process => process.ProcessId);
+        var rows = frame.Connections.Where(row => owners[row.ProcessId].Any(process => SameLifetime(process, row)))
+            .ToArray();
         var listeners = rows.Where(row => row.Protocol == TransportProtocol.Udp || row.State == TcpState.Listen)
             .GroupBy(row => (row.Protocol, row.LocalEndpoint.Port))
             .OrderBy(group => group.Key.Protocol).ThenBy(group => group.Key.Port)
@@ -59,7 +61,6 @@ internal static class AiAppPorts
     }
 
     // A PID reused after the sample has a different start time; a row without one is taken at its PID.
-    private static bool Owns(ProcessUsage process, NetworkConnection row) =>
-        row.ProcessId == process.ProcessId &&
-        (row.ProcessCreationTicks is not { } ticks || process.CreationTicks <= 0 || ticks == process.CreationTicks);
+    private static bool SameLifetime(ProcessUsage process, NetworkConnection row) =>
+        row.ProcessCreationTicks is not { } ticks || process.CreationTicks <= 0 || ticks == process.CreationTicks;
 }

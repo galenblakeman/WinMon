@@ -49,6 +49,25 @@ public sealed class AiAppPortsTests
     }
 
     [Test]
+    public void MatchesCandidateLifetimesAndIgnoresUnrelatedEndpoints()
+    {
+        var sample = Sample(new(41, 1, "Codex", 0), new(41, 2, "Codex", 0), new(42, 0, "Codex", 0));
+        var unrelated = Enumerable.Range(1000, 2000).Select(pid =>
+            new NetworkConnection(pid, 2, TransportProtocol.Udp, new(IPAddress.Loopback, 51000)));
+        NetworkConnection[] endpoints =
+        [
+            new(41, 2, TransportProtocol.Udp, new(IPAddress.Loopback, 51001)),
+            new(41, null, TransportProtocol.Udp, new(IPAddress.Loopback, 51002)),
+            new(42, 9, TransportProtocol.Udp, new(IPAddress.Loopback, 51003)),
+            new(41, 3, TransportProtocol.Udp, new(IPAddress.Loopback, 51004))
+        ];
+
+        Assert.That(AiAppPorts.Read("Codex", null, sample, Frame([.. unrelated, .. endpoints]), Now),
+            Does.Contain("UDP 51001 · PID 41").And.Contain("UDP 51002 · PID 41").And.Contain("UDP 51003 · PID 42")
+                .And.Not.Contain("UDP 51000").And.Not.Contain("UDP 51004"));
+    }
+
+    [Test]
     public void SaysWhenTheAppHasNoListenersOrIsNotRunning()
     {
         var sample = Sample(new ProcessUsage(41, 1, "Codex", 0));
