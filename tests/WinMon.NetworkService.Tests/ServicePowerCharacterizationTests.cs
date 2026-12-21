@@ -11,12 +11,10 @@ namespace WinMon.NetworkService.Tests;
 [Category("Integration")]
 public sealed class ServicePowerCharacterizationTests
 {
-    [TestCase(false, false)]
-    [TestCase(false, true)]
-    [TestCase(true, false)]
-    public async Task MissingManagerOrLifetimeAcknowledgesPowerWithoutTouchingTheCollector(bool manager, bool lifetime)
+    [Test]
+    public async Task UnstartedHostAcknowledgesPowerWithoutTouchingTheCollector()
     {
-        await using var f = new Host(manager, lifetime);
+        await using var f = new Host(started: false);
         await f.Subscribe();
         var generation = f.Manager.Snapshot(Host.Sid).Generation;
         Assert.That(f.Power(PowerBroadcastStatus.Suspend), Is.True);
@@ -201,7 +199,7 @@ public sealed class ServicePowerCharacterizationTests
             Assert.That(f.Power(PowerBroadcastStatus.ResumeAutomatic), Is.True);
             await f.DrainPower();
             listener.Flush();
-            Assert.That(output.ToString(), Does.Contain("Network collector power transition failed:")
+            Assert.That(output.ToString(), Does.Contain("Network service power transition failed:")
                 .And.Contain(f.NextStartError.Message));
             Assert.That(f.Created, Has.Count.EqualTo(2));
             Assert.That(f.Created[1].Stops, Is.EqualTo(1));
@@ -233,7 +231,6 @@ public sealed class ServicePowerCharacterizationTests
 
     private sealed class Host : IAsyncDisposable
     {
-        private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic;
         internal const string Sid = "S-1-5-21-power-test";
         internal readonly NetworkMonitoringService Service = new();
         internal readonly CancellationTokenSource Lifetime = new();
@@ -246,10 +243,7 @@ public sealed class ServicePowerCharacterizationTests
         internal readonly Func<PowerBroadcastStatus, bool> Power;
         internal readonly Action Stop;
 
-        private static readonly FieldInfo PowerTransition =
-            typeof(NetworkMonitoringService).GetField("_powerTransition", Members)!;
-
-        internal Host(bool manager = true, bool lifetime = true)
+        internal Host(bool started = true)
         {
             Token = Lifetime.Token;
             Manager = new([Sid], () =>
@@ -258,12 +252,12 @@ public sealed class ServicePowerCharacterizationTests
                 Created.Add(collector);
                 return collector;
             });
+            if (started) Service.Host.Attach(Manager, Lifetime, Task.CompletedTask);
+            // OnPowerEvent and OnStop are protected ServiceBase overrides.
+            const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
             var type = typeof(NetworkMonitoringService);
-            type.GetField("_collectors", Members)!.SetValue(Service, manager ? Manager : null);
-            type.GetField("_lifetime", Members)!.SetValue(Service, lifetime ? Lifetime : null);
-            type.GetField("_run", Members)!.SetValue(Service, Task.CompletedTask);
-            Power = type.GetMethod("OnPowerEvent", Members)!.CreateDelegate<Func<PowerBroadcastStatus, bool>>(Service);
-            Stop = type.GetMethod("OnStop", Members)!.CreateDelegate<Action>(Service);
+            Power = type.GetMethod("OnPowerEvent", members)!.CreateDelegate<Func<PowerBroadcastStatus, bool>>(Service);
+            Stop = type.GetMethod("OnStop", members)!.CreateDelegate<Action>(Service);
         }
 
         internal async Task Subscribe()
@@ -273,7 +267,7 @@ public sealed class ServicePowerCharacterizationTests
 
         internal Task DrainPower()
         {
-            return ((Task)PowerTransition.GetValue(Service)!).WaitAsync(TimeSpan.FromSeconds(5));
+            return Service.Host.PowerTransition.WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         public async ValueTask DisposeAsync()
