@@ -10,7 +10,7 @@ public sealed class HeadlessOwnershipTests
     [Test]
     public async Task BoundedReportDrainsInOrderAndStopsItsSourceAndTraffic()
     {
-        var source = new Source();
+        var source = new FakeFrameSource(0.005);
         var traffic = new Traffic();
         var observed = new List<DateTimeOffset>();
         var result = await HeadlessReportRunner.RunAsync(() => source, ProcessIdentityPolicy.ExactPaths, 8,
@@ -34,7 +34,7 @@ public sealed class HeadlessOwnershipTests
     [Test]
     public async Task BoundedReportPropagatesCallerCancellationAfterClosingSource()
     {
-        var source = new Source();
+        var source = new FakeFrameSource(0.005);
         using var stop = new CancellationTokenSource();
         var task = HeadlessReportRunner.RunAsync(() => source, ProcessIdentityPolicy.ExactPaths, 8, null,
             (_, _) =>
@@ -51,7 +51,7 @@ public sealed class HeadlessOwnershipTests
     [Test]
     public async Task UnboundedReportPropagatesTrafficFaultAndDisposesBothWorkers()
     {
-        var source = new Source();
+        var source = new FakeFrameSource(0.005);
         var failure = new IOException("Traffic stopped unexpectedly.");
         var trafficExit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var traffic = new Traffic(run: _ => trafficExit.Task);
@@ -72,7 +72,7 @@ public sealed class HeadlessOwnershipTests
     public void UnboundedReportPropagatesSamplingFaultWithoutAFirstFrame()
     {
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        var report = HeadlessReportRunner.RunAsync(() => new Source(), ProcessIdentityPolicy.ExactPaths, 8, null,
+        var report = HeadlessReportRunner.RunAsync(() => new FakeFrameSource(0.005), ProcessIdentityPolicy.ExactPaths, 8, null,
             (_, _) => false, stop.Token, interval: TimeSpan.Zero);
 
         Assert.That(async () => await report.WaitAsync(TimeSpan.FromSeconds(3)),
@@ -82,7 +82,7 @@ public sealed class HeadlessOwnershipTests
     [Test]
     public async Task WatchOwnsTrafficSwitchAndIdempotentStopWhileDeliveringSamples()
     {
-        var source = new Source();
+        var source = new FakeFrameSource(0.005);
         var traffic = new Traffic();
         var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var observations = 0;
@@ -123,7 +123,7 @@ public sealed class HeadlessOwnershipTests
         var second = CreateTraffic();
         var subscriptions = new Queue<Traffic>([first, second]);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await using var watch = new HeadlessWatchRuntime(() => new Source(), ProcessIdentityPolicy.ExactPaths,
+        await using var watch = new HeadlessWatchRuntime(() => new FakeFrameSource(0.005), ProcessIdentityPolicy.ExactPaths,
             () => new SamplingOptions(), action => action(), deadline.Token,
             () => subscriptions.Dequeue(), interval: TimeSpan.FromMilliseconds(5));
         watch.Start(true);
@@ -136,22 +136,6 @@ public sealed class HeadlessOwnershipTests
 
         await watch.StopAsync().WaitAsync(TimeSpan.FromSeconds(3));
         Assert.That(second.Disposed, Is.True);
-    }
-
-    private sealed class Source : IFrameSource
-    {
-        public int Captures { get; private set; }
-        public bool Disposed { get; private set; }
-
-        public CapturedFrame Capture(SamplingOptions options)
-        {
-            Captures++;
-            return new CapturedFrame(new MonitorSample(DateTimeOffset.UtcNow, 20, [], 0)
-                { IntervalSeconds = 0.005 });
-        }
-
-        public void Reset() { }
-        public void Dispose() => Disposed = true;
     }
 
     private sealed class Traffic(Func<CancellationToken, Task>? run = null, bool useRunToken = true) : IHeadlessTraffic

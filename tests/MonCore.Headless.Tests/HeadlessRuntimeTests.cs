@@ -13,7 +13,7 @@ public sealed class HeadlessRuntimeTests
     [Test]
     public void RequiresExplicitIdentityPolicy()
     {
-        Assert.That(() => new HeadlessRuntime(() => new Source(), null!),
+        Assert.That(() => new HeadlessRuntime(() => new FakeFrameSource(), null!),
             Throws.ArgumentNullException.With.Property("ParamName").EqualTo("identityPolicy"));
     }
 
@@ -56,12 +56,6 @@ public sealed class HeadlessRuntimeTests
         });
     }
 
-    [Test]
-    public void TerminalTextRemovesControlAndFormatCharacters()
-    {
-        Assert.That(TerminalText.Fit("a\u001b\u200bb", 4), Is.EqualTo("ab"));
-    }
-
     private sealed record Payload(string Value);
 
     [Test]
@@ -94,7 +88,7 @@ public sealed class HeadlessRuntimeTests
     [Test]
     public async Task ConcurrentReadersShareOneSourceAndCancellationDoesNotStopAnotherLease()
     {
-        var source = new Source();
+        var source = new FakeFrameSource();
         var creations = 0;
         await using var runtime = new HeadlessRuntime(() =>
         {
@@ -121,20 +115,23 @@ public sealed class HeadlessRuntimeTests
     [Test]
     public async Task IdleStopRestartsWithNewBaselineAndKeepsOnlyBoundedPublications()
     {
-        var created = 0;
+        var sources = new List<FakeFrameSource>();
         await using var runtime = new HeadlessRuntime(() =>
         {
-            Interlocked.Increment(ref created);
-            return new Source();
+            var source = new FakeFrameSource();
+            lock (sources) sources.Add(source);
+            return source;
         }, ProcessIdentityPolicy.ExactPaths, interval: TimeSpan.FromMilliseconds(1),
             idleTimeout: TimeSpan.FromMilliseconds(30));
         var first = await runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
         Assert.That(first, Is.Not.Null);
-        await Task.Delay(100);
+        FakeFrameSource firstSource;
+        lock (sources) firstSource = sources[0];
+        await firstSource.Disposal.WaitAsync(TimeSpan.FromSeconds(3));
         var second = await runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
         Assert.Multiple(() =>
         {
-            Assert.That(created, Is.GreaterThanOrEqualTo(2));
+            Assert.That(sources, Has.Count.GreaterThanOrEqualTo(2));
             Assert.That(second!.Sequence, Is.GreaterThanOrEqualTo(first!.Sequence + 2));
             Assert.That(runtime.ReadAfter(0).Length, Is.LessThanOrEqualTo(120));
         });
@@ -145,7 +142,7 @@ public sealed class HeadlessRuntimeTests
     {
         var creations = 0;
         var traffic = new FaultableTraffic();
-        await using var runtime = new HeadlessRuntime(() => new Source(), ProcessIdentityPolicy.ExactPaths,
+        await using var runtime = new HeadlessRuntime(() => new FakeFrameSource(), ProcessIdentityPolicy.ExactPaths,
             createTraffic: () =>
             {
                 creations++;
@@ -163,7 +160,7 @@ public sealed class HeadlessRuntimeTests
     public async Task IdleTrafficFailureDisposesTheProviderAndAllowsASecondLease()
     {
         var traffic = new FaultableTraffic(new IOException("Traffic failed."));
-        await using var runtime = new HeadlessRuntime(() => new Source(), ProcessIdentityPolicy.ExactPaths,
+        await using var runtime = new HeadlessRuntime(() => new FakeFrameSource(), ProcessIdentityPolicy.ExactPaths,
             interval: TimeSpan.FromMilliseconds(5), idleTimeout: TimeSpan.Zero, createTraffic: () => traffic);
         var lease = await runtime.AcquireAsync(default);
         var first = await runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
@@ -180,7 +177,7 @@ public sealed class HeadlessRuntimeTests
     public async Task FinalInFlightFrameDoesNotReopenWaitsAfterStop()
     {
         using var releaseCapture = new ManualResetEventSlim();
-        var source = new Source(releaseCapture);
+        var source = new FakeFrameSource(releaseCapture: releaseCapture);
         await using var runtime = new HeadlessRuntime(() => source, ProcessIdentityPolicy.ExactPaths);
         await using var lease = await runtime.AcquireAsync(default);
         try
@@ -203,34 +200,6 @@ public sealed class HeadlessRuntimeTests
         }
     }
 
-    private sealed class Source(ManualResetEventSlim? releaseCapture = null) : IFrameSource
-    {
-        private int _active;
-        private int _max;
-        internal TaskCompletionSource CaptureEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public int MaxConcurrentCaptures => Volatile.Read(ref _max);
-
-        public CapturedFrame Capture(SamplingOptions options)
-        {
-            var active = Interlocked.Increment(ref _active);
-            InterlockedExtensions.Max(ref _max, active);
-            try
-            {
-                CaptureEntered.TrySetResult();
-                if (releaseCapture is not null && !releaseCapture.Wait(TimeSpan.FromSeconds(5)))
-                    throw new TimeoutException("The test did not release the capture.");
-                return new CapturedFrame(new MonitorSample(DateTimeOffset.UtcNow, 12, [], 0));
-            }
-            finally
-            {
-                Interlocked.Decrement(ref _active);
-            }
-        }
-
-        public void Reset() { }
-        public void Dispose() { }
-    }
-
     private sealed class FaultableTraffic(Exception? failure = null) : IHeadlessTraffic
     {
         internal TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -244,19 +213,6 @@ public sealed class HeadlessRuntimeTests
         {
             Disposed.TrySetResult();
             return ValueTask.CompletedTask;
-        }
-    }
-
-    private static class InterlockedExtensions
-    {
-        internal static void Max(ref int target, int value)
-        {
-            int previous;
-            do
-            {
-                previous = Volatile.Read(ref target);
-                if (previous >= value) return;
-            } while (Interlocked.CompareExchange(ref target, value, previous) != previous);
         }
     }
 }

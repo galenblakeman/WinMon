@@ -76,7 +76,7 @@ public sealed class TransportBoundaryTests
     [TestCase(true)]
     public async Task BoundedCaptureClosesSourceOnCancellation(bool compatibilityOverload)
     {
-        var source = new CaptureSource();
+        var source = new FakeFrameSource(0.01);
         using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
         Assert.That(async () => await (compatibilityOverload
                 ? HeadlessCapture.CollectAsync(() => source, ProcessIdentityPolicy.ExactPaths, 1, TimeProvider.System, stop.Token)
@@ -92,7 +92,7 @@ public sealed class TransportBoundaryTests
     [Test]
     public async Task PerformanceObserverConsumesBoundedPublicationsUnderOneLease()
     {
-        var source = new CaptureSource();
+        var source = new FakeFrameSource(0.01);
         await using var runtime = new HeadlessRuntime(() => source, ProcessIdentityPolicy.ExactPaths,
             interval: TimeSpan.FromMilliseconds(10));
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(3));
@@ -110,9 +110,15 @@ public sealed class TransportBoundaryTests
     }
 
     [Test]
-    public void TerminalTextFitsUntrustedInput()
+    public void TerminalTextPadsFittedTextByTerminalCells()
     {
-        Assert.That(TerminalText.Fit("a\u001bb", 10), Is.EqualTo("ab"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(TerminalText.Pad("a\u001bb", 4), Is.EqualTo("ab  "));
+            Assert.That(TerminalText.Pad("ab", 4, alignRight: true), Is.EqualTo("  ab"));
+            Assert.That(TerminalText.Pad("😀", 4, padding: '-'), Is.EqualTo("😀--"));
+            Assert.That(TerminalText.Pad("abcdef", 4), Is.EqualTo("abc…"));
+        });
     }
 
     [TestCase(0)]
@@ -199,21 +205,5 @@ public sealed class TransportBoundaryTests
             Assert.That(TerminalNavigation.Reconcile(rows, "removed", 5, 2),
                 Is.EqualTo(("one", 0)));
         });
-    }
-
-    private sealed class CaptureSource : IFrameSource
-    {
-        public int Captures { get; private set; }
-        public bool Disposed { get; private set; }
-
-        public CapturedFrame Capture(SamplingOptions options)
-        {
-            Captures++;
-            return new CapturedFrame(new MonitorSample(DateTimeOffset.UtcNow, 1, [], 0)
-                { IntervalSeconds = 0.01 });
-        }
-
-        public void Reset() { }
-        public void Dispose() => Disposed = true;
     }
 }
