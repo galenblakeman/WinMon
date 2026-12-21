@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Security;
-using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using MonCore.Windows.Diagnostics;
@@ -284,28 +283,8 @@ internal sealed class NetworkSetupBroker
 
     private void Extract(string root, CancellationToken token)
     {
-        using var identity = WindowsIdentity.GetCurrent();
-        var sid = identity.User ?? throw new UnauthorizedAccessException("Missing requester identity.");
-        var security = new DirectorySecurity();
-        security.SetAccessRuleProtection(true, false);
-        foreach (var allowed in new[]
-                 {
-                     sid, new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
-                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null)
-                 })
-            security.AddAccessRule(new FileSystemAccessRule(allowed, FileSystemRights.FullControl,
-                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None,
-                AccessControlType.Allow));
-        FileSystemAclExtensions.CreateDirectory(security, root);
-        foreach (var asset in _collection ? CollectionAssets : Assets)
-        {
-            token.ThrowIfCancellationRequested();
-            using var source = typeof(NetworkSetupBroker).Assembly.GetManifestResourceStream(asset.Resource)
-                               ?? throw new InvalidDataException("Missing signed network setup asset.");
-            using var destination = new FileStream(Path.Combine(root, asset.File), FileMode.CreateNew, FileAccess.Write,
-                FileShare.None);
-            source.CopyTo(destination);
-        }
+        SetupPackageExtraction.Extract(typeof(NetworkSetupBroker).Assembly, _collection ? CollectionAssets : Assets,
+            root, "Missing signed network setup asset.", token);
     }
 }
 
