@@ -1,0 +1,28 @@
+<Project>
+  <!-- Shared by the three elevated setup helpers: NativeAOT, self-contained, single-file and warnings as errors. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ApplicationManifest>$(MSBuildThisFileDirectory)WinMon.NetworkSetup/app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishAot>true</PublishAot>
+    <PublishSingleFile>true</PublishSingleFile>
+    <StripSymbols>true</StripSymbols>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(MSBuildProjectName).Tests" />
+    <Compile Include="$(MSBuildThisFileDirectory)MonCore.Windows/Monitoring/NetworkSetupWire.cs" Link="NetworkSetupWire.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MonCore.Windows/Monitoring/NetworkSetupPackage.cs" Link="NetworkSetupPackage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MonCore.Windows/Monitoring/ProtectedServiceEndpoint.cs" Link="ProtectedServiceEndpoint.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MonCore.Windows/Monitoring/BackgroundCollection.cs" Link="BackgroundCollection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MonCore.Windows/Monitoring/ServiceSetupBatchWire.cs" Link="ServiceSetupBatchWire.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MonCore.Windows/Diagnostics/LogDirectories.cs" Link="Diagnostics/LogDirectories.cs" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)WinMon/Updates/update-public-key.pem" Link="update-public-key.pem" LogicalName="WinMon.NetworkSetupPublicKey" />
+  </ItemGroup>
+</Project>
