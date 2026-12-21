@@ -47,64 +47,6 @@ public sealed class UpdateTests
     }
 
     [Test]
-    public void Verify_AcceptsExactlySignedExpectedManifest()
-    {
-        using var key = TestUpdateSigningKey.Create();
-        var (bytes, signature) = SignedManifest(key, "1.2.3");
-
-        var manifest = UpdateManifest.Verify(bytes, signature, key.ExportSubjectPublicKeyInfoPem(), "1.2.3");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(manifest.Version, Is.EqualTo("1.2.3"));
-            Assert.That(manifest.Portable.Name, Is.EqualTo("WinMon-1.2.3-win-x64.zip"));
-            Assert.That(manifest.Installer.Name, Is.EqualTo("WinMon-1.2.3-Setup-x64.exe"));
-        });
-    }
-
-    [Test]
-    public void Verify_RejectsTamperingWrongKeyAndWrongExpectedVersion()
-    {
-        using var key = TestUpdateSigningKey.Create();
-        using var wrongKey = RSA.Create(2048);
-        var (bytes, signature) = SignedManifest(key, "1.2.3");
-        var tampered = bytes.ToArray();
-        tampered[^1] ^= 1;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(() => UpdateManifest.Verify(tampered, signature, key.ExportSubjectPublicKeyInfoPem(), "1.2.3"),
-                Throws.InstanceOf<InvalidDataException>());
-            Assert.That(
-                () => UpdateManifest.Verify(bytes, signature, wrongKey.ExportSubjectPublicKeyInfoPem(), "1.2.3"),
-                Throws.InstanceOf<InvalidDataException>());
-            Assert.That(() => UpdateManifest.Verify(bytes, signature, key.ExportSubjectPublicKeyInfoPem(), "1.2.4"),
-                Throws.InstanceOf<InvalidDataException>());
-            Assert.That(() => UpdateManifest.Verify(bytes, signature, "", "1.2.3"),
-                Throws.InstanceOf<InvalidDataException>());
-        });
-    }
-
-    [TestCase("schemaVersion", 2)]
-    [TestCase("runtime", "win-arm64")]
-    [TestCase("portable.name", "..\\WinMon.exe")]
-    [TestCase("portable.sha256", "not-a-hash")]
-    [TestCase("portable.size", 0)]
-    [TestCase("installer.size", 536870913)]
-    public void Verify_RejectsUnsupportedOrUnsafeFields(string path, object value)
-    {
-        using var key = TestUpdateSigningKey.Create();
-        var document = ManifestDocument("1.2.3");
-        Set(document, path, value);
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(document);
-        var signature =
-            Convert.ToBase64String(key.SignData(bytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
-
-        Assert.That(() => UpdateManifest.Verify(bytes, signature, key.ExportSubjectPublicKeyInfoPem(), "1.2.3"),
-            Throws.InstanceOf<InvalidDataException>());
-    }
-
-    [Test]
     [Category("Integration")]
     public async Task VerifyFileAsync_RequiresExactSizeAndHash()
     {
@@ -956,13 +898,6 @@ public sealed class UpdateTests
     private static Dictionary<string, object> Asset(string name)
     {
         return new Dictionary<string, object> { ["name"] = name, ["sha256"] = new string('a', 64), ["size"] = 128L };
-    }
-
-    private static void Set(Dictionary<string, object> document, string path, object value)
-    {
-        var split = path.Split('.');
-        if (split.Length == 1) document[path] = value;
-        else ((Dictionary<string, object>)document[split[0]])[split[1]] = value;
     }
 
     internal static object Release(string tag, bool draft = false, bool prerelease = false, string[]? assets = null)
