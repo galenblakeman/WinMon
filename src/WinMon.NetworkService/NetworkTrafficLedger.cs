@@ -47,7 +47,8 @@ internal sealed class NetworkTrafficLedger
 
     internal long EarliestEventQpc { get; private set; }
 
-    internal bool Register(int processId, long creationTicks, string ownerSid, long startedQpc)
+    internal bool Register(int processId, long creationTicks, string ownerSid, long startedQpc,
+        string? imagePath = null)
     {
         ValidateIdentity(processId, creationTicks, ownerSid, startedQpc);
         Prune(startedQpc);
@@ -79,7 +80,7 @@ internal sealed class NetworkTrafficLedger
             RecordTombstone(processId, startedQpc, active.CreationTicks);
         }
 
-        var lifetime = new Lifetime(processId, creationTicks, ownerSid, startedQpc);
+        var lifetime = new Lifetime(processId, creationTicks, ownerSid, startedQpc) { ImagePath = imagePath };
         _active.Add(processId, lifetime);
         _lifetimes.Add(lifetime);
         if (!_lifetimesByProcess.TryGetValue(processId, out var processLifetimes))
@@ -215,8 +216,12 @@ internal sealed class NetworkTrafficLedger
             ? _lifetimes.ToArray()
             : _lifetimes
                 .Where(lifetime => string.Equals(lifetime.OwnerSid, ownerSid, StringComparison.Ordinal)).ToArray();
+        // Only the all-process view names owners and paths; an account's own view stays as it was.
         var rows = owned.Where(lifetime => lifetime.ReceivedBytes != 0 || lifetime.SentBytes != 0)
-            .Select(lifetime => lifetime.Snapshot(windowStart, windowEnd, ratesAvailable, _frequency))
+            .Select(lifetime => lifetime.Snapshot(windowStart, windowEnd, ratesAvailable, _frequency) is var row &&
+                                ownerSid is null
+                ? row with { OwnerSid = lifetime.OwnerSid, ImagePath = lifetime.ImagePath }
+                : row)
             .OrderBy(row => row.ProcessId).ThenBy(row => row.CreationTicks).ToArray();
         var flowQuality = quality;
         if (owned.Any(lifetime => lifetime.FlowCapacityExceeded))
@@ -344,6 +349,7 @@ internal sealed class NetworkTrafficLedger
         internal int ProcessId { get; } = processId;
         internal long CreationTicks { get; } = creationTicks;
         internal string OwnerSid { get; } = ownerSid;
+        internal string? ImagePath { get; init; }
         internal long StartedQpc { get; } = startedQpc;
         internal long? EndedQpc { get; set; }
         internal long ReceivedBytes { get; private set; }

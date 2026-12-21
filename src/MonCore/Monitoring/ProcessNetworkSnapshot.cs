@@ -60,6 +60,9 @@ public sealed record ProcessNetworkReading(
     public string? ImagePath { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public Guid ExecutableUuid { get; init; }
+    /// <summary>The owning account, sent only in all-process snapshots so a machine-wide reader can keep accounts apart.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? OwnerSid { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool? IsCurrent { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

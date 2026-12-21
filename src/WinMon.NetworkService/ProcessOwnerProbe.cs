@@ -41,7 +41,7 @@ internal static class ProcessOwnerProbe
             {
                 var sid = identity.User?.Value;
                 if (string.IsNullOrWhiteSpace(sid)) return false;
-                owner = new ProcessOwner(processId, creation, sid);
+                owner = new ProcessOwner(processId, creation, sid, ReadImagePath(process));
                 return true;
             }
         }
@@ -50,6 +50,20 @@ internal static class ProcessOwnerProbe
             return false;
         }
     }
+
+    private static string? ReadImagePath(SafeProcessHandle process)
+    {
+        var buffer = new char[32768];
+        var length = buffer.Length;
+        return QueryFullProcessImageName(process, 0, buffer, ref length) && length > 0
+            ? new string(buffer, 0, length)
+            : null;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool QueryFullProcessImageName(SafeProcessHandle process, int flags, char[] name,
+        ref int size);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit,
@@ -66,7 +80,7 @@ internal static class ProcessOwnerProbe
         OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
 }
 
-internal sealed record ProcessOwner(int ProcessId, long CreationTicks, string Sid);
+internal sealed record ProcessOwner(int ProcessId, long CreationTicks, string Sid, string? ImagePath = null);
 
 internal enum ProcessCreationStatus
 {

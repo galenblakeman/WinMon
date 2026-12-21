@@ -42,6 +42,24 @@ public sealed class NetworkTrafficLedgerTests
     }
 
     [Test]
+    public void AllProcessesSnapshot_NamesOwnersAndPathsThatTheAccountViewOmits()
+    {
+        var ledger = NewLedger();
+        Assert.That(ledger.Register(42, 100, Owner, 0, @"C:\Apps\browser.exe"), Is.True);
+        Assert.That(ledger.Add(42, 10, 10, false, 100), Is.True);
+
+        var scoped = ledger.Snapshot(Owner, 100).Processes.Single();
+        var all = ledger.SnapshotAllProcesses(100).Processes.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(scoped.OwnerSid, Is.Null);
+            Assert.That(scoped.ImagePath, Is.Null);
+            Assert.That(all.OwnerSid, Is.EqualTo(Owner));
+            Assert.That(all.ImagePath, Is.EqualTo(@"C:\Apps\browser.exe"));
+        });
+    }
+
+    [Test]
     public void AllProcessesSnapshot_IncludesLocalSystemOnlyWithinTheCollectionScope()
     {
         var ledger = NewLedger();

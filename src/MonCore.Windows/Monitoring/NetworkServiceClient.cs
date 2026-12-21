@@ -158,6 +158,7 @@ public sealed class NetworkServiceClient : INetworkTrafficConnection
                snapshot.Processes.Any(reading =>
                    reading is null || reading.ProcessId <= 0 || reading.CreationTicks <= 0 ||
                    reading.ReceivedBytes < 0 || reading.SentBytes < 0 ||
+                   reading.OwnerSid is { Length: 0 or > 184 } || reading.ImagePath is { Length: 0 or > 32767 } ||
                    (reading.ReceiveBytesPerSecond is { } receive &&
                     (!double.IsFinite(receive) || receive < 0)) ||
                    (reading.SendBytesPerSecond is { } send &&

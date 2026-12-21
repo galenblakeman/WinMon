@@ -474,7 +474,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             return _ledger.HasExitedLifetime(processId, eventQpc);
         }
 
-        if (!_ledger.Register(processId, owner.CreationTicks, owner.Sid, createdQpc))
+        if (!_ledger.Register(processId, owner.CreationTicks, owner.Sid, createdQpc, owner.ImagePath))
             return _ledger.HasExitedLifetime(processId, eventQpc);
         _owners[processId] = new(owner.CreationTicks, createdQpc, verifiedQpc);
         _rejectedUntil.Remove(processId);
