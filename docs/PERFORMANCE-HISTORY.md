@@ -1,5 +1,18 @@
 # WinMon performance history
 
+## Detached metric-brush benchmark startup (December 21, 2026)
+
+Compared five alternating runs per harness on the same Release `WinMon.dll` with .NET SDK 10.0.405. Each `--metric-brush-only --without-logging` run executed the same seven fixed chart cases. Case names, drawing checks and raw pixel hashes matched, and the paired PNG exports were byte-identical. The detached harness applies the normal startup palette with no dashboard or collector. It also skips building the unused 600-frame synthetic history.
+
+| Workload | Before | After |
+| --- | ---: | ---: |
+| Complete seven-case run, median wall seconds | 12.415 | 8.196 |
+| Overlay, median managed bytes per render | 32,926 | 32,424 |
+| Tile 5, median managed bytes per render | 6,864 | 6,536 |
+| Tile 5, median wall seconds between the last two PNG writes | 0.742 | 0.457 |
+
+Whole-run wall time fell 34%. The cycle-calibrated per-render medians ranged from a 1.6% decrease to a 14.8% increase across the seven cases. The largest difference was tile 5, from 0.463 to 0.532 ms, while the elapsed interval between its neighboring PNG writes fell on every detached run. That interval includes warm-up, timed batches, garbage collection and image export. The comparison establishes shorter harness startup and identical rendering output. It leaves per-render latency unresolved. Raw results are under `artifacts/ponytail-2026/metric-repeat`.
+
 ## MonCore archive streaming and rolling usage aggregation (December 21, 2026)
 
 A .NET 10.0.405 Release probe compared commit `44ad760d` with the updated MonCore assembly in separate processes. It reused identical fixture files and verified 1,440 restored trend buckets and 512 distinct query results. The rolling fixture holds 1,440 minutes of 512 app totals. The table reports medians from seven GC-separated observations after two warm-ups for each operation. The query was timed separately on the already-loaded archive.
