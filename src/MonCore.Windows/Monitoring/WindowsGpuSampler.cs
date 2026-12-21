@@ -28,6 +28,7 @@ internal sealed class WindowsGpuSampler : IDisposable
     // About 600 instance names repeat every second. Each is parsed once and reused while the instance exists.
     private Dictionary<string, EngineInstance?> _instances = new(StringComparer.Ordinal);
     private Dictionary<string, EngineInstance?> _nextInstances = new(StringComparer.Ordinal);
+    private readonly List<EngineReading> _readings = [];
     private readonly EngineAggregation _aggregation = new();
     private static readonly SearchValues<char> DecimalDigits = SearchValues.Create("0123456789");
     private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789abcdefABCDEF");
@@ -78,7 +79,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             var counters = _readStressCounters is null
                 ? ReadCounters(_counter, _instances, _engineBuffer ??= new())
                 : new ArraySegment<EngineCounter>(_readStressCounters());
-            var readings = Parse(counters, _instances, _nextInstances);
+            var readings = Parse(counters, _instances, _nextInstances, _readings);
             (_instances, _nextInstances) = (_nextInstances, _instances);
             if (deviceId is not null || includeGpuDeviceIdentity) RefreshDevices(deviceId);
             var device = deviceId is null
@@ -153,7 +154,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             var counters = _readStressCounters is null
                 ? ReadCounters(_counter, _instances, _engineBuffer ??= new())
                 : new ArraySegment<EngineCounter>(_readStressCounters());
-            var readings = Parse(counters, _instances, _nextInstances);
+            var readings = Parse(counters, _instances, _nextInstances, _readings);
             (_instances, _nextInstances) = (_nextInstances, _instances);
             readings.RemoveAll(reading => !string.Equals(reading.Instance.EngineType, "3D",
                 StringComparison.OrdinalIgnoreCase));
@@ -200,11 +201,14 @@ internal sealed class WindowsGpuSampler : IDisposable
     /// <param name="counters">Values from one collection.</param>
     /// <param name="previous">Names parsed in the last pass, reused when they recur.</param>
     /// <param name="next">Cleared and filled with this pass's names.</param>
+    /// <param name="into">Cleared and filled instead of a new list, when the caller is done with the last one.</param>
     public static List<EngineReading> Parse(IEnumerable<EngineCounter> counters,
-        Dictionary<string, EngineInstance?>? previous = null, Dictionary<string, EngineInstance?>? next = null)
+        Dictionary<string, EngineInstance?>? previous = null, Dictionary<string, EngineInstance?>? next = null,
+        List<EngineReading>? into = null)
     {
         next?.Clear();
-        var readings = new List<EngineReading>(counters.TryGetNonEnumeratedCount(out var count) ? count : 0);
+        var readings = into ?? new List<EngineReading>(counters.TryGetNonEnumeratedCount(out var count) ? count : 0);
+        readings.Clear();
         foreach (var counter in counters)
         {
             if (previous is null || !previous.TryGetValue(counter.Name, out var instance))

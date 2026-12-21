@@ -41,28 +41,81 @@ public static class WindowsConnections
         private static readonly long CreationMarginTicks = TimeSpan.FromMilliseconds(100).Ticks;
         private readonly byte[]?[] _buffers = new byte[]?[4];
         private readonly RowReuse _rows = new();
+        private readonly ParsedRows _parsed = new();
+        private readonly HashSet<int> _probed = [];
         private Dictionary<int, long> _previous = [];
+        private Dictionary<int, long> _current = [];
 
         public NetworkConnectionsFrame Capture()
         {
             var startedBefore = DateTime.UtcNow.ToFileTimeUtc() - CreationMarginTicks;
             var connections = new List<NetworkConnection>(_rows.Count);
-            var ipv4 = CaptureFamily(AddressFamilyIpv4, connections, ref _buffers[0], ref _buffers[1]);
-            var ipv6 = CaptureFamily(AddressFamilyIpv6, connections, ref _buffers[2], ref _buffers[3]);
-            var current = ProcessCreationTimes.Capture(connections.Select(connection => connection.ProcessId));
+            _parsed.Begin();
+            var ipv4 = CaptureFamily(AddressFamilyIpv4, connections, ref _buffers[0], ref _buffers[1], _parsed);
+            var ipv6 = CaptureFamily(AddressFamilyIpv6, connections, ref _buffers[2], ref _buffers[3], _parsed);
+            var current = _current;
+            ProcessCreationTimes.Capture(connections, _probed, current);
             for (var index = 0; index < connections.Count; index++)
             {
                 var connection = connections[index];
                 // The probed process owned the row if it existed before the read, or if it already held this PID
                 // at the previous tick's probe: one process lifetime cannot give a PID up and get it back.
-                if (current.TryGetValue(connection.ProcessId, out var started) &&
-                    (started < startedBefore ||
-                     (_previous.TryGetValue(connection.ProcessId, out var seen) && seen == started)))
-                    connections[index] = connection with { ProcessCreationTicks = started };
+                long? owner = current.TryGetValue(connection.ProcessId, out var started) &&
+                              (started < startedBefore ||
+                               (_previous.TryGetValue(connection.ProcessId, out var seen) && seen == started))
+                    ? started
+                    : null;
+                // A row kept from the last tick may carry a start time this tick no longer confirms, or lack one.
+                if (connection.ProcessCreationTicks != owner)
+                    connections[index] = connection with { ProcessCreationTicks = owner };
             }
 
-            _previous = current;
+            _parsed.Commit(connections);
+            (_previous, _current) = (current, _previous);
             return new NetworkConnectionsFrame(_rows.Apply(connections), ipv4, ipv6);
+        }
+    }
+
+    /// <summary>Hands back last tick's row for a socket whose raw table row is unchanged, so it is not parsed again.</summary>
+    /// <remarks>Most sockets live for many ticks; parsing each one allocated a row and up to four address objects.</remarks>
+    internal sealed class ParsedRows
+    {
+        private readonly List<RowBytes> _keys = [];
+        private Dictionary<RowBytes, NetworkConnection> _previous = [];
+        private Dictionary<RowBytes, NetworkConnection> _next = [];
+
+        internal void Begin()
+        {
+            _keys.Clear();
+        }
+
+        /// <summary>Records the row's key in table order and looks up last tick's row for it.</summary>
+        internal bool TryGet(ReadOnlySpan<byte> raw, out NetworkConnection row)
+        {
+            var key = RowBytes.From(raw);
+            _keys.Add(key);
+            return _previous.TryGetValue(key, out row!);
+        }
+
+        /// <summary>Keeps this tick's final rows, which pair one to one with the keys recorded since <see cref="Begin"/>.</summary>
+        internal void Commit(List<NetworkConnection> rows)
+        {
+            _next.Clear();
+            for (var index = 0; index < rows.Count; index++) _next[_keys[index]] = rows[index];
+            (_previous, _next) = (_next, _previous);
+            _keys.Clear();
+        }
+    }
+
+    /// <summary>One raw table row, at most 56 bytes, zero-padded. The length tells the four row layouts apart.</summary>
+    internal readonly record struct RowBytes(int Length, UInt128 A, UInt128 B, UInt128 C, UInt128 D)
+    {
+        internal static RowBytes From(ReadOnlySpan<byte> raw)
+        {
+            Span<UInt128> words = stackalloc UInt128[4];
+            words.Clear();
+            raw.CopyTo(MemoryMarshal.AsBytes(words));
+            return new RowBytes(raw.Length, words[0], words[1], words[2], words[3]);
         }
     }
 
@@ -101,9 +154,8 @@ public static class WindowsConnections
     }
 
     private static NetworkAddressFamilyStatus CaptureFamily(int family, List<NetworkConnection> connections,
-        ref byte[]? tcpBuffer, ref byte[]? udpBuffer)
+        ref byte[]? tcpBuffer, ref byte[]? udpBuffer, ParsedRows parsed)
     {
-        var captured = new List<NetworkConnection>();
         var tcp = ReadInto(ref tcpBuffer, (IntPtr buffer, ref int size) => GetExtendedTcpTable(buffer, ref size,
             false, family, TcpTableOwnerPidAll, 0));
         if (!tcp.Success) return new NetworkAddressFamilyStatus(false, tcp.ErrorCode);
@@ -114,18 +166,18 @@ public static class WindowsConnections
         {
             if (!IsWellFormed(tcp.Table, Tcp4RowSize) || !IsWellFormed(udp.Table, Udp4RowSize))
                 return new NetworkAddressFamilyStatus(false, ErrorInvalidData);
-            ParseTcp4(tcp.Table, captured);
-            ParseUdp4(udp.Table, captured);
+            // Both tables are read and checked before parsing, and parsing cannot fail, so rows go straight in.
+            ParseTcp4(tcp.Table, connections, parsed);
+            ParseUdp4(udp.Table, connections, parsed);
         }
         else
         {
             if (!IsWellFormed(tcp.Table, Tcp6RowSize) || !IsWellFormed(udp.Table, Udp6RowSize))
                 return new NetworkAddressFamilyStatus(false, ErrorInvalidData);
-            ParseTcp6(tcp.Table, captured);
-            ParseUdp6(udp.Table, captured);
+            ParseTcp6(tcp.Table, connections, parsed);
+            ParseUdp6(udp.Table, connections, parsed);
         }
 
-        connections.AddRange(captured);
         return NetworkAddressFamilyStatus.Success;
     }
 
@@ -194,10 +246,12 @@ public static class WindowsConnections
         return new TableResult(null, ErrorInsufficientBuffer);
     }
 
-    internal static void ParseTcp4(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
+    internal static void ParseTcp4(ReadOnlySpan<byte> table, List<NetworkConnection> connections,
+        ParsedRows? parsed = null)
     {
         for (var offset = HeaderSize; offset < RowsEnd(table, Tcp4RowSize); offset += Tcp4RowSize)
         {
+            if (Kept(parsed, table.Slice(offset, Tcp4RowSize), connections)) continue;
             var remote = Ipv4Endpoint(table, offset + 12);
             var state = TcpStateFromTable(ReadUInt32(table, offset));
             connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 20)), null,
@@ -206,17 +260,21 @@ public static class WindowsConnections
         }
     }
 
-    internal static void ParseUdp4(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
+    internal static void ParseUdp4(ReadOnlySpan<byte> table, List<NetworkConnection> connections,
+        ParsedRows? parsed = null)
     {
         for (var offset = HeaderSize; offset < RowsEnd(table, Udp4RowSize); offset += Udp4RowSize)
-            connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 8)), null,
-                TransportProtocol.Udp, Ipv4Endpoint(table, offset)));
+            if (!Kept(parsed, table.Slice(offset, Udp4RowSize), connections))
+                connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 8)), null,
+                    TransportProtocol.Udp, Ipv4Endpoint(table, offset)));
     }
 
-    internal static void ParseTcp6(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
+    internal static void ParseTcp6(ReadOnlySpan<byte> table, List<NetworkConnection> connections,
+        ParsedRows? parsed = null)
     {
         for (var offset = HeaderSize; offset < RowsEnd(table, Tcp6RowSize); offset += Tcp6RowSize)
         {
+            if (Kept(parsed, table.Slice(offset, Tcp6RowSize), connections)) continue;
             var remote = Ipv6Endpoint(table, offset + 24, offset + 40, offset + 44);
             var state = TcpStateFromTable(ReadUInt32(table, offset + 48));
             connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 52)), null,
@@ -225,11 +283,20 @@ public static class WindowsConnections
         }
     }
 
-    internal static void ParseUdp6(ReadOnlySpan<byte> table, List<NetworkConnection> connections)
+    internal static void ParseUdp6(ReadOnlySpan<byte> table, List<NetworkConnection> connections,
+        ParsedRows? parsed = null)
     {
         for (var offset = HeaderSize; offset < RowsEnd(table, Udp6RowSize); offset += Udp6RowSize)
-            connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 24)), null,
-                TransportProtocol.Udp, Ipv6Endpoint(table, offset, offset + 16, offset + 20)));
+            if (!Kept(parsed, table.Slice(offset, Udp6RowSize), connections))
+                connections.Add(new NetworkConnection(unchecked((int)ReadUInt32(table, offset + 24)), null,
+                    TransportProtocol.Udp, Ipv6Endpoint(table, offset, offset + 16, offset + 20)));
+    }
+
+    private static bool Kept(ParsedRows? parsed, ReadOnlySpan<byte> row, List<NetworkConnection> connections)
+    {
+        if (parsed is null || !parsed.TryGet(row, out var kept)) return false;
+        connections.Add(kept);
+        return true;
     }
 
     /// <summary>The offset just past the last whole row the header claims and the bytes hold.</summary>
@@ -290,10 +357,16 @@ public static class WindowsConnections
     {
         private const uint ProcessQueryLimitedInformation = 0x1000;
 
-        internal static Dictionary<int, long> Capture(IEnumerable<int> processIds)
+        /// <summary>Fills <paramref name="result"/> with the start time of each distinct owner that can be opened.</summary>
+        internal static void Capture(List<NetworkConnection> connections, HashSet<int> probed,
+            Dictionary<int, long> result)
         {
-            var result = new Dictionary<int, long>();
-            foreach (var processId in processIds.Distinct())
+            probed.Clear();
+            result.Clear();
+            foreach (var connection in connections)
+            {
+                var processId = connection.ProcessId;
+                if (!probed.Add(processId)) continue;
                 try
                 {
                     using var handle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
@@ -303,8 +376,7 @@ public static class WindowsConnections
                 catch (Exception ex) when (ex is ArgumentException or Win32Exception)
                 {
                 }
-
-            return result;
+            }
         }
 
         [DllImport("kernel32.dll", SetLastError = true)]

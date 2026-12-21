@@ -1,5 +1,9 @@
 # WinMon performance history
 
+## Connection row and GPU reading reuse (December 20, 2026)
+
+An allocation trace of the running Release app attributed about 30% of steady managed allocation to the per-second connection table read, which parsed every socket into a new row and address objects and then copied each row to add its process start time. The reader now keeps last tick's final row for each unchanged raw table row, reuses its process start-time collections, and parses rows straight into the frame list. The GPU sampler reuses its engine readings list. Three side-by-side pairs of 90-second Release profiles, alternating launch order, measured 143 processes on a 24-logical-processor machine. Median managed allocation went from 545 to 434 KiB/s, and gen0 collections fell from 9 to 7 per run. Median process CPU was 36.6 and 36.4 ms/s, with overlapping ranges. Private bytes did not change measurably. The UI benchmark excludes native collection, so it does not cover these paths. Raw profiles are under `artifacts/connection-row-reuse-profile`.
+
 ## Pop-out Monitor chart lanes (December 20, 2026)
 
 One side-by-side Debug profile pair checked the ordinary dashboard renderer after adding the opt-in process lanes. Each run warmed up for 20 seconds, measured for 10 seconds, and retained 31 samples with 120 process entries. Process CPU was 37.30 ms/s before and 31.04 ms/s after. Managed allocations were 175.7 and 166.4 KiB/s. This short sandbox run covered four processes with the pop-out closed. Launch order and run-to-run variation limit the comparison. Raw profiles are under `artifacts/pop-out-chart-profile`.

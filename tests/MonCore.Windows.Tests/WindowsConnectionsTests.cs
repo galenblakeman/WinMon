@@ -55,6 +55,37 @@ public sealed class WindowsConnectionsTests
     }
 
     [Test]
+    public void ParsedRows_ReusesUnchangedRowsAndParsesChangedOnes()
+    {
+        var table = new byte[4 + 2 * 12];
+        BinaryPrimitives.WriteUInt32LittleEndian(table, 2);
+        BinaryPrimitives.WriteUInt32LittleEndian(table.AsSpan(8), 0xE914);
+        BinaryPrimitives.WriteUInt32LittleEndian(table.AsSpan(12), 99);
+        BinaryPrimitives.WriteUInt32LittleEndian(table.AsSpan(20), 0x3500);
+        BinaryPrimitives.WriteUInt32LittleEndian(table.AsSpan(24), 7);
+        var parsed = new WindowsConnections.ParsedRows();
+        var first = new List<NetworkConnection>();
+        parsed.Begin();
+        WindowsConnections.ParseUdp4(table, first, parsed);
+        first[0] = first[0] with { ProcessCreationTicks = 5 };
+        parsed.Commit(first);
+
+        BinaryPrimitives.WriteUInt32LittleEndian(table.AsSpan(24), 8);
+        var second = new List<NetworkConnection>();
+        parsed.Begin();
+        WindowsConnections.ParseUdp4(table, second, parsed);
+
+        Assert.Multiple(() =>
+        {
+            // The kept row is this tick's final row, start time included; the reader rechecks that time.
+            Assert.That(second[0], Is.SameAs(first[0]));
+            Assert.That(second[1], Is.Not.SameAs(first[1]));
+            Assert.That(second[1], Is.EqualTo(new NetworkConnection(8, null, TransportProtocol.Udp,
+                new IPEndPoint(IPAddress.Any, 53))));
+        });
+    }
+
+    [Test]
     public void ParseTcp6_PreservesScopePortAndHidesListenerRemoteEndpoint()
     {
         var table = new byte[4 + 56];
