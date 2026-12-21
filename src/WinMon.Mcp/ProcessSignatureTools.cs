@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -23,15 +24,17 @@ internal sealed partial class DiagnosticTools
         await using var request = await owner.AcquireAsync(cancellationToken);
         var frame = await owner.CurrentAsync(cancellationToken);
         if (frame is null || !owner.IsFresh(frame)) return Responses.Result(Responses.Envelope(owner, frame, null));
-        var process = frame.Frame.Full.Processes.FirstOrDefault(row => row.ProcessId == pid);
-        var status = IdentityStatus(process, expectedStartToken, expectedDomain);
-        if (status != "ok") return Responses.Result(Responses.Envelope(owner, frame, null, status));
+        var detail = HeadlessQueries.GetProcessDetails(frame.Frame.Full, pid,
+            ExpectedIdentity(pid, expectedStartToken, expectedDomain));
+        if (detail.Status != LifetimeQueryStatus.Ok)
+            return Responses.Result(Responses.Envelope(owner, frame, null, QueryStatus(detail.Status)));
+        var process = detail.Process!;
         if (!await _signatureSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
         var worker = Task.Run(() =>
         {
             try
             {
-                var signature = _readSignature(pid, process!.CreationTicks);
+                var signature = _readSignature(pid, process.CreationTicks);
                 return Historical(signature.Status == ProcessSignatureStatus.Unavailable ? "unavailable" : "ok",
                     new { identity = ProcessIdentity.From(process), status = signature.Status.ToString(),
                         signer = signature.Signer is null ? null : Responses.Text(signature.Signer) });

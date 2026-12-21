@@ -195,15 +195,6 @@ internal sealed partial class DiagnosticTools(
                                                       domain is "WindowsFileTime" or "UnixMicroseconds"));
     }
 
-    internal static string IdentityStatus(ProcessUsage? process, string? token, string? domain)
-    {
-        if (process is null) return "notObserved";
-        return token is null || (process.CreationTicks.ToString(CultureInfo.InvariantCulture) == token &&
-                                 process.LifetimeDomain.ToString() == domain)
-            ? "ok"
-            : "identityMismatch";
-    }
-
     private static ProcessLifetimeIdentity? ExpectedIdentity(int pid, string? token, string? domain)
     {
         return token is null ? null : new ProcessLifetimeIdentity(pid,

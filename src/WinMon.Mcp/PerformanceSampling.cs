@@ -31,10 +31,13 @@ internal sealed partial class DiagnosticTools
             var initial = await owner.CurrentAsync(cancellationToken);
             if (initial is null || !owner.IsFresh(initial))
                 return Responses.Result(Responses.Envelope(owner, initial, null));
-            var process = pid is null ? null : initial.Frame.Full.Processes.FirstOrDefault(p => p.ProcessId == pid);
-            if (pid is not null && IdentityStatus(process, expectedStartToken, expectedDomain) is var state &&
-                state != "ok")
-                return Responses.Result(Responses.Envelope(owner, initial, null, state));
+            var detail = pid is { } requested
+                ? HeadlessQueries.GetProcessDetails(initial.Frame.Full, requested,
+                    ExpectedIdentity(requested, expectedStartToken, expectedDomain))
+                : null;
+            if (detail is { Status: not LifetimeQueryStatus.Ok })
+                return Responses.Result(Responses.Envelope(owner, initial, null, QueryStatus(detail.Status)));
+            var process = detail?.Process;
             var observation = await HeadlessPerformanceObserver.ObserveAsync(owner, initial,
                 process, durationSeconds, outputIntervalSeconds, cancellationToken);
             var result = new PerformanceResult(observation.StartedAtUtc, durationSeconds,
