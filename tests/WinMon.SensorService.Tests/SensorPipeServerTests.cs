@@ -199,6 +199,51 @@ public sealed class SensorPipeServerTests
         }
     }
 
+    [Test]
+    [Category("Integration")]
+    public async Task ClientThatClosesBeforeTheWait_DoesNotStopTheListener()
+    {
+        var name = "WinMon-SensorPipeTest-" + Guid.NewGuid().ToString("N");
+        var user = CurrentSid();
+        var creates = 0;
+        var server = new SensorPipeServer([user],
+            (_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
+            _ => throw new InvalidOperationException(), name, first =>
+            {
+                var pipe = ProtectedServicePipe.CreateServer(name, [user], user, 8, 4096, first);
+                if (++creates == 1) AbandonConnection(name);
+                return pipe;
+            });
+        using var stop = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var running = server.RunAsync(stop.Token);
+        try
+        {
+            await using var client = await ConnectAsync(name);
+            Assert.That((await ExchangeAsync(client, "subscribe", timeout.Token)).Status, Is.EqualTo("ok"));
+            Assert.That(running.IsCompleted, Is.False);
+        }
+        finally
+        {
+            stop.Cancel();
+            try
+            {
+                await running.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+    }
+
+    private static void AbandonConnection(string name)
+    {
+        using var client = new NamedPipeClientStream(".", name,
+            PipeAccessRights.ReadData | PipeAccessRights.WriteData | PipeAccessRights.Synchronize, PipeOptions.None,
+            TokenImpersonationLevel.Identification, HandleInheritability.None);
+        client.Connect(1000);
+    }
+
     private static async Task<SensorServiceResponse> ExchangeAsync(Stream stream, string operation,
         CancellationToken token)
     {

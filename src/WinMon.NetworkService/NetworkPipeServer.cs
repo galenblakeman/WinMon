@@ -45,7 +45,18 @@ internal sealed class NetworkPipeServer(
             while (!token.IsCancellationRequested)
             {
                 var pipe = pending ?? throw new InvalidOperationException("Network service listener was lost.");
-                await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+                try
+                {
+                    await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+                }
+                catch (IOException) when (!token.IsCancellationRequested)
+                {
+                    // A client that attached and closed before the wait spoils only this instance.
+                    pending = CreatePipe(); // Replace it first so the pipe name stays owned.
+                    pipe.Dispose();
+                    continue;
+                }
+
                 token.ThrowIfCancellationRequested();
                 if (!_clients.Wait(0))
                 {

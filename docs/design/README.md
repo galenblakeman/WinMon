@@ -10,7 +10,7 @@
 - [Ask AI local providers](ASK-AI-LOCAL-PROVIDERS.md) covers the grouped picker, local setup, and endpoint-scoped credentials.
 - [Ask AI and MCP capability parity](AI-MCP-CAPABILITY-PARITY.md) tracks the diagnostic evidence parity work and intentional host differences.
 - [Charts in Ask AI replies](ASK-AI-CHARTS.md) describes inline CPU utilization, CPU and GPU temperature, disk latency, app usage, and app crash charts across all Ask AI providers.
-- [Ponytail audit fixes](PONYTAIL-AUDIT-FIXES.md) records the capture, usage history, and Ask AI changes.
+- [Ponytail audit fixes](PONYTAIL-AUDIT-FIXES.md) records the capture, usage history, Ask AI, archive, service and network accounting changes.
 
 - [Memory and probe capture rules](MEMORY-AND-PROBE-CAPTURES.md) extends automatic incidents to commit utilization, paging reads, and per-target probe latency and timeouts.
 

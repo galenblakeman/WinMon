@@ -33,17 +33,17 @@ internal static class SnapshotText
         text.AppendLine(Strings.Format(Strings.ProductVersion, AppInfo.Version));
         text.AppendLine(Strings.Format(Strings.ExportSnapshotTime, sample.Timestamp));
         text.AppendLine(Strings.SnapshotExportIntervals);
-        AppendRow(text, Strings.CPU, Percent(sample.TotalCpuPercent));
+        AppendRow(text, Strings.CPU, TableMetricText.Percent(sample.TotalCpuPercent));
         AppendRow(text, Strings.Memory, r is { UsedMemoryBytes: { } used, TotalMemoryBytes: { } total }
-            ? $"{Strings.Format(Strings.GiB, used / 1_073_741_824d, total / 1_073_741_824d)} ({Percent(r.MemoryPercent)})"
-            : Percent(r.MemoryPercent));
+            ? $"{Strings.Format(Strings.GiB, used / 1_073_741_824d, total / 1_073_741_824d)} ({TableMetricText.Percent(r.MemoryPercent)})"
+            : TableMetricText.Percent(r.MemoryPercent));
         AppendRow(text, Strings.DetailSystemCache, Bytes(r.CachedBytes));
         AppendRow(text, Strings.DetailPagingReads, PerSecond(r.PagingReadsPerSecond));
         AppendRow(text, Strings.DetailStandby, Bytes(r.StandbyBytes));
         AppendRow(text, Strings.DetailModified, Bytes(r.ModifiedBytes));
         AppendRow(text, Strings.DetailFree, Bytes(r.FreeBytes));
         AppendRow(text, Strings.DetailCompressionStore, Bytes(r.CompressionStoreBytes));
-        AppendRow(text, Strings.GPU, Percent(r.GpuPercent));
+        AppendRow(text, Strings.GPU, TableMetricText.Percent(r.GpuPercent));
         AppendDisk(text, r.DiskName, r.DiskActivePercent, r.DiskBytesPerSecond);
         if (r.SecondaryDiskName.Length > 0)
             AppendDisk(text, r.SecondaryDiskName, r.SecondaryDiskActivePercent, r.SecondaryDiskBytesPerSecond);
@@ -74,11 +74,6 @@ internal static class SnapshotText
     private static string Count(long? value)
     {
         return value?.ToString(CultureInfo.CurrentCulture) ?? Strings.MissingReading;
-    }
-
-    private static string Percent(double? value)
-    {
-        return value is { } v ? Strings.Format(Strings.PercentOneDecimal, v) : Strings.MissingReading;
     }
 
     private static string Rate(double? bytes)
@@ -154,6 +149,6 @@ internal static class SnapshotText
     private static void AppendDisk(StringBuilder text, string name, double? active, double? bytes)
     {
         AppendRow(text, name.Length == 0 ? Strings.Disk : Strings.Format(Strings.DiskLabel, name),
-            $"{Percent(active)} · {(bytes is { } b ? Strings.Format(Strings.MBS, b / 1_000_000d) : Strings.MissingReading)}");
+            $"{TableMetricText.Percent(active)} · {(bytes is { } b ? Strings.Format(Strings.MBS, b / 1_000_000d) : Strings.MissingReading)}");
     }
 }

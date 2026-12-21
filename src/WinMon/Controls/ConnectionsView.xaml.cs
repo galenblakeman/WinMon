@@ -106,12 +106,6 @@ public partial class ConnectionsView
     internal TextBlock NetworkHeader => ReceiveHeader;
     internal ConnectionListSettings Settings => _settings;
 
-    internal IReadOnlySet<string> CapturePinnedKeys => Pins.Snapshot().Select(pin =>
-        ConnectionQuery.OwnerKey(new ProcessUsage(pin.ProcessId, pin.CreationTicks, pin.Name, 0)
-        {
-            ImagePath = pin.ImagePath, LifetimeDomain = pin.LifetimeDomain
-        })).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
     internal ConnectionDisplayRow? SelectedConnection => Rows.SelectedItem as ConnectionDisplayRow;
     internal Action<ContextMenu, ConnectionDisplayRow>? AddAskAiMenuItems { get; set; }
     internal ProcessUsage? SelectedProcessForFixture => SelectedConnection?.Process;

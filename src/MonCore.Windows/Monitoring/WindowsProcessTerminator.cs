@@ -4,11 +4,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace MonCore.Windows.Monitoring;
 
-public interface IProcessTerminationTarget : IDisposable
+public interface IProcessTerminationTarget : IProcessLifetimeTarget
 {
-    long CreationTicks { get; }
-    bool HasExited { get; }
-    bool IsCritical { get; }
     void Terminate();
 }
 

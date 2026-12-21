@@ -515,6 +515,9 @@ internal static class ProcessRunner
         if (isPowerShellScript)
         {
             info.ArgumentList.Add("-NoProfile");
+            // npm installs codex and claude as .ps1 shims, which the default client policy refuses to run.
+            info.ArgumentList.Add("-ExecutionPolicy");
+            info.ArgumentList.Add("Bypass");
             info.ArgumentList.Add("-File");
             info.ArgumentList.Add(executable);
         }

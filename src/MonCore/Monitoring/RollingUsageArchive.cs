@@ -12,6 +12,7 @@ public sealed class RollingUsageArchive
     private const long FileBytes = 32 * 1024 * 1024;
     private readonly SortedDictionary<DateTimeOffset, Minute> _minutes = [];
     private DateTimeOffset? _through;
+    private bool _waitForSavedEnd;
 
     public sealed record Total(string Key, string Name, string AppName, long CpuTicks, double IoBytes, double? GpuSeconds);
     public sealed record Minute(DateTimeOffset Start, double ObservedSeconds, bool Limited, Total[] Apps);
@@ -24,6 +25,13 @@ public sealed class RollingUsageArchive
     {
         if (history.OldestTimestamp is not { } oldest || history.LatestTimestamp is not { } latest) return;
         var clockEnd = CompletedMinuteEnd(now);
+        // A clock behind a loaded archive cannot be trusted over it: wait instead of deleting saved minutes.
+        if (_waitForSavedEnd)
+        {
+            if (_through > clockEnd) return;
+            _waitForSavedEnd = false;
+        }
+
         var end = CompletedMinuteEnd(latest < now ? latest : now);
         var start = CompletedMinuteEnd(oldest);
         var cutoff = clockEnd.AddMinutes(-RetainedMinutes);
@@ -131,6 +139,7 @@ public sealed class RollingUsageArchive
                 throw new InvalidDataException("Invalid rolling usage minute.");
         }
         result._through = state.Through;
+        result._waitForSavedEnd = true;
         return result;
     }
 
@@ -150,6 +159,7 @@ public sealed class RollingUsageArchive
                 await using (var compressed = new GZipStream(file, CompressionLevel.Fastest, leaveOpen: true))
                 using (var budget = new BoundedWriteStream(compressed, DecodedBytes, "Rolling usage archive exceeds its size limit."))
                     await JsonSerializer.SerializeAsync(budget, state).ConfigureAwait(false);
+                file.Flush(true); // A renamed file must not be empty or cut short after a power loss.
                 if (file.Length > FileBytes) throw new InvalidDataException("Rolling usage archive exceeds its file size limit.");
             }
             File.Move(temporary, path, overwrite: true);

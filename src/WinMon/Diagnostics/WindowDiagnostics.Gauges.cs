@@ -650,7 +650,7 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
         visual.UpdateLayout();
         AssertText(strip.Cpu, column => column.First, Strings.GaugeDetailsProcesses, "231");
-        AssertText(strip.Memory, column => column.First, Strings.GaugeDetailsCommit, MainWindow.Percent(75));
+        AssertText(strip.Memory, column => column.First, Strings.GaugeDetailsCommit, TableMetricText.Percent(75));
         AssertText(strip.Network, column => column.Third, Strings.DetailAdapter, "Ethernet");
         if (strip.DetailsHeight != GaugeDetailsStrip.ExpandedHeight)
             throw new InvalidOperationException("The divider did not expand the full view.");
@@ -670,7 +670,7 @@ internal sealed partial class WindowDiagnostics
                 AssertText(strip.Cpu, column => column.First, Strings.GaugeDetailsFan,
                     Strings.Format(Strings.TemperatureFanRpmValue, 1240d));
                 AssertText(strip.Cpu, column => column.Second, Strings.DetailPower, Strings.Format("{0:0} W", 74d));
-                AssertText(strip.Cpu, column => column.Third, Strings.GaugeDetailsKernel, MainWindow.Percent(2.8));
+                AssertText(strip.Cpu, column => column.Third, Strings.GaugeDetailsKernel, TableMetricText.Percent(2.8));
                 AssertText(strip.Gpu, column => column.First, Strings.GaugeDetailsFan,
                     Strings.Format(Strings.TemperatureFanRpmValue, 900d));
 

@@ -5,6 +5,14 @@ namespace MonCore.Tests;
 
 public class ProcessSearchTests
 {
+    [TestCase("code", "Code.exe", true)]
+    [TestCase("\"Code.exe\"", "code", true)]
+    [TestCase("code", "Codex.exe", false)]
+    [TestCase("code", "CodeSetup", false)]
+    [TestCase(" ", "Code.exe", false)]
+    public void MatchesApplication_IsAnExactNameMatch(string application, string name, bool expected) =>
+        Assert.That(ProcessSearch.MatchesApplication(application, name), Is.EqualTo(expected));
+
     [TestCase(ProcessSort.Cpu, false)]
     [TestCase(ProcessSort.Cpu, true)]
     [TestCase(ProcessSort.Gpu, false)]

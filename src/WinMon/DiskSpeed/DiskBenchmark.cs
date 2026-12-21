@@ -37,6 +37,7 @@ internal static class DiskBenchmark
         if (bytes % BlockSize != 0) throw new ArgumentOutOfRangeException(nameof(bytes));
         token.ThrowIfCancellationRequested();
 
+        RemoveAbandonedFolders(directory);
         // A new directory also supports volumes where standard users can create folders, but not root files.
         var scratch = Path.Combine(directory, $"WinMon-DiskTest-{Guid.NewGuid():N}");
         if (CreateDirectory(scratch, 0) == 0) throw new Win32Exception();
@@ -47,6 +48,25 @@ internal static class DiskBenchmark
         finally
         {
             Directory.Delete(scratch);
+        }
+    }
+
+    // A killed run leaves its folder: the file inside is delete-on-close, the folder is not. Only empty ones go.
+    private static void RemoveAbandonedFolders(string directory)
+    {
+        try
+        {
+            foreach (var folder in Directory.EnumerateDirectories(directory, "WinMon-DiskTest-*"))
+                try
+                {
+                    Directory.Delete(folder);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
         }
     }
 

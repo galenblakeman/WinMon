@@ -19,6 +19,17 @@ public static class ProcessSearch
                                     (numeric && MatchesId(p, query)));
     }
 
+    /// <summary>Exact, case-insensitive name match ignoring ".exe" and quotes; Ask AI and MCP share it.</summary>
+    public static bool MatchesApplication(string application, params string[] names)
+    {
+        static string Normalize(string name) => name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? name[..^4] : name;
+
+        var query = Normalize(application.Trim().Trim('"', '\'', '“', '”'));
+        return query.Length > 0 && names.Any(name =>
+            Normalize(name.Trim()).Equals(query, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static bool MatchesId(ProcessUsage process, string query)
     {
         return process.MemberIds.Count == 0

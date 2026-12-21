@@ -1,4 +1,5 @@
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Monitoring;
 
@@ -19,7 +20,7 @@ public sealed class StartupLoadMatcherTests
     [TestCase(@"C:\Program Files\Example\app.lnk", false)]
     public void LinksOnlyAnExactExecutablePath(string command, bool matches)
     {
-        var entry = new StartupEntry("Example", StartupSource.UserRun, command, "location");
+        var entry = new StartupEntry("Example", WindowsStartupSource.UserRun, command, "location");
         Assert.That(StartupLoadMatcher.Match(entry, [App]) is not null, Is.EqualTo(matches));
     }
 

@@ -110,6 +110,14 @@ public sealed class InstallerRegistrationTests
         });
     }
 
+    [Test]
+    public void PowerShellShimRunsRegardlessOfTheMachineScriptPolicy()
+    {
+        var info = ProcessRunner.CreateStartInfo(@"C:\npm\codex.ps1", ["mcp", "list"]);
+        Assert.That(info.ArgumentList, Is.EqualTo(new[]
+            { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", @"C:\npm\codex.ps1", "mcp", "list" }));
+    }
+
     [TestCase(".exe")]
     [TestCase(".ps1")]
     public void CodexOnPathTakesPrecedenceOverDesktop(string extension)

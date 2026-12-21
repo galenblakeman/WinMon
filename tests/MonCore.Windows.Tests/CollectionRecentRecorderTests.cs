@@ -10,8 +10,10 @@ public sealed class CollectionRecentRecorderTests
     private sealed class Clock : TimeProvider
     {
         internal long Seconds;
+        internal DateTimeOffset? Now;
         public override long TimestampFrequency => 1;
         public override long GetTimestamp() => Seconds;
+        public override DateTimeOffset GetUtcNow() => Now ?? base.GetUtcNow();
     }
 
     [Test]
@@ -105,6 +107,34 @@ public sealed class CollectionRecentRecorderTests
             await recorder.FlushAsync();
             var restored = RestartHistory.ReadNormal(path, RestartClock.System, DateTimeOffset.UtcNow, 3600, false);
             Assert.That(restored!.Value.Samples.Select(sample => sample.Timestamp), Is.EqualTo(new[] { latest.Timestamp }));
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Test]
+    public async Task SnapshotNewerThanTheClockWaitsForTheClockAndIsThenReplaced()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon.RecentFuture-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "recent.bin");
+            var saved = DateTimeOffset.UtcNow;
+            Assert.That(RestartHistory.SaveNormal(path, "test", [Reading(saved)], RestartClock.System), Is.True);
+            var original = File.ReadAllBytes(path);
+            var clock = new Clock { Now = saved.AddMinutes(-10) };
+            var recorder = new CollectionRecentRecorder(path, clock);
+            recorder.Record(Reading(saved.AddMinutes(-10)));
+            await recorder.FlushAsync();
+            Assert.That(recorder.CheckpointFailed, Is.False);
+            Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
+
+            clock.Now = saved.AddSeconds(2);
+            clock.Seconds = 10;
+            var latest = Reading(saved.AddSeconds(2));
+            recorder.Record(latest);
+            await recorder.FlushAsync();
+            var restored = RestartHistory.ReadNormal(path, RestartClock.System, saved.AddSeconds(2), 3600, false);
+            Assert.That(restored!.Value.Samples[^1].Timestamp, Is.EqualTo(latest.Timestamp));
         }
         finally { folder.Delete(true); }
     }

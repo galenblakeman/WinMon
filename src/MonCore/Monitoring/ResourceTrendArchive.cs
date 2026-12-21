@@ -102,6 +102,7 @@ public sealed class ResourceTrendArchive
     private DateTimeOffset? _clockChangeUntil;
     private long _lastMonotonicTimestamp;
     private (DateTimeOffset End, long Stamp)? _unconfirmedClock;
+    private DateTimeOffset? _savedEnd;
     private bool _breakNext;
 
     /// <summary>Starts a new trend segment after collection was stopped or its baseline was intentionally discarded.</summary>
@@ -130,6 +131,13 @@ public sealed class ResourceTrendArchive
         catch (ArgumentOutOfRangeException)
         {
             return;
+        }
+
+        // A clock behind a restored archive cannot be trusted over it: wait instead of deleting saved minutes.
+        if (_savedEnd is { } savedEnd)
+        {
+            if (end <= savedEnd) return;
+            _savedEnd = null;
         }
 
         if (!TryAdvanceClock(sample, start, end, out var clockChanged)) return;
@@ -335,6 +343,7 @@ public sealed class ResourceTrendArchive
         }
 
         archive.BreakContinuity();
+        archive._savedEnd = state.EndUtc;
         return archive;
     }
 
@@ -387,10 +396,11 @@ public sealed class ResourceTrendArchive
             using (var encoded = new BoundedWriteStream(output, MaximumFileBytes,
                 "Resource trend archive is too large."))
             {
-                await using var compressed = new GZipStream(encoded, compressionLevel, true);
-                using var decoded = new BoundedWriteStream(compressed, MaximumDecodedBytes,
-                    "Resource trend archive expands too large.");
-                await ResourceTrendJson.WriteAsync(decoded, state, token).ConfigureAwait(false);
+                await using (var compressed = new GZipStream(encoded, compressionLevel, true))
+                using (var decoded = new BoundedWriteStream(compressed, MaximumDecodedBytes,
+                           "Resource trend archive expands too large."))
+                    await ResourceTrendJson.WriteAsync(decoded, state, token).ConfigureAwait(false);
+                output.Flush(true); // A renamed file must not be empty or cut short after a power loss.
             }
             token.ThrowIfCancellationRequested();
             File.Move(temporary, path, true);

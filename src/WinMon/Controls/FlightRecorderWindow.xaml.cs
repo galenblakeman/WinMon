@@ -376,8 +376,8 @@ internal partial class FlightRecorderWindow : Window
             .ToDictionary(row => row.Process.Identity, row => row.Value);
         var contributors = IncidentTimeline.Contributors(sample, SelectedMetric, traffic).ToList();
         var contributorRows = contributors.Select(p => new ProcessContributor(p, p.Name, p.ProcessId,
-            Percent(p.ObservedCpuPercent), p.WorkingSetBytes is { } memory ? TableMetricText.Memory(memory) : "—",
-            p.IoBytesPerSecond is { } io ? TableMetricText.IoRate(io) : "—", Percent(p.GpuPercent),
+            TableMetricText.Percent(p.ObservedCpuPercent), p.WorkingSetBytes is { } memory ? TableMetricText.Memory(memory) : "—",
+            p.IoBytesPerSecond is { } io ? TableMetricText.IoRate(io) : "—", TableMetricText.Percent(p.GpuPercent),
             rates.GetValueOrDefault(p.Identity) is { } rate ? TableMetricText.IoRate(rate) : "—")).ToList();
         if (_selectedEvent?.LinkedProcess is { } linked && !contributors.Any(p => p.Identity == linked.Identity))
             contributorRows.Add(new ProcessContributor(linked, linked.Name, linked.ProcessId, "—", "—", "—", "—", "—"));
@@ -407,18 +407,11 @@ internal partial class FlightRecorderWindow : Window
         if (ThermalMetrics.IsTemperature(metric)) return GaugeReadoutText.Temperature(value, TemperatureUnit);
         var text = CaptureReportText.Value(metric, value);
         if (metric == CaptureMetric.CpuPerformanceLimited && sample.Resources.CpuPerformanceLimitPercent is { } limit)
-            text += " (" + Strings.DetailPerformanceLimit + " " + Percent(limit) +
+            text += " (" + Strings.DetailPerformanceLimit + " " + TableMetricText.Percent(limit) +
                     (sample.Resources.CpuPerformanceLimitFlags is { } flags
                         ? " · 0x" + flags.ToString("X", CultureInfo.InvariantCulture)
                         : "") + ")";
         return text;
-    }
-
-    private static string Percent(double? value)
-    {
-        return value is { } number
-            ? number.ToString("F1", CultureInfo.CurrentCulture) + "%"
-            : "—";
     }
 
     private string Reading(IncidentTimeline.Reading reading, bool process)
@@ -434,7 +427,7 @@ internal partial class FlightRecorderWindow : Window
             ? ThermalMetrics.IsTemperature(SelectedMetric)
                 ? GaugeReadoutText.Temperature(value, TemperatureUnit)
                 : ThermalMetrics.IsThermal(SelectedMetric)
-                    ? Percent(value * 100)
+                    ? TableMetricText.Percent(value * 100)
                     : CaptureReportText.Value(SelectedMetric, value)
             : SelectedMetric switch
             {
@@ -442,7 +435,7 @@ internal partial class FlightRecorderWindow : Window
                 CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk or CaptureMetric.PrimaryDiskLatency
                     or CaptureMetric.SecondaryDiskLatency or
                     CaptureMetric.Network => TableMetricText.IoRate(value),
-                _ => Percent(value)
+                _ => TableMetricText.Percent(value)
             };
     }
 

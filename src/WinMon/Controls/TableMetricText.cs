@@ -3,6 +3,9 @@ namespace WinMon.Controls;
 /// <summary>Display table measurements in a unit chosen for each value.</summary>
 internal static class TableMetricText
 {
+    internal static string Percent(double? value) =>
+        value is { } number ? Strings.Format(Strings.PercentOneDecimal, number) : Strings.MissingReading;
+
     internal static string Memory(ulong bytes)
     {
         double value = bytes;

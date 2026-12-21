@@ -21,7 +21,7 @@ internal static class CollectionArchiveSession
     {
         using var writer = new FileStream(paths.WriterLock, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         File.Delete(paths.Health);
-        var archive = await ResourceTrendArchive.LoadAsync(paths.Archive, token).ConfigureAwait(false);
+        var archive = await LoadArchiveAsync(paths.Archive, token).ConfigureAwait(false);
         var recent = new CollectionRecentRecorder(paths.RecentHistory, clock);
         var sampler = createSamples();
         using var timer = waitForTick is null ? new PeriodicTimer(TimeSpan.FromSeconds(2)) : null;
@@ -45,6 +45,21 @@ internal static class CollectionArchiveSession
                 await recorder.FlushAsync().ConfigureAwait(false);
             }
             finally { await recent.FlushAsync().ConfigureAwait(false); }
+        }
+    }
+
+    // A damaged archive is kept aside so collection restarts empty instead of failing on every service start.
+    internal static async Task<ResourceTrendArchive> LoadArchiveAsync(string path, CancellationToken token)
+    {
+        try
+        {
+            return await ResourceTrendArchive.LoadAsync(path, token).ConfigureAwait(false);
+        }
+        catch (InvalidDataException error)
+        {
+            Trace.TraceWarning("Background collection archive is damaged and was set aside: {0}", error);
+            File.Move(path, path + ".invalid-" + Guid.NewGuid().ToString("N"));
+            return new ResourceTrendArchive();
         }
     }
 

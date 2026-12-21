@@ -206,7 +206,7 @@ public partial class MainWindow
     {
         rows[0].Value = string.IsNullOrEmpty(resource?.NetworkName) ? Dash : resource.NetworkName;
         rows[1].Value = resource?.LinkBitsPerSecond is { } speed ? RateText.LinkSpeed(speed) : Dash;
-        rows[2].Value = Percent(resource?.NetworkPercent);
+        rows[2].Value = TableMetricText.Percent(resource?.NetworkPercent);
         rows[3].Value = resource is { ReceiveBytesPerSecond: { } rx, SendBytesPerSecond: { } tx }
             ? F("↓{0} / ↑{1}", RateText.Format(rx * 8), RateText.Format(tx * 8))
             : Dash;
@@ -351,7 +351,7 @@ public partial class MainWindow
         if (value >= 100) return Strings.DetailNoPerformanceLimit;
         return duration is { } elapsed && resource.CpuPerformanceLimitFlags is { } flags
             ? Strings.Format(Strings.TemperatureLimitedTo, value, elapsed, flags)
-            : Percent(value);
+            : TableMetricText.Percent(value);
     }
 
     private string ThermalZonesText(MonitorSample? latest)
@@ -408,7 +408,7 @@ public partial class MainWindow
     private string? GpuPowerDetails(ResourceSample? resource, GpuThermalReading? paired)
     {
         var primary = paired?.PowerPercent is { } power
-            ? Percent(power)
+            ? TableMetricText.Percent(power)
             : null;
         var adapters = resource?.GpuThermals;
         if (adapters is null || adapters.Count <= (paired is null ? 0 : 1)) return primary;
@@ -417,7 +417,7 @@ public partial class MainWindow
         if (primary is not null) readings.Add(primary);
         foreach (var adapter in adapters)
             if (adapter.AdapterId != paired?.AdapterId && adapter.PowerPercent is { } value)
-                readings.Add(adapter.Name + ": " + Percent(value));
+                readings.Add(adapter.Name + ": " + TableMetricText.Percent(value));
         return readings.Count == 0 ? null : string.Join("\n", readings);
     }
 
@@ -436,7 +436,7 @@ public partial class MainWindow
         double? response, double? queue, ulong? free, ulong? total)
     {
         var rows = _metricDetails[metric].Rows;
-        rows[0].Value = Percent(active);
+        rows[0].Value = TableMetricText.Percent(active);
         rows[1].Value = read is { } r ? F("{0:0.0} MB/s", r / 1_000_000) : Dash;
         rows[2].Value = write is { } w ? F("{0:0.0} MB/s", w / 1_000_000) : Dash;
         rows[3].Value = response is { } s ? F("{0:0.0} ms", s * 1000) : Dash;
@@ -453,8 +453,8 @@ public partial class MainWindow
         var value = sort switch
         {
             ProcessSort.Memory => Bytes(process.WorkingSetBytes),
-            ProcessSort.Gpu => Percent(process.GpuPercent),
-            _ => Percent(process.CpuPercent)
+            ProcessSort.Gpu => TableMetricText.Percent(process.GpuPercent),
+            _ => TableMetricText.Percent(process.CpuPercent)
         };
         return F("{0}  {1}", process.Name, value);
     }

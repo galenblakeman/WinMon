@@ -66,6 +66,8 @@ public sealed record ProcessNetworkFlowIdentity(
 public sealed class ProcessNetworkSession
 {
     private const int MaximumLifetimes = 8192;
+    // Absent lifetimes keep Since-start totals; beyond this the longest-absent are dropped and totals become partial.
+    private const int MaximumAbsentLifetimes = 1024;
     private bool _allProcesses;
     private const int FlowRetentionSeconds = 30;
 
@@ -232,20 +234,43 @@ public sealed class ProcessNetworkSession
             }
 
             ObserveProcessCounters(lifetime, reading, snapshot.TimestampQpc, ref quality);
+            lifetime.AbsentSinceQpc = 0;
 
             var adjusted = reading with { ReceivedBytes = lifetime.Received, SentBytes = lifetime.Sent };
             _lastReadings[identity] = adjusted;
             readings.Add(adjusted);
         }
 
+        if (_lastReadings.Count - currentIdentities.Count > MaximumAbsentLifetimes)
+            DropLongestAbsent(currentIdentities, snapshot.TimestampQpc, ref quality);
         foreach (var (identity, reading) in _lastReadings)
             if (!currentIdentities.Contains(identity))
+            {
+                var lifetime = _lifetimes[identity];
+                if (lifetime.AbsentSinceQpc == 0) lifetime.AbsentSinceQpc = snapshot.TimestampQpc;
                 readings.Add(reading with
                 {
                     ReceiveBytesPerSecond = null, SendBytesPerSecond = null
                 });
+            }
 
         return (readings, currentIdentities);
+    }
+
+    private void DropLongestAbsent(HashSet<ProcessLifetimeIdentity> currentIdentities, long timestampQpc,
+        ref ProcessNetworkQuality quality)
+    {
+        var absent = _lastReadings.Keys.Where(identity => !currentIdentities.Contains(identity))
+            .OrderBy(identity => _lifetimes[identity].AbsentSinceQpc is var since and > 0 ? since : timestampQpc)
+            .ToArray();
+        foreach (var identity in absent.Take(absent.Length - MaximumAbsentLifetimes))
+        {
+            _lifetimes.Remove(identity);
+            _lastReadings.Remove(identity);
+        }
+
+        _incomplete = true;
+        quality |= ProcessNetworkQuality.Incomplete;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -545,6 +570,7 @@ public sealed class ProcessNetworkSession
         internal long Received { get; private set; }
         internal long Sent { get; private set; }
         internal bool HasBaseline { get; private set; }
+        internal long AbsentSinceQpc { get; set; }
 
         internal bool Add(long received, long sent)
         {

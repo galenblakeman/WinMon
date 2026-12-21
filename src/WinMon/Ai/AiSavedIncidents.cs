@@ -164,6 +164,9 @@ internal static partial class AiSavedIncidents
         var unreadable = 0;
         foreach (var (file, id) in candidates)
         {
+            // Files come newest-written first and an incident is saved after it happens, so older files cannot
+            // displace a full page of matches.
+            if (matches.Count == limit && new DateTimeOffset(file.LastWriteUtc, TimeSpan.Zero) < matches[^1].At) break;
             if (Load(file, token) is not { } recording)
             {
                 unreadable++;

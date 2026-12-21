@@ -160,7 +160,7 @@ internal partial class PerformanceTestsWindow
         base.OnClosing(e);
         if (_active is null && !_confirmingClose) return;
         // Closing again after Stop and close stops waiting. Process exit ends the stress worker's job and
-        // deletes the disk test file.
+        // deletes the disk test file; the next disk test removes its empty folder.
         if (_closeAfterRun) return;
         e.Cancel = true;
         if (!_confirmingClose)

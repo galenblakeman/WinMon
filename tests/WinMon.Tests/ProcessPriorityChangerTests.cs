@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -119,7 +120,7 @@ public sealed class ProcessPriorityChangerTests
             (_, _) => { }).IsEnabled, Is.False);
     }
 
-    private sealed class Target : ProcessPriorityChanger.ITarget
+    private sealed class Target : IProcessPriorityTarget
     {
         public long CreationTicks { get; init; } = 700;
         public bool HasExited { get; init; }

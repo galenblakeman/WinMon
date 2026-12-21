@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -51,6 +52,10 @@ internal sealed partial class DiagnosticTools
         return merged.Values.OrderBy(bucket => bucket.StartUtc).ToArray();
     }
 
+    // Paging a week reads the same unchanged archive dozens of times; reuse it until the file changes.
+    private static readonly ConcurrentDictionary<string, (DateTime WriteUtc, long Length, ResourceTrendBucket[] Buckets)>
+        LoadedArchives = new(StringComparer.OrdinalIgnoreCase);
+
     private static async Task<(ResourceTrendBucket[] Buckets, TrendArchiveSource Source)> Read(
         string path, string label, CancellationToken token)
     {
@@ -58,8 +63,15 @@ internal sealed partial class DiagnosticTools
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 return ([], new(label, "unavailable", null));
-            var archive = await ResourceTrendArchive.LoadAsync(path, token);
-            return (archive.Snapshot().Buckets, new(label, "read", new DateTimeOffset(File.GetLastWriteTimeUtc(path))));
+            var file = new FileInfo(path);
+            var (written, length) = (file.LastWriteTimeUtc, file.Length);
+            var source = new TrendArchiveSource(label, "read", new DateTimeOffset(written));
+            if (LoadedArchives.TryGetValue(file.FullName, out var loaded) && loaded.WriteUtc == written &&
+                loaded.Length == length) return (loaded.Buckets, source);
+            var buckets = (await ResourceTrendArchive.LoadAsync(path, token)).Snapshot().Buckets;
+            if (LoadedArchives.Count >= 8) LoadedArchives.Clear();
+            LoadedArchives[file.FullName] = (written, length, buckets);
+            return (buckets, source);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {

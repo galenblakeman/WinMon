@@ -41,7 +41,7 @@ internal static class AiNetworkTraffic
         DateTimeOffset sampledAt, bool totals, int seconds, string application, Action<AiLead>? addLead)
     {
         var matches = rows.Where(row => row.Process is { } process &&
-            AiSkillData.MatchesApplication(application, process.Name, process.AppName, process.ProductName)).ToArray();
+            ProcessSearch.MatchesApplication(application, process.Name, process.AppName, process.ProductName)).ToArray();
         var lines = new List<string>
         {
             Strings.AiNetworkTraffic,

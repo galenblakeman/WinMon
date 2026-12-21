@@ -425,7 +425,7 @@ internal sealed partial class WindowDiagnostics
             NetworkAddressFamilyStatus.Success, NetworkAddressFamilyStatus.Success);
         var app = new AppUsage("row-menu", "RowMenuApp", process.ImagePath, "", "", 100, 200, null, 1, 1, true, null);
         var usage = new UsageFrame([app], 100, 0, now.AddMinutes(-1), now, false);
-        var startup = new StartupEntry("RowMenuStartup", StartupSource.UserRun, process.ImagePath, "");
+        var startup = new StartupEntry("RowMenuStartup", WindowsStartupSource.UserRun, process.ImagePath, "");
         var startupRow = new StartupAppsView.DisplayEntry(startup, "", "", "");
         var submitted = false;
         panel.AskRequested += RecordSubmission;

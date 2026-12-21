@@ -267,6 +267,49 @@ public sealed partial class NetworkPipeTests
     }
 
     [Test]
+    [Category("Integration")]
+    public async Task ClientThatClosesBeforeTheWaitDoesNotStopTheListener()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var sid = identity.User!.Value;
+        var pipeName = $"WinMon-NetworkAbandoned-{Guid.NewGuid():N}";
+        using var stop = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var instances = 0;
+        var server = new NetworkPipeServer([sid],
+            (_, _, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
+            (_, _) => EmptySnapshot(), pipeName, createPipe: first =>
+            {
+                var pipe = ProtectedServicePipe.CreateServer(pipeName, [sid], sid, 8,
+                    NetworkServiceProtocol.MaximumMessageBytes, first);
+                if (++instances == 1) AbandonConnection(pipeName);
+                return pipe;
+            });
+        var running = server.RunAsync(stop.Token);
+        try
+        {
+            await using var client = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
+            await NetworkServiceProtocol.WriteAsync(client, new NetworkServiceRequest(1, "subscribe"), timeout.Token);
+            Assert.That((await NetworkServiceProtocol.ReadAsync<NetworkServiceResponse>(client, timeout.Token)).Status,
+                Is.EqualTo("ok"));
+            Assert.That(running.IsCompleted, Is.False);
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            await running.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    private static void AbandonConnection(string pipeName)
+    {
+        using var client = new NamedPipeClientStream(".", pipeName,
+            PipeAccessRights.ReadData | PipeAccessRights.WriteData | PipeAccessRights.Synchronize, PipeOptions.None,
+            TokenImpersonationLevel.Identification, HandleInheritability.None);
+        client.Connect(1000);
+    }
+
+    [Test]
     public void Protocol_RejectsOversizedFrameBeforeAllocation()
     {
         using var stream = new MemoryStream();

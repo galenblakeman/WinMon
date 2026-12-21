@@ -140,7 +140,7 @@ internal static partial class AiProcessHistory
 
     private static bool Matches(AiSkillRequest request, ProcessUsage process) => process.ProcessId > 0 &&
         (request.ProcessId is { } pid ? process.ProcessId == pid :
-            AiSkillData.MatchesApplication(request.Application!, process.Name, Path.GetFileName(process.ImagePath) ?? ""));
+            ProcessSearch.MatchesApplication(request.Application!, process.Name, Path.GetFileName(process.ImagePath) ?? ""));
 
     private static string Window(DateTimeOffset start, DateTimeOffset end) =>
         Strings.Format(Strings.AiHistoryWindow, AiSkillData.Timestamp(start), AiSkillData.Timestamp(end));

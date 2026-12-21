@@ -6,6 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using MonCore.Windows.Monitoring;
 using WinMon.Preferences;
 using WinMon.Monitoring;
 using MonCore.Monitoring;
@@ -99,9 +100,9 @@ internal sealed partial class WindowDiagnostics
             window.Height = 800;
             var startupEntries = new[]
             {
-                new StartupEntry("Example sync application", StartupSource.UserRun,
+                new StartupEntry("Example sync application", WindowsStartupSource.UserRun,
                     @"C:\Program Files\Example\sync.exe", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
-                    State: StartupState.Enabled)
+                    State: WindowsStartupState.Enabled)
             };
             window.StartupAppsView.Update(startupEntries, true);
             window.StartupAppsView.UpdateLoad(new StartupLoad(

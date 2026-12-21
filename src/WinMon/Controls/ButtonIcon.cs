@@ -78,9 +78,6 @@ public static class ButtonIcon
 
     public static Geometry Info { get; } = Create("M 8,1 A 7,7 0 1 1 8,15 A 7,7 0 1 1 8,1 M 8,7 L 8,12 M 8,4 L 8,5");
 
-    public static Geometry Book { get; } =
-        Create("M 8,4 Q 5,1 1,2 L 1,12 Q 5,11 8,14 Q 11,11 15,12 L 15,2 Q 11,1 8,4 L 8,14");
-
     public static Geometry Locate { get; } =
         Create("M 8,3 A 5,5 0 1 1 8,13 A 5,5 0 1 1 8,3 M 8,1 L 8,5 M 8,11 L 8,15 M 1,8 L 5,8 M 11,8 L 15,8");
 

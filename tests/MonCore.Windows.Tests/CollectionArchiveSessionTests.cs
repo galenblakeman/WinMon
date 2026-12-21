@@ -63,6 +63,23 @@ public sealed class CollectionArchiveSessionTests
         public void Dispose() => dispose();
     }
 
+    [Test]
+    public async Task DamagedArchiveIsSetAsideAndCollectionStartsEmpty()
+    {
+        using var fixture = new ArchiveFolder();
+        await File.WriteAllBytesAsync(fixture.Paths.Archive, new byte[64]);
+
+        var archive = await CollectionArchiveSession.LoadArchiveAsync(fixture.Paths.Archive, CancellationToken.None);
+
+        var directory = Path.GetDirectoryName(fixture.Paths.Archive)!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(archive.Snapshot().Buckets, Is.Empty);
+            Assert.That(File.Exists(fixture.Paths.Archive), Is.False);
+            Assert.That(Directory.GetFiles(directory, "trends.gz.invalid-*"), Has.Length.EqualTo(1));
+        });
+    }
+
     private sealed class ArchiveFolder : IDisposable
     {
         private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("WinMon.CollectionArchive-");

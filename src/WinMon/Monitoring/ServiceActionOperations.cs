@@ -13,9 +13,8 @@ internal interface IServiceActionOperations
 
 internal static class ServiceActionOperations
 {
-    // Keep the default worker closure unchanged and allocate override state only in tests.
-    private static AsyncLocal<IServiceActionOperations?>? _overrides;
-    private static IServiceActionOperations? Current => Volatile.Read(ref _overrides)?.Value;
+    private static readonly TestOverride<IServiceActionOperations> Overrides = new();
+    private static IServiceActionOperations? Current => Overrides.Current;
 
     internal static Task ExecuteAsync(string name, string action, int processId, long creationTicks,
         CancellationToken cancellationToken)
@@ -32,25 +31,6 @@ internal static class ServiceActionOperations
         return operations is null ? Process.Start(start) : operations.Start(start);
     }
 
-    internal static IDisposable OverrideForTests(IServiceActionOperations operations)
-    {
-        ArgumentNullException.ThrowIfNull(operations);
-        var slot = LazyInitializer.EnsureInitialized(ref _overrides);
-        var previous = slot.Value;
-        slot.Value = operations;
-        return new RestoreScope(slot, previous);
-    }
-
-    private sealed class RestoreScope(AsyncLocal<IServiceActionOperations?> slot, IServiceActionOperations? previous)
-        : IDisposable
-    {
-        private bool _disposed;
-
-        public void Dispose()
-        {
-            if (_disposed) return;
-            slot.Value = previous;
-            _disposed = true;
-        }
-    }
+    internal static IDisposable OverrideForTests(IServiceActionOperations operations) =>
+        Overrides.Override(operations ?? throw new ArgumentNullException(nameof(operations)));
 }

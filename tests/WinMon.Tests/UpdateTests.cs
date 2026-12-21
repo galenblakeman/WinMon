@@ -334,6 +334,28 @@ public sealed class UpdateTests
         });
     }
 
+    [TestCase("1.2.3", "succeeded")]
+    [TestCase("1.2.2", "failed")]
+    [Category("Integration")]
+    public void CompleteInterruptedTransaction_ResolvesAnInstallerKilledAfterFiveMinutes(string running,
+        string expected)
+    {
+        var (directory, target, job) = PrepareRecovery("1.2.3", "installer-running");
+        UpdateFiles.WriteJson(Path.Combine(directory, "job.json"), job with { Installed = true });
+        File.WriteAllText(Path.Combine(directory, "WinMon.Update.exe"), "helper");
+        Age(directory);
+
+        UpdateRuntime.CompleteInterruptedTransaction(directory, target, running, null,
+            DateTime.UtcNow.AddMinutes(-1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(UpdateFiles.ReadJson<UpdateState>(Path.Combine(directory, "state.json")).Status,
+                Is.EqualTo(expected));
+            Assert.That(File.Exists(Path.Combine(directory, "WinMon.Update.exe")), Is.False);
+        });
+    }
+
     [Test]
     [Category("Integration")]
     public void CompleteInterruptedTransaction_LeavesLiveHelperAndWrongVersionPending()

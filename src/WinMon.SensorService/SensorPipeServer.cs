@@ -37,7 +37,20 @@ internal sealed class SensorPipeServer(
                 try
                 {
                     using var registration = token.Register(pipe.Dispose);
-                    await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        await pipe.WaitForConnectionAsync(token).ConfigureAwait(false);
+                    }
+                    catch (IOException) when (!token.IsCancellationRequested)
+                    {
+                        // A client that attached and closed before the wait spoils only this instance.
+                        pending = CreatePipe(); // Replace it first so the pipe name stays owned.
+                        pipe.Dispose();
+                        pipe = null;
+                        _clients.Release();
+                        continue;
+                    }
+
                     pending = CreatePipe();
                     var handler = HandleAsync(pipe, connections.Token);
                     pipe = null;

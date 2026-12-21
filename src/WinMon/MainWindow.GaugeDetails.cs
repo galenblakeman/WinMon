@@ -52,13 +52,13 @@ public partial class MainWindow
                 ? new(Strings.DetailPower, watts is { } power ? F("{0:0} W", power) : Dash,
                     Strings.DetailCpuPackagePower)
                 : new(Strings.Threads, CompactCount(resource?.ThreadCount)),
-            new(Strings.GaugeDetailsKernel, Percent(resource?.CpuKernelPercent)));
+            new(Strings.GaugeDetailsKernel, TableMetricText.Percent(resource?.CpuKernelPercent)));
     }
 
     private static GaugeDetailsStrip.Column MemoryGaugeDetails(ResourceSample? resource)
     {
         return new GaugeDetailsStrip.Column(
-            new(Strings.GaugeDetailsCommit, Percent(resource is { CommittedBytes: { } committed, CommitLimitBytes: > 0 }
+            new(Strings.GaugeDetailsCommit, TableMetricText.Percent(resource is { CommittedBytes: { } committed, CommitLimitBytes: > 0 }
                 ? 100d * committed / resource.CommitLimitBytes.Value
                 : null), Strings.DetailCommittedLimit),
             new(Strings.DetailCached, Bytes(resource?.CachedBytes)),

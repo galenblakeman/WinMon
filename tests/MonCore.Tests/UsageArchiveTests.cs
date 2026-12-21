@@ -72,6 +72,24 @@ public sealed class UsageArchiveTests
     }
 
     [Test]
+    public void QueryOfPastDaysIsReusedUntilASampleLandsInThem()
+    {
+        var archive = new UsageArchive(TimeZoneInfo.Utc);
+        var yesterday = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
+        archive.Add(Sample(yesterday));
+        var day = DateOnly.FromDateTime(yesterday.UtcDateTime);
+        var first = archive.Query(day, day).Period;
+
+        archive.Add(Sample(yesterday.AddDays(1)));
+        Assert.That(archive.Query(day, day).Period, Is.SameAs(first));
+
+        archive.Add(Sample(yesterday.AddMinutes(1)));
+        var changed = archive.Query(day, day);
+        Assert.That(changed.Period, Is.Not.SameAs(first));
+        Assert.That(changed.ObservedSeconds, Is.EqualTo(4));
+    }
+
+    [Test]
     public void SplitsMidnightAndWeeklyQueriesDoNotInventUnobservedTime()
     {
         var archive = new UsageArchive(TimeZoneInfo.Utc);

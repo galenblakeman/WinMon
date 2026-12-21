@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Monitoring;
 using WinMon.Shortcuts;
@@ -98,7 +99,7 @@ public sealed class StartMenuShortcutTests
             }
 
             Assert.That(StartMenuShortcut.ReadTarget(path), Is.EqualTo(target).IgnoreCase);
-            var entry = new StartupEntry("Example", StartupSource.UserFolder, path, directory);
+            var entry = new StartupEntry("Example", WindowsStartupSource.UserFolder, path, directory);
             var metadata = Task.Run(() => StartupInventory.WithMetadata(entry))
                 .WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
             var version = FileVersionInfo.GetVersionInfo(target);
@@ -120,7 +121,7 @@ public sealed class StartMenuShortcutTests
     public void MissingShortcutLeavesMetadataAtRegisteredName()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "missing.lnk");
-        var entry = new StartupEntry("Registered name", StartupSource.UserFolder, path, "folder");
+        var entry = new StartupEntry("Registered name", WindowsStartupSource.UserFolder, path, "folder");
         Assert.Multiple(() =>
         {
             Assert.That(StartMenuShortcut.ReadTarget(path), Is.Null);

@@ -126,7 +126,7 @@ internal sealed partial class WindowDiagnostics
         var filteredGroup = AutomationProperties.GetName(fixture.Processes.Rows[0]);
         if (fixture.Processes.Rows.Count(row => row.Visibility == Visibility.Visible) != 1 ||
             !filteredGroup.Contains(Strings.Format(Strings.Processes, 2), StringComparison.Ordinal) ||
-            !filteredGroup.Contains(MainWindow.Percent(9.4), StringComparison.Ordinal) ||
+            !filteredGroup.Contains(TableMetricText.Percent(9.4), StringComparison.Ordinal) ||
             !filteredGroup.Contains($" · {Strings.ProcessKindApp} · {Strings.Threads}:", StringComparison.Ordinal))
             throw new InvalidOperationException(
                 "App Only did not preserve grouped totals with search and historical selection.");
@@ -279,7 +279,7 @@ internal sealed partial class WindowDiagnostics
             AutomationProperties.GetName(fixture.Processes.Rows[0]) is not { } groupedName ||
             !groupedName.StartsWith("chrome", StringComparison.Ordinal) ||
             !groupedName.Contains(Strings.Format(Strings.Processes, 2), StringComparison.Ordinal) ||
-            !groupedName.Contains(MainWindow.Percent(9.4), StringComparison.Ordinal))
+            !groupedName.Contains(TableMetricText.Percent(9.4), StringComparison.Ordinal))
             throw new InvalidOperationException("Grouped mode did not combine the chrome processes.");
         await CaptureVisualAsync(visual, Path.Combine(outputDirectory, "grouped.png"), 1, cancellationToken);
         fixture.Processes.IndividualChip.IsChecked = true;
@@ -426,7 +426,7 @@ internal sealed partial class WindowDiagnostics
                 ArrangeDesignSnapshot(visual, width, height);
                 AssertDesignSnapshotContained(fixture);
                 if (fixture.SelectedSample is not { } selected ||
-                    fixture.SnapshotCpu.Text != MainWindow.Percent(selected.TotalCpuPercent) ||
+                    fixture.SnapshotCpu.Text != TableMetricText.Percent(selected.TotalCpuPercent) ||
                     fixture.ChartPauseTime.Text != pausedTime ||
                     fixture.ChartViewStatus.Text != Strings.Format(Strings.ChartReviewingAt, selected.Timestamp))
                     throw new InvalidOperationException("The selected snapshot did not match the clicked sample.");

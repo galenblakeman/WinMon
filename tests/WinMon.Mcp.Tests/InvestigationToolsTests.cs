@@ -235,6 +235,11 @@ public sealed class InvestigationToolsTests
             Assert.That(thermal.GetProperty("weightedAverage").ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(thermal.GetRawText(), Does.Not.Contain("private-hardware-id"));
         });
+
+        archive.Add(new MonitorSample(Start.AddMinutes(3).AddSeconds(10), 30, [], 0) { IntervalSeconds = 5 });
+        await ResourceTrendArchive.SaveAsync(file, archive.Snapshot());
+        var rewritten = Json(await tools.GetResourceTrends("cpu", 168, end, filePath: file)).GetProperty("data");
+        Assert.That(rewritten.GetProperty("observedSeconds").GetDouble(), Is.EqualTo(20));
     }
 
     [Test]

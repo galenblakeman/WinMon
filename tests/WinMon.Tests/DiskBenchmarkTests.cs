@@ -8,6 +8,28 @@ namespace WinMon.Tests;
 public sealed class DiskBenchmarkTests
 {
     [Test]
+    public void RunRemovesEmptyFoldersLeftByAKilledRunAndKeepsOthers()
+    {
+        var directory = Directory.CreateTempSubdirectory("WinMon.DiskBenchmarkTests.");
+        try
+        {
+            var abandoned = directory.CreateSubdirectory("WinMon-DiskTest-abandoned");
+            var used = directory.CreateSubdirectory("WinMon-DiskTest-used");
+            File.WriteAllText(Path.Combine(used.FullName, "keep.txt"), "not ours to delete");
+
+            DiskBenchmark.Run(directory.FullName, DiskBenchmark.BlockSize, new InlineProgress(_ => { }),
+                CancellationToken.None);
+
+            Assert.That(directory.EnumerateDirectories().Select(folder => folder.Name),
+                Is.EqualTo(new[] { "WinMon-DiskTest-used" }));
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [Test]
     public void TwoBlockRunReportsSeparateWriteAndReadSamplesAndRemovesItsScratchFile()
     {
         var directory = Directory.CreateTempSubdirectory("WinMon.DiskBenchmarkTests.");

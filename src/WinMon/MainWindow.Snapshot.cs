@@ -162,7 +162,7 @@ public partial class MainWindow
     private void UpdateSnapshotReadings(MonitorSample retained)
     {
         var resource = retained.Resources;
-        SnapshotCpu.Text = Percent(retained.TotalCpuPercent);
+        SnapshotCpu.Text = TableMetricText.Percent(retained.TotalCpuPercent);
         var cpuClock = GaugeReadoutText.CpuClock(resource.CpuClockMhz);
         var cpuTemperature = GaugeReadoutText.Temperature(resource.CpuTemperature?.Celsius, _preferences.TemperatureUnit);
         SnapshotCpuDetail.Text = cpuClock == Strings.Unavailable
@@ -170,19 +170,19 @@ public partial class MainWindow
             : cpuTemperature == Strings.Unavailable
                 ? cpuClock
                 : Strings.Format(Strings.GaugeCpuTemperaturePair, cpuClock, cpuTemperature);
-        SnapshotMemory.Text = Percent(resource.MemoryPercent);
+        SnapshotMemory.Text = TableMetricText.Percent(resource.MemoryPercent);
         SnapshotMemoryDetail.Text = SnapshotDetailOrBlank(
             GaugeReadoutText.Memory(resource.UsedMemoryBytes, resource.TotalMemoryBytes));
-        SnapshotGpu.Text = Percent(resource.GpuPercent);
+        SnapshotGpu.Text = TableMetricText.Percent(resource.GpuPercent);
         SnapshotGpuDetail.Text = SnapshotDetailOrBlank(GaugeReadoutText.GpuDetail(resource.GpuGraphicsClockMhz,
             PairedGpuThermal(resource)?.TemperatureCelsius, _preferences.TemperatureUnit));
         SnapshotDiskName.Text = resource.DiskName.Length == 0
             ? Strings.Disk
             : Strings.Format(Strings.DiskLabel, resource.DiskName);
-        SnapshotDisk.Text = Percent(resource.DiskActivePercent);
+        SnapshotDisk.Text = TableMetricText.Percent(resource.DiskActivePercent);
         SnapshotDiskDetail.Text = SnapshotRate(resource.DiskBytesPerSecond) ?? "";
         SnapshotSecondaryDiskName.Text = Strings.Format(Strings.DiskLabel, resource.SecondaryDiskName);
-        SnapshotDisk2.Text = Percent(resource.SecondaryDiskActivePercent);
+        SnapshotDisk2.Text = TableMetricText.Percent(resource.SecondaryDiskActivePercent);
         SnapshotDisk2Detail.Text = SnapshotRate(resource.SecondaryDiskBytesPerSecond) ?? "";
         SnapshotSecondaryDisk.Visibility =
             resource.SecondaryDiskName.Length == 0 ? Visibility.Collapsed : Visibility.Visible;

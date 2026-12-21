@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.IO;
 using System.Security;
+using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Monitoring;
 
 namespace WinMon.Ai;
@@ -41,16 +43,16 @@ internal static class AiStartupApps
         string? application = null)
     {
         var matching = application is null ? inventory.Entries : inventory.Entries
-            .Where(entry => AiSkillData.MatchesApplication(application, entry.Name, entry.DisplayName)).ToArray();
+            .Where(entry => ProcessSearch.MatchesApplication(application, entry.Name, entry.DisplayName)).ToArray();
         var lines = new List<string>
         {
             Strings.StartupApps,
             Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(observedAt)),
             inventory.Complete ? Strings.StartupInventoryCoverage : Strings.StartupInventoryPartial,
             $"{Strings.StartupRegistered} {matching.Count} · " +
-            $"{Strings.StartupEnabled} {matching.Count(entry => entry.State == StartupState.Enabled)} · " +
-            $"{Strings.Disabled} {matching.Count(entry => entry.State == StartupState.Disabled)} · " +
-            $"{Strings.Unknown} {matching.Count(entry => entry.State == StartupState.Unknown)}"
+            $"{Strings.StartupEnabled} {matching.Count(entry => entry.State == WindowsStartupState.Enabled)} · " +
+            $"{Strings.Disabled} {matching.Count(entry => entry.State == WindowsStartupState.Disabled)} · " +
+            $"{Strings.Unknown} {matching.Count(entry => entry.State == WindowsStartupState.Unknown)}"
         };
         if (load is { } observation)
         {
@@ -67,9 +69,9 @@ internal static class AiStartupApps
 
         const int limit = 20;
         if (application is not null && matching.Count == 0) lines.Add(Strings.CliNoMatches);
-        var entries = matching.Where(entry => application is not null || entry.State != StartupState.Disabled)
+        var entries = matching.Where(entry => application is not null || entry.State != WindowsStartupState.Disabled)
             .Select(entry => (Entry: entry, App: load is null ? null : StartupLoadMatcher.Match(entry, load.Apps)))
-            .OrderBy(row => row.Entry.State != StartupState.Enabled)
+            .OrderBy(row => row.Entry.State != WindowsStartupState.Enabled)
             .ThenByDescending(row => row.App?.CpuTicks).ThenByDescending(row => row.App?.IoBytes)
             .ThenBy(row => row.Entry.Name, StringComparer.OrdinalIgnoreCase).ToArray();
         if (entries.Length > limit) lines.Add(Strings.Format(Strings.ActivityTopCountFormat, limit));
@@ -81,8 +83,8 @@ internal static class AiStartupApps
                 Strings.Format(Strings.StartupLoadFormat, app.CpuTicks / 10_000_000d, app.IoBytes / 1_000_000d);
             var state = entry.State switch
             {
-                StartupState.Enabled => Strings.StartupEnabled,
-                StartupState.Disabled => Strings.Disabled,
+                WindowsStartupState.Enabled => Strings.StartupEnabled,
+                WindowsStartupState.Disabled => Strings.Disabled,
                 _ => Strings.Unknown
             };
             lines.Add($"{AiSkillData.PublicName(name)} · {state} · {loadText}");

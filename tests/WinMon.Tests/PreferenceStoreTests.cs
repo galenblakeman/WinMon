@@ -602,6 +602,31 @@ public sealed class PreferenceStoreTests
 
     [Test]
     [Category("Integration")]
+    public async Task LoadAsync_ReadDeniedConfiguration_IsNotReplacedWithDefaults()
+    {
+        const string content = "{\"Theme\":\"Light\"}";
+        Directory.CreateDirectory(testDirectory);
+        await File.WriteAllTextAsync(settingsPath, content);
+        var file = new FileInfo(settingsPath);
+        var deny = new System.Security.AccessControl.FileSystemAccessRule(
+            System.Security.Principal.WindowsIdentity.GetCurrent().User!,
+            System.Security.AccessControl.FileSystemRights.ReadData,
+            System.Security.AccessControl.AccessControlType.Deny);
+        var security = file.GetAccessControl();
+        security.AddAccessRule(deny);
+        file.SetAccessControl(security);
+        var store = new PreferenceStore(settingsPath);
+
+        var defaults = await store.LoadAsync();
+        Assert.That(async () => await store.SaveAsync(defaults), Throws.TypeOf<IOException>());
+
+        security.RemoveAccessRule(deny);
+        file.SetAccessControl(security);
+        Assert.That(await File.ReadAllTextAsync(settingsPath), Is.EqualTo(content));
+    }
+
+    [Test]
+    [Category("Integration")]
     public async Task LoadAsync_LockedConfiguration_IsCopiedBeforeTheNextSaveReplacesIt()
     {
         var store = new PreferenceStore(settingsPath);

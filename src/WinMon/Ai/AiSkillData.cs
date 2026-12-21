@@ -128,7 +128,7 @@ internal static class AiSkillData
         };
         // The overflow row combines unrelated executables and cannot identify any one app.
         var observedApps = apps.Where(app => app.Key != UsageLedger.OtherAppsKey && (application is not null
-            ? MatchesApplication(application, app.Name, UsageText.DisplayName(app))
+            ? ProcessSearch.MatchesApplication(application, app.Name, UsageText.DisplayName(app))
             : metric switch
         {
             AiSkillMetric.Io => app.IoBytes > 0,
@@ -195,16 +195,6 @@ internal static class AiSkillData
         value is { } percent ? Strings.Format(Strings.PercentOneDecimal, percent) : Strings.MissingReading;
     internal static string PublicName(string name) =>
         string.Concat(name.Select(character => char.IsControl(character) ? ' ' : character));
-
-    internal static bool MatchesApplication(string application, params string[] names)
-    {
-        static string Normalize(string name) => name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-            ? name[..^4] : name;
-
-        var query = Normalize(application.Trim().Trim('"', '\'', '“', '”'));
-        return query.Length > 0 && names.Any(name =>
-            Normalize(name.Trim()).Equals(query, StringComparison.OrdinalIgnoreCase));
-    }
 
     /// <summary>Running processes for one PID, or for a name matched like Processes search.</summary>
     internal static ProcessUsage[] MatchProcesses(string? application, int? processId, IReadOnlyList<ProcessUsage> processes)

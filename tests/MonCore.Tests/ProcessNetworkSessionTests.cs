@@ -24,6 +24,26 @@ public sealed class ProcessNetworkSessionTests
     }
 
     [Test]
+    public void ManyExitedProcessesNeverStopNewProcessesFromBeingCounted()
+    {
+        var session = new ProcessNetworkSession();
+        ProcessNetworkFrame frame = null!;
+        for (var index = 1; index <= 8300; index++)
+            frame = session.Add(new ProcessNetworkSnapshot(Generation, index, 100 + index * 10L, 10, 0, 0,
+                ProcessNetworkQuality.Provisional, 0, 0, [new ProcessNetworkReading(index, 100, 5, 6, null, null)]),
+                100 + index * 10L);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(frame.Processes, Has.Count.EqualTo(1025));
+            Assert.That(frame.Processes.Any(reading => reading.ProcessId == 8300), Is.True);
+            Assert.That(frame.Processes.Any(reading => reading.ProcessId == 1), Is.False);
+            Assert.That(frame.Quality.HasFlag(ProcessNetworkQuality.CapacityExceeded), Is.False);
+            Assert.That(frame.Quality.HasFlag(ProcessNetworkQuality.Incomplete), Is.True);
+        });
+    }
+
+    [Test]
     public void RecreatedFlowWithALargerRawCounterStartsANewBaseline()
     {
         var session = new ProcessNetworkSession();
@@ -431,12 +451,13 @@ public sealed class ProcessNetworkSessionTests
         session.Add(
             new ProcessNetworkSnapshot(Generation, 1, 100, 10, 40, 90, ProcessNetworkQuality.Provisional, 0, 0,
                 initial), 100);
+        var updated = initial.Select(reading => reading.ProcessId == 1 ? reading with { ReceivedBytes = 10 } : reading)
+            .ToArray();
         session.Add(new ProcessNetworkSnapshot(Generation, 2, 110, 10, 100, 105, ProcessNetworkQuality.Provisional, 0,
-            0,
-            [new ProcessNetworkReading(1, 1, 10, 0, 1, 1)]), 110);
+            0, updated), 110);
         var rejected = session.Add(new ProcessNetworkSnapshot(Generation, 3, 120, 10, 110, 115,
             ProcessNetworkQuality.Provisional, 0, 0,
-            [new ProcessNetworkReading(8193, 8193, 1, 1, 1, 1)]), 120);
+            [.. updated, new ProcessNetworkReading(8193, 8193, 1, 1, 1, 1)]), 120);
         session.Reset();
         var afterReset = session.Add(new ProcessNetworkSnapshot(Generation, 1, 130, 10, 120, 125,
             ProcessNetworkQuality.Provisional, 0, 0, [new ProcessNetworkReading(8193, 8193, 1, 1, 1, 1)]), 130);

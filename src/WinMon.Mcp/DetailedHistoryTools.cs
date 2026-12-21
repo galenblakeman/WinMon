@@ -82,8 +82,7 @@ internal sealed partial class DiagnosticTools
                     offset + index, top);
                 if (!filtered) return point;
                 var processes = sample.ResourceOnly || sample.IsGap ? [] : sample.Processes.Where(process =>
-                    application is not null ? process.Name.Contains(application, StringComparison.OrdinalIgnoreCase) ||
-                        process.AppName.Contains(application, StringComparison.OrdinalIgnoreCase) :
+                    application is not null ? ProcessSearch.MatchesApplication(application, process.Name, process.AppName) :
                         process.ProcessId == pid && (expected is null || process.Identity == expected)).Take(top + 1).ToArray();
                 return point with { Processes = processes.Take(top)
                     .Select(process => new IncidentRankedProcess(ProcessMetrics.From(process), null)).ToArray(),

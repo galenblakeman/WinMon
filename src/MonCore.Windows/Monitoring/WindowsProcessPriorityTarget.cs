@@ -2,11 +2,8 @@ using System.Diagnostics;
 
 namespace MonCore.Windows.Monitoring;
 
-public interface IProcessPriorityTarget : IDisposable
+public interface IProcessPriorityTarget : IProcessLifetimeTarget
 {
-    long CreationTicks { get; }
-    bool HasExited { get; }
-    bool IsCritical { get; }
     ProcessPriorityClass PriorityClass { get; }
     void SetPriorityClass(ProcessPriorityClass priority);
 }

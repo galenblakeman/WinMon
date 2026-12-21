@@ -16,6 +16,8 @@ public sealed class UsageArchive
     public const int RetainedDays = 35;
     public const long MaximumFileBytes = 32 * 1024 * 1024;
     private readonly SortedDictionary<DateOnly, (UsageLedger Ledger, double Seconds)> _days = [];
+    // Past days rarely change, so a view of them is summed once instead of on every refresh.
+    private (DateOnly First, DateOnly Last, UsagePeriod Period, double ObservedSeconds)? _cachedQuery;
     private readonly TimeZoneInfo _zone;
     private readonly ProcessIdentityPolicy _identityPolicy;
     private readonly string? _lifetimeEpoch;
@@ -66,6 +68,7 @@ public sealed class UsageArchive
     private void AccumulateDay(MonitorSample sample, DateOnly date, DateTimeOffset start, DateTimeOffset until,
         double seconds)
     {
+        if (_cachedQuery is { } cached && date >= cached.First && date <= cached.Last) _cachedQuery = null;
         if (!_days.TryGetValue(date, out var day)) day = (new UsageLedger(start, _identityPolicy), 0);
         day.Ledger.Add(sample with
         {
@@ -78,11 +81,22 @@ public sealed class UsageArchive
     private void Prune(DateTimeOffset end)
     {
         var oldest = CalendarDate(end).AddDays(1 - RetainedDays);
+        var count = _days.Count;
         foreach (var date in _days.Keys.TakeWhile(d => d < oldest).ToArray()) _days.Remove(date);
         while (_days.Count > RetainedDays) _days.Remove(_days.Keys.First());
+        if (_days.Count != count) _cachedQuery = null;
     }
 
     public (UsagePeriod Period, double ObservedSeconds) Query(DateOnly first, DateOnly last)
+    {
+        if (_cachedQuery is { } cached && cached.First == first && cached.Last == last)
+            return (cached.Period, cached.ObservedSeconds);
+        var result = Compute(first, last);
+        _cachedQuery = (first, last, result.Period, result.ObservedSeconds);
+        return result;
+    }
+
+    private (UsagePeriod Period, double ObservedSeconds) Compute(DateOnly first, DateOnly last)
     {
         var days = _days.Where(p => p.Key >= first && p.Key <= last).Select(p => p.Value).ToArray();
         var apps = days.SelectMany(d => d.Ledger.Apps).GroupBy(a => a.Key, _identityPolicy.Comparer)
@@ -258,6 +272,7 @@ public sealed class UsageArchive
                 writer.WriteEndArray();
                 writer.WriteEndObject();
                 await writer.FlushAsync(token);
+                stream.Flush(true); // A renamed file must not be empty or cut short after a power loss.
             }
 
             token.ThrowIfCancellationRequested();

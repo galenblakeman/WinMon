@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
 using WinMon.Resources;
@@ -340,8 +341,8 @@ public sealed class AiPromptSuggestionsTests
     [Test]
     public void StartupInspectionIncludesTheNamedDisabledEntryWithoutOtherEntriesOrCommandPaths()
     {
-        StartupEntry entry = new("Example Helper", StartupSource.UserRun, @"C:\private\helper.exe", "", State: StartupState.Disabled);
-        var other = entry with { Name = "Unrelated App", State = StartupState.Enabled };
+        StartupEntry entry = new("Example Helper", WindowsStartupSource.UserRun, @"C:\private\helper.exe", "", State: WindowsStartupState.Disabled);
+        var other = entry with { Name = "Unrelated App", State = WindowsStartupState.Enabled };
         var data = AiStartupApps.Format(new([other, entry], true), null, Now, "Example Helper");
 
         Assert.That(data, Does.Contain("Example Helper").And.Contain(Strings.Disabled)

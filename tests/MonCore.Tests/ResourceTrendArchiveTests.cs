@@ -497,6 +497,23 @@ public sealed class ResourceTrendArchiveTests
         });
     }
 
+    [Test]
+    public void Restore_ClockBehindTheSavedEnd_KeepsSavedMinutesUntilTheClockPassesIt()
+    {
+        var start = DateTimeOffset.UnixEpoch.AddYears(50);
+        var archive = new ResourceTrendArchive();
+        archive.Add(Sample(1, 10, start.AddMinutes(10).AddSeconds(1)));
+        var restored = ResourceTrendArchive.Restore(archive.Snapshot());
+
+        restored.Add(Sample(1, 20, start.AddSeconds(30)));
+        Assert.That(restored.Snapshot(start.AddMinutes(11)).Buckets.Single().Values[ResourceTrendMetric.Cpu].Average,
+            Is.EqualTo(10));
+
+        restored.Add(Sample(1, 30, start.AddMinutes(11).AddSeconds(1)));
+        var averages = restored.Snapshot().Buckets.Select(bucket => bucket.Values[ResourceTrendMetric.Cpu].Average);
+        Assert.That(averages, Is.EqualTo(new double?[] { 10, 30 }));
+    }
+
     [TestCase(-8)]
     [TestCase(8)]
     public async Task Checkpoint_TransientClockJumpPreservesExistingTrendBuckets(int jumpDays)

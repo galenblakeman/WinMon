@@ -7,6 +7,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using MonCore.Windows.Monitoring;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Resources;
@@ -117,9 +118,9 @@ public partial class StartupAppsView : UserControl
         var selected = (Rows.SelectedItem as DisplayEntry)?.Entry;
         var entries = _entries.Where(entry => (StatusFilter.SelectedIndex switch
             {
-                1 => entry.State == StartupState.Enabled,
-                2 => entry.State == StartupState.Disabled,
-                3 => entry.State == StartupState.Unknown,
+                1 => entry.State == WindowsStartupState.Enabled,
+                2 => entry.State == WindowsStartupState.Disabled,
+                3 => entry.State == WindowsStartupState.Unknown,
                 _ => true
             }) && (entry.Name.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
                                                   entry.DisplayName.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
@@ -129,9 +130,9 @@ public partial class StartupAppsView : UserControl
         Rows.ItemsSource = entries
             .Select(entry => new DisplayEntry(entry, StateText(entry.State), LoadText(entry), entry.Source switch
             {
-                StartupSource.UserRun => Strings.StartupRegistryUser,
-                StartupSource.MachineRun => Strings.StartupRegistryMachine,
-                StartupSource.UserFolder => Strings.StartupFolderUser,
+                WindowsStartupSource.UserRun => Strings.StartupRegistryUser,
+                WindowsStartupSource.MachineRun => Strings.StartupRegistryMachine,
+                WindowsStartupSource.UserFolder => Strings.StartupFolderUser,
                 _ => Strings.StartupFolderMachine
             })).ToArray();
         var retainedSelection = Rows.Items.Cast<DisplayEntry>().FirstOrDefault(item => selected is not null &&
@@ -147,9 +148,9 @@ public partial class StartupAppsView : UserControl
         StartupPartialValue.Text = _inventoryComplete ? "" : $"{Strings.StartupPartialLabel}  ·  ";
         StartupCounts.ToolTip = _inventoryComplete ? null : Strings.StartupInventoryPartial;
         StartupTotalValue.Text = entries.Length.ToString("N0");
-        StartupEnabledValue.Text = entries.Count(entry => entry.State == StartupState.Enabled).ToString("N0");
-        StartupDisabledValue.Text = entries.Count(entry => entry.State == StartupState.Disabled).ToString("N0");
-        StartupUnknownValue.Text = entries.Count(entry => entry.State == StartupState.Unknown).ToString("N0");
+        StartupEnabledValue.Text = entries.Count(entry => entry.State == WindowsStartupState.Enabled).ToString("N0");
+        StartupDisabledValue.Text = entries.Count(entry => entry.State == WindowsStartupState.Disabled).ToString("N0");
+        StartupUnknownValue.Text = entries.Count(entry => entry.State == WindowsStartupState.Unknown).ToString("N0");
         UpdateActionBar();
     }
 
@@ -160,10 +161,10 @@ public partial class StartupAppsView : UserControl
             Strings.Format(Strings.StartupLoadFormat, app.CpuTicks / 10_000_000d, app.IoBytes / 1_000_000d);
     }
 
-    private static string StateText(StartupState state) => state switch
+    private static string StateText(WindowsStartupState state) => state switch
     {
-        StartupState.Enabled => Strings.StartupEnabled,
-        StartupState.Disabled => Strings.Disabled,
+        WindowsStartupState.Enabled => Strings.StartupEnabled,
+        WindowsStartupState.Disabled => Strings.Disabled,
         _ => Strings.Unknown
     };
 

@@ -146,19 +146,14 @@ public static class ConnectionsTab
     {
         return !available
             ? Strings.MissingReading
-            : (incomplete ? "≈ " : "") + Bytes(bytes);
+            : (incomplete ? "≈ " : "") + UsageText.Bytes(bytes);
     }
 
     private static string Totals(ConnectionNetworkSummary network)
     {
         return network.HasTotals
-            ? $"{Bytes(network.ReceivedBytes)} / {Bytes(network.SentBytes)}"
+            ? $"{UsageText.Bytes(network.ReceivedBytes)} / {UsageText.Bytes(network.SentBytes)}"
             : Strings.MissingReading;
-    }
-
-    private static string Bytes(double bytes)
-    {
-        return UsageText.Bytes(bytes);
     }
 
     private static string State(TcpState? state)

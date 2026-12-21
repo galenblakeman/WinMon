@@ -6,11 +6,16 @@ using Microsoft.Win32.SafeHandles;
 namespace MonCore.Windows.Monitoring;
 
 /// <summary>One process handle used to validate and apply a single control operation.</summary>
-public interface IProcessControlTarget : IDisposable
+/// <summary>The checks every process action makes on its handle before acting.</summary>
+public interface IProcessLifetimeTarget : IDisposable
 {
     long CreationTicks { get; }
     bool HasExited { get; }
     bool IsCritical { get; }
+}
+
+public interface IProcessControlTarget : IProcessLifetimeTarget
+{
     void Suspend();
     void Resume();
     ulong AffinityMask { get; }

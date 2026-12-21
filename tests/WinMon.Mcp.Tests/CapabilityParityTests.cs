@@ -83,6 +83,7 @@ public sealed class CapabilityParityTests
             new(Start, "Microsoft-Windows-Kernel-Power", 41, IncidentEventLevel.Error, "private text"),
             new(Start.AddMinutes(1), "EventLog", 6008, IncidentEventLevel.Warning, "private text"),
             new(Start, "Ntfs", 98, IncidentEventLevel.Information, "healthy"),
+            new(Start, "Microsoft-Windows-Time-Service", 129, IncidentEventLevel.Warning, "no domain peer"),
             new(Start.AddHours(1), "disk", 7, IncidentEventLevel.Error, "outside window")
         ];
         await using var owner = OfflineOwner();
@@ -100,6 +101,18 @@ public sealed class CapabilityParityTests
             Assert.That(json.GetRawText(), Does.Not.Contain("private text"));
             Assert.That(SystemEventSummary.Count(new(events, [], false), Start, Start.AddHours(1))[0].Count, Is.EqualTo(2));
         });
+    }
+
+    [TestCase(IncidentEventCoverageStatus.Unknown, "partial")]
+    [TestCase(IncidentEventCoverageStatus.Unreadable, "unavailable")]
+    public async Task SystemEventsWithNoMatchesReportCoverageLikeAskAi(IncidentEventCoverageStatus coverage,
+        string expected)
+    {
+        await using var owner = OfflineOwner();
+        var tools = new DiagnosticTools(owner, readSystemEvents: (_, _, _) => new([],
+            [new("System", coverage)], false));
+        var json = (await tools.GetSystemEvents(Start, Start.AddHours(1))).StructuredContent!.Value;
+        Assert.That(json.GetProperty("status").GetString(), Is.EqualTo(expected));
     }
 
     [Test]

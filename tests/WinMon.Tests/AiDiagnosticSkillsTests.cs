@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
 using WinMon.Monitoring;
@@ -126,12 +127,12 @@ public sealed class AiDiagnosticSkillsTests
     {
         var request = AiDataIntent.Identify("What starts at sign-in?");
         Assert.That(request.Sources, Is.EqualTo(AiDataSources.StartupApps));
-        StartupEntry enabled = new("Editor", StartupSource.UserRun, @"""C:\private\Editor.exe"" --secret", "private location",
-            State: StartupState.Enabled);
+        StartupEntry enabled = new("Editor", WindowsStartupSource.UserRun, @"""C:\private\Editor.exe"" --secret", "private location",
+            State: WindowsStartupState.Enabled);
         var observed = new AppUsage("id", "Editor", enabled.Command, "", "", 40_000_000, 3000, null, 0, 0, true, null);
         observed = observed with { ImagePath = @"C:\private\Editor.exe" };
         var inventory = new StartupInventoryResult(
-            [enabled, new("UnknownApp", StartupSource.UserFolder, @"C:\private\other.exe", "", State: StartupState.Unknown)], false);
+            [enabled, new("UnknownApp", WindowsStartupSource.UserFolder, @"C:\private\other.exe", "", State: WindowsStartupState.Unknown)], false);
         var snapshot = AiStartupApps.Format(inventory, new(Now.AddMinutes(-2), Now, [observed]), Now);
         Assert.That(snapshot, Does.Contain(Strings.StartupInventoryPartial).And.Contain("Editor")
             .And.Contain(Strings.Format(Strings.StartupLoadFormat, 4, .003)).And.Contain("UnknownApp")

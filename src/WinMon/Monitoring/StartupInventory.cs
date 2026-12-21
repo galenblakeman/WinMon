@@ -5,17 +5,13 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using Microsoft.Win32;
 using MonCore.Windows.Monitoring;
 using WinMon.Shortcuts;
 
 namespace WinMon.Monitoring;
 
-internal enum StartupSource { UserRun, MachineRun, UserFolder, MachineFolder }
-internal enum StartupState { Enabled, Disabled, Unknown }
-
-internal sealed record StartupEntry(string Name, StartupSource Source, string Command, string Location,
-    string DisplayName = "", string Publisher = "", StartupState State = StartupState.Unknown);
+internal sealed record StartupEntry(string Name, WindowsStartupSource Source, string Command, string Location,
+    string DisplayName = "", string Publisher = "", WindowsStartupState State = WindowsStartupState.Unknown);
 internal sealed record StartupInventoryResult(IReadOnlyList<StartupEntry> Entries, bool Complete);
 
 internal static class StartupInventory
@@ -62,25 +58,6 @@ internal static class StartupInventory
         return ending >= 0 ? command[..(ending + 4)] : null;
     }
 
-    internal static bool ReadRun(RegistryKey hive, StartupSource source, List<StartupEntry> entries,
-        string path = WindowsStartupInventory.RunPath)
-    {
-        var registrations = new List<WindowsStartupRegistration>();
-        var complete = WindowsStartupInventory.ReadRun(hive, (WindowsStartupSource)source, registrations, path);
-        entries.AddRange(registrations.Select(Convert));
-        return complete;
-    }
-
-    internal static bool ReadFolder(string path, RegistryKey hive, StartupSource source, List<StartupEntry> entries)
-    {
-        var registrations = new List<WindowsStartupRegistration>();
-        var complete = WindowsStartupInventory.ReadFolder(path, hive, (WindowsStartupSource)source, registrations);
-        entries.AddRange(registrations.Select(Convert));
-        return complete;
-    }
-
-    internal static StartupState DecodeApprovalState(byte[]? data) => (StartupState)WindowsStartupInventory.DecodeApprovalState(data);
-
     private static StartupEntry Convert(WindowsStartupRegistration entry) =>
-        new(entry.Name, (StartupSource)entry.Source, entry.Command, entry.Location, State: (StartupState)entry.State);
+        new(entry.Name, entry.Source, entry.Command, entry.Location, State: entry.State);
 }

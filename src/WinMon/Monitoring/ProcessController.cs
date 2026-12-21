@@ -249,7 +249,7 @@ internal static class ProcessController
         }
     }
 
-    private static string? ValidationError(IProcessControlTarget target, ProcessUsage process)
+    internal static string? ValidationError(IProcessLifetimeTarget target, ProcessUsage process)
     {
         return target.CreationTicks != process.CreationTicks ? Strings.TheOriginalProcessHasExitedAndItsPIDHasBeen :
             target.HasExited ? Strings.ThisProcessHasAlreadyExited :

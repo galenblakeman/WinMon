@@ -10,7 +10,8 @@ internal sealed class CollectionRecentRecorder
     private readonly string _path;
     private readonly TimeProvider _clock;
     private readonly long _offset;
-    private readonly bool _rejected;
+    private bool _rejected;
+    private DateTimeOffset? _waitUntil;
     private Task _write = Task.CompletedTask;
     private long? _lastWrite;
     private bool _dirty;
@@ -34,9 +35,11 @@ internal sealed class CollectionRecentRecorder
                 {
                     using var stream = File.OpenRead(path);
                     var contents = RestartHistory.ReadNormalArchive(stream, RestartClock.System);
-                    _rejected = contents is not { Samples.Count: > 0 } ||
-                        (clock.GetUtcNow() - contents.Samples[^1].Timestamp).TotalSeconds <
-                        RecentResourceHistory.RetentionSeconds;
+                    var newest = contents is { Samples.Count: > 0 } ? contents.Samples[^1].Timestamp : (DateTimeOffset?)null;
+                    _rejected = newest is not { } last ||
+                        (clock.GetUtcNow() - last).TotalSeconds < RecentResourceHistory.RetentionSeconds;
+                    // A snapshot newer than a clock that is behind stays until the clock passes it, then is replaced.
+                    if (newest > clock.GetUtcNow()) _waitUntil = newest;
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
                                                  or OverflowException)
@@ -45,7 +48,7 @@ internal sealed class CollectionRecentRecorder
                     Trace.TraceWarning("Background recent history could not be validated: {0}", error);
                 }
             }
-            _checkpointFailed = _rejected;
+            _checkpointFailed = _rejected && _waitUntil is null;
             return;
         }
         _offset = history.LiveOffset;
@@ -72,7 +75,13 @@ internal sealed class CollectionRecentRecorder
 
     private void QueueWrite()
     {
-        if (_rejected) return;
+        if (_rejected)
+        {
+            if (_waitUntil is not { } until || _clock.GetUtcNow() <= until) return;
+            _rejected = false;
+            _waitUntil = null;
+        }
+
         var snapshot = _history.Samples;
         _lastWrite = _clock.GetTimestamp();
         _dirty = false;

@@ -248,6 +248,23 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     [Test]
+    [SetCulture("en-US")]
+    public void AskAiStopsReadingSavedIncidentsWrittenBeforeAFullPage()
+    {
+        var at = DateTimeOffset.UtcNow.AddHours(-2);
+        SaveAiIncident(_directory, "first", at, CaptureMetric.Cpu, 87);
+        SaveAiIncident(_directory, "second", at.AddMinutes(1), CaptureMetric.Cpu, 54);
+        var older = Path.Combine(_directory, "older.wmincident");
+        File.WriteAllText(older, "unreadable");
+        File.SetLastWriteTimeUtc(older, at.UtcDateTime.AddHours(-1));
+
+        var result = AiSavedIncidents.Read(_directory, new(2, false, "", null), TimeZoneInfo.Utc, default);
+
+        Assert.That(result.Text, Does.Contain("87.0%").And.Contain("54.0%")
+            .And.Not.Contain(Strings.Format(Strings.AiIncidentUnreadable, 1)));
+    }
+
+    [Test]
     public void AskAiSpecificIncidentComparisonRejectsStaleOrDuplicateIds()
     {
         var at = DateTimeOffset.UtcNow.AddHours(-2);

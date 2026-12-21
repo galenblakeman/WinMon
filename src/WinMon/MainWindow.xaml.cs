@@ -398,13 +398,11 @@ public partial class MainWindow
             _snapshotReport = report;
     }
 
-
     private void ShowError(string? message)
     {
         ErrorLabel.Text = message ?? "";
         ErrorLabel.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
     }
-
 
     private void UpdateTrayText(MonitorSample? latest = null)
     {
@@ -413,7 +411,7 @@ public partial class MainWindow
         _tray.Text = Strings.Format(Strings.TrayStatus,
                          _samplingError is not null
                              ? Strings.Unavailable
-                             : Percent(latest?.TotalCpuPercent) + Strings.CpuTraySuffix) +
+                             : TableMetricText.Percent(latest?.TotalCpuPercent) + Strings.CpuTraySuffix) +
                      (_hotkeyStatus is HotkeyStatus.InUse or HotkeyStatus.Failed ? Strings.ShortcutUnavailable : "");
     }
 
@@ -454,11 +452,10 @@ public partial class MainWindow
         OverallGraph.InvalidateVisual();
     }
 
-
     private void UpdateResources(MonitorSample? latest)
     {
         var resource = latest?.Resources;
-        GpuMetric.ValueLabel.Text = Percent(resource?.GpuPercent);
+        GpuMetric.ValueLabel.Text = TableMetricText.Percent(resource?.GpuPercent);
         var gpuThermal = PairedGpuThermal(resource);
         GpuMetric.DetailLabel.Text = GaugeReadoutText.GpuDetail(resource?.GpuGraphicsClockMhz,
             gpuThermal?.TemperatureCelsius, _preferences.TemperatureUnit);
@@ -466,7 +463,7 @@ public partial class MainWindow
         CpuMetric.DetailLabel.Text = GaugeReadoutText.CpuDetail(resource?.CpuClockMhz,
             CpuTemperatureForDisplay(resource)?.Celsius, _preferences.TemperatureUnit);
         UpdateTemperatureMarkers(latest, gpuThermal);
-        MemoryMetric.ValueLabel.Text = Percent(resource?.MemoryPercent);
+        MemoryMetric.ValueLabel.Text = TableMetricText.Percent(resource?.MemoryPercent);
         MemoryMetric.DetailLabel.Text = GaugeReadoutText.Memory(
             resource?.UsedMemoryBytes, resource?.TotalMemoryBytes);
         UpdateDiskReadouts(resource);
@@ -542,13 +539,8 @@ public partial class MainWindow
     private void UpdateDiskMetric(MetricReadout metric, string name, double? active, double? bytes, double? celsius)
     {
         metric.Label = Strings.Format(Strings.DiskLabel, name);
-        metric.ValueLabel.Text = Percent(active);
+        metric.ValueLabel.Text = TableMetricText.Percent(active);
         metric.DetailLabel.Text = GaugeReadoutText.DiskDetail(bytes, celsius, _preferences.TemperatureUnit);
-    }
-
-    internal static string Percent(double? value)
-    {
-        return value is { } number ? Strings.Format(Strings.PercentOneDecimal, number) : Strings.MissingReading;
     }
 
     internal void OnPin(object sender, RoutedEventArgs e)
@@ -849,7 +841,6 @@ public partial class MainWindow
         target.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(250))
             { AutoReverse = true, RepeatBehavior = new RepeatBehavior(3), FillBehavior = FillBehavior.Stop });
     }
-
 
     internal void ReturnToLive()
     {
@@ -1177,7 +1168,6 @@ public partial class MainWindow
         RefreshUpdateText();
         RefreshPresentation();
     }
-
 
     internal void ApplyTheme()
     {

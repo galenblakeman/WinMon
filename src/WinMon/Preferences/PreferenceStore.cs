@@ -112,6 +112,8 @@ public sealed class PreferenceStore
             catch (UnauthorizedAccessException exception)
             {
                 Trace.TraceWarning("Preferences.AccessDenied: {0}", exception);
+                // A file this user cannot read may still be valid: never replace it until a copy is kept.
+                _keepCopyBeforeReplace = !KeepInvalidCopy();
                 return new MonitorPreferences();
             }
         }

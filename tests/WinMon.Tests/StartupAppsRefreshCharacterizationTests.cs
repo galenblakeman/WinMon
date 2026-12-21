@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -21,7 +22,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var window = ui.Window;
         var view = window.StartupAppsView;
-        view.Update([new StartupEntry("Example", StartupSource.UserRun, "example.exe", "Run")], true);
+        view.Update([new StartupEntry("Example", WindowsStartupSource.UserRun, "example.exe", "Run")], true);
         view.Rows.SelectedIndex = selected ? 0 : -1;
         window.Preferences = window.Preferences with { Ai = window.Preferences.Ai with { Enabled = ai } };
         var expected = ai && selected
@@ -51,7 +52,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return [app];
         });
         ui.Field("_startupCapture").SetValue(window, load);
-        view.Update([new StartupEntry("Example", StartupSource.UserRun, executable, "Run")], true);
+        view.Update([new StartupEntry("Example", WindowsStartupSource.UserRun, executable, "Run")], true);
         var record = typeof(MainWindow).GetMethod("CaptureStartupLoad", BindingFlags.Instance | BindingFlags.NonPublic)!
             .CreateDelegate<Action<MonitorSample>>(window);
         var since = window.Session.Usage.Since;
@@ -76,8 +77,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var viewRows = view.Rows;
         view.Update(
         [
-            new StartupEntry("Alpha", StartupSource.UserRun, "alpha.exe", "Run"),
-            new StartupEntry("Beta", StartupSource.UserRun, "beta.exe", "Run")
+            new StartupEntry("Alpha", WindowsStartupSource.UserRun, "alpha.exe", "Run"),
+            new StartupEntry("Beta", WindowsStartupSource.UserRun, "beta.exe", "Run")
         ], true);
         viewRows.SelectedIndex = -1;
         Assert.That(OpenMenu().Handled, Is.True);
@@ -135,8 +136,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     throw new TimeoutException("The first startup inventory read was not released.");
             }
             return new StartupInventoryResult(
-                [new StartupEntry("Example", StartupSource.UserRun, "example.exe", "Run",
-                    State: read == 1 ? StartupState.Enabled : StartupState.Disabled)], true);
+                [new StartupEntry("Example", WindowsStartupSource.UserRun, "example.exe", "Run",
+                    State: read == 1 ? WindowsStartupState.Enabled : WindowsStartupState.Disabled)], true);
         };
 
         var first = ui.Window.RefreshStartupAppsForFixtureAsync();
@@ -185,7 +186,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);
         var view = ui.Window.StartupAppsView;
-        view.Update([new StartupEntry("Example", StartupSource.UserRun, "example.exe", "Run")], true);
+        view.Update([new StartupEntry("Example", WindowsStartupSource.UserRun, "example.exe", "Run")], true);
         Assert.That(view.Rows.Items.Count, Is.EqualTo(1));
         ui.Window.StartupInventoryReaderForFixture = () => throw new IOException("Fixture inventory is unavailable.");
 
@@ -205,9 +206,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var view = ui.Window.StartupAppsView;
         view.Update(
         [
-            new StartupEntry("Alpha", StartupSource.UserRun, "alpha.exe", "Run", State: StartupState.Enabled),
-            new StartupEntry("Beta", StartupSource.UserRun, "beta.exe", "Run", State: StartupState.Disabled),
-            new StartupEntry("Gamma", StartupSource.UserRun, "gamma.exe", "Run", State: StartupState.Unknown)
+            new StartupEntry("Alpha", WindowsStartupSource.UserRun, "alpha.exe", "Run", State: WindowsStartupState.Enabled),
+            new StartupEntry("Beta", WindowsStartupSource.UserRun, "beta.exe", "Run", State: WindowsStartupState.Disabled),
+            new StartupEntry("Gamma", WindowsStartupSource.UserRun, "gamma.exe", "Run", State: WindowsStartupState.Unknown)
         ], true);
 
         view.StatusFilter.SelectedIndex = 2;

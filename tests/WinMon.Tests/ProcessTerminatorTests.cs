@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Monitoring;
 
@@ -150,7 +151,7 @@ public sealed class ProcessTerminatorTests
         }
     }
 
-    private sealed class Target : ProcessTerminator.ITarget
+    private sealed class Target : IProcessTerminationTarget
     {
         public long CreationTicks { get; init; } = 700;
         public bool HasExited { get; init; }

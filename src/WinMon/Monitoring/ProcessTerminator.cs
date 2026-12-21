@@ -7,10 +7,6 @@ namespace WinMon.Monitoring;
 /// <summary>Ends only the confirmed process lifetime, using one handle for validation and termination.</summary>
 internal static class ProcessTerminator
 {
-    internal interface ITarget : IProcessTerminationTarget
-    {
-    }
-
     internal static bool IsEligible(ProcessUsage process, bool live, bool grouped)
     {
         return live && !grouped && process is { MemberCount: 1, ProcessId: > 4 } &&
@@ -31,7 +27,7 @@ internal static class ProcessTerminator
         return targets.All(p => IsEligible(p, true, false)) ? targets : [];
     }
 
-    internal static IReadOnlyList<string> EndAll(IReadOnlyList<ProcessUsage> targets, Func<int, ITarget>? open = null)
+    internal static IReadOnlyList<string> EndAll(IReadOnlyList<ProcessUsage> targets, Func<int, IProcessTerminationTarget>? open = null)
     {
         var errors = new List<string>();
         // Termination is a side effect, not a projection.
@@ -46,17 +42,14 @@ internal static class ProcessTerminator
     }
 
     // Return null only when Windows accepted the termination request. It can complete asynchronously.
-    internal static string? End(ProcessUsage process, Func<int, ITarget>? open = null)
+    internal static string? End(ProcessUsage process, Func<int, IProcessTerminationTarget>? open = null)
     {
         if (!IsEligible(process, true, false)) return Strings.ThisProcessCannotBeEndedFromWinMon;
         try
         {
             using var target =
                 open is null ? WindowsProcessTerminator.Open(process.ProcessId) : open(process.ProcessId);
-            if (target.CreationTicks != process.CreationTicks)
-                return Strings.TheOriginalProcessHasExitedAndItsPIDHasBeen;
-            if (target.HasExited) return Strings.ThisProcessHasAlreadyExited;
-            if (target.IsCritical) return Strings.WindowsIdentifiesThisAsACriticalProcessWinMonWillNot;
+            if (ProcessController.ValidationError(target, process) is { } error) return error;
             target.Terminate();
             return null;
         }

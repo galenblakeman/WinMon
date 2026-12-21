@@ -146,6 +146,13 @@ internal static class UpdateRuntime
         var status = UpdateFiles.ReadJson<UpdateState>(statePath).Status;
         if (!TryRecoverInterruptedCompanions(job, statePath, earlier, currentVersion, ref status)) return;
         if (FinalizeHealthyReplacement(job, statePath, currentVersion, status)) status = "succeeded";
+        else if (earlier && status is "replacing" or "installer-running")
+        {
+            // The helper was stopped mid-update and an earlier session still runs another version: it never applied.
+            UpdateFiles.WriteJson(statePath, new UpdateState("failed"));
+            status = "failed";
+        }
+
         CleanupCompletedTransaction(directory, job, status, earlier);
     }
 
@@ -212,7 +219,7 @@ internal static class UpdateRuntime
     private static bool FinalizeHealthyReplacement(UpdateJob job, string statePath, string currentVersion,
         string status)
     {
-        if (job.Version == currentVersion && status is "replacing" or "awaiting-ready")
+        if (job.Version == currentVersion && status is "replacing" or "awaiting-ready" or "installer-running")
         {
             if (job.CliExisted is not null)
                 UpdateClient.ValidateExecutableVersion(UpdateFiles.CliJob(job).Target, job.Version);

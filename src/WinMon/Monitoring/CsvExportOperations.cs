@@ -17,9 +17,8 @@ internal interface ICsvExportOperations
 
 internal static class CsvExportOperations
 {
-    // Preserve worker captures and allocate the scoped override slot only in tests.
-    private static AsyncLocal<ICsvExportOperations?>? _overrides;
-    private static ICsvExportOperations? Current => Volatile.Read(ref _overrides)?.Value;
+    private static readonly TestOverride<ICsvExportOperations> Overrides = new();
+    private static ICsvExportOperations? Current => Overrides.Current;
 
     internal static CsvExportChoice? Choose(CsvExportKind initial, string? usageNote, Window owner)
     {
@@ -48,25 +47,6 @@ internal static class CsvExportOperations
                 period);
     }
 
-    internal static IDisposable OverrideForTests(ICsvExportOperations operations)
-    {
-        ArgumentNullException.ThrowIfNull(operations);
-        var slot = LazyInitializer.EnsureInitialized(ref _overrides);
-        var previous = slot.Value;
-        slot.Value = operations;
-        return new RestoreScope(slot, previous);
-    }
-
-    private sealed class RestoreScope(AsyncLocal<ICsvExportOperations?> slot, ICsvExportOperations? previous)
-        : IDisposable
-    {
-        private bool _disposed;
-
-        public void Dispose()
-        {
-            if (_disposed) return;
-            slot.Value = previous;
-            _disposed = true;
-        }
-    }
+    internal static IDisposable OverrideForTests(ICsvExportOperations operations) =>
+        Overrides.Override(operations ?? throw new ArgumentNullException(nameof(operations)));
 }

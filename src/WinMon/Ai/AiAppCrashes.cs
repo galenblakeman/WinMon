@@ -30,7 +30,7 @@ internal static class AiAppCrashes
         var groups = CrashGroups.Build(result.Events.Where(item =>
             item.Timestamp >= start && item.Timestamp < end && item.CrashSignature is { } signature &&
             (application is null ? signature.Kind == CrashKind.Crash :
-                AiSkillData.MatchesApplication(application, signature.Application))));
+                ProcessSearch.MatchesApplication(application, signature.Application))));
         var coverage = result.ApplicationCoverage.Status;
         if (groups.Count == 0 && coverage is IncidentEventCoverageStatus.Unreadable or IncidentEventCoverageStatus.TimedOut)
             return null;

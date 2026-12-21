@@ -122,6 +122,31 @@ public sealed class RollingUsageArchiveTests
         });
     }
 
+    [Test]
+    public async Task LoadedArchiveKeepsSavedMinutesWhileTheClockIsBehindThem()
+    {
+        var detailed = new UsageHistory(120);
+        var rolling = new RollingUsageArchive();
+        for (var minute = 0; minute <= 30; minute++)
+        {
+            detailed.Add(Sample(Start.AddMinutes(minute), "App"));
+            rolling.Capture(detailed, Start.AddMinutes(minute));
+        }
+
+        var path = Path.Combine(Path.GetTempPath(), $"rolling-usage-{Guid.NewGuid():N}.json.gz");
+        try
+        {
+            await RollingUsageArchive.SaveAsync(path, rolling.Export());
+            var restored = await RollingUsageArchive.LoadAsync(path, CancellationToken.None);
+            restored.Capture(detailed, Start.AddMinutes(10));
+            Assert.That(restored.Export().Minutes, Has.Length.EqualTo(rolling.Export().Minutes.Length));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static MonitorSample Sample(DateTimeOffset end, string name) =>
         new(end, 50, [new ProcessUsage(1, 1, name, 50, IoBytesPerSecond: 100) { GpuPercent = 25 }], 0)
         { IntervalSeconds = 60, IntervalCpuTicks = TimeSpan.TicksPerSecond * 60 };

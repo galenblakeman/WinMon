@@ -77,7 +77,7 @@ internal partial class PopOutMonitorWindow : Window
         var reading = _current;
         var resources = reading?.Chart.Resources;
         TargetDetails.Text = PopOutTarget.JoinDetails(Details(reading), Status(reading));
-        CpuValue.Text = Percent(reading?.Chart.TotalCpuPercent);
+        CpuValue.Text = TableMetricText.Percent(reading?.Chart.TotalCpuPercent);
         CpuThreads.Text = PopOutTarget.JoinDetails(Strings.Threads,
             reading?.ThreadCount?.ToString("N0") ?? Strings.MissingReading);
         CpuHandles.Text = PopOutTarget.JoinDetails(Strings.Handles,
@@ -85,7 +85,7 @@ internal partial class PopOutMonitorWindow : Window
         MemoryValue.Text = MemorySize(resources?.UsedMemoryBytes);
         if (resources?.MemoryPercent is { } share && resources.TotalMemoryBytes is { } limit)
         {
-            var percent = Percent(share);
+            var percent = TableMetricText.Percent(share);
             var commitLimit = TableMetricText.Memory(limit);
             MemoryDetail.Text = Strings.Format(Strings.PopOutMemoryCommitShort, percent, commitLimit);
             MemoryDetail.ToolTip = Strings.Format(Strings.PopOutMemoryCommit, percent, commitLimit);
@@ -118,7 +118,7 @@ internal partial class PopOutMonitorWindow : Window
         NetworkSendValue.Text = NetworkRate(resources?.SendBytesPerSecond, "↑", networkIncomplete);
         NetworkValue.ToolTip = NetworkSendValue.ToolTip =
             networkIncomplete ? Strings.NetworkProcessMonitoringIncomplete : null;
-        GpuValue.Text = Percent(resources?.GpuPercent);
+        GpuValue.Text = TableMetricText.Percent(resources?.GpuPercent);
         RefreshGpuDetails();
         if (_heldHistory is null) RefreshChart();
     }
@@ -196,7 +196,7 @@ internal partial class PopOutMonitorWindow : Window
         if (_selection is not null && (CpuGraph.Moment(_selection) < start || !_chartHistory.Contains(_selection)))
             _selection = null;
         var peaks = PopOutPeaks.Find(history, seconds);
-        ShowPeak(CpuPeak, peaks.Cpu, Percent);
+        ShowPeak(CpuPeak, peaks.Cpu, TableMetricText.Percent);
         ShowPeak(MemoryPeak, peaks.Memory, MemorySize);
         var totalIo = peaks is { ReadIo: null, WriteIo: null, Io: not null };
         if (totalIo) ShowPeak(IoPeak, peaks.Io, value => IoReading(Strings.ActivityTotal, value));
@@ -205,7 +205,7 @@ internal partial class PopOutMonitorWindow : Window
         IoWritePeak.Visibility = totalIo ? Visibility.Collapsed : Visibility.Visible;
         ShowPeak(NetworkReceivePeak, peaks.Receive, rate => NetworkRate(rate, "↓"));
         ShowPeak(NetworkSendPeak, peaks.Send, rate => NetworkRate(rate, "↑"));
-        ShowPeak(GpuPeak, peaks.Gpu, Percent);
+        ShowPeak(GpuPeak, peaks.Gpu, TableMetricText.Percent);
 
         var heldEnd = _heldHistory is not null ? end : null;
         Chart.VisibleMetrics = peaks.VisibleMetrics;
@@ -263,11 +263,6 @@ internal partial class PopOutMonitorWindow : Window
         AutomationProperties.SetName(button, Strings.Format(Strings.ShowTheLastMinutes, minutes));
     }
 
-    private static string Percent(double? value)
-    {
-        return value is { } percent ? Strings.Format(Strings.PercentOneDecimal, percent) : Strings.MissingReading;
-    }
-
     private static string MemorySize(ulong? value) =>
         value is { } bytes ? TableMetricText.Memory(bytes) : Strings.MissingReading;
 
@@ -299,11 +294,11 @@ internal partial class PopOutMonitorWindow : Window
             : Strings.MissingReading;
         return string.Join("\n",
             sample.Timestamp.ToLocalTime().ToString("T"),
-            PopOutTarget.JoinDetails(Strings.CPU, Percent(sample.TotalCpuPercent)),
+            PopOutTarget.JoinDetails(Strings.CPU, TableMetricText.Percent(sample.TotalCpuPercent)),
             PopOutTarget.JoinDetails(Strings.PopOutIo, PopOutTarget.JoinDetails(
                 IoReading(Strings.DetailRead, resources.DiskReadBytesPerSecond),
                 IoReading(Strings.DetailWrite, resources.DiskWriteBytesPerSecond))),
             PopOutTarget.JoinDetails(Strings.Network, network),
-            PopOutTarget.JoinDetails(Strings.GPU, Percent(resources.GpuPercent)));
+            PopOutTarget.JoinDetails(Strings.GPU, TableMetricText.Percent(resources.GpuPercent)));
     }
 }

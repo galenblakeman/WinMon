@@ -31,8 +31,10 @@ internal sealed partial class DiagnosticTools
                                IncidentEventCoverageStatus.Unknown;
                 var counts = SystemEventSummary.Count(result, start, end)
                     .Select(row => new { category = row.Category.ToString(), row.Count, row.LatestUtc }).ToArray();
+                // Same rule as Ask AI: only an unread log with nothing found is unavailable.
                 var status = coverage == IncidentEventCoverageStatus.Complete && !result.LimitReached ? "ok" :
-                    counts.Length > 0 ? "partial" : "unavailable";
+                    counts.Length == 0 && coverage is IncidentEventCoverageStatus.Unreadable or
+                        IncidentEventCoverageStatus.TimedOut ? "unavailable" : "partial";
                 return Historical(status, new { startUtc = start, endUtc = end, coverage = coverage.ToString(),
                     result.LimitReached, categories = counts }, counts.Length, result.LimitReached);
             }

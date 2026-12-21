@@ -103,7 +103,7 @@ public partial class MainWindow
             return heading + "\n" + Strings.MissingReading;
         var measurement = metric == NetworkMetric
             ? Strings.GaugePeakDownload + ": " + RateText.Format(value)
-            : metric.Label + ": " + Percent(value);
+            : metric.Label + ": " + TableMetricText.Percent(value);
         if (metric == NetworkMetric)
             measurement += "\n" + Strings.Format(Strings.NetworkScale0, RateText.Format(_networkGaugeScale));
         if (GaugePeakNativeValue(metric, sample.Resources) is { } native)

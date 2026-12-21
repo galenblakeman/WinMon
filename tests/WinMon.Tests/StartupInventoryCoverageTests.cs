@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.Win32;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Monitoring;
 
@@ -18,7 +19,7 @@ public sealed class StartupInventoryCoverageTests
             var executable = Path.Combine(directory.FullName, "Startup fixture.EXE");
             File.Copy(source, executable);
             var command = quoted ? $"\"{executable}\" --ready" : $"{executable} --ready";
-            var entry = new StartupEntry("Startup fixture", StartupSource.UserRun, command, "Run");
+            var entry = new StartupEntry("Startup fixture", WindowsStartupSource.UserRun, command, "Run");
             var info = FileVersionInfo.GetVersionInfo(source);
             var expectedName = string.IsNullOrWhiteSpace(info.FileDescription) ? info.ProductName : info.FileDescription;
 
@@ -39,7 +40,7 @@ public sealed class StartupInventoryCoverageTests
     [TestCase("\"script.cmd\" --ready")]
     public void StartupMetadataPreservesTheEntryWhenTheCommandHasNoExecutable(string command)
     {
-        var entry = new StartupEntry("Startup fixture", StartupSource.UserRun, command, "Run");
+        var entry = new StartupEntry("Startup fixture", WindowsStartupSource.UserRun, command, "Run");
         Assert.That(StartupInventory.WithMetadata(entry), Is.SameAs(entry));
     }
 
@@ -55,8 +56,8 @@ public sealed class StartupInventoryCoverageTests
             File.WriteAllText(Path.Combine(folder, desktopIniName), "[.ShellClassInfo]");
             File.WriteAllText(Path.Combine(folder, "settings.ini"), "other entry");
 
-            var entries = new List<StartupEntry>();
-            Assert.That(StartupInventory.ReadFolder(folder, Registry.CurrentUser, StartupSource.UserFolder, entries),
+            var entries = new List<WindowsStartupRegistration>();
+            Assert.That(WindowsStartupInventory.ReadFolder(folder, Registry.CurrentUser, WindowsStartupSource.UserFolder, entries),
                 Is.True);
             Assert.That(entries.Select(entry => entry.Name), Is.EqualTo(new[] { "settings" }));
         }
@@ -78,12 +79,12 @@ public sealed class StartupInventoryCoverageTests
             key.SetValue("blank", "  ");
             key.SetValue("number", 7, RegistryValueKind.DWord);
 
-            var entries = new List<StartupEntry>();
-            Assert.That(StartupInventory.ReadRun(Registry.CurrentUser, StartupSource.UserRun, entries, path), Is.True);
+            var entries = new List<WindowsStartupRegistration>();
+            Assert.That(WindowsStartupInventory.ReadRun(Registry.CurrentUser, WindowsStartupSource.UserRun, entries, path), Is.True);
             Assert.That(entries, Is.EqualTo(new[]
             {
-                new StartupEntry("launch", StartupSource.UserRun, "app.exe --ready", $@"{Registry.CurrentUser.Name}\{path}",
-                    State: StartupState.Enabled)
+                new WindowsStartupRegistration("launch", WindowsStartupSource.UserRun, "app.exe --ready",
+                    $@"{Registry.CurrentUser.Name}\{path}", WindowsStartupState.Enabled)
             }));
         }
         finally
@@ -95,20 +96,20 @@ public sealed class StartupInventoryCoverageTests
     [Test]
     public void ReadRunTreatsMissingKeyAsComplete()
     {
-        var entries = new List<StartupEntry>();
+        var entries = new List<WindowsStartupRegistration>();
         var path = $@"Software\WinMon.Tests-Missing-{Guid.NewGuid():N}";
-        Assert.That(StartupInventory.ReadRun(Registry.CurrentUser, StartupSource.UserRun, entries, path), Is.True);
+        Assert.That(WindowsStartupInventory.ReadRun(Registry.CurrentUser, WindowsStartupSource.UserRun, entries, path), Is.True);
         Assert.That(entries, Is.Empty);
     }
 
-    [TestCase(0x02, nameof(StartupState.Enabled))]
-    [TestCase(0x03, nameof(StartupState.Disabled))]
-    [TestCase(0x06, nameof(StartupState.Unknown))]
-    [TestCase(0x07, nameof(StartupState.Unknown))]
+    [TestCase(0x02, nameof(WindowsStartupState.Enabled))]
+    [TestCase(0x03, nameof(WindowsStartupState.Disabled))]
+    [TestCase(0x06, nameof(WindowsStartupState.Unknown))]
+    [TestCase(0x07, nameof(WindowsStartupState.Unknown))]
     public void DecodeApprovalStateRecognizesOnlyKnownValues(byte state, string expected)
     {
-        Assert.That(StartupInventory.DecodeApprovalState([state, 0, 0, 0]),
-            Is.EqualTo(Enum.Parse<StartupState>(expected)));
+        Assert.That(WindowsStartupInventory.DecodeApprovalState([state, 0, 0, 0]),
+            Is.EqualTo(Enum.Parse<WindowsStartupState>(expected)));
     }
 
     [Test]
@@ -116,9 +117,9 @@ public sealed class StartupInventoryCoverageTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(StartupInventory.DecodeApprovalState(null), Is.EqualTo(StartupState.Unknown));
-            Assert.That(StartupInventory.DecodeApprovalState([0x02]), Is.EqualTo(StartupState.Unknown));
-            Assert.That(StartupInventory.DecodeApprovalState([0x02, 1, 0, 0]), Is.EqualTo(StartupState.Unknown));
+            Assert.That(WindowsStartupInventory.DecodeApprovalState(null), Is.EqualTo(WindowsStartupState.Unknown));
+            Assert.That(WindowsStartupInventory.DecodeApprovalState([0x02]), Is.EqualTo(WindowsStartupState.Unknown));
+            Assert.That(WindowsStartupInventory.DecodeApprovalState([0x02, 1, 0, 0]), Is.EqualTo(WindowsStartupState.Unknown));
         });
     }
 }
