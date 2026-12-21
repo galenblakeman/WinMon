@@ -199,13 +199,15 @@ public sealed partial class SessionEndCharacterizationTests
             };
             foreach (var path in paths) File.WriteAllText(path, "owned sentinel " + Path.GetFileName(path));
             var before = paths.ToDictionary(path => path, File.ReadAllBytes);
+            // A loaded window can already own the trend writer lock before session end.
+            var filesBeforeSessionEnd = Directory.GetFiles(_temporaryFolder!);
 
             window.SaveForSessionEnd();
 
             Assert.Multiple(() =>
             {
                 foreach (var entry in before) Assert.That(File.ReadAllBytes(entry.Key), Is.EqualTo(entry.Value));
-                Assert.That(Directory.GetFiles(_temporaryFolder!), Is.EquivalentTo(paths));
+                Assert.That(Directory.GetFiles(_temporaryFolder!), Is.EquivalentTo(filesBeforeSessionEnd));
             });
         }
         finally

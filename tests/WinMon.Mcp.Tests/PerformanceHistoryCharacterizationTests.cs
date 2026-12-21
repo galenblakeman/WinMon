@@ -258,16 +258,46 @@ public sealed class PerformanceHistoryCharacterizationTests
     {
         await using var harness = await Harness.Create();
         for (var second = 1; second <= 122; second++) await harness.Publish(Origin.AddSeconds(second), []);
-        var json = (await harness.Tools.GetPerformanceHistory(120, Origin.AddSeconds(122))).StructuredContent!.Value;
+
+        var retained = harness.Owner.ReadAfter(0).Select(frame => frame.Frame.Full.Timestamp);
+        Assert.That(retained, Is.EqualTo(Enumerable.Range(3, 120).Select(second => Origin.AddSeconds(second))));
+
+        var json = (await harness.Tools.GetPerformanceHistory(3, Origin.AddSeconds(5))).StructuredContent!.Value;
+        Assert.That(json.GetProperty("truncated").GetBoolean(), Is.False);
+        Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(3));
+        var points = json.GetProperty("data").GetProperty("points").EnumerateArray();
+        Assert.That(points.Select(point => point.GetProperty("timestampUtc").GetDateTimeOffset()),
+            Is.EqualTo(Enumerable.Range(3, 3).Select(second => Origin.AddSeconds(second))));
+    }
+
+    [Test]
+    public async Task HistoryWireBudgetKeepsNewestPointsAndReportsFullRetainedBounds()
+    {
+        await using var harness = await Harness.Create();
+        const int publishedFrames = 122;
+        var processes = Enumerable.Range(1, 20)
+            .Select(pid => new ProcessUsage(pid, pid, $"worker {pid}", 1)).ToArray();
+        for (var second = 1; second <= publishedFrames; second++)
+            await harness.Publish(Origin.AddSeconds(second), processes);
+
+        var end = Origin.AddSeconds(publishedFrames);
+        var result = await harness.Tools.GetPerformanceHistory(120, end, top: 20);
+        var json = result.StructuredContent!.Value;
         var data = json.GetProperty("data");
         var points = data.GetProperty("points").EnumerateArray().ToArray();
-        Assert.That(points, Has.Length.EqualTo(120));
-        Assert.That(points[0].GetProperty("timestampUtc").GetDateTimeOffset(), Is.EqualTo(Origin.AddSeconds(3)));
-        Assert.That(points[^1].GetProperty("timestampUtc").GetDateTimeOffset(), Is.EqualTo(Origin.AddSeconds(122)));
-        Assert.That(data.GetProperty("retainedStartUtc").GetDateTimeOffset(), Is.EqualTo(Origin.AddSeconds(3)));
-        Assert.That(data.GetProperty("retainedEndUtc").GetDateTimeOffset(), Is.EqualTo(Origin.AddSeconds(122)));
-        Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(120));
-        Assert.That(harness.Owner.ReadAfter(0), Has.Length.EqualTo(120));
+        Assert.Multiple(() =>
+        {
+            Assert.That(json.GetProperty("truncated").GetBoolean(), Is.True);
+            Assert.That(points.Length, Is.InRange(1, 119));
+            Assert.That(points.Select(point => point.GetProperty("timestampUtc").GetDateTimeOffset()),
+                Is.EqualTo(Enumerable.Range(publishedFrames - points.Length + 1, points.Length)
+                    .Select(second => Origin.AddSeconds(second))));
+            Assert.That(data.GetProperty("retainedStartUtc").GetDateTimeOffset(), Is.EqualTo(Origin.AddSeconds(3)));
+            Assert.That(data.GetProperty("retainedEndUtc").GetDateTimeOffset(), Is.EqualTo(end));
+            Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(points.Length));
+            Assert.That(JsonSerializer.SerializeToUtf8Bytes(result, Responses.Json).Length,
+                Is.LessThanOrEqualTo(Responses.MaximumBytes));
+        });
     }
 
     private static ProcessUsage[] Processes()
