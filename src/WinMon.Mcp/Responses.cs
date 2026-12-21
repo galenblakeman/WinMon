@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
+using MonCore.Headless;
 using MonCore.Mcp;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -30,7 +31,7 @@ internal static class Responses
 
     internal static string Text(string value) => McpText.Safe(value);
 
-    internal static DiagnosticResponse Envelope(SamplingOwner owner, PublishedFrame? published,
+    internal static DiagnosticResponse Envelope(HeadlessRuntime owner, PublishedFrame? published,
         object? data, string status = "ok", int count = 0, bool truncated = false, bool allowHistorical = false)
     {
         var envelope = McpObservationEnvelope.Create(published, owner.UtcNow,

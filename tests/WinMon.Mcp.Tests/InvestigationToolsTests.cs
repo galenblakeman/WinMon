@@ -59,7 +59,7 @@ public sealed class InvestigationToolsTests
         recording.Save(file);
         File.WriteAllText(Path.Combine(_folder, "other.txt"), "unrelated");
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var listing = Json(await tools.ListIncidentBundles(_folder)).GetProperty("data");
         Assert.That(listing.EnumerateArray().Select(row => row.GetProperty("fileName").GetString()),
             Is.EqualTo(new[] { "capture.wmincident" }));
@@ -107,7 +107,7 @@ public sealed class InvestigationToolsTests
     public async Task InvalidOrCorruptIncidentReturnsNoContents()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That((await tools.ReadIncidentBundle(@"\\host\share\capture.wmincident")).IsError, Is.True);
         Assert.That((await tools.ReadIncidentBundle(Path.Combine(_folder, "other.txt"))).IsError, Is.True);
         var file = Path.Combine(_folder, "corrupt.wmincident");
@@ -125,7 +125,7 @@ public sealed class InvestigationToolsTests
         SaveCpuIncident(first, [40, 60]);
         SaveCpuIncident(second, [null, 100]);
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
 
         var reply = Json(await tools.CompareIncidentBundles(first, second));
         var data = reply.GetProperty("data");
@@ -169,7 +169,7 @@ public sealed class InvestigationToolsTests
         new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency, observations, CaptureMetric.Cpu,
             15).Save(file);
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var reply = await tools.ReadIncidentBundle(file, top: 10);
         var json = Json(reply);
         var data = json.GetProperty("data");
@@ -204,7 +204,7 @@ public sealed class InvestigationToolsTests
             });
         await ResourceTrendArchive.SaveAsync(file, archive.Snapshot());
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var end = Start.AddMinutes(4);
         var first = Json(await tools.GetResourceTrends("cpu", 168, end, filePath: file, limit: 2));
         var data = first.GetProperty("data");
@@ -247,7 +247,7 @@ public sealed class InvestigationToolsTests
     {
         var file = Path.Combine(_folder, "resource-trends.json.gz");
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That((await tools.GetResourceTrends("0", filePath: file)).IsError, Is.True);
         Assert.That((await tools.GetResourceTrends("Cpu", 169, filePath: file)).IsError, Is.True);
         Assert.That((await tools.GetResourceTrends("Cpu", endUtc: DateTimeOffset.MaxValue, filePath: file)).IsError,
@@ -271,7 +271,7 @@ public sealed class InvestigationToolsTests
     {
         var absent = Path.Combine(_folder, "absent.json.gz");
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
 
         var reply = Json(await tools.GetResourceTrends(metric, endUtc: Start, filePath: absent));
 
@@ -302,7 +302,7 @@ public sealed class InvestigationToolsTests
         var end = Start.AddHours(4);
         await ResourceTrendArchive.SaveAsync(file, new ResourceTrendArchiveState(3, end, buckets));
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var reply = await tools.GetResourceTrends("PrimaryDiskLatency", 4, end, limit: 240, filePath: file);
         var json = Json(reply);
         var data = json.GetProperty("data");
@@ -334,7 +334,7 @@ public sealed class InvestigationToolsTests
         var connection = new SensorConnection();
         await using var owner =
             new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
-        var tools = new DiagnosticTools(owner, readVolumeLatency: (volume, _) =>
+        var tools = new DiagnosticTools(owner.Runtime, readVolumeLatency: (volume, _) =>
             {
                 requested = volume;
                 return Task.FromResult<(double?, DateTimeOffset?)>((2.5, DateTimeOffset.UtcNow));
@@ -362,7 +362,7 @@ public sealed class InvestigationToolsTests
     {
         await using var owner =
             new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
-        var tools = new DiagnosticTools(owner,
+        var tools = new DiagnosticTools(owner.Runtime,
             readVolumeLatency: (_, _) =>
                 Task.FromResult<(double?, DateTimeOffset?)>((9, DateTimeOffset.UtcNow.AddMinutes(-1))),
             readVolumeTemperature: (_, _) => Task.FromResult<double?>(null),
@@ -388,7 +388,7 @@ public sealed class InvestigationToolsTests
         var requests = 0;
         await using var owner =
             new SamplingOwner(() => new HealthFrames(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
-        var tools = new DiagnosticTools(owner,
+        var tools = new DiagnosticTools(owner.Runtime,
             readVolumeLatency: (volume, _) => Task.FromResult<(double?, DateTimeOffset?)>(
                 (volume == "C:" ? 2.5 : 4.5, DateTimeOffset.UtcNow)),
             readVolumeTemperature: (_, _) =>

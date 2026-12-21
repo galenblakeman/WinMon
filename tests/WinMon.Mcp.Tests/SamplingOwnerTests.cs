@@ -22,9 +22,9 @@ public sealed class SamplingOwnerTests
         try
         {
             await owner.StartAsync(default);
-            await using var request = await owner.AcquireAsync(default);
+            await using var request = await owner.Runtime.AcquireAsync(default);
             await source.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            readers = Enumerable.Range(0, 12).Select(_ => owner.CurrentAsync(default)).ToArray();
+            readers = Enumerable.Range(0, 12).Select(_ => owner.Runtime.CurrentAsync(default)).ToArray();
             Assert.That(readers.Any(reader => reader.IsCompleted), Is.False, "Readers must wait for warmup.");
         }
         finally
@@ -50,19 +50,19 @@ public sealed class SamplingOwnerTests
         var source = new Source();
         await using var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromMilliseconds(20));
         await owner.StartAsync(default);
-        await using var request = await owner.AcquireAsync(default);
+        await using var request = await owner.Runtime.AcquireAsync(default);
         using var cancelled = new CancellationTokenSource();
-        var wait = owner.WaitForChangeAsync(long.MaxValue, cancelled.Token);
+        var wait = owner.Runtime.WaitForChangeAsync(long.MaxValue, cancelled.Token);
         cancelled.Cancel();
 
         Assert.That(async () => await wait, Throws.InstanceOf<OperationCanceledException>());
-        var current = await owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
-        await owner.WaitForChangeAsync(current!.Sequence, default).WaitAsync(TimeSpan.FromSeconds(3));
+        var current = await owner.Runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+        await owner.Runtime.WaitForChangeAsync(current!.Sequence, default).WaitAsync(TimeSpan.FromSeconds(3));
 
         Assert.Multiple(() =>
         {
             Assert.That(current, Is.Not.Null);
-            Assert.That(owner.ReadAfter(current.Sequence), Is.Not.Empty);
+            Assert.That(owner.Runtime.ReadAfter(current.Sequence), Is.Not.Empty);
         });
     }
 
@@ -74,11 +74,11 @@ public sealed class SamplingOwnerTests
         var source = new Source(blockOn: published + 1);
         await using var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromTicks(1));
         await owner.StartAsync(default);
-        await using var request = await owner.AcquireAsync(default);
+        await using var request = await owner.Runtime.AcquireAsync(default);
         try
         {
             await source.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            var frames = owner.ReadAfter(0);
+            var frames = owner.Runtime.ReadAfter(0);
             var expected = Enumerable.Range(published - retained + 1, retained).Select(sequence => (long)sequence);
             Assert.That(frames.Select(frame => frame.Sequence), Is.EqualTo(expected));
         }
@@ -96,7 +96,7 @@ public sealed class SamplingOwnerTests
         var source = new Source(3);
         await using var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        await using var request = await owner.AcquireAsync(default);
+        await using var request = await owner.Runtime.AcquireAsync(default);
         var failed = await WaitForFrameAsync(owner, frame => frame.Frame.Error == SamplingError.ReadingsUnavailable);
 
         Assert.Multiple(() =>
@@ -116,9 +116,9 @@ public sealed class SamplingOwnerTests
     {
         var clock = new FixedClock();
         await using var owner = new SamplingOwner(() => new Source(), clock);
-        var frame = new PublishedFrame(1, Frame(), owner.Now - ageMilliseconds);
+        var frame = new PublishedFrame(1, Frame(), owner.Runtime.Now - ageMilliseconds);
 
-        Assert.That(owner.IsFresh(frame), Is.EqualTo(expected));
+        Assert.That(owner.Runtime.IsFresh(frame), Is.EqualTo(expected));
     }
 
     [Test]
@@ -128,7 +128,7 @@ public sealed class SamplingOwnerTests
         await using (var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromMilliseconds(5)))
         {
             await owner.StartAsync(default);
-            await using var request = await owner.AcquireAsync(default);
+            await using var request = await owner.Runtime.AcquireAsync(default);
             Task stop;
             try
             {
@@ -161,10 +161,10 @@ public sealed class SamplingOwnerTests
             return new Source();
         }, TimeProvider.System);
         await owner.StartAsync(default);
-        await new DiagnosticTools(owner).GetPerformanceHistory();
+        await new DiagnosticTools(owner.Runtime).GetPerformanceHistory();
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        Assert.ThrowsAsync<OperationCanceledException>(async () => await owner.CurrentAsync(cancelled.Token));
+        Assert.ThrowsAsync<OperationCanceledException>(async () => await owner.Runtime.CurrentAsync(cancelled.Token));
         await Task.Delay(30);
         Assert.That(created, Is.Zero);
     }
@@ -174,7 +174,7 @@ public sealed class SamplingOwnerTests
     {
         var source = new Source(blockOn: 1);
         await using var owner = new SamplingOwner(() => source, TimeProvider.System);
-        var current = owner.CurrentAsync(default);
+        var current = owner.Runtime.CurrentAsync(default);
         Task stop;
         try
         {
@@ -203,13 +203,13 @@ public sealed class SamplingOwnerTests
             sources.Add(source);
             return source;
         }, TimeProvider.System, TimeSpan.FromMilliseconds(5), idleTimeout: TimeSpan.FromMilliseconds(40));
-        var first = await owner.CurrentAsync(default);
+        var first = await owner.Runtime.CurrentAsync(default);
         await sources[0].Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var stoppedSequence = owner.ReadAfter(0)[^1].Sequence;
+        var stoppedSequence = owner.Runtime.ReadAfter(0)[^1].Sequence;
         var captures = sources[0].Captures;
         await Task.Delay(80);
         Assert.That(sources[0].Captures, Is.EqualTo(captures));
-        var second = await owner.CurrentAsync(default);
+        var second = await owner.Runtime.CurrentAsync(default);
         Assert.Multiple(() =>
         {
             Assert.That(first, Is.Not.Null);
@@ -227,9 +227,9 @@ public sealed class SamplingOwnerTests
         var source = new Source();
         await using var owner = new SamplingOwner(() => source, TimeProvider.System,
             TimeSpan.FromMilliseconds(5), idleTimeout: TimeSpan.FromMilliseconds(40));
-        await using var first = await owner.AcquireAsync(default);
-        await using var second = await owner.AcquireAsync(default);
-        await owner.CurrentAsync(default);
+        await using var first = await owner.Runtime.AcquireAsync(default);
+        await using var second = await owner.Runtime.AcquireAsync(default);
+        await owner.Runtime.CurrentAsync(default);
         await first.DisposeAsync();
         await Task.Delay(80);
         Assert.That(source.DisposeCount, Is.Zero);
@@ -253,7 +253,7 @@ public sealed class SamplingOwnerTests
             TimeSpan.FromMilliseconds(1), idleTimeout: idleTimeout);
         try
         {
-            var request = new DiagnosticTools(owner).SamplePerformance(1);
+            var request = new DiagnosticTools(owner.Runtime).SamplePerformance(1);
             await requestStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             await source.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             var elapsed = idleTimeout + idleTimeout;
@@ -289,9 +289,9 @@ public sealed class SamplingOwnerTests
                 return source;
             }, clock,
             TimeSpan.FromMilliseconds(5));
-        var first = await owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+        var first = await owner.Runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
         clock.Advance(TimeSpan.FromSeconds(29));
-        await using var request = await owner.AcquireAsync(default);
+        await using var request = await owner.Runtime.AcquireAsync(default);
         clock.Advance(TimeSpan.FromSeconds(2));
         var next = await WaitForFrameAsync(owner, frame => frame.Sequence > first!.Sequence);
         Assert.Multiple(() =>
@@ -320,7 +320,7 @@ public sealed class SamplingOwnerTests
             clock, TimeSpan.FromMilliseconds(5));
         try
         {
-            var current = owner.CurrentAsync(default);
+            var current = owner.Runtime.CurrentAsync(default);
             await blocked.Entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
             clock.Advance(TimeSpan.FromSeconds(4));
             Assert.That(current.IsCompleted, Is.False);
@@ -334,8 +334,8 @@ public sealed class SamplingOwnerTests
         }
 
         await blocked.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
-        var stoppedSequence = owner.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
-        var frame = await owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
+        var stoppedSequence = owner.Runtime.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
+        var frame = await owner.Runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(3));
         Assert.Multiple(() =>
         {
             Assert.That(created, Is.EqualTo(2));
@@ -448,13 +448,13 @@ public sealed class SamplingOwnerTests
         long sequence = 0;
         while (true)
         {
-            foreach (var frame in owner.ReadAfter(sequence))
+            foreach (var frame in owner.Runtime.ReadAfter(sequence))
             {
                 if (condition(frame)) return frame;
                 sequence = frame.Sequence;
             }
 
-            await owner.WaitForChangeAsync(sequence, timeout.Token);
+            await owner.Runtime.WaitForChangeAsync(sequence, timeout.Token);
         }
     }
 

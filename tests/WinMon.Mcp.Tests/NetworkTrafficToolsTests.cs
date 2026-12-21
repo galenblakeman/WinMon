@@ -22,7 +22,7 @@ public sealed class NetworkTrafficToolsTests
                 connects++;
                 throw new IOException("not installed");
             }));
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That((await tools.GetProcessNetworkTraffic(limit: 0)).IsError, Is.True);
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
@@ -73,12 +73,12 @@ public sealed class NetworkTrafficToolsTests
                 connections.Add(connection);
                 return Task.FromResult<INetworkTrafficConnection>(connection);
             }), TimeSpan.FromMilliseconds(40));
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var first = (await tools.GetProcessNetworkTraffic()).StructuredContent!.Value;
         await connections[0].Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
         await tools.GetSystemSnapshot(default);
         Assert.That(connections, Has.Count.EqualTo(1));
-        Assert.That(owner.TrafficState, Is.EqualTo("NotStarted"));
+        Assert.That(owner.Runtime.TrafficState, Is.EqualTo("NotStarted"));
         var second = (await tools.GetProcessNetworkTraffic()).StructuredContent!.Value;
         Assert.That(connections, Has.Count.EqualTo(2));
         Assert.That(second.GetProperty("data").GetProperty("sessionId").GetString(),
@@ -114,7 +114,7 @@ public sealed class NetworkTrafficToolsTests
                 return Task.FromResult<INetworkTrafficConnection>(connection);
             }));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         await tools.GetSystemSnapshot(default);
         Assert.That(connects, Is.Zero, "Ordinary diagnostics do not subscribe to traffic.");
         await tools.GetProcessNetworkTraffic();
@@ -176,10 +176,10 @@ public sealed class NetworkTrafficToolsTests
             long sequence = 0;
             while (true)
             {
-                var frames = owner.ReadAfter(sequence);
+                var frames = owner.Runtime.ReadAfter(sequence);
                 if (frames.Any(condition)) return;
                 if (frames.Length > 0) sequence = frames[^1].Sequence;
-                await owner.WaitForChangeAsync(sequence, timeout.Token);
+                await owner.Runtime.WaitForChangeAsync(sequence, timeout.Token);
             }
         }
     }

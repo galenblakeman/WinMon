@@ -27,11 +27,11 @@ public sealed class UsageArchiveToolsTests
             await using var owner =
                 new SamplingOwner(() => throw new AssertionException("Archive reads must not collect"),
                     TimeProvider.System);
-            var tools = new DiagnosticTools(owner, readUsageArchive: (_, token) => UsageArchive.LoadAsync(path, token));
+            var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, token) => UsageArchive.LoadAsync(path, token));
             var json = (await tools.GetUsageHistory("2026-11-14", "2026-11-15")).StructuredContent!.Value;
             var data = json.GetProperty("data");
             var portable =
-                (await new DiagnosticTools(owner).GetUsageHistory("2026-11-14", "2026-11-15", filePath: path))
+                (await new DiagnosticTools(owner.Runtime).GetUsageHistory("2026-11-14", "2026-11-15", filePath: path))
                 .StructuredContent!.Value;
             Assert.That(portable.GetProperty("data").GetRawText(), Is.EqualTo(data.GetRawText()));
             Assert.Multiple(() =>
@@ -76,7 +76,7 @@ public sealed class UsageArchiveToolsTests
     public async Task RejectsInvalidDatesBeforeReading(string first, string last)
     {
         await using var owner = new SamplingOwner();
-        var tools = new DiagnosticTools(owner,
+        var tools = new DiagnosticTools(owner.Runtime,
             readUsageArchive: (_, _) => throw new AssertionException("Invalid request read the archive"));
         Assert.That((await tools.GetUsageHistory(first, last)).IsError, Is.True);
     }
@@ -90,7 +90,7 @@ public sealed class UsageArchiveToolsTests
             { IntervalSeconds = 2, IntervalCpuTicks = 10_000_000 });
         await using var owner = new SamplingOwner(() => throw new AssertionException("Unexpected sampling"),
             TimeProvider.System);
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) => Task.FromResult(archive));
         var result = (await tools.GetUsageHistory("2026-11-15", "2026-11-15", limit: 1)).StructuredContent!.Value;
         var data = result.GetProperty("data");
         Assert.That(result.GetProperty("truncated").GetBoolean(), Is.True);
@@ -108,7 +108,7 @@ public sealed class UsageArchiveToolsTests
     {
         var archive = new UsageArchive(TimeZoneInfo.Utc);
         await using var owner = new SamplingOwner();
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) => Task.FromResult(archive));
 
         var empty =
             (await tools.GetUsageHistory("2026-11-15", "2026-11-15")).StructuredContent!.Value.GetProperty("data");
@@ -129,7 +129,7 @@ public sealed class UsageArchiveToolsTests
     public async Task ValidatesOptionsHonorsCancellationAndBoundsResponses()
     {
         await using var owner = new SamplingOwner();
-        var tools = new DiagnosticTools(owner,
+        var tools = new DiagnosticTools(owner.Runtime,
             readUsageArchive: (_, _) => throw new AssertionException("Unexpected read"));
         Assert.That((await tools.GetUsageHistory("2026-11-01", "2026-11-15", limit: 0)).IsError, Is.True);
         Assert.That((await tools.GetUsageHistory("2026-11-01", "2026-11-15", "bad")).IsError, Is.True);
@@ -145,12 +145,12 @@ public sealed class UsageArchiveToolsTests
         cancellation.Cancel();
         Assert.ThrowsAsync<OperationCanceledException>(async () =>
             await tools.GetUsageHistory("2026-11-01", "2026-11-15", cancellationToken: cancellation.Token));
-        var data = new ArchivedUsageResult("UTC", new(2026, 11, 1), new(2026, 11, 15), owner.UtcNow, owner.UtcNow,
+        var data = new ArchivedUsageResult("UTC", new(2026, 11, 1), new(2026, 11, 15), owner.Runtime.UtcNow, owner.Runtime.UtcNow,
             null, null, 1, 1, 0, false, Enumerable.Range(0, 200).Select(_ =>
                     new ArchivedUsageEntry(new string('x', 512), new string('y', 512), false, 1, 1, null, 1, null))
                 .ToArray());
         var result =
-            Responses.Result(new DiagnosticResponse(1, owner.UtcNow, "ok", "historical", 0, false, 0, null, data));
+            Responses.Result(new DiagnosticResponse(1, owner.Runtime.UtcNow, "ok", "historical", 0, false, 0, null, data));
         Assert.That(JsonSerializer.SerializeToUtf8Bytes(result, Responses.Json).Length,
             Is.LessThanOrEqualTo(Responses.MaximumBytes));
         Assert.That(result.StructuredContent!.Value.GetProperty("truncated").GetBoolean(), Is.True);

@@ -262,7 +262,7 @@ public sealed class SystemDiagnosisTests
                     ? new HistoricalFrameSource()
                     : throw new AssertionException("History must not sample."),
                 new HistoricalClock());
-            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: folder.FullName,
+            var tools = new DiagnosticTools(owner.Runtime, diagnosisDataDirectory: folder.FullName,
                 readDiagnosisEvents: (_, _, _) =>
                     throw new AssertionException("Matching capture supplies saved events."));
             if (seedSession)
@@ -330,7 +330,7 @@ public sealed class SystemDiagnosisTests
                 archive.Snapshot());
             await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."),
                 new HistoricalClock());
-            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: root.FullName,
+            var tools = new DiagnosticTools(owner.Runtime, diagnosisDataDirectory: root.FullName,
                 readDiagnosisEvents: (_, _, _) => IncidentEventResult.Unknown);
 
             var result = await tools.DiagnoseSystem(incidentUtc: IncidentUtc);
@@ -399,7 +399,7 @@ public sealed class SystemDiagnosisTests
                 ], false));
             await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."),
                 new HistoricalClock());
-            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: folder.FullName);
+            var tools = new DiagnosticTools(owner.Runtime, diagnosisDataDirectory: folder.FullName);
 
             var result = await tools.DiagnoseSystem(incidentUtc: IncidentUtc);
             var data = result.StructuredContent!.Value.GetProperty("data");
@@ -432,7 +432,7 @@ public sealed class SystemDiagnosisTests
                 ], false));
             await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."),
                 new HistoricalClock());
-            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: folder.FullName,
+            var tools = new DiagnosticTools(owner.Runtime, diagnosisDataDirectory: folder.FullName,
                 readDiagnosisEvents: (_, _, _) => new([saved, live],
                 [
                     new("Application", IncidentEventCoverageStatus.Complete),
@@ -466,7 +466,7 @@ public sealed class SystemDiagnosisTests
             TimeSpan.FromMilliseconds(50));
         var latencyCalls = 0;
         var temperatureCalls = 0;
-        var tools = new DiagnosticTools(owner,
+        var tools = new DiagnosticTools(owner.Runtime,
             readVolumeLatency: (_, _) =>
             {
                 Interlocked.Increment(ref latencyCalls);
@@ -505,7 +505,7 @@ public sealed class SystemDiagnosisTests
             SaveCapture(customFolder.FullName, [Observation(-1, 93, 1), Observation(1, 92, 2)], events);
             await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."),
                 new HistoricalClock());
-            var tools = new DiagnosticTools(owner, diagnosisDataDirectory: root.FullName,
+            var tools = new DiagnosticTools(owner.Runtime, diagnosisDataDirectory: root.FullName,
                 readDiagnosisEvents: (_, _, _) => throw new AssertionException("Use saved events."));
             var result = useFolder
                 ? await tools.DiagnoseSystem(incidentUtc: IncidentUtc, captureFolder: customFolder.FullName)
@@ -541,7 +541,7 @@ public sealed class SystemDiagnosisTests
     {
         await using var owner = new SamplingOwner(() => throw new AssertionException("History must not sample."),
             new HistoricalClock());
-        var result = await new DiagnosticTools(owner).DiagnoseSystem(incidentUtc: withTime ? IncidentUtc : null,
+        var result = await new DiagnosticTools(owner.Runtime).DiagnoseSystem(incidentUtc: withTime ? IncidentUtc : null,
             incidentPath: file, captureFolder: folder);
         Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo(status));
     }
@@ -590,10 +590,10 @@ public sealed class SystemDiagnosisTests
     public async Task RecurringCrashesReportOneSignatureAndCanWithholdApplicationName()
     {
         await using var owner = new SamplingOwner(() => throw new InvalidOperationException(), TimeProvider.System);
-        var now = owner.UtcNow;
+        var now = owner.Runtime.UtcNow;
         var signature = new CrashSignature(CrashKind.Crash, "sample-app.exe", "1.0", "faulting.dll", "1.0", 0xC0000005,
             42);
-        var tools = new DiagnosticTools(owner, readCrashes: (_, _, _) => new CrashEventResult(
+        var tools = new DiagnosticTools(owner.Runtime, readCrashes: (_, _, _) => new CrashEventResult(
             [
                 new(now.AddHours(-2), "Application Error", 1000, IncidentEventLevel.Error, "private event",
                     CrashSignature: signature),

@@ -19,7 +19,7 @@ public sealed class CrashToolsTests
         {
             Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(1)
         };
-        var tools = new DiagnosticTools(owner, readCrashes: (_, _, _) => Result(other, marked));
+        var tools = new DiagnosticTools(owner.Runtime, readCrashes: (_, _, _) => Result(other, marked));
 
         var json = Json(await tools.ListCrashes(limit: 1));
         Assert.Multiple(() =>
@@ -43,7 +43,7 @@ public sealed class CrashToolsTests
         var result = Result(Event("Example.exe", "1.0", "example.dll", 0xC0000005));
         var group = CrashGroups.Build(result.Events).Single();
         Assert.That(CrashGroupObservation.From(group).Application, Is.EqualTo("Example.exe"));
-        var tools = new DiagnosticTools(owner, readCrashes: (_, _, _) => result);
+        var tools = new DiagnosticTools(owner.Runtime, readCrashes: (_, _, _) => result);
         var json = Json(await tools.ListCrashes(filter: "example"));
         Assert.Multiple(() =>
         {
@@ -63,7 +63,7 @@ public sealed class CrashToolsTests
     {
         await using var owner = new SamplingOwner(() => throw new AssertionException("Sampling must not start"),
             TimeProvider.System);
-        var tools = new DiagnosticTools(owner, readCrashes: (_, _, _) => throw new AssertionException("Must not read"));
+        var tools = new DiagnosticTools(owner.Runtime, readCrashes: (_, _, _) => throw new AssertionException("Must not read"));
         Assert.That(Json(await tools.ListCrashes(days, filter, limit)).GetProperty("status").GetString(),
             Is.EqualTo("invalidInput"));
     }
@@ -73,10 +73,10 @@ public sealed class CrashToolsTests
     {
         await using var owner = new SamplingOwner(() => throw new AssertionException("Sampling must not start"),
             TimeProvider.System);
-        var tools = new DiagnosticTools(owner, readCrashes: (_, _, _) => Result());
+        var tools = new DiagnosticTools(owner.Runtime, readCrashes: (_, _, _) => Result());
         Assert.That(Json(await tools.ListCrashes(1)).GetProperty("status").GetString(), Is.EqualTo("ok"));
         Assert.That(Json(await tools.ListCrashes(90)).GetProperty("status").GetString(), Is.EqualTo("ok"));
-        var unavailable = new DiagnosticTools(owner, readCrashes: (_, _, _) => throw new InvalidOperationException());
+        var unavailable = new DiagnosticTools(owner.Runtime, readCrashes: (_, _, _) => throw new InvalidOperationException());
         Assert.That(Json(await unavailable.ListCrashes()).GetProperty("status").GetString(), Is.EqualTo("unavailable"));
     }
 
@@ -88,7 +88,7 @@ public sealed class CrashToolsTests
         TimeSpan? range = null;
         var groups = Enumerable.Range(0, 101)
             .Select(index => Event($"app{index}.exe", "1.0", $"module{index}.dll", 0xC0000005)).ToArray();
-        var tools = new DiagnosticTools(owner, readCrashes: (start, end, _) =>
+        var tools = new DiagnosticTools(owner.Runtime, readCrashes: (start, end, _) =>
         {
             range = end - start;
             return Result(groups);
@@ -112,7 +112,7 @@ public sealed class CrashToolsTests
             TimeProvider.System);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var tools = new DiagnosticTools(owner, readCrashes: (_, _, token) =>
+        var tools = new DiagnosticTools(owner.Runtime, readCrashes: (_, _, token) =>
         {
             token.ThrowIfCancellationRequested();
             return Result();

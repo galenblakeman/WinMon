@@ -11,7 +11,7 @@ namespace WinMon.Mcp;
 
 [McpServerToolType]
 internal sealed partial class DiagnosticTools(
-    SamplingOwner owner,
+    HeadlessRuntime owner,
     Func<bool, CancellationToken, HardwareInventorySnapshot>? readHardware = null,
     Func<string, CancellationToken, Task<UsageArchive>>? readUsageArchive = null,
     Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? readCrashes = null,

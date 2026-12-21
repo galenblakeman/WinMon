@@ -62,7 +62,7 @@ public sealed class UsageHistoryCharacterizationTests
 
         await using var owner = Owner();
         var calls = 0;
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) =>
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) =>
         {
             calls++;
             throw new AssertionException("Invalid archive request reached the reader.");
@@ -106,7 +106,7 @@ public sealed class UsageHistoryCharacterizationTests
         await using var owner = Owner();
         using var cancellation = new CancellationTokenSource();
         var archive = new UsageArchive(TimeZoneInfo.Utc);
-        var tools = new DiagnosticTools(owner, readUsageArchive: (file, token) =>
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (file, token) =>
         {
             calls.Add((file, token));
             return Task.FromResult(archive);
@@ -132,7 +132,7 @@ public sealed class UsageHistoryCharacterizationTests
         await using var owner = Owner();
         using var cancellation = new CancellationTokenSource();
         var calls = 0;
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, token) =>
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, token) =>
         {
             Assert.That(token, Is.EqualTo(cancellation.Token));
             calls++;
@@ -173,7 +173,7 @@ public sealed class UsageHistoryCharacterizationTests
         };
         await using var owner = Owner();
         var calls = 0;
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) =>
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) =>
         {
             calls++;
             return Task.FromException<UsageArchive>(failure);
@@ -205,7 +205,7 @@ public sealed class UsageHistoryCharacterizationTests
     {
         var archive = CreateArchive(3);
         await using var owner = Owner();
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) => Task.FromResult(archive));
         var json = (await tools.GetUsageHistory("2026-11-15", "2026-11-15", sort)).StructuredContent!.Value;
         var data = json.GetProperty("data");
         Assert.That(data.GetProperty("apps").EnumerateArray().Select(app => app.GetProperty("name").GetString()),
@@ -249,7 +249,7 @@ public sealed class UsageHistoryCharacterizationTests
         };
         var archive = CreateArchive(3);
         await using var owner = Owner();
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) => Task.FromResult(archive));
         var json = (await tools.GetUsageHistory("2026-11-15", "2026-11-15", filter: filter)).StructuredContent!.Value;
         var data = json.GetProperty("data");
         Assert.That(data.GetProperty("apps").GetArrayLength(), Is.EqualTo(count));
@@ -276,7 +276,7 @@ public sealed class UsageHistoryCharacterizationTests
                 [new ProcessUsage(1, 100, name, 10) { AppName = app }], 0)
             { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 });
         await using var owner = Owner();
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) => Task.FromResult(archive));
         var entry = (await tools.GetUsageHistory("2026-11-15", "2026-11-15")).StructuredContent!.Value
             .GetProperty("data").GetProperty("apps")[0];
         Assert.That(entry.GetProperty("name").GetString(), Is.EqualTo(name[..Math.Min(name.Length, 512)]));
@@ -312,7 +312,7 @@ public sealed class UsageHistoryCharacterizationTests
     {
         var archive = CreateArchive(scenario == "many" ? 500 : scenario == "three" ? 3 : 0);
         var owner = new SamplingOwner(() => throw new AssertionException("Unexpected sampling."), new FixedClock());
-        var tools = new DiagnosticTools(owner, readUsageArchive: (_, _) => Task.FromResult(archive));
+        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) => Task.FromResult(archive));
         return (() => tools.GetUsageHistory("2026-11-15", "2026-11-15", limit: scenario == "invalid" ? 0 : 200,
             filePath: @"C:\fixture\usage.json").GetAwaiter().GetResult(), owner);
     }

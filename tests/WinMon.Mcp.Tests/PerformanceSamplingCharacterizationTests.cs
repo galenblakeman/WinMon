@@ -50,7 +50,7 @@ public sealed class PerformanceSamplingCharacterizationTests
             creates++;
             throw new AssertionException("Must not sample.");
         }, TimeProvider.System);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         if (valid)
@@ -266,7 +266,7 @@ public sealed class PerformanceSamplingCharacterizationTests
         {
             await using var owner =
                 new SamplingOwner(() => throw new InvalidOperationException("Unexpected collection."), new Clock());
-            return (await new DiagnosticTools(owner).SamplePerformance(0)).StructuredContent!.Value;
+            return (await new DiagnosticTools(owner.Runtime).SamplePerformance(0)).StructuredContent!.Value;
         }
 
         await using var harness = await Harness.Create();
@@ -340,7 +340,7 @@ public sealed class PerformanceSamplingCharacterizationTests
         private Harness()
         {
             Owner = new SamplingOwner(() => _source, Clock, TimeSpan.FromMilliseconds(1));
-            Tools = new DiagnosticTools(Owner);
+            Tools = new DiagnosticTools(Owner.Runtime);
         }
 
         internal static async Task<Harness> Create(bool warm = true)
@@ -348,12 +348,12 @@ public sealed class PerformanceSamplingCharacterizationTests
             var result = new Harness();
             try
             {
-                result._lease = await result.Owner.AcquireAsync(default);
+                result._lease = await result.Owner.Runtime.AcquireAsync(default);
                 if (warm)
                 {
                     result._source.Frames.Add(result.Frame(5));
                     result._source.Frames.Add(result.Frame(5));
-                    await result.Owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
+                    await result.Owner.Runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
                 }
 
                 return result;
@@ -385,10 +385,10 @@ public sealed class PerformanceSamplingCharacterizationTests
             long processToken = 100,
             string target = "disk", SamplingError? error = null, double interval = 1, bool independent = false)
         {
-            var sequence = Owner.ReadAfter(0).Last().Sequence;
+            var sequence = Owner.Runtime.ReadAfter(0).Last().Sequence;
             Clock.Advance(TimeSpan.FromSeconds(1));
             _source.Frames.Add(Frame(cpu, name, gap, process, processToken, target, error, interval, independent));
-            await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
+            await Owner.Runtime.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         public async ValueTask DisposeAsync()

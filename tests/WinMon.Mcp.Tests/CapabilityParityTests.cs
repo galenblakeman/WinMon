@@ -16,7 +16,7 @@ public sealed class CapabilityParityTests
         var file = Path.Combine(folder.Path, "resource-trends.json.gz");
         await ResourceTrendArchive.SaveAsync(file, AiMcpParityFixture.Probes().Snapshot());
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner, readSystemEvents: (_, _, _) => AiMcpParityFixture.Events);
+        var tools = new DiagnosticTools(owner.Runtime, readSystemEvents: (_, _, _) => AiMcpParityFixture.Events);
         var start = AiMcpParityFixture.Start;
         var end = AiMcpParityFixture.End;
         var events = (await tools.GetSystemEvents(start, end)).StructuredContent!.Value;
@@ -87,7 +87,7 @@ public sealed class CapabilityParityTests
             new(Start.AddHours(1), "disk", 7, IncidentEventLevel.Error, "outside window")
         ];
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner, readSystemEvents: (_, _, _) => new(events,
+        var tools = new DiagnosticTools(owner.Runtime, readSystemEvents: (_, _, _) => new(events,
             [new("System", IncidentEventCoverageStatus.Complete)], false));
         var result = await tools.GetSystemEvents(Start, Start.AddHours(1));
         var json = result.StructuredContent!.Value;
@@ -109,7 +109,7 @@ public sealed class CapabilityParityTests
         string expected)
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner, readSystemEvents: (_, _, _) => new([],
+        var tools = new DiagnosticTools(owner.Runtime, readSystemEvents: (_, _, _) => new([],
             [new("System", coverage)], false));
         var json = (await tools.GetSystemEvents(Start, Start.AddHours(1))).StructuredContent!.Value;
         Assert.That(json.GetProperty("status").GetString(), Is.EqualTo(expected));
@@ -131,7 +131,7 @@ public sealed class CapabilityParityTests
         await ResourceTrendArchive.SaveAsync(explicitFile, d.Snapshot());
         await ResourceTrendArchive.SaveAsync(Path.Combine(background, "resource-trends.json.gz"), b.Snapshot());
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner, diagnosisDataDirectory: desktop, backgroundDataDirectory: background);
+        var tools = new DiagnosticTools(owner.Runtime, diagnosisDataDirectory: desktop, backgroundDataDirectory: background);
         var cpu = (await tools.GetResourceTrends("Cpu", 1, Start.AddHours(1))).StructuredContent!.Value.GetProperty("data");
         var single = (await tools.GetResourceTrends("Cpu", 1, Start.AddHours(1), filePath: explicitFile))
             .StructuredContent!.Value.GetProperty("data");
@@ -156,7 +156,7 @@ public sealed class CapabilityParityTests
         await RollingUsageArchive.SaveAsync(path, new(1, Start.AddMinutes(1),
             [new(Start, 30, false, [new("private-key", "Editor", "Editor", 100, 20, null)])]));
         await using var owner = OfflineOwner();
-        var reply = (await new DiagnosticTools(owner).GetRollingUsage(12, filePath: path)).StructuredContent!.Value;
+        var reply = (await new DiagnosticTools(owner.Runtime).GetRollingUsage(12, filePath: path)).StructuredContent!.Value;
         Assert.Multiple(() =>
         {
             Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("partial"));
@@ -170,7 +170,7 @@ public sealed class CapabilityParityTests
     public async Task StartupInventoryRetainsStatesAndRedactsCommandsAndLocations()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner, readStartupInventory: () => new(
+        var tools = new DiagnosticTools(owner.Runtime, readStartupInventory: () => new(
             [new("Editor", WindowsStartupSource.UserRun, "private-command", "private-location", WindowsStartupState.Enabled),
              new(@"C:\private.exe", WindowsStartupSource.UserFolder, "secret", "private-location", WindowsStartupState.Unknown)], false));
         var reply = (await tools.GetStartupApps()).StructuredContent!.Value;
@@ -194,7 +194,7 @@ public sealed class CapabilityParityTests
             "Ai":{"CredentialId":"private-credential"}}
             """);
         await using var owner = OfflineOwner();
-        var result = (await new DiagnosticTools(owner, diagnosisDataDirectory: folder.Path).GetCaptureRules()).StructuredContent!.Value;
+        var result = (await new DiagnosticTools(owner.Runtime, diagnosisDataDirectory: folder.Path).GetCaptureRules()).StructuredContent!.Value;
         var data = result.GetProperty("data");
         Assert.Multiple(() =>
         {

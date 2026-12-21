@@ -31,7 +31,7 @@ public sealed class McpArchiveExtensionsTests
     {
         var file = await WriteTrends();
         await using var owner = OfflineOwner(Start.AddMinutes(3));
-        var reply = Json(await new DiagnosticTools(owner).GetRecorderStatus(file));
+        var reply = Json(await new DiagnosticTools(owner.Runtime).GetRecorderStatus(file));
         var data = reply.GetProperty("data");
         Assert.Multiple(() =>
         {
@@ -50,7 +50,7 @@ public sealed class McpArchiveExtensionsTests
     {
         var file = Path.Combine(_folder, "missing.json.gz");
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That(Json(await tools.GetRecorderStatus(file)).GetProperty("status").GetString(),
             Is.EqualTo("notObserved"));
         await File.WriteAllTextAsync(file, "corrupt");
@@ -64,7 +64,7 @@ public sealed class McpArchiveExtensionsTests
     {
         var file = await WriteTrends();
         await using var owner = OfflineOwner();
-        var reply = Json(await new DiagnosticTools(owner).GetResourceTrendSummary(["Cpu", "MemoryPercent"], Start,
+        var reply = Json(await new DiagnosticTools(owner.Runtime).GetResourceTrendSummary(["Cpu", "MemoryPercent"], Start,
             Start.AddHours(1), file));
         var data = reply.GetProperty("data");
         var metrics = data.GetProperty("metrics");
@@ -94,7 +94,7 @@ public sealed class McpArchiveExtensionsTests
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         await using var owner = OfflineOwner();
-        var reply = await new DiagnosticTools(owner).GetResourceTrendSummary(metrics, Start, Start.AddHours(1));
+        var reply = await new DiagnosticTools(owner.Runtime).GetResourceTrendSummary(metrics, Start, Start.AddHours(1));
         Assert.That(reply.IsError, Is.True);
         Assert.That(Json(reply).GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
     }
@@ -103,7 +103,7 @@ public sealed class McpArchiveExtensionsTests
     public async Task TrendSummaryRejectsMisalignedOrOverlongWindows()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That((await tools.GetResourceTrendSummary(["Cpu"], Start.AddSeconds(1), Start.AddHours(1))).IsError,
             Is.True);
         Assert.That((await tools.GetResourceTrendSummary(["Cpu"], Start, Start.AddHours(169))).IsError, Is.True);
@@ -116,7 +116,7 @@ public sealed class McpArchiveExtensionsTests
         await File.WriteAllTextAsync(file, "corrupt");
         await using var owner = OfflineOwner();
 
-        var reply = Json(await new DiagnosticTools(owner).GetResourceTrendSummary(["Cpu"], Start,
+        var reply = Json(await new DiagnosticTools(owner.Runtime).GetResourceTrendSummary(["Cpu"], Start,
             Start.AddHours(1), file));
 
         Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
@@ -129,7 +129,7 @@ public sealed class McpArchiveExtensionsTests
         var samples = Enumerable.Range(0, 3).Select(index => Sample(Start.AddSeconds(index + 1), index + 1)).ToArray();
         Assert.That(RestartHistory.SaveNormal(file, "test", samples, RestartClock.System), Is.True);
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var first = Json(await tools.GetDetailedHistory(Start, Start.AddSeconds(4), "Cpu", limit: 2, top: 1,
             filePath: file));
         var data = first.GetProperty("data");
@@ -155,7 +155,7 @@ public sealed class McpArchiveExtensionsTests
     public async Task DetailedHistoryRejectsUnsupportedMetricAndWindow()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddHours(2))).IsError, Is.True);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), "Process")).IsError, Is.True);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), pid: 42)).IsError, Is.True);
@@ -173,7 +173,7 @@ public sealed class McpArchiveExtensionsTests
         int hold)
     {
         await using var owner = OfflineOwner();
-        var reply = await new DiagnosticTools(owner).RecordIncident(path, metric, duration, threshold, hold);
+        var reply = await new DiagnosticTools(owner.Runtime).RecordIncident(path, metric, duration, threshold, hold);
         Assert.That(reply.IsError, Is.True);
         Assert.That(Json(reply).GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
     }
@@ -323,7 +323,7 @@ public sealed class McpArchiveExtensionsTests
     public async Task RecordIncidentRejectsMissingTargetAndUntriggeredLongDuration()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var file = Path.Combine(_folder, "targeted.wmincident");
         Assert.That((await tools.RecordIncident(file, "ApplicationCpu", 1, 1)).IsError, Is.True);
         Assert.That((await tools.RecordIncident(file, durationSeconds: 301)).IsError, Is.True);
@@ -399,7 +399,7 @@ public sealed class McpArchiveExtensionsTests
         var file = Path.Combine(_folder, "existing.wmincident");
         await File.WriteAllTextAsync(file, "existing contents");
         await using var owner = OfflineOwner();
-        var reply = Json(await new DiagnosticTools(owner).RecordIncident(file, durationSeconds: 1));
+        var reply = Json(await new DiagnosticTools(owner.Runtime).RecordIncident(file, durationSeconds: 1));
         Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("existing contents"));
     }
@@ -528,7 +528,7 @@ public sealed class McpArchiveExtensionsTests
         private CaptureHarness(Func<NetworkTrafficClient>? createTraffic = null)
         {
             Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromTicks(1), createTraffic);
-            Tools = new DiagnosticTools(Owner);
+            Tools = new DiagnosticTools(Owner.Runtime);
         }
 
         internal static CaptureHarness CreateCold(Func<NetworkTrafficClient>? createTraffic = null)
@@ -542,17 +542,17 @@ public sealed class McpArchiveExtensionsTests
         internal static async Task<CaptureHarness> Create()
         {
             var result = CreateCold();
-            result._lease = await result.Owner.AcquireAsync(default);
-            await result.Owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
+            result._lease = await result.Owner.Runtime.AcquireAsync(default);
+            await result.Owner.Runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
             return result;
         }
 
         internal async Task Publish(double cpu, ProcessNetworkFrame? network = null)
         {
-            var sequence = Owner.ReadAfter(0).Last().Sequence;
+            var sequence = Owner.Runtime.ReadAfter(0).Last().Sequence;
             _clock.Advance();
             _source.Frames.Add(Frame(_clock.GetUtcNow(), cpu) with { ObservedNetwork = network });
-            await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
+            await Owner.Runtime.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         internal void AdvanceClock() => _clock.Advance();

@@ -47,7 +47,7 @@ public sealed class ActivityToolsTests
         await using var owner =
             new SamplingOwner(() => new Source(), TimeProvider.System, TimeSpan.FromMilliseconds(10));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var services = (await tools.ListServices()).StructuredContent!.Value;
         var usage = (await tools.GetUsage()).StructuredContent!.Value;
         Assert.Multiple(() =>
@@ -77,11 +77,11 @@ public sealed class ActivityToolsTests
         await using var owner = new SamplingOwner(() => new Source { MissingServices = true }, TimeProvider.System,
             TimeSpan.FromMilliseconds(10));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That((await tools.ListServices()).StructuredContent!.Value.GetProperty("status").GetString(),
             Is.EqualTo("unavailable"));
         await owner.StopAsync(default);
-        var frames = owner.ReadAfter(0);
+        var frames = owner.Runtime.ReadAfter(0);
         var end = frames[^1].Frame.Full.Timestamp;
         var history = (await tools.GetPerformanceHistory(endUtc: end)).StructuredContent!.Value;
         Assert.That(history.GetProperty("data").GetProperty("points").GetArrayLength(), Is.EqualTo(frames.Length));
@@ -101,10 +101,10 @@ public sealed class ActivityToolsTests
     {
         await using var owner = new SamplingOwner(() => new Source { ReusePid = true }, TimeProvider.System,
             TimeSpan.FromMilliseconds(10));
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         await tools.GetSystemSnapshot(default);
         await owner.StopAsync(default);
-        var frames = owner.ReadAfter(0);
+        var frames = owner.Runtime.ReadAfter(0);
         Assert.That(frames.SelectMany(f => f.Frame.Full.Processes).Where(p => p.ProcessId == 42)
             .Select(p => p.CreationTicks).Distinct().Count(), Is.EqualTo(2));
         var history = (await tools.GetPerformanceHistory(top: 1, pid: 42, expectedStartToken: "123",
@@ -141,7 +141,7 @@ public sealed class ActivityToolsTests
                 CaptureReports.FirstLine(Guid.NewGuid()) + "\nprivate endpoint\n" + new string('x', 9000));
             File.WriteAllText(Path.Combine(folder, "foreign.txt"), "secret");
             await using var owner = new SamplingOwner(() => new Source(), TimeProvider.System);
-            var tools = new DiagnosticTools(owner);
+            var tools = new DiagnosticTools(owner.Runtime);
             var files = (await tools.ListCaptureReports(folder)).StructuredContent!.Value.GetProperty("data");
             Assert.That(files.GetArrayLength(), Is.EqualTo(1));
             Assert.That((await tools.ReadCaptureReport(folder, Path.GetFileName(path))).IsError, Is.True);
@@ -179,7 +179,7 @@ public sealed class ActivityToolsTests
             File.SetAttributes(hiddenPath, FileAttributes.Hidden);
 
             await using var owner = new SamplingOwner();
-            var tools = new DiagnosticTools(owner);
+            var tools = new DiagnosticTools(owner.Runtime);
             var listed = (await tools.ListCaptureReports(folder.FullName)).StructuredContent!.Value.GetProperty("data");
             Assert.That(listed.EnumerateArray().Select(item => item.GetString()), Is.EqualTo(new[] { valid }));
             foreach (var file in new[] { badDate, badHeader, hidden })

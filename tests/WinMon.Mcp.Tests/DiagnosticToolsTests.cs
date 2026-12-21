@@ -63,7 +63,7 @@ public sealed class DiagnosticToolsTests
     {
         await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 9007199254740993, "owner", 1))),
             TimeProvider.System, TimeSpan.FromMilliseconds(5));
-        var result = Json(await new DiagnosticTools(owner).GetPortOwner(1234));
+        var result = Json(await new DiagnosticTools(owner.Runtime).GetPortOwner(1234));
         Assert.Multiple(() =>
         {
             Assert.That(result.GetProperty("data").GetProperty("owners")[0].GetProperty("name").GetString(), Is.EqualTo("owner"));
@@ -78,7 +78,7 @@ public sealed class DiagnosticToolsTests
         await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 2, "owner", 1))),
             TimeProvider.System, TimeSpan.FromMilliseconds(5));
         var reads = 0;
-        var tools = new DiagnosticTools(owner, readProcessSignature: (_, token) =>
+        var tools = new DiagnosticTools(owner.Runtime, readProcessSignature: (_, token) =>
         {
             reads++;
             Assert.That(token, Is.EqualTo(2));
@@ -110,7 +110,7 @@ public sealed class DiagnosticToolsTests
         await using var owner = new SamplingOwner(() => new Source(frame), TimeProvider.System,
             TimeSpan.FromMilliseconds(5));
 
-        var result = Json(await new DiagnosticTools(owner).GetNetworkConnections(42, "100", "UnixMicroseconds"));
+        var result = Json(await new DiagnosticTools(owner.Runtime).GetNetworkConnections(42, "100", "UnixMicroseconds"));
         var connection = result.GetProperty("data").GetProperty("connections")[0];
         Assert.Multiple(() =>
         {
@@ -139,7 +139,7 @@ public sealed class DiagnosticToolsTests
     {
         await using var owner =
             new SamplingOwner(() => new Source(Frame()), TimeProvider.System, TimeSpan.FromHours(1));
-        var tools = new DiagnosticTools(owner, (_, _) => Hardware());
+        var tools = new DiagnosticTools(owner.Runtime, (_, _) => Hardware());
 
         var privateResult = Json(await tools.GetHardwareInfo());
         var publicResult = Json(await tools.GetHardwareInfo(true));
@@ -160,7 +160,7 @@ public sealed class DiagnosticToolsTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var owner =
             new SamplingOwner(() => new Source(Frame()), TimeProvider.System, TimeSpan.FromHours(1));
-        var tools = new DiagnosticTools(owner, (_, token) =>
+        var tools = new DiagnosticTools(owner.Runtime, (_, token) =>
         {
             entered.SetResult();
             release.Task.GetAwaiter().GetResult();
@@ -184,7 +184,7 @@ public sealed class DiagnosticToolsTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var owner =
             new SamplingOwner(() => new Source(Frame()), TimeProvider.System, TimeSpan.FromHours(1));
-        var tools = new DiagnosticTools(owner, (_, token) =>
+        var tools = new DiagnosticTools(owner.Runtime, (_, token) =>
         {
             entered.SetResult();
             release.Task.GetAwaiter().GetResult();
@@ -207,7 +207,7 @@ public sealed class DiagnosticToolsTests
     {
         await using var owner =
             new SamplingOwner(() => new Source(Frame()), TimeProvider.System, TimeSpan.FromHours(1));
-        var tools = new DiagnosticTools(owner,
+        var tools = new DiagnosticTools(owner.Runtime,
             (_, _) => throw new InvalidOperationException("private provider exception"));
         var response = await tools.GetHardwareInfo();
         Assert.That(Json(response).GetProperty("status").GetString(), Is.EqualTo("unavailable"));
@@ -261,7 +261,7 @@ public sealed class DiagnosticToolsTests
             Process(20, 2, "beta", 30), Process(30, 3, "alphabet", 25)));
         await using var owner = new SamplingOwner(() => source, TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var response = Json(await tools.ListProcesses(filter: "alpha", limit: 1));
         Assert.Multiple(() =>
         {
@@ -282,7 +282,7 @@ public sealed class DiagnosticToolsTests
         await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 2, "new", 1))),
             TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         Assert.That(Json(await tools.GetProcessDetails(10, "1", "WindowsFileTime")).GetProperty("status").GetString(),
             Is.EqualTo("identityMismatch"));
         Assert.That(
@@ -301,7 +301,7 @@ public sealed class DiagnosticToolsTests
         await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 9007199254740993, "alpha", 1))),
             TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var safe = Json(await tools.GetNetworkConnections());
         Assert.Multiple(() =>
         {
@@ -318,7 +318,7 @@ public sealed class DiagnosticToolsTests
         await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 2, "new", 1))),
             TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var response = Json(await tools.GetNetworkConnections(10));
         Assert.That(response.GetProperty("data").GetProperty("connections").GetArrayLength(), Is.Zero);
         var unfiltered = Json(await tools.GetNetworkConnections());
@@ -352,7 +352,7 @@ public sealed class DiagnosticToolsTests
         await using var owner =
             new SamplingOwner(() => new Source(frame), TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        var json = Json(await new DiagnosticTools(owner).GetSystemSnapshot(default));
+        var json = Json(await new DiagnosticTools(owner.Runtime).GetSystemSnapshot(default));
         Assert.Multiple(() =>
         {
             Assert.That(json.GetProperty("freshness").GetString(), Is.EqualTo("stale"));
@@ -377,7 +377,7 @@ public sealed class DiagnosticToolsTests
         });
         await using var owner = new SamplingOwner(() => source, clock, TimeSpan.FromMilliseconds(20));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var response = Json(await tools.SamplePerformance(10, 10, 10).WaitAsync(TimeSpan.FromSeconds(3)));
         var data = response.GetProperty("data");
         Assert.Multiple(() =>
@@ -403,7 +403,7 @@ public sealed class DiagnosticToolsTests
         await using var owner = new SamplingOwner(() => source, clock, TimeSpan.FromMilliseconds(10));
         await owner.StartAsync(default);
         var response =
-            Json(await new DiagnosticTools(owner).SamplePerformance(10, 10).WaitAsync(TimeSpan.FromSeconds(3)));
+            Json(await new DiagnosticTools(owner.Runtime).SamplePerformance(10, 10).WaitAsync(TimeSpan.FromSeconds(3)));
         var data = response.GetProperty("data");
         Assert.Multiple(() =>
         {
@@ -438,11 +438,11 @@ public sealed class DiagnosticToolsTests
             return frame with { Full = frame.Full with { Timestamp = clock.GetUtcNow() } };
         });
         await using var owner = new SamplingOwner(() => source, clock, TimeSpan.FromMilliseconds(10));
-        await using var request = await owner.AcquireAsync(default);
-        Assert.That(await owner.CurrentAsync(default), Is.Not.Null);
+        await using var request = await owner.Runtime.AcquireAsync(default);
+        Assert.That(await owner.Runtime.CurrentAsync(default), Is.Not.Null);
         var scheduler = new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, 1);
         var sampling = await Task.Factory.StartNew(
-            () => new DiagnosticTools(owner).SamplePerformance(10, 10, processExits ? 10 : null),
+            () => new DiagnosticTools(owner.Runtime).SamplePerformance(10, 10, processExits ? 10 : null),
             CancellationToken.None, TaskCreationOptions.None, scheduler.ExclusiveScheduler);
         var blocked = Task.Factory.StartNew(() =>
         {
@@ -452,8 +452,8 @@ public sealed class DiagnosticToolsTests
         }, CancellationToken.None, TaskCreationOptions.None, scheduler.ExclusiveScheduler);
         try
         {
-            Assert.That(SpinWait.SpinUntil(() => owner.ReadAfter(0).Length >= 12, TimeSpan.FromSeconds(5)), Is.True);
-            Assert.That(owner.IsFresh(owner.ReadAfter(0).Single(frame => frame.Sequence == 3)), Is.False);
+            Assert.That(SpinWait.SpinUntil(() => owner.Runtime.ReadAfter(0).Length >= 12, TimeSpan.FromSeconds(5)), Is.True);
+            Assert.That(owner.Runtime.IsFresh(owner.Runtime.ReadAfter(0).Single(frame => frame.Sequence == 3)), Is.False);
             releaseConsumer.Set();
             var response = Json(await sampling.WaitAsync(TimeSpan.FromSeconds(5)));
             var data = response.GetProperty("data");
@@ -523,7 +523,7 @@ public sealed class DiagnosticToolsTests
     {
         await using var owner =
             new SamplingOwner(() => throw new AssertionException("Must not collect"), TimeProvider.System);
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         CallToolResult[] results =
         [
             await tools.ListProcesses(limit: 0), await tools.ListProcesses(limit: 201),
@@ -544,8 +544,8 @@ public sealed class DiagnosticToolsTests
         await using var owner =
             new SamplingOwner(() => new Source(Frame()), TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        await owner.CurrentAsync(default);
-        var tools = new DiagnosticTools(owner);
+        await owner.Runtime.CurrentAsync(default);
+        var tools = new DiagnosticTools(owner.Runtime);
         using var cancel = new CancellationTokenSource();
         var pending = Enumerable.Range(0, 4).Select(_ => tools.SamplePerformance(60, cancellationToken: cancel.Token))
             .ToArray();

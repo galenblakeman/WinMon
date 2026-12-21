@@ -63,12 +63,12 @@ public sealed class TrafficQueryCharacterizationTests
         await using var owner = GuardedOwner();
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var result = await tools.GetProcessNetworkTraffic(sort, limit, pid, token, domain, cancelled.Token);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
-        Assert.That(owner.ReadAfter(0), Is.Empty);
-        Assert.That(owner.TrafficState, Is.EqualTo("NotStarted"));
+        Assert.That(owner.Runtime.ReadAfter(0), Is.Empty);
+        Assert.That(owner.Runtime.TrafficState, Is.EqualTo("NotStarted"));
     }
 
     [TestCase("receive")]
@@ -80,12 +80,12 @@ public sealed class TrafficQueryCharacterizationTests
         await using var owner = GuardedOwner();
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var exception = Assert.ThrowsAsync<OperationCanceledException>(async () =>
             await tools.GetProcessNetworkTraffic(sort, cancellationToken: cancelled.Token));
         Assert.That(exception!.CancellationToken, Is.EqualTo(cancelled.Token));
-        Assert.That(owner.ReadAfter(0), Is.Empty);
-        Assert.That(owner.TrafficState, Is.EqualTo("NotStarted"));
+        Assert.That(owner.Runtime.ReadAfter(0), Is.Empty);
+        Assert.That(owner.Runtime.TrafficState, Is.EqualTo("NotStarted"));
     }
 
     [TestCase("receive", "10,40,30,20")]
@@ -339,7 +339,7 @@ public sealed class TrafficQueryCharacterizationTests
         if (scenario == "invalid")
         {
             var owner = GuardedOwner();
-            var tools = new DiagnosticTools(owner);
+            var tools = new DiagnosticTools(owner.Runtime);
             return (() => tools.GetProcessNetworkTraffic(limit: 0).GetAwaiter().GetResult(), owner,
                 Guid.Empty.ToString());
         }
@@ -485,7 +485,7 @@ public sealed class TrafficQueryCharacterizationTests
                 },
                 (_, token) => Task.Delay(Timeout.InfiniteTimeSpan, token), operationTimeout: TimeSpan.FromHours(1));
             Owner = new SamplingOwner(() => _source, Clock, TimeSpan.FromMilliseconds(1), () => Client);
-            Tools = new DiagnosticTools(Owner);
+            Tools = new DiagnosticTools(Owner.Runtime);
         }
 
         internal static async Task<Harness> Create(ProcessUsage[]? owners = null, bool warm = true)
@@ -495,12 +495,12 @@ public sealed class TrafficQueryCharacterizationTests
                     { ImagePath = @"C:\private-secret\worker.exe" }).ToArray());
             try
             {
-                result._lease = await result.Owner.AcquireAsync(default);
+                result._lease = await result.Owner.Runtime.AcquireAsync(default);
                 if (warm)
                 {
                     await result.Publish(result._owners);
                     await result.Publish(result._owners);
-                    result.Owner.EnableTraffic();
+                    result.Owner.Runtime.EnableTraffic();
                     Assert.That(await result.Connection.Requests.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
                     await result.Publish(result._owners);
                     await result.Publish(result._owners);
@@ -517,11 +517,11 @@ public sealed class TrafficQueryCharacterizationTests
 
         internal async Task Publish(ProcessUsage[] owners)
         {
-            var sequence = Owner.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
+            var sequence = Owner.Runtime.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
             Clock.Advance(TimeSpan.FromTicks(1));
             _source.Frames.Add(new CapturedFrame(new MonitorSample(Clock.GetUtcNow(), 10, owners, 0)
                 { IntervalSeconds = 1 }));
-            await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
+            await Owner.Runtime.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         internal async Task Prepare(ProcessNetworkReading[] rows,

@@ -62,7 +62,7 @@ public sealed class PerformanceHistoryCharacterizationTests
 
         await using var owner =
             new SamplingOwner(() => throw new AssertionException("History must not start sampling."), new Clock());
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var result = await tools.GetPerformanceHistory(seconds, sort: sort, top: top, pid: pid,
             expectedStartToken: token, expectedDomain: domain);
         Assert.That(result.IsError, Is.True);
@@ -73,7 +73,7 @@ public sealed class PerformanceHistoryCharacterizationTests
             top: top,
             cancellationToken: cancelled.Token, pid: pid, expectedStartToken: token, expectedDomain: domain));
         Assert.That(exception!.CancellationToken, Is.EqualTo(cancelled.Token));
-        Assert.That(owner.ReadAfter(0), Is.Empty);
+        Assert.That(owner.Runtime.ReadAfter(0), Is.Empty);
     }
 
     [TestCase("seconds-min")]
@@ -97,7 +97,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         var pinned = kind.EndsWith("-pin", StringComparison.Ordinal) || kind == "maximum-token";
         await using var owner =
             new SamplingOwner(() => throw new AssertionException("History must not start sampling."), new Clock());
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var result = await tools.GetPerformanceHistory(seconds, sort: sort, top: top, pid: pinned ? 42 : null,
             expectedStartToken: pinned ? kind == "maximum-token" ? "9223372036854775807" : "100" : null,
             expectedDomain: pinned ? kind == "unix-pin" ? "UnixMicroseconds" : "WindowsFileTime" : null);
@@ -111,7 +111,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         Assert.That(data.GetProperty("requestedEndUtc").GetDateTimeOffset(), Is.EqualTo(Origin));
         Assert.That(data.GetProperty("retainedStartUtc").ValueKind, Is.EqualTo(JsonValueKind.Null));
         Assert.That(data.GetProperty("retainedEndUtc").ValueKind, Is.EqualTo(JsonValueKind.Null));
-        Assert.That(owner.ReadAfter(0), Is.Empty);
+        Assert.That(owner.Runtime.ReadAfter(0), Is.Empty);
     }
 
     [Test]
@@ -121,12 +121,12 @@ public sealed class PerformanceHistoryCharacterizationTests
             new SamplingOwner(() => throw new AssertionException("Cancelled history must not sample."), new Clock());
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var exception =
             Assert.Throws<OperationCanceledException>(() =>
                 tools.GetPerformanceHistory(cancellationToken: cancellation.Token));
         Assert.That(exception!.CancellationToken, Is.EqualTo(cancellation.Token));
-        Assert.That(owner.ReadAfter(0), Is.Empty);
+        Assert.That(owner.Runtime.ReadAfter(0), Is.Empty);
     }
 
     [TestCase(1)]
@@ -135,7 +135,7 @@ public sealed class PerformanceHistoryCharacterizationTests
     {
         await using var owner =
             new SamplingOwner(() => throw new AssertionException("Unexpected sampling."), new Clock());
-        var tools = new DiagnosticTools(owner);
+        var tools = new DiagnosticTools(owner.Runtime);
         var minimum = DateTimeOffset.MinValue.AddSeconds(seconds);
         Assert.That((await tools.GetPerformanceHistory(seconds, minimum.AddTicks(-1))).IsError, Is.True);
         var data = (await tools.GetPerformanceHistory(seconds, minimum)).StructuredContent!.Value.GetProperty("data");
@@ -259,7 +259,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         await using var harness = await Harness.Create();
         for (var second = 1; second <= 122; second++) await harness.Publish(Origin.AddSeconds(second), []);
 
-        var retained = harness.Owner.ReadAfter(0).Select(frame => frame.Frame.Full.Timestamp);
+        var retained = harness.Owner.Runtime.ReadAfter(0).Select(frame => frame.Frame.Full.Timestamp);
         Assert.That(retained, Is.EqualTo(Enumerable.Range(3, 120).Select(second => Origin.AddSeconds(second))));
 
         var json = (await harness.Tools.GetPerformanceHistory(3, Origin.AddSeconds(5))).StructuredContent!.Value;
@@ -316,7 +316,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         if (scenario is "invalid" or "empty")
         {
             var owner = new SamplingOwner(() => throw new AssertionException("Unexpected sampling."), new Clock());
-            var tools = new DiagnosticTools(owner);
+            var tools = new DiagnosticTools(owner.Runtime);
             return (() => tools.GetPerformanceHistory(scenario == "invalid" ? 0 : 120).GetAwaiter().GetResult(), owner);
         }
 
@@ -393,7 +393,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         private Harness()
         {
             Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromTicks(1));
-            Tools = new DiagnosticTools(Owner);
+            Tools = new DiagnosticTools(Owner.Runtime);
         }
 
         internal static async Task<Harness> Create()
@@ -401,10 +401,10 @@ public sealed class PerformanceHistoryCharacterizationTests
             var result = new Harness();
             try
             {
-                result._lease = await result.Owner.AcquireAsync(default);
+                result._lease = await result.Owner.Runtime.AcquireAsync(default);
                 result._source.Frames.Add(Frame(Origin.AddSeconds(-10), []));
                 result._source.Frames.Add(Frame(Origin.AddSeconds(-10), []));
-                await result.Owner.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
+                await result.Owner.Runtime.CurrentAsync(default).WaitAsync(TimeSpan.FromSeconds(5));
                 return result;
             }
             catch
@@ -424,10 +424,10 @@ public sealed class PerformanceHistoryCharacterizationTests
         internal async Task Publish(DateTimeOffset timestamp, ProcessUsage[] processes, bool gap = false,
             SamplingError? error = null)
         {
-            var sequence = Owner.ReadAfter(0).Last().Sequence;
+            var sequence = Owner.Runtime.ReadAfter(0).Last().Sequence;
             _clock.Advance();
             _source.Frames.Add(Frame(timestamp, processes, gap, error));
-            await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
+            await Owner.Runtime.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         internal void AdvanceClock()

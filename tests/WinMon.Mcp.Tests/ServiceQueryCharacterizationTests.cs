@@ -29,11 +29,11 @@ public sealed class ServiceQueryCharacterizationTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var result =
-            await new DiagnosticTools(owner).ListServices(sort, filter, limit, cancellationToken: cancellation.Token);
+            await new DiagnosticTools(owner.Runtime).ListServices(sort, filter, limit, cancellationToken: cancellation.Token);
         Assert.That(result.IsError, Is.True);
         Assert.That(result.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
-        Assert.That(owner.ReadAfter(0), Is.Empty);
-        Assert.That(owner.TrafficState, Is.EqualTo("NotStarted"));
+        Assert.That(owner.Runtime.ReadAfter(0), Is.Empty);
+        Assert.That(owner.Runtime.TrafficState, Is.EqualTo("NotStarted"));
     }
 
     [TestCase("cpu")]
@@ -46,10 +46,10 @@ public sealed class ServiceQueryCharacterizationTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var exception = Assert.ThrowsAsync<TaskCanceledException>(async () =>
-            await new DiagnosticTools(owner).ListServices(sort, new string('x', 256), 200,
+            await new DiagnosticTools(owner.Runtime).ListServices(sort, new string('x', 256), 200,
                 cancellationToken: cancellation.Token));
         Assert.That(exception!.CancellationToken.IsCancellationRequested, Is.True);
-        Assert.That(owner.ReadAfter(0), Is.Empty);
+        Assert.That(owner.Runtime.ReadAfter(0), Is.Empty);
     }
 
     [TestCase("cpu", true, "svc-a,svc-c,svc-b")]
@@ -290,7 +290,7 @@ public sealed class ServiceQueryCharacterizationTests
         if (scenario == "invalid")
         {
             var owner = GuardedOwner();
-            return (() => new DiagnosticTools(owner).ListServices(limit: 0).GetAwaiter().GetResult(), owner);
+            return (() => new DiagnosticTools(owner.Runtime).ListServices(limit: 0).GetAwaiter().GetResult(), owner);
         }
 
         var harness = await Harness.Create();
@@ -437,7 +437,7 @@ public sealed class ServiceQueryCharacterizationTests
         private Harness()
         {
             Owner = new SamplingOwner(() => _source, Clock, TimeSpan.FromMilliseconds(1));
-            Tools = new DiagnosticTools(Owner);
+            Tools = new DiagnosticTools(Owner.Runtime);
         }
 
         internal static async Task<Harness> Create(bool warm = true)
@@ -445,7 +445,7 @@ public sealed class ServiceQueryCharacterizationTests
             var result = new Harness();
             try
             {
-                result._lease = await result.Owner.AcquireAsync(default);
+                result._lease = await result.Owner.Runtime.AcquireAsync(default);
                 if (warm)
                 {
                     await result.Publish(null);
@@ -463,14 +463,14 @@ public sealed class ServiceQueryCharacterizationTests
 
         internal async Task Publish(ServiceGroup[]? groups, bool available = true)
         {
-            var sequence = Owner.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
+            var sequence = Owner.Runtime.ReadAfter(0).LastOrDefault()?.Sequence ?? 0;
             Clock.Advance(TimeSpan.FromSeconds(1));
             var sample =
                 new MonitorSample(Clock.GetUtcNow(), 100, groups?.SelectMany(group => group.Processes).ToArray() ?? [],
                     0) { IntervalSeconds = 1, IntervalCpuTicks = 10_000_000 };
             _source.Frames.Add(new CapturedFrame(sample,
                 groups is null ? null : new ServiceFrame(sample, groups, available)));
-            await Owner.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
+            await Owner.Runtime.WaitForChangeAsync(sequence, default).WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         internal async Task ReleasePin()

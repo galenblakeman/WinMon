@@ -66,7 +66,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 var samplingOwner = new SamplingOwner();
-var diagnosticTools = new DiagnosticTools(samplingOwner);
+var diagnosticTools = new DiagnosticTools(samplingOwner.Runtime);
 builder.Services.AddSingleton(samplingOwner);
 builder.Services.AddSingleton(diagnosticTools);
 builder.Services.AddHostedService(services => services.GetRequiredService<SamplingOwner>());

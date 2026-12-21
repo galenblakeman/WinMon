@@ -35,7 +35,7 @@ internal sealed partial class DiagnosticTools
             if (pid is not null && IdentityStatus(process, expectedStartToken, expectedDomain) is var state &&
                 state != "ok")
                 return Responses.Result(Responses.Envelope(owner, initial, null, state));
-            var observation = await HeadlessPerformanceObserver.ObserveAsync(owner.Runtime, initial,
+            var observation = await HeadlessPerformanceObserver.ObserveAsync(owner, initial,
                 process, durationSeconds, outputIntervalSeconds, cancellationToken);
             var result = new PerformanceResult(observation.StartedAtUtc, durationSeconds,
                 observation.ActualDurationSeconds, outputIntervalSeconds,
