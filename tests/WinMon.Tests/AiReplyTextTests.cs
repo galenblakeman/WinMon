@@ -21,7 +21,8 @@ public sealed class AiReplyTextTests
             ~~~
             """);
 
-        var inlines = block.Inlines.ToArray();
+        // The reply is built apart and added as one span; see AiReplyText.Render.
+        var inlines = ((Span)block.Inlines.Single()).Inlines.ToArray();
         var runs = inlines.OfType<Run>().ToArray();
         Assert.That(inlines[0], Is.TypeOf<Bold>());
         Assert.That(inlines.OfType<Italic>().Single().Inlines.OfType<Run>().Single().Text, Is.EqualTo("memory"));

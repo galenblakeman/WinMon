@@ -28,7 +28,9 @@ internal static partial class AiReplyText
 
     internal static void Render(TextBlock block, string text)
     {
-        block.Inlines.Clear();
+        // A shown TextBlock re-reads all of its text on every inline it gains, so build the reply apart and add it once.
+        var content = new Span();
+        var inlines = content.Inlines;
         using var reader = new System.IO.StringReader(text);
         string? fence = null;
         var needsBreak = false;
@@ -42,11 +44,11 @@ internal static partial class AiReplyText
                 continue;
             }
 
-            if (needsBreak) block.Inlines.Add(new LineBreak());
+            if (needsBreak) inlines.Add(new LineBreak());
             needsBreak = true;
             if (fence is not null)
             {
-                block.Inlines.Add(new Run(line) { FontFamily = CodeFont });
+                inlines.Add(new Run(line) { FontFamily = CodeFont });
                 continue;
             }
 
@@ -55,20 +57,23 @@ internal static partial class AiReplyText
             {
                 var title = new Bold { FontSize = block.FontSize + 2 };
                 AppendInline(title.Inlines, line[heading.Length..]);
-                block.Inlines.Add(title);
+                inlines.Add(title);
                 continue;
             }
 
             var list = ListMarker().Match(line);
             if (list.Success)
             {
-                block.Inlines.Add(new Run(list.Groups["number"].Success
+                inlines.Add(new Run(list.Groups["number"].Success
                     ? list.Groups["number"].Value + "  "
                     : "•  "));
                 line = line[list.Length..];
             }
-            AppendInline(block.Inlines, line);
+            AppendInline(inlines, line);
         }
+
+        block.Inlines.Clear();
+        block.Inlines.Add(content);
     }
 
     private static void AppendInline(InlineCollection inlines, string text, bool emphasis = true)

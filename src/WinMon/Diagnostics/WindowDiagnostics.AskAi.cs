@@ -986,10 +986,10 @@ internal sealed partial class WindowDiagnostics
 
     private static void VerifyAskAiReplyFormatting(ContentPresenter presenter)
     {
-        if (presenter.ContentTemplate.FindName("MessageBody", presenter) is not TextBlock body ||
-            body.Inlines.FirstInline is not Bold ||
-            !body.Inlines.OfType<Run>().Any(run => run.Text == "RAM" && run.FontFamily.Source == "Consolas") ||
-            !body.Inlines.OfType<Run>().Any(run => run.Text.StartsWith('•')))
+        if (presenter.ContentTemplate.FindName("MessageBody", presenter) is not TextBlock { Inlines.FirstInline: Span reply } ||
+            reply.Inlines.FirstInline is not Bold ||
+            !reply.Inlines.OfType<Run>().Any(run => run.Text == "RAM" && run.FontFamily.Source == "Consolas") ||
+            !reply.Inlines.OfType<Run>().Any(run => run.Text.StartsWith('•')))
             throw new InvalidOperationException("The Ask AI reply did not render Markdown emphasis, code and bullets.");
     }
 

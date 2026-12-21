@@ -1,5 +1,19 @@
 # WinMon performance history
 
+## Ask AI reply rendering (December 21, 2026)
+
+A 114-second dotTrace sampling snapshot of the Debug desktop build showed one `AiReplyText.Render` call holding the UI thread for 1,832 ms when a long reply arrived, then about 1.2 s of WPF text layout. Under the render, 1,262 ms went to `TextBlock.OnTextChanged` reading the block's whole text through `TextRangeBase.GetTextInternal`. A shown `TextBlock` re-reads all of its text each time it gains an inline, so building a reply one run at a time is quadratic in its length. `Render` now builds the reply in a detached `Span` and adds it once. The smoke check and the reply test read the formatting inside that span.
+
+Release build, five renders of a generated reply of headings, bullets, bold, italics, code and links; milliseconds per render:
+
+| Reply | Before | After |
+| --- | ---: | ---: |
+| 32,334 characters, `TextBlock` in a shown window | 2,170–2,273 | 33–57 |
+| 129,959 characters, shown | 35,350–36,536 | 84–145 |
+| 32,334 characters, detached `TextBlock` | 29–50 | 34–52 |
+
+Not changed: WPF still measures and arranges the whole reply as one text block after it renders, which the snapshot timed at about 1.2 s for that reply in the Debug build.
+
 ## Checkpoint investigation JSON off the large object heap (December 21, 2026)
 
 dotMemory on a test machine reported "Fast LOH growth" of 0.27–0.33 GB/s about once a minute, matching the desktop's history checkpoint. With this machine's seeded hour (`history.bin`, 1,898 seconds), one `SaveNormal` allocated 169 MiB, 152 MiB of it byte arrays on the LOH. Each investigation chunk was serialized with `SerializeToUtf8Bytes`, a fresh array per chunk. The JSON is very uneven: the newest chunk is 48.3 MB and another is 47.7 MB, while most are near empty. A single reused `ArrayBufferWriter` was tried first and measured the same, because it grew by doubling to 64 MB on every save. The chunk JSON is now written into pooled 64 KiB segments and copied into the compressed stream piece by piece. The bytes written are unchanged.
