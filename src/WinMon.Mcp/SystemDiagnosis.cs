@@ -114,30 +114,24 @@ internal sealed partial class DiagnosticTools
         var volumeProbe = volume is not null && initial.Frame.Full.Resources.DiskResponseSeconds is null
             ? ReadDiskProbeAsync(_volumeLatencySlot, _readVolumeLatency, volume, cancellationToken)
             : null;
-        var sequence = initial.Sequence;
         var samples = new List<MonitorSample>(observationSeconds);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(observationSeconds + 2), owner.Clock);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            while (true)
+            await foreach (var frame in owner.ReadFramesAsync(initial.Sequence, linked.Token))
             {
-                await owner.WaitForChangeAsync(sequence, linked.Token);
-                foreach (var frame in owner.ReadAfter(sequence))
-                {
-                    sequence = frame.Sequence;
-                    samples.Add(frame.Frame.Full);
-                    if (samples.Count >= 12 ||
-                        owner.Seconds(initial.ObservedAt, frame.ObservedAt) >= observationSeconds)
-                        return new(start, EndOfCapture(), samples.ToArray(), volume, volumeProbe);
-                }
+                samples.Add(frame.Frame.Full);
+                if (samples.Count >= 12 ||
+                    owner.Seconds(initial.ObservedAt, frame.ObservedAt) >= observationSeconds) break;
             }
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested &&
                                                  !cancellationToken.IsCancellationRequested)
         {
-            return new(start, EndOfCapture(), samples.ToArray(), volume, volumeProbe);
         }
+
+        return new(start, EndOfCapture(), samples.ToArray(), volume, volumeProbe);
 
         DateTimeOffset EndOfCapture()
         {

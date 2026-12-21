@@ -32,7 +32,6 @@ public static class HeadlessPerformanceObserver
         var start = runtime.Now;
         var startedAt = runtime.UtcNow;
         aggregate.Add(initial.Frame.Full with { IntervalSeconds = 0 }, null, 0, false);
-        var sequence = initial.Sequence;
         var latest = initial;
         var status = "ok";
         var actualDuration = 0d;
@@ -40,39 +39,28 @@ public static class HeadlessPerformanceObserver
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         try
         {
-            var finished = false;
-            while (!finished)
+            await foreach (var frame in runtime.ReadFramesAsync(initial.Sequence, linked.Token).ConfigureAwait(false))
             {
-                await runtime.WaitForChangeAsync(sequence, linked.Token).ConfigureAwait(false);
-                foreach (var frame in runtime.ReadAfter(sequence))
+                latest = frame;
+                if (frame.Frame.Error is { } error) collectionErrors.Add(error.ToString());
+                var elapsed = runtime.Seconds(start, frame.ObservedAt);
+                actualDuration = Math.Clamp(elapsed, 0, durationSeconds);
+                var sample = frame.Frame.Full;
+                var resources = sample.Resources;
+                var starting = initial.Frame.Full.Resources;
+                targetsChanged |= resources.DiskName != starting.DiskName ||
+                                  resources.NetworkId != starting.NetworkId ||
+                                  resources.GpuId != starting.GpuId;
+                var current = identity is null ? null : sample.Processes.FirstOrDefault(
+                    matchesIdentity ??= p => p.Identity == identity);
+                if (identity is not null && current is null && UsageLedger.IsValid(sample))
                 {
-                    sequence = frame.Sequence;
-                    latest = frame;
-                    if (frame.Frame.Error is { } error) collectionErrors.Add(error.ToString());
-                    var elapsed = runtime.Seconds(start, frame.ObservedAt);
-                    actualDuration = Math.Clamp(elapsed, 0, durationSeconds);
-                    var sample = frame.Frame.Full;
-                    var resources = sample.Resources;
-                    var starting = initial.Frame.Full.Resources;
-                    targetsChanged |= resources.DiskName != starting.DiskName ||
-                                      resources.NetworkId != starting.NetworkId ||
-                                      resources.GpuId != starting.GpuId;
-                    var current = identity is null ? null : sample.Processes.FirstOrDefault(
-                        matchesIdentity ??= p => p.Identity == identity);
-                    if (identity is not null && current is null && UsageLedger.IsValid(sample))
-                    {
-                        status = "notObserved";
-                        finished = true;
-                        break;
-                    }
-
-                    aggregate.Add(sample, current, elapsed, true);
-                    if (elapsed >= durationSeconds)
-                    {
-                        finished = true;
-                        break;
-                    }
+                    status = "notObserved";
+                    break;
                 }
+
+                aggregate.Add(sample, current, elapsed, true);
+                if (elapsed >= durationSeconds) break;
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)

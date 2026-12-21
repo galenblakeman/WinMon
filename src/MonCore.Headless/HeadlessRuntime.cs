@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
 
 namespace MonCore.Headless;
@@ -336,6 +337,21 @@ public sealed class HeadlessRuntime : IAsyncDisposable
         }
 
         await changed.WaitAsync(cancellationToken);
+    }
+
+    /// <summary>Yields each publication after <paramref name="sequence"/> in order as it arrives, until cancelled.</summary>
+    public async IAsyncEnumerable<PublishedFrame> ReadFramesAsync(long sequence,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            await WaitForChangeAsync(sequence, cancellationToken).ConfigureAwait(false);
+            foreach (var frame in ReadAfter(sequence))
+            {
+                sequence = frame.Sequence;
+                yield return frame;
+            }
+        }
     }
 
     public async Task<PublishedFrame?> CurrentAsync(CancellationToken cancellationToken)
