@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using MonCore.Monitoring;
 
 namespace WinMon.Ai;
@@ -20,3 +21,18 @@ internal sealed record AiLead(DateTimeOffset? Time, CaptureMetric? Metric, strin
 internal enum AiNextStepKind { History, Process, CaptureRule }
 
 internal sealed record AiNextStep(AiNextStepKind Kind, string Label, AiLead Lead);
+
+/// <summary>A question that asks WinMon to show something in Processes or History, such as "Take me to the spike in History".</summary>
+internal static partial class AiNavigationRequest
+{
+    internal static AiNextStepKind? Destination(string question) => Request().Match(question) is { Success: true } match
+        ? match.Groups["tab"].Value.Equals("history", StringComparison.OrdinalIgnoreCase)
+            ? AiNextStepKind.History : AiNextStepKind.Process
+        : null;
+
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?" +
+        @"(?:show(?:\s+me)?|take\s+me\s+to|go\s+to|open|jump\s+to|navigate\s+to|bring\s+up|find)\b[^?\r\n]*?" +
+        @"\b(?:in|on)\s+(?:the\s+)?(?<tab>processes|history)(?:\s+(?:tab|view|window|list))?\s*(?:please\s*)?[?.!]*\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Request();
+}

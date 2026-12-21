@@ -57,6 +57,38 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             "The expired time and process are no longer offered.");
     }
 
+    [TestCase("Show me Work_er.exe in Processes")]
+    [TestCase("Show me work_er in the Processes tab")]
+    [TestCase("Show me Chrome in Processes")]
+    [TestCase("Why did CPU spike?")]
+    [SetCulture("en-US")]
+    public void AskAiFollowsTheMatchingNextStepWhenAskedToShowSomething(string question)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        var spike = new MonitorSample(DateTimeOffset.UtcNow.AddMinutes(-20), 91, [new(42, 1, "Work_er.exe", 88)], 0) { IntervalSeconds = 1 };
+        window.Session.History.Add(spike);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads("""{"scope":"history","window_minutes":60}"""), Says("Work_er.exe peaked at 91%."));
+        using var http = new HttpClient(provider);
+        FinishWindowCheck(window.AskAiAsync(question, new AiClient(http, http), _ => "key",
+            readBackgroundTrends: _ => Task.FromResult(new ResourceTrendArchive())));
+
+        // History opens an owned window, which needs a shown main window, so only Processes is followed here.
+        // The readings lead to Work_er.exe, so asking for Chrome keeps the button without jumping.
+        Assert.That(window.ProcessesTab.IsChecked == true && window.SelectedSample == spike,
+            Is.EqualTo(question.Contains("work_er", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [TestCase("Show me vmmem in the Processes tab.", (int)AiNextStepKind.Process)]
+    [TestCase("Could you please open the last spike in History?", (int)AiNextStepKind.History)]
+    [TestCase("What happened before the spike in History?", null)]
+    [TestCase("Show me CPU usage", null)]
+    public void NavigationRequestsNameTheirTab(string question, int? kind) =>
+        Assert.That((int?)AiNavigationRequest.Destination(question), Is.EqualTo(kind));
+
     [Test]
     public void AskAiNextStepOnlyPrefillsACaptureRule()
     {

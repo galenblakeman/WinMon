@@ -532,6 +532,8 @@ public partial class MainWindow
         var autoApproved = false;
         var cutOff = false;
         var directIncident = direct is [{ Sources: AiDataSources.SavedIncidents }];
+        var navigation = AiNavigationRequest.Destination(routingPrompt);
+        var conversationBefore = _aiConversation;
         UpdateAskAi(shown);
         try
         {
@@ -787,6 +789,15 @@ public partial class MainWindow
             _aiRequest = null;
             UpdateAskAi();
             if (AskAiDock.IsVisible && !IsClosing) _askAiPanel?.FocusPrompt();
+            // A request to show something follows the reply's matching button, after the panel has its focus back.
+            // The lead is whatever stood out in the last reading, so a Processes jump also needs the question to name it.
+            if (navigation is { } destination && conversationVersion == _aiConversationVersion &&
+                !ReferenceEquals(_aiConversation, conversationBefore) &&
+                _aiConversation is [.., { Role: "assistant", Lead: { } lead }] &&
+                (destination != AiNextStepKind.Process || lead.Process is { } named &&
+                    routingPrompt.Contains(Path.GetFileNameWithoutExtension(named), StringComparison.OrdinalIgnoreCase)) &&
+                ReadAskAiNextSteps(lead).FirstOrDefault(step => step.Kind == destination) is { } step)
+                FollowAskAiNextStep(step);
         }
 
         void KeepQuestionForRetry()

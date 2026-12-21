@@ -298,6 +298,10 @@ The buttons only navigate or fill in the prompt. Show in Processes selects the a
 
 WinMon checks the targets when it shows a reply, after every live sample and again on click. History needs a sample within five seconds of the time, or a retained trend minute from the app's own archive. Times that only background collection recorded have no button. Processes needs the app to be running, or present in the sample at that time. Remaining buttons stay in place when another disappears, so keyboard focus is not lost.
 
+### Following a next step on request
+
+A question that asks WinMon to show something in Processes or History, such as "Show me vmmem in Processes" or "Take me to the largest CPU spike in History", gets its usual reply, and then WinMon follows that reply's button for the named tab. `AiNavigationRequest` recognizes the request only when it starts with show, open, take me to, go to, jump to, navigate to, bring up or find, and ends by naming the tab. The button's target comes from WinMon's readings, never from the model's text, so following it is as safe as a click. A Processes jump also needs the question to name the app the button shows, because that app is whatever stood out in the last reading and can differ from the one asked about. Nothing moves when the reply has no button for that tab, when the request failed, or when a new chat started meanwhile. The reply and its button stay in the transcript. English questions only; translated questions get the button without the jump.
+
 ### Directly routed questions
 
 Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.
