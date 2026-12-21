@@ -15,7 +15,7 @@ public sealed class CollectorTimerTests
         Assert.That(f.Register(), Is.True);
         f.Native.Reads.Clear();
         var consumer = f.Queue.Consume();
-        f.State.Set("_worker", consumer);
+        f.Collector._worker = consumer;
         await f.Clock.NextTimer();
         f.Clock.AdvanceQpc(Stopwatch.Frequency - 1);
         Assert.Multiple(() =>
@@ -44,7 +44,7 @@ public sealed class CollectorTimerTests
         f.Queue.Lifecycle(false, 42, Tick(8));
         Assert.That(f.Queue.Complete(), Is.True);
         var consumer = f.Queue.Consume();
-        f.State.Set("_worker", consumer);
+        f.Collector._worker = consumer;
         await consumer.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Multiple(() =>
         {

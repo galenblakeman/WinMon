@@ -149,9 +149,9 @@ public sealed class CollectorReconciliationTests
     public async Task PendingDropQualityIsDrainedAtTheReconciliationObservationTime()
     {
         await using var f = new CollectorRuntimeFixture();
-        f.State.Set("_coverageReasons", (int)ProcessNetworkIncompleteReason.QueueOverflow);
-        f.State.Set("_rateGapPending", 1);
-        f.State.Set("_droppedEvents", 3L);
+        f.Collector._coverageReasons = (int)ProcessNetworkIncompleteReason.QueueOverflow;
+        f.Collector._rateGapPending = 1;
+        f.Collector._droppedEvents = 3L;
         f.Reconcile();
         var snapshot = f.State.Ledger.Snapshot(Owner, Tick(13));
         Assert.That(f.State.RateGap, Is.Zero);

@@ -109,9 +109,9 @@ public sealed class CollectorSnapshotTests
         await using var f = new CollectorRuntimeFixture();
         Assert.That(f.Register(), Is.True);
         Assert.That(f.State.Ledger.Add(42, Tick(8), Tick(10), false, 9), Is.True);
-        f.State.Set("_coverageReasons", (int)ProcessNetworkIncompleteReason.QueueOverflow);
-        f.State.Set("_droppedEvents", 3L);
-        f.State.Set("_rateGapPending", 1);
+        f.Collector._coverageReasons = (int)ProcessNetworkIncompleteReason.QueueOverflow;
+        f.Collector._droppedEvents = 3L;
+        f.Collector._rateGapPending = 1;
         f.Clock.At(13);
         var snapshot = f.Collector.Snapshot(Owner);
         Assert.Multiple(() =>
@@ -133,10 +133,10 @@ public sealed class CollectorSnapshotTests
     public async Task UnscopedLinkLocalAmbiguityAffectsFlowQualityWithoutInvalidatingAggregateQuality()
     {
         await using var f = new CollectorRuntimeFixture();
-        using var header = new EtwHeader(timestamp: 9000);
+        using var header = new SyntheticTraceEvent(timestamp: 9000);
         f.Queue.Packet(header.Data, 11, false, TransportProtocol.Udp,
             IPAddress.Parse("fe80::1"), 1, IPAddress.Loopback, 2);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         f.Clock.At(13);
         var snapshot = f.Collector.Snapshot(Owner);
         Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(11));

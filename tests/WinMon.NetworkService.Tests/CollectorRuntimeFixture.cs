@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.Diagnostics.Tracing;
 
@@ -182,14 +181,13 @@ internal sealed class CollectorRuntimeFixture : IAsyncDisposable
         });
         Queue = new(Collector);
         State = new(Collector, CollectorTestClock.Epoch, 0, attachLedger: ledger);
-        Reconcile = typeof(EtwNetworkCollector).GetMethod("Reconcile", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .CreateDelegate<Action>(Collector);
+        Reconcile = Collector.Reconcile;
         if (source)
         {
             // Snapshot checks source availability only; this marker owns no native session or handle.
             var marker = (ETWTraceEventSource)RuntimeHelpers.GetUninitializedObject(typeof(ETWTraceEventSource));
             GC.SuppressFinalize(marker);
-            State.Set("_source", marker);
+            Collector._source = marker;
         }
     }
 

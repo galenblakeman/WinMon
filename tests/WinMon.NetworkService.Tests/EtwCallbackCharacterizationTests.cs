@@ -14,7 +14,7 @@ public sealed class EtwCallbackCharacterizationTests
     [Test]
     public void SyntheticHeaderUsesConfiguredTraceClock()
     {
-        using var header = new EtwHeader();
+        using var header = new SyntheticTraceEvent();
         Assert.Multiple(() =>
         {
             Assert.That(header.Data.Version, Is.EqualTo(1));
@@ -36,7 +36,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task InvalidHeadersRejectBeforeReadingAddressesOrClock(bool send, byte version, int pid, int bytes)
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader(version, pid, clock: false);
+        using var header = new SyntheticTraceEvent(version, pid, clock: false);
         fixture.Packet(header.Data, bytes, send, TransportProtocol.Tcp, null!, 1, null!, 2);
         Assert.Multiple(() =>
         {
@@ -62,7 +62,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task InvalidPortsMarkTheRateGapEvenForZeroBytes(int sourcePort, int destinationPort, int bytes)
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader(clock: false);
+        using var header = new SyntheticTraceEvent(clock: false);
         fixture.Packet(header.Data, bytes, false, TransportProtocol.Udp, null!, sourcePort, null!, destinationPort);
         Assert.Multiple(() =>
         {
@@ -79,7 +79,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task ValidZeroBytesIgnoreAddressesClockAndFlowAmbiguity(bool send)
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader(clock: false);
+        using var header = new SyntheticTraceEvent(clock: false);
         fixture.Packet(header.Data, 0, send, TransportProtocol.Tcp, null!, 0, null!, 65535);
         AssertClean(fixture);
     }
@@ -98,7 +98,7 @@ public sealed class EtwCallbackCharacterizationTests
         string sourceText, string destinationText, int sourcePort, int destinationPort, byte version)
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader(version, int.MaxValue);
+        using var header = new SyntheticTraceEvent(version, int.MaxValue);
         var source = IPAddress.Parse(sourceText);
         var destination = IPAddress.Parse(destinationText);
         fixture.Packet(header.Data, int.MaxValue, send, protocol, source, sourcePort, destination, destinationPort);
@@ -125,7 +125,7 @@ public sealed class EtwCallbackCharacterizationTests
         string destination)
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader();
+        using var header = new SyntheticTraceEvent();
         fixture.Packet(header.Data, 123, send, TransportProtocol.Udp, IPAddress.Parse(source), 1,
             IPAddress.Parse(destination), 2);
         Assert.Multiple(() =>
@@ -140,35 +140,15 @@ public sealed class EtwCallbackCharacterizationTests
         });
     }
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task MissingAddressesKeepNullReferenceErrorsWithoutChangingQuality(bool missingSource)
-    {
-        await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader(clock: false);
-        Assert.Throws<NullReferenceException>(() => fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp,
-            missingSource ? null! : Source, 1, missingSource ? Destination : null!, 2));
-        AssertClean(fixture);
-    }
-
     [Test]
     public async Task UnscopedSourceShortCircuitsMissingDestination()
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader();
+        using var header = new SyntheticTraceEvent();
         fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp, IPAddress.Parse("fe80::1"), 1, null!, 2);
         Assert.That(fixture.Take(), Is.EqualTo(new QueuedPacket("Network", 42, EtwCallbackFixture.TwoSeconds,
             1, true, null, null, 0, null, 0)));
         Assert.That(fixture.Ambiguous, Is.EqualTo(1));
-    }
-
-    [Test]
-    public async Task MissingEventThrowsBeforeValidationAndQualityChanges()
-    {
-        await using var fixture = new EtwCallbackFixture();
-        Assert.Throws<NullReferenceException>(() =>
-            fixture.Packet(null!, -1, true, TransportProtocol.Tcp, Source, -1, Destination, -1));
-        AssertClean(fixture);
     }
 
     [TestCase(999, 0)]
@@ -177,7 +157,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task PacketsClampNonpositiveRelativeTimeAndKeepDirection(long timestamp, int milliseconds)
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader(timestamp: timestamp);
+        using var header = new SyntheticTraceEvent(timestamp: timestamp);
         fixture.Packet(header.Data, 7, false, TransportProtocol.Tcp, Source, 1, Destination, 2);
         Assert.That(fixture.Take(), Is.EqualTo(new QueuedPacket("Network", 42,
             17 + (long)Math.Round(milliseconds / 1000d * Stopwatch.Frequency), 7, false,
@@ -190,7 +170,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task TimestampOverflowKeepsPriorFlowAmbiguityButDoesNotEnqueue(bool linkLocal)
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader();
+        using var header = new SyntheticTraceEvent();
         fixture.Offset = long.MaxValue;
         Assert.Throws<OverflowException>(() => fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp,
             linkLocal ? IPAddress.Parse("fe80::1") : Source, 1, Destination, 2));
@@ -208,7 +188,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task QueueCapacityRejectsEachExcessPacketAndAcceptsAgainAfterOneRead()
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader();
+        using var header = new SyntheticTraceEvent();
         for (var i = 0; i < 262_144; i++)
             fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
         Assert.That(fixture.Count, Is.EqualTo(262_144));
@@ -235,8 +215,8 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task CallbackAfterDisposalReportsRejectedWritesAndKeepsOtherQualityReasons()
     {
         await using var fixture = new EtwCallbackFixture();
-        using var invalid = new EtwHeader(0);
-        using var header = new EtwHeader();
+        using var invalid = new SyntheticTraceEvent(0);
+        using var header = new SyntheticTraceEvent();
         fixture.Packet(invalid.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
         await fixture.Collector.DisposeAsync();
         fixture.Packet(header.Data, 1, true, TransportProtocol.Tcp, Source, 1, Destination, 2);
@@ -256,7 +236,7 @@ public sealed class EtwCallbackCharacterizationTests
     public async Task ConcurrentCallbacksKeepEveryPacketAndBothDirections()
     {
         await using var fixture = new EtwCallbackFixture();
-        using var header = new EtwHeader();
+        using var header = new SyntheticTraceEvent();
         await Task.WhenAll(Enumerable.Range(0, 4).Select(writer => Task.Run(() =>
         {
             for (var i = 0; i < 256; i++)

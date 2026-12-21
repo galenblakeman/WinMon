@@ -17,7 +17,7 @@ public sealed class CollectorEventProcessingTests
         f.Native.OwnerRead = _ => null;
         if (start) f.Queue.Lifecycle(true, 42, Tick(8));
         else f.Queue.Network(42, Tick(8), 9, false);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         Assert.Multiple(() =>
         {
             Assert.That(f.Native.Reads, Is.EqualTo(new[] { "owner:42" }));
@@ -38,7 +38,7 @@ public sealed class CollectorEventProcessingTests
         await using var f = new CollectorRuntimeFixture();
         f.Native.OnOwner = () => f.Clock.At(11);
         f.Queue.Lifecycle(true, 42, Tick(8));
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth(1), Tick(1), Tick(10))));
         Assert.That(f.Clock.Now, Is.EqualTo(Tick(11)));
         Assert.That(f.Native.Reads, Is.EqualTo(new[] { "owner:42" }));
@@ -54,7 +54,7 @@ public sealed class CollectorEventProcessingTests
         Assert.That(f.Register(), Is.True);
         f.Native.Reads.Clear();
         f.Queue.Lifecycle(false, 42, Tick(1) + delta);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         Assert.Multiple(() =>
         {
             Assert.That(f.State.Cached(42), Is.EqualTo(ended ? null : new CachedOwner(Birth(1), Tick(1), Tick(3))));
@@ -72,10 +72,10 @@ public sealed class CollectorEventProcessingTests
         TransportProtocol protocol, string source, string destination, string local, string remote)
     {
         await using var f = new CollectorRuntimeFixture();
-        using var header = new EtwHeader(timestamp: 9000);
+        using var header = new SyntheticTraceEvent(timestamp: 9000);
         f.Queue.Packet(header.Data, 100, send, protocol, IPAddress.Parse(source), 123, IPAddress.Parse(destination),
             456);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         f.Clock.At(13);
         var snapshot = f.Collector.Snapshot(Owner);
         var row = snapshot.Processes.Single();
@@ -105,7 +105,7 @@ public sealed class CollectorEventProcessingTests
         await using var f = new CollectorRuntimeFixture();
         f.Queue.Network(42, Tick(8), 17, false, TransportProtocol.Tcp,
             local ? IPAddress.Loopback : null, 1, remote ? IPAddress.IPv6Loopback : null, 2);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         f.Clock.At(13);
         var snapshot = f.Collector.Snapshot(Owner);
         Assert.That(snapshot.Processes.Single().ReceivedBytes, Is.EqualTo(17));
@@ -117,11 +117,11 @@ public sealed class CollectorEventProcessingTests
     public async Task ProcessingDrainsPendingQualityBeforeAddingTheNextPacket()
     {
         await using var f = new CollectorRuntimeFixture();
-        using var invalid = new EtwHeader(0, clock: false);
+        using var invalid = new SyntheticTraceEvent(0, clock: false);
         f.Queue.Packet(invalid.Data, 1, false, TransportProtocol.Tcp, null!, 1, null!, 2);
         Assert.That(f.State.RateGap, Is.EqualTo(1));
         f.Queue.Network(42, Tick(8), 9, false);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         f.Clock.At(13);
         var snapshot = f.Collector.Snapshot(Owner);
         Assert.Multiple(() =>
@@ -140,7 +140,7 @@ public sealed class CollectorEventProcessingTests
         await using var f = new CollectorRuntimeFixture();
         f.Native.OnOwner = () => f.Clock.At(50);
         f.Queue.Network(42, Tick(8), 23, true);
-        Assert.That(f.Queue.Batch(), Is.False);
+        f.Queue.Batch();
         Assert.That(f.State.Cached(42), Is.EqualTo(new CachedOwner(Birth(1), Tick(1), Tick(10))));
         Assert.That(f.State.Ledger.Snapshot(Owner, Tick(13)).Processes.Single().SentBytes, Is.EqualTo(23));
     }

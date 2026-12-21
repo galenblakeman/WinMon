@@ -34,7 +34,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private readonly TimeProvider? _timeProvider;
     private readonly Func<int>? _readEventsLost;
 
-    private readonly Channel<CollectorEvent> _events = Channel.CreateBounded<CollectorEvent>(
+    internal readonly Channel<CollectorEvent> _events = Channel.CreateBounded<CollectorEvent>(
         new BoundedChannelOptions(MaximumEvents)
         {
             // With Wait, TryWrite reports the rejected item rather than silently dropping it.
@@ -44,24 +44,24 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     // Twice the flow cap covers both ends of every tracked flow; read and written only under _gate.
     private const int MaximumEndpointTexts = 16_384;
     private readonly Dictionary<(IPAddress Address, int Port), string> _endpointTexts = [];
-    private readonly Dictionary<int, OwnerCache> _owners = [];
-    private readonly Dictionary<int, RejectedOwner> _rejectedUntil = [];
-    private readonly CancellationTokenSource _stop = new();
+    internal readonly Dictionary<int, OwnerCache> _owners = [];
+    internal readonly Dictionary<int, RejectedOwner> _rejectedUntil = [];
+    internal readonly CancellationTokenSource _stop = new();
     private TraceEventSession? _session;
-    private NetworkTrafficLedger? _ledger;
+    internal NetworkTrafficLedger? _ledger;
     private Task? _consumer;
-    private Task? _worker;
-    private ETWTraceEventSource? _source;
-    private DateTime _sessionStartedUtc;
-    private long _qpcOffset;
+    internal Task? _worker;
+    internal ETWTraceEventSource? _source;
+    internal DateTime _sessionStartedUtc;
+    internal long _qpcOffset;
     private int _started;
     private int _disposed;
     private int _failure;
-    private long _droppedEvents;
+    internal long _droppedEvents;
     private long _observedDroppedEvents;
-    private int _rateGapPending;
-    private int _coverageReasons;
-    private int _flowAmbiguous;
+    internal int _rateGapPending;
+    internal int _coverageReasons;
+    internal int _flowAmbiguous;
     private long _allProcessesSince = long.MaxValue;
     private bool _hasCollectedAllProcesses;
 
@@ -227,7 +227,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         kernel.ProcessStop += data => Enqueue(new(CollectorEventKind.Stop, data.ProcessID, EventQpc(data), 0, false));
     }
 
-    private void Enqueue(TraceEvent data, int bytes, bool send, TransportProtocol protocol, IPAddress source,
+    internal void Enqueue(TraceEvent data, int bytes, bool send, TransportProtocol protocol, IPAddress source,
         int sourcePort, IPAddress destination, int destinationPort)
     {
         if (data.Version < 1 || data.ProcessID <= 0 || bytes < 0 || sourcePort is < 0 or > ushort.MaxValue ||
@@ -273,14 +273,14 @@ internal sealed class EtwNetworkCollector : INetworkCollector
             : $"{address}:{port}";
     }
 
-    private void Enqueue(CollectorEvent item)
+    internal void Enqueue(CollectorEvent item)
     {
         if (_events.Writer.TryWrite(item)) return;
         Interlocked.Increment(ref _droppedEvents);
         SignalIncomplete(ProcessNetworkIncompleteReason.QueueOverflow, true);
     }
 
-    private async Task ConsumeAsync()
+    internal async Task ConsumeAsync()
     {
         try
         {
@@ -368,7 +368,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         }
     }
 
-    private bool EnsureKnown(int processId, long eventQpc, long verifiedQpc)
+    internal bool EnsureKnown(int processId, long eventQpc, long verifiedQpc)
     {
         // A closed lifetime is safe for a delayed packet even when the PID has been reused.
         if (_ledger!.HasExitedLifetime(processId, eventQpc)) return true;
@@ -500,7 +500,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         if (owner.VerificationPending) _rejectedUntil.Remove(processId);
     }
 
-    private void Reconcile()
+    internal void Reconcile()
     {
         lock (_gate)
         {
@@ -689,14 +689,14 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         }
     }
 
-    private enum CollectorEventKind
+    internal enum CollectorEventKind
     {
         Start,
         Stop,
         Network
     }
 
-    private readonly record struct CollectorEvent(
+    internal readonly record struct CollectorEvent(
         CollectorEventKind Kind,
         int ProcessId,
         long EventQpc,
@@ -708,11 +708,11 @@ internal sealed class EtwNetworkCollector : INetworkCollector
         IPAddress? RemoteAddress = null,
         int RemotePort = 0);
 
-    private readonly record struct OwnerCache(
+    internal readonly record struct OwnerCache(
         long CreationTicks,
         long StartedQpc,
         long ValidThroughQpc,
         bool VerificationPending = false);
 
-    private readonly record struct RejectedOwner(long UntilQpc, bool Unknown, long OtherOwnerCreationTicks);
+    internal readonly record struct RejectedOwner(long UntilQpc, bool Unknown, long OtherOwnerCreationTicks);
 }
