@@ -58,11 +58,7 @@ public partial class App
             Path.Combine(Path.GetFullPath(e.Args[1]), "diagnostic-settings.json")));
         MainWindow = window;
         window.Show();
-        _ = RunDiagnosticsAsync(window, Path.GetFullPath(e.Args[1]), e.Args[0] == "--feature-smoke-output",
-            e.Args[0] == "--snapshot-smoke-output", e.Args[0] == "--search-smoke-output",
-            e.Args[0] == "--compact-smoke-output", e.Args[0] == "--examples-output",
-            e.Args[0] == "--chart-smoke-output", e.Args[0] == "--gauges-smoke-output",
-            e.Args[0] == "--pop-out-smoke-output");
+        _ = RunDiagnosticsAsync(window, Path.GetFullPath(e.Args[1]), e.Args[0]);
     }
 
     private void StartProfile(StartupEventArgs e)
@@ -98,8 +94,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            Directory.CreateDirectory(output);
-            await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString());
+            await WriteFailureAsync(output, ex);
             Shutdown(1);
         }
     }
@@ -129,8 +124,7 @@ public partial class App
         }
         catch (Exception ex)
         {
-            Directory.CreateDirectory(output);
-            await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString());
+            await WriteFailureAsync(output, ex);
             Shutdown(1);
         }
     }

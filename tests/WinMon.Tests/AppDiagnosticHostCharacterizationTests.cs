@@ -19,7 +19,6 @@ public sealed class AppDiagnosticHostCharacterizationTests
     [TestCase("snapshots")]
     [TestCase("features")]
     [TestCase("full")]
-    [TestCase("all")]
     public async Task DiagnosticHostDirectoryFailureStillClosesItsWindowAndShutsDown(string mode)
     {
         using var outcome = await Run(mode);

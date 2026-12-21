@@ -13,7 +13,7 @@ internal static class DiagnosticHost
     private static readonly HashSet<string> Modes = new(StringComparer.Ordinal)
     {
         "gauges", "charts", "examples", "compact", "search", "snapshots",
-        "features", "full", "all", "services", "recover", "locked"
+        "features", "full", "services", "recover", "locked"
     };
 
     internal static int Run(string mode, string root)
@@ -100,17 +100,19 @@ internal static class DiagnosticHost
                 WindowClosed = true;
                 events.Add("window.closed");
             };
-            var selected = mode is "recover" or "locked" ? "features" : mode;
             Operation = mode == "services"
                 ? RunServicesDiagnosticsAsync(_window, output, "--services-smoke-output")
-                : RunDiagnosticsAsync(_window, output, RunsMode(selected, "features"), RunsMode(selected, "snapshots"),
-                    RunsMode(selected, "search"), RunsMode(selected, "compact"), RunsMode(selected, "examples"),
-                    RunsMode(selected, "charts"), RunsMode(selected, "gauges"));
-        }
-
-        private static bool RunsMode(string selected, string candidate)
-        {
-            return selected == candidate || selected == "all";
+                : RunDiagnosticsAsync(_window, output, mode switch
+                {
+                    "gauges" => "--gauges-smoke-output",
+                    "charts" => "--chart-smoke-output",
+                    "examples" => "--examples-output",
+                    "compact" => "--compact-smoke-output",
+                    "search" => "--search-smoke-output",
+                    "snapshots" => "--snapshot-smoke-output",
+                    "full" => "--smoke-output",
+                    _ => "--feature-smoke-output"
+                });
         }
 
         protected override void OnExit(ExitEventArgs e)

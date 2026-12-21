@@ -335,78 +335,59 @@ public partial class App
         return 0;
     }
 
-    internal async Task RunDiagnosticsAsync(MainWindow window, string output, bool featuresOnly,
-        bool snapshotsOnly = false, bool searchOnly = false, bool compactOnly = false, bool examplesOnly = false,
-        bool chartsOnly = false, bool gaugesOnly = false, bool popOutOnly = false)
+    internal async Task RunDiagnosticsAsync(MainWindow window, string output, string mode)
     {
         var exitCode = 0;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         try
         {
-            if (popOutOnly)
+            if (mode is not ("--feature-smoke-output" or "--smoke-output")) Directory.CreateDirectory(output);
+            switch (mode)
             {
-                Directory.CreateDirectory(output);
-                await new WindowDiagnostics(window).CapturePopOutMonitorsAsync(output, timeout.Token);
-            }
-            else if (gaugesOnly)
-            {
-                Directory.CreateDirectory(output);
-                await WindowDiagnostics.CaptureGaugeDiagnosticsAsync(output, timeout.Token);
-            }
-            else if (chartsOnly)
-            {
-                Directory.CreateDirectory(output);
-                await Task.Delay(TimeSpan.FromSeconds(8), timeout.Token);
-                await new WindowDiagnostics(window).CaptureChartDiagnosticsAsync(output, timeout.Token);
-            }
-            else if (examplesOnly)
-            {
-                Directory.CreateDirectory(output);
-                await WindowDiagnostics.CaptureExamplesAsync(output, timeout.Token);
-            }
-            else if (compactOnly)
-            {
-                Directory.CreateDirectory(output);
-                await Task.Delay(TimeSpan.FromSeconds(4), timeout.Token);
-                await new WindowDiagnostics(window).CaptureCompactDiagnosticsAsync(output, timeout.Token);
-            }
-            else if (searchOnly)
-            {
-                Directory.CreateDirectory(output);
-                await Task.Delay(TimeSpan.FromSeconds(8), timeout.Token);
-                var diagnostics = new WindowDiagnostics(window);
-                await diagnostics.CaptureSearchDiagnosticsAsync(output, timeout.Token);
-                await diagnostics.CaptureNarrowSearchDiagnosticsAsync(output, timeout.Token);
-            }
-            else if (snapshotsOnly)
-            {
-                Directory.CreateDirectory(output);
-                await WindowDiagnostics.CaptureDesignFixtureAsync(output, timeout.Token);
-                await WindowDiagnostics.CapturePinsFixtureAsync(output, timeout.Token);
-            }
-            else if (featuresOnly)
-            {
-                await new WindowDiagnostics(window).CaptureFeatureDiagnosticsAsync(output, timeout.Token);
-            }
-            else
-            {
-                await new WindowDiagnostics(window).CaptureDiagnosticAsync(output, timeout.Token);
+                case "--pop-out-smoke-output":
+                    await new WindowDiagnostics(window).CapturePopOutMonitorsAsync(output, timeout.Token);
+                    break;
+                case "--gauges-smoke-output":
+                    await WindowDiagnostics.CaptureGaugeDiagnosticsAsync(output, timeout.Token);
+                    break;
+                case "--chart-smoke-output":
+                    await Task.Delay(TimeSpan.FromSeconds(8), timeout.Token);
+                    await new WindowDiagnostics(window).CaptureChartDiagnosticsAsync(output, timeout.Token);
+                    break;
+                case "--examples-output":
+                    await WindowDiagnostics.CaptureExamplesAsync(output, timeout.Token);
+                    break;
+                case "--compact-smoke-output":
+                    await Task.Delay(TimeSpan.FromSeconds(4), timeout.Token);
+                    await new WindowDiagnostics(window).CaptureCompactDiagnosticsAsync(output, timeout.Token);
+                    break;
+                case "--search-smoke-output":
+                    await Task.Delay(TimeSpan.FromSeconds(8), timeout.Token);
+                    var diagnostics = new WindowDiagnostics(window);
+                    await diagnostics.CaptureSearchDiagnosticsAsync(output, timeout.Token);
+                    await diagnostics.CaptureNarrowSearchDiagnosticsAsync(output, timeout.Token);
+                    break;
+                case "--snapshot-smoke-output":
+                    await WindowDiagnostics.CaptureDesignFixtureAsync(output, timeout.Token);
+                    await WindowDiagnostics.CapturePinsFixtureAsync(output, timeout.Token);
+                    break;
+                case "--feature-smoke-output":
+                    await new WindowDiagnostics(window).CaptureFeatureDiagnosticsAsync(output, timeout.Token);
+                    break;
+                default:
+                    await new WindowDiagnostics(window).CaptureDiagnosticAsync(output, timeout.Token);
+                    break;
             }
         }
         catch (Exception ex)
         {
             exitCode = 1;
             Trace.TraceError("WinMon diagnostic validation failed: {0}", ex);
-            Directory.CreateDirectory(output);
-            await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString(), CancellationToken.None);
+            await WriteFailureAsync(output, ex);
         }
         finally
         {
-            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            window.Closed += (_, _) => closed.TrySetResult();
-            window.Close();
-            await closed.Task;
-            Shutdown(exitCode);
+            await CloseAndShutdownAsync(window, exitCode);
         }
     }
 
@@ -421,17 +402,28 @@ public partial class App
         {
             exitCode = 1;
             Trace.TraceError("WinMon profile failed: {0}", ex);
-            Directory.CreateDirectory(output);
-            await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString(), CancellationToken.None);
+            await WriteFailureAsync(output, ex);
         }
         finally
         {
-            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            window.Closed += (_, _) => closed.TrySetResult();
-            window.Close();
-            await closed.Task;
-            Shutdown(exitCode);
+            await CloseAndShutdownAsync(window, exitCode);
         }
+    }
+
+    /// <summary>Records a diagnostic failure, including a timeout, where the smoke script looks for it.</summary>
+    private static Task WriteFailureAsync(string output, Exception error)
+    {
+        Directory.CreateDirectory(output);
+        return File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), error.ToString(), CancellationToken.None);
+    }
+
+    private async Task CloseAndShutdownAsync(Window window, int exitCode)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.TrySetResult();
+        window.Close();
+        await closed.Task;
+        Shutdown(exitCode);
     }
 
     /// <inheritdoc/>
@@ -483,17 +475,11 @@ public partial class App
         catch (Exception ex)
         {
             exit = 1;
-            Directory.CreateDirectory(output);
-            // Record the failure even when it was the timeout.
-            await File.WriteAllTextAsync(Path.Combine(output, "failure.txt"), ex.ToString(), CancellationToken.None);
+            await WriteFailureAsync(output, ex);
         }
         finally
         {
-            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            window.Closed += (_, _) => closed.TrySetResult();
-            window.Close();
-            await closed.Task;
-            Shutdown(exit);
+            await CloseAndShutdownAsync(window, exit);
         }
     }
 }
