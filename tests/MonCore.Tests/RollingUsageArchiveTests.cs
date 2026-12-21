@@ -8,6 +8,7 @@ public sealed class RollingUsageArchiveTests
     private static readonly DateTimeOffset Start = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Test]
+    [Category("Integration")]
     public async Task FullDaySurvivesCheckpointAndIncludesAppsOutsideDetailedHistory()
     {
         var detailed = new UsageHistory(120);
@@ -69,6 +70,7 @@ public sealed class RollingUsageArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task Query_MergesRepeatedCaseInsensitiveKeysInOneResult()
     {
         var path = Path.Combine(Path.GetTempPath(), $"rolling-usage-{Guid.NewGuid():N}.json.gz");
@@ -151,6 +153,7 @@ public sealed class RollingUsageArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task LoadedArchiveKeepsSavedMinutesWhileTheClockIsBehindThem()
     {
         var detailed = new UsageHistory(120);

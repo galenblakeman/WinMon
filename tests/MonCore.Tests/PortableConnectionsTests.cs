@@ -26,6 +26,7 @@ public sealed class PortableConnectionsTests
     }
 
     [Test]
+    [Category("Integration")]
     public void PortableCsvPreservesDomainCoverageAndChoosesOnlyTheExactOwner()
     {
         var file = Path.Combine(TestContext.CurrentContext.WorkDirectory, Guid.NewGuid() + ".csv");

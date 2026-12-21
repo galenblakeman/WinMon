@@ -7,6 +7,7 @@ using NUnit.Framework;
 namespace MonCore.Tests;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class IncidentRecordingTests
 {
     private string _directory = "";

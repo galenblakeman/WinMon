@@ -25,6 +25,7 @@ public sealed class PortableArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task DiskArchivePreservesExplicitPolicyIncludingAnEmptyArchive()
     {
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
@@ -82,6 +83,7 @@ public sealed class PortableArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task EmptyArchiveEpochSurvivesDiskAndMalformedEpochIsRejected()
     {
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");

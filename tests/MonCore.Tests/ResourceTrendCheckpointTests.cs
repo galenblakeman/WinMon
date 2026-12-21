@@ -9,6 +9,7 @@ namespace MonCore.Tests;
 public sealed class ResourceTrendCheckpointTests
 {
     [Test]
+    [Category("Integration")]
     public async Task StreamingDecodedLimitPreservesThePreviousArchiveAndRemovesTheTemporary()
     {
         var directory = Directory.CreateTempSubdirectory("WinMon.TrendLimit-");
@@ -35,6 +36,7 @@ public sealed class ResourceTrendCheckpointTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task FastCheckpointPreservesTheExactDecodedArchiveAndLoadsThroughTheExistingReader()
     {
         var directory = Directory.CreateTempSubdirectory("WinMon.TrendCheckpoint-");

@@ -4,6 +4,7 @@ using NUnit.Framework;
 
 namespace MonCore.Tests;
 
+[Category("Integration")]
 public sealed class PortableIncidentTests
 {
     [Test]

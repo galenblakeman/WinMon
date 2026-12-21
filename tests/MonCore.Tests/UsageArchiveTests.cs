@@ -162,6 +162,7 @@ public sealed class UsageArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task AtomicRoundTripAndCorruptInputDoNotDestroyExistingData()
     {
         var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "usage-" + Guid.NewGuid().ToString("N"));
@@ -187,6 +188,7 @@ public sealed class UsageArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task OutOfRangeTotalsAreRejectedBeforeReplacingTheArchive()
     {
         var archive = new UsageArchive(TimeZoneInfo.Utc);
@@ -223,6 +225,7 @@ public sealed class UsageArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task Save_OversizedArchiveKeepsNewestCompleteDaysWithinTheFileLimit()
     {
         var end = new DateTimeOffset(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);
@@ -301,6 +304,7 @@ public sealed class UsageArchiveTests
     [TestCase("infinite io")]
     [TestCase("negative gpu")]
     [TestCase("excessive lifetimes")]
+    [Category("Integration")]
     public async Task InvalidSavedStateCannotReplaceExistingData(string corruption)
     {
         var archive = new UsageArchive(TimeZoneInfo.Utc);
@@ -483,6 +487,7 @@ public sealed class UsageArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task CancelledSavePreservesExistingArchiveAndRemovesTemporaryFiles()
     {
         var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory,
@@ -516,6 +521,7 @@ public sealed class UsageArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task LoadRejectsOversizedFilesBeforeDeserialization()
     {
         var path = Path.Combine(TestContext.CurrentContext.WorkDirectory,

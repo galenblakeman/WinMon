@@ -178,6 +178,7 @@ public sealed class ThermalHistoryTests
     }
 
     [Test]
+    [Category("Integration")]
     public void Trends_RetainEveryTemperatureAndLimitPeakThroughSaveAndRestore()
     {
         var archive = new ResourceTrendArchive();
@@ -238,6 +239,7 @@ public sealed class ThermalHistoryTests
     }
 
     [Test]
+    [Category("Integration")]
     public void Incident_RoundTripsAllThermalFieldsWithoutProcessAttribution()
     {
         var sample = Sample(1);
@@ -266,6 +268,7 @@ public sealed class ThermalHistoryTests
     [TestCase("too-many-zones")]
     [TestCase("duplicate-gpu")]
     [TestCase("sensor-name")]
+    [Category("Integration")]
     public void Incident_RejectsMalformedHistoricalSensors(string invalid)
     {
         var r = Resources();
@@ -303,6 +306,7 @@ public sealed class ThermalHistoryTests
 
     [TestCase(1)]
     [TestCase(2)]
+    [Category("Integration")]
     public void Incident_LegacyFilesWithoutSensorPropertiesRemainReadable(int version)
     {
         var recording = new IncidentRecording(version, Stopwatch.Frequency,

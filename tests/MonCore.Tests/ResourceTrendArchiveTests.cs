@@ -9,6 +9,7 @@ namespace MonCore.Tests;
 public sealed class ResourceTrendArchiveTests
 {
     [Test]
+    [Category("Integration")]
     public async Task NetworkProbeMinutesKeepTargetsAndOutcomesSeparateFromTraffic()
     {
         var start = DateTimeOffset.UnixEpoch.AddDays(1);
@@ -56,6 +57,7 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task MemoryPressureTrendsRoundTripWithIndependentReadingsAndCoverage()
     {
         var start = DateTimeOffset.UnixEpoch.AddDays(1);
@@ -303,6 +305,7 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task BriefPeakAndItsTimestampSurviveSaveAndRestore()
     {
         var archive = new ResourceTrendArchive();
@@ -527,6 +530,7 @@ public sealed class ResourceTrendArchiveTests
 
     [TestCase(-8)]
     [TestCase(8)]
+    [Category("Integration")]
     public async Task Checkpoint_TransientClockJumpPreservesExistingTrendBuckets(int jumpDays)
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json.gz");
@@ -575,6 +579,7 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task SaveAndLoad_RoundTripsAndRejectsCorruptReplacement()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
@@ -600,6 +605,7 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task LoadAndSave_InvalidOrCancelledFiles_PreserveExistingArchive()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
@@ -662,6 +668,7 @@ public sealed class ResourceTrendArchiveTests
     [TestCase("sum-below-range")]
     [TestCase("sum-above-range")]
     [TestCase("unknown-break")]
+    [Category("Integration")]
     public async Task Save_InvalidValuePreservesArchiveAndError(string kind)
     {
         var value = new ResourceTrendValue(10, 1, 10, 10, "device", ResourceTrendBreak.None);
@@ -781,6 +788,7 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task Load_RejectsTruncatedAndOverexpandedCompressedFiles()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json.gz");

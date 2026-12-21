@@ -8,6 +8,7 @@ public sealed class PortableInvestigationArchiveTests
 {
     private sealed record LegacyArchive(int Version, string CorrelationId, InvestigationHistory.Frame[] Frames);
     [Test]
+    [Category("Integration")]
     public void CorrelatedArchiveRestoresUsageAtRebasedKeysWithoutRebasingNativeTrafficClocks()
     {
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
@@ -58,6 +59,7 @@ public sealed class PortableInvestigationArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public void InvalidArchiveDoesNotReplaceAnExistingDestination()
     {
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
@@ -75,6 +77,7 @@ public sealed class PortableInvestigationArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public void DenseDefaultWindowFitsTheDecodedBudgetWithoutRepeatingOwnerMetadata()
     {
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
@@ -116,6 +119,7 @@ public sealed class PortableInvestigationArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public void LegacyArchiveStillLoadsAndCompactReferencesRejectOutOfRangeIndices()
     {
         var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");

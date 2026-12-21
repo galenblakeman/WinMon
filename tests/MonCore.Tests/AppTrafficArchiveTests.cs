@@ -83,6 +83,7 @@ public sealed class AppTrafficArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task SaveAndLoad_RoundTripsAndRejectsInvalidFiles()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json.gz");
