@@ -110,9 +110,8 @@ public sealed class ProcessNetworkSession
         var initial = !_hasSnapshot;
         var discontinuity = ObserveContinuity(snapshot, ref quality);
         var (readings, currentIdentities) = AddProcesses(snapshot, ref quality);
-        var currentFlows = SnapshotFlowIdentities(snapshot);
         var flowQuality = snapshot.FlowTrafficSupported ? snapshot.FlowQuality : ProcessNetworkQuality.None;
-        var flows = AddFlows(snapshot, currentFlows, ref flowQuality);
+        var (flows, currentFlows) = AddFlows(snapshot, ref flowQuality);
 
         RememberSnapshot(snapshot);
         return Frame(snapshot, quality, flowQuality, readings, flows, nowQpc,
@@ -135,7 +134,7 @@ public sealed class ProcessNetworkSession
             replay = Frame(snapshot, snapshot.Quality | ProcessNetworkQuality.Incomplete,
                 snapshot.FlowTrafficSupported
                     ? snapshot.FlowQuality | ProcessNetworkQuality.Incomplete
-                    : ProcessNetworkQuality.None, _lastReadings.Values, _lastFlows.Values, nowQpc, true,
+                    : ProcessNetworkQuality.None, _lastReadings.Values, _lastFlows, nowQpc, true,
                 EmptyLifetimes, EmptyFlows);
             return true;
         }
@@ -155,7 +154,7 @@ public sealed class ProcessNetworkSession
         var older = snapshot.Sequence < _lastSequence;
         return Frame(snapshot, snapshot.Quality,
             snapshot.FlowTrafficSupported ? snapshot.FlowQuality : ProcessNetworkQuality.None,
-            _lastReadings.Values, _lastFlows.Values, nowQpc, older,
+            _lastReadings.Values, _lastFlows, nowQpc, older,
             older ? EmptyLifetimes : SnapshotIdentities(snapshot),
             older ? EmptyFlows : SnapshotFlowIdentities(snapshot));
     }
@@ -375,7 +374,8 @@ public sealed class ProcessNetworkSession
 
     private ProcessNetworkFrame Frame(ProcessNetworkSnapshot snapshot, ProcessNetworkQuality quality,
         ProcessNetworkQuality flowQuality,
-        IEnumerable<ProcessNetworkReading> readings, IEnumerable<ProcessNetworkFlowReading> flows, long nowQpc,
+        IEnumerable<ProcessNetworkReading> readings,
+        IEnumerable<KeyValuePair<ProcessNetworkFlowIdentity, ProcessNetworkFlowReading>> flows, long nowQpc,
         bool forceNoRates, IReadOnlySet<ProcessLifetimeIdentity> currentLifetimes,
         IReadOnlySet<ProcessNetworkFlowIdentity> currentFlows, bool warmingUp = false)
     {
@@ -393,11 +393,11 @@ public sealed class ProcessNetworkSession
                     ReceiveBytesPerSecond = null, SendBytesPerSecond = null
                 }).ToArray())
         {
-            Flows = flows.Select(reading =>
+            Flows = flows.Select(pair =>
             {
+                var (identity, reading) = pair;
                 if (flowRatesAvailable)
                 {
-                    var identity = FlowIdentity(reading);
                     if (currentFlows.Contains(identity) && _flows.TryGetValue(identity, out var flow))
                     {
                         if (snapshot.WindowStartQpc >= flow.RatesBlockedUntilQpc) return reading;
@@ -459,20 +459,31 @@ public sealed class ProcessNetworkSession
             .Select(reading => reading.Identity).ToHashSet();
     }
 
-    private IReadOnlyList<ProcessNetworkFlowReading> AddFlows(ProcessNetworkSnapshot snapshot,
-        IReadOnlySet<ProcessNetworkFlowIdentity> currentFlows, ref ProcessNetworkQuality flowQuality)
+    /// <returns>The published flows with their identities, and the identities present in this snapshot.</returns>
+    private (List<KeyValuePair<ProcessNetworkFlowIdentity, ProcessNetworkFlowReading>> Flows,
+        IReadOnlySet<ProcessNetworkFlowIdentity> Current) AddFlows(ProcessNetworkSnapshot snapshot,
+            ref ProcessNetworkQuality flowQuality)
     {
-        if (!snapshot.FlowTrafficSupported || snapshot.Flows is null) return [];
-        var flows = new List<ProcessNetworkFlowReading>(snapshot.Flows.Count);
+        if (!snapshot.FlowTrafficSupported || snapshot.Flows is null) return ([], EmptyFlows);
+        var flows = new List<KeyValuePair<ProcessNetworkFlowIdentity, ProcessNetworkFlowReading>>(snapshot.Flows.Count);
+        var currentFlows = new HashSet<ProcessNetworkFlowIdentity>(snapshot.Flows.Count);
         foreach (var reading in snapshot.Flows)
         {
-            if (!ValidFlowReading(reading))
+            if (!ValidFlowIdentity(reading))
             {
                 flowQuality |= ProcessNetworkQuality.Incomplete;
                 continue;
             }
 
+            // A reading with a valid identity counts as current even when its counters are rejected.
             var identity = FlowIdentity(reading);
+            currentFlows.Add(identity);
+            if (reading.ReceivedBytes < 0 || reading.SentBytes < 0)
+            {
+                flowQuality |= ProcessNetworkQuality.Incomplete;
+                continue;
+            }
+
             var flow = GetFlowLifetime(identity, snapshot.TimestampQpc);
             if (flow is null)
             {
@@ -483,14 +494,14 @@ public sealed class ProcessNetworkSession
             ObserveFlowCounters(flow, reading, snapshot.TimestampQpc, ref flowQuality);
             var adjusted = reading with { ReceivedBytes = flow.Totals.Received, SentBytes = flow.Totals.Sent };
             _lastFlows[identity] = adjusted;
-            flows.Add(adjusted);
+            flows.Add(new(identity, adjusted));
         }
 
         PruneFlows(snapshot.TimestampQpc, snapshot.Frequency);
         foreach (var (identity, reading) in _lastFlows)
             if (!currentFlows.Contains(identity))
-                flows.Add(reading with { ReceiveBytesPerSecond = null, SendBytesPerSecond = null });
-        return flows;
+                flows.Add(new(identity, reading with { ReceiveBytesPerSecond = null, SendBytesPerSecond = null }));
+        return (flows, currentFlows);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -523,12 +534,13 @@ public sealed class ProcessNetworkSession
         flow.SeenAtQpc = timestampQpc;
     }
 
+    // A null endpoint throws, as it always has; ProcessNetworkSessionTests pins that behaviour.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool ValidFlowReading(ProcessNetworkFlowReading reading)
+    private static bool ValidFlowIdentity(ProcessNetworkFlowReading reading)
     {
         return !(reading is null || reading.ProcessId <= 0 || reading.CreationTicks <= 0 ||
                  !Enum.IsDefined(reading.Protocol) || reading.LocalEndpoint.Length == 0 ||
-                 reading.RemoteEndpoint.Length == 0 || reading.ReceivedBytes < 0 || reading.SentBytes < 0);
+                 reading.RemoteEndpoint.Length == 0);
     }
 
     private static IReadOnlySet<ProcessNetworkFlowIdentity> SnapshotFlowIdentities(ProcessNetworkSnapshot snapshot)
