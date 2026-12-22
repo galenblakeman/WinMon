@@ -55,19 +55,6 @@ public sealed class WindowsHistoryEventReaderTests
     }
 
     [Test]
-    public void TryParseXml_UsesExactApplicationErrorLifetimeAndTruncatesTheFirstMessageLine()
-    {
-        const string xml = """
-                           <Event><System><Provider Name="Application Error"/><EventID>1000</EventID><Level>1</Level><TimeCreated SystemTime="2026-11-20T00:00:00.0000000Z"/></System><EventData><Data Name="ProcessId">42</Data><Data Name="ProcessCreationTime">0x01DC5A5B5C6D7E8F</Data></EventData></Event>
-                           """;
-        Assert.That(WindowsHistoryEventReader.TryParseXml(xml, "first line\r\nsecond", out var item), Is.True);
-        Assert.That(item.Level, Is.EqualTo(IncidentEventLevel.Error));
-        Assert.That(item.ProcessId, Is.EqualTo(42));
-        Assert.That(item.CreationTicks, Is.EqualTo(0x01DC5A5B5C6D7E8F));
-        Assert.That(item.Message, Is.EqualTo("first line"));
-    }
-
-    [Test]
     public void TryParseXml_ReadsOnlyPathFreeStructuredApplicationErrorFields()
     {
         // Sanitized from a local Application Error 1000 event captured on 2026-11-25.

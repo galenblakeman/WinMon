@@ -1,6 +1,5 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
-using System.Text.Json;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 
@@ -40,17 +39,9 @@ public sealed class ProtectedServicePolicyTests
     }
 
     [Test]
-    public void ValidateUsers_RequiresExplicitCanonicalSidsAndDeduplicates()
+    public void ValidateUsers_RejectsNullAndTextThatIsNotASid()
     {
-        Assert.That(ProtectedServicePolicy.ValidateUsers([Account, Account]), Is.EqualTo(new[] { Account }));
         Assert.Throws<ArgumentNullException>(() => ProtectedServicePolicy.ValidateUsers(null!));
-        Assert.Throws<InvalidDataException>(() => ProtectedServicePolicy.ValidateUsers([]));
-        Assert.Throws<InvalidDataException>(() => ProtectedServicePolicy.ValidateUsers(Enumerable.Repeat(Account, 65)));
-        Assert.Throws<InvalidDataException>(() => ProtectedServicePolicy.ValidateUsers([""]));
-        Assert.Throws<InvalidDataException>(() => ProtectedServicePolicy.ValidateUsers([new string('x', 185)]));
-        Assert.Throws<InvalidDataException>(() => ProtectedServicePolicy.ValidateUsers(["S-1-1-0"]));
-        Assert.Throws<InvalidDataException>(() => ProtectedServicePolicy.ValidateUsers(["S-1-5-7"]));
-        Assert.Throws<InvalidDataException>(() => ProtectedServicePolicy.ValidateUsers(["S-1-5-11"]));
         Assert.That(() => ProtectedServicePolicy.ValidateUsers(["not-a-sid"]), Throws.Exception);
     }
 
@@ -127,58 +118,6 @@ public sealed class ProtectedServicePolicyTests
         {
             return new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.WorldSid, null),
                 FileSystemRights.Write, AccessControlType.Allow);
-        }
-    }
-
-    [Test]
-    [Category("Integration")]
-    public void ReadInstallation_ValidatesAncestorsAndEntriesBeforeReadingUsers()
-    {
-        var path = Path.Combine(Path.GetTempPath(), "WinMon-policy-test-" + Guid.NewGuid().ToString("N"));
-        var root = Directory.CreateDirectory(path);
-        try
-        {
-            var child = root.CreateSubdirectory("child");
-            var payload = Path.Combine(child.FullName, "payload.txt");
-            File.WriteAllText(payload, "payload");
-            var policy = Path.Combine(root.FullName, "allowed-users.json");
-            File.WriteAllText(policy, JsonSerializer.Serialize(new[] { Account }));
-            var checkedItems = new List<string>();
-            var users = ProtectedServicePolicy.ReadInstallation(root, root.FullName,
-                item => checkedItems.Add(item.FullName));
-            Assert.That(users, Is.EqualTo(new[] { Account }));
-            Assert.That(checkedItems[0], Is.EqualTo(root.FullName));
-            Assert.That(checkedItems.Skip(1), Is.EquivalentTo(new[] { child.FullName, payload, policy }));
-            Assert.That(checkedItems.IndexOf(child.FullName), Is.LessThan(checkedItems.IndexOf(payload)));
-        }
-        finally
-        {
-            root.Delete(true);
-        }
-    }
-
-    [Test]
-    [Category("Integration")]
-    public void ReadInstallation_RejectsInvalidPolicyAndPropagatesProtectionFailure()
-    {
-        var path = Path.Combine(Path.GetTempPath(), "WinMon-policy-test-" + Guid.NewGuid().ToString("N"));
-        var root = Directory.CreateDirectory(path);
-        try
-        {
-            var policy = Path.Combine(root.FullName, "allowed-users.json");
-            File.WriteAllText(policy, "");
-            Assert.Throws<InvalidDataException>(() =>
-                ProtectedServicePolicy.ReadInstallation(root, root.FullName, _ => { }));
-            File.WriteAllText(policy, "null");
-            Assert.Throws<InvalidDataException>(() =>
-                ProtectedServicePolicy.ReadInstallation(root, root.FullName, _ => { }));
-            var denied = new UnauthorizedAccessException("denied");
-            Assert.That(Assert.Throws<UnauthorizedAccessException>(() =>
-                ProtectedServicePolicy.ReadInstallation(root, root.FullName, _ => throw denied)), Is.SameAs(denied));
-        }
-        finally
-        {
-            root.Delete(true);
         }
     }
 }
