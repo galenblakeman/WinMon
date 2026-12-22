@@ -93,8 +93,8 @@ public sealed class GuideNavigationCharacterizationTests
             Assert.That(_window.Preferences.SelectedActivityTab, Is.EqualTo(expectedTab));
             Assert.That(_window.SelectedSample, Is.SameAs(historical));
             Assert.That(target.GetAnimationBaseValue(UIElement.OpacityProperty), Is.EqualTo(0.61));
-            Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated,
-                Is.EqualTo(animate));
+            // IsAnimated stays false until the clock's first tick, which these tests never pump.
+            Assert.That(target.HasAnimatedProperties, Is.EqualTo(animate));
             Assert.That(_window.IsVisible, Is.False);
             Assert.That(new WindowInteropHelper(_window).Handle, Is.EqualTo(IntPtr.Zero));
         });
@@ -135,8 +135,7 @@ public sealed class GuideNavigationCharacterizationTests
                     Is.EqualTo(topic is not ("Charts" or "Walkthrough" or "Capture")));
                 if (topic == "Compact") Assert.That(Keyboard.FocusedElement, Is.SameAs(beforeFocus));
                 else Assert.That(Keyboard.FocusedElement, Is.Not.SameAs(target));
-                Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated,
-                    Is.False);
+                Assert.That(target.HasAnimatedProperties, Is.False);
             });
         };
 
@@ -173,8 +172,7 @@ public sealed class GuideNavigationCharacterizationTests
         Assert.Multiple(() =>
         {
             Assert.That(Keyboard.FocusedElement, Is.SameAs(focus));
-            Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated,
-                Is.False);
+            Assert.That(target.HasAnimatedProperties, Is.False);
         });
     }
 
@@ -232,8 +230,7 @@ public sealed class GuideNavigationCharacterizationTests
             Assert.That(_window.SelectedSample, Is.SameAs(replacement));
             Assert.That(target.IsEnabled, Is.False);
             Assert.That(target.IsKeyboardFocusWithin, Is.False);
-            Assert.That(DependencyPropertyHelper.GetValueSource(target, UIElement.OpacityProperty).IsAnimated,
-                Is.EqualTo(SystemParameters.ClientAreaAnimation));
+            Assert.That(target.HasAnimatedProperties, Is.EqualTo(SystemParameters.ClientAreaAnimation));
         });
     }
 }
