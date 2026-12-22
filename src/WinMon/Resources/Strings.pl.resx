@@ -3122,4 +3122,5 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupManual" xml:space="preserve"><value>Ręczny</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, wyzwalany</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Typ uruchomienia</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>Zapisz średnie i szczyty minutowe wszystkich zasobów w wybranym zakresie.</value></data>
 </root>

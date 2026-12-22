@@ -3122,4 +3122,5 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="ServiceStartupManual" xml:space="preserve"><value>수동</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, 트리거 시작</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>시작 유형</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>선택한 기간의 모든 리소스에 대한 분당 평균과 최고값을 저장합니다.</value></data>
 </root>

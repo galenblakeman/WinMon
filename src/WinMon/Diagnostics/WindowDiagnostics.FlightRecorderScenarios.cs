@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation;
@@ -392,7 +393,32 @@ internal sealed partial class WindowDiagnostics
                 $"flight-recorder-trends-disk-latency-{theme.ToLowerInvariant()}-{width:0}.png"),
             cancellationToken);
         recorder.TrendMetric.SelectedIndex = 0;
+        var recorded = trendBuckets.Count(bucket => bucket.Values.Count > 0 && bucket.StartUtc < trendEnd &&
+                                                    bucket.StartUtc.AddMinutes(1) > trendEnd.AddDays(-7));
+        if (recorder.TrendExportBuckets().Length != recorded || !recorder.ExportTrends.IsEnabled)
+            throw new InvalidOperationException("Longer trends must export every minute with readings.");
+        if (width == 620) await CaptureGermanTrendsAsync(recorder, trend, output, theme, cancellationToken);
         recorder.HistoryMode.SelectedIndex = 0;
+    }
+
+    private async Task CaptureGermanTrendsAsync(FlightRecorderWindow recorder, ResourceTrendArchiveState trend,
+        string output, string theme, CancellationToken cancellationToken)
+    {
+        var culture = Strings.Culture;
+        try
+        {
+            Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
+            recorder.UpdateTrends(trend);
+            recorder.UpdateLayout();
+            await CaptureGalleryWindowAsync(recorder,
+                Path.Combine(output, $"flight-recorder-trends-{theme.ToLowerInvariant()}-620-de.png"),
+                cancellationToken);
+        }
+        finally
+        {
+            Strings.SetCulture(culture);
+            recorder.UpdateTrends(trend);
+        }
     }
 
     private static void VerifyMachineTrendCapture(FlightRecorderWindow recorder, string theme, double width)

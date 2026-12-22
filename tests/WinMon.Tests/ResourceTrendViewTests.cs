@@ -81,6 +81,7 @@ public sealed class ResourceTrendViewTests
                 Assert.That(window.TrendCoverage.Text, Is.EqualTo(Strings.FlightRecorderTrendEmpty));
                 Assert.That(window.TrendPrevious.IsEnabled, Is.False);
                 Assert.That(window.OpenTrendDetail.IsEnabled, Is.False);
+                Assert.That(window.ExportTrends.IsEnabled, Is.False);
             });
         }
         finally

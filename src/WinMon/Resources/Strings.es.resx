@@ -3134,4 +3134,5 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupManual" xml:space="preserve"><value>Manual</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, inicio por desencadenador</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Tipo de inicio</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>Guarda los promedios y picos por minuto de todos los recursos del intervalo seleccionado.</value></data>
 </root>

@@ -3134,4 +3134,5 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupManual" xml:space="preserve"><value>Manuell</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, Start durch Auslöser</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Starttyp</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>Minutenmittelwerte und Spitzen aller Ressourcen im gewählten Zeitraum speichern.</value></data>
 </root>

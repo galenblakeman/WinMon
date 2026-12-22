@@ -39,6 +39,73 @@ public static class CsvExport
         });
     }
 
+    /// <summary>Write one row for each retained minute and resource. Minutes without readings have no row.</summary>
+    public static void WriteTrends(string path, IReadOnlyList<ResourceTrendBucket> buckets, bool includeSensors)
+    {
+        ArgumentNullException.ThrowIfNull(buckets);
+        AtomicFile.Write(path, file =>
+        {
+            using var writer = new StreamWriter(file, new UTF8Encoding(true), 1 << 16, leaveOpen: true);
+            Row(writer, "minute_utc", "resource", "average", "minimum", "maximum", "peak_utc", "observed_seconds",
+                "device", "break");
+            foreach (var bucket in buckets)
+            foreach (var (metric, value) in bucket.Values.OrderBy(pair => pair.Key))
+                if (includeSensors || !ResourceTrendArchive.IsSensor(metric))
+                    WriteTrend(writer, bucket.StartUtc, metric, value);
+        });
+    }
+
+    private static void WriteTrend(TextWriter writer, DateTimeOffset minute, ResourceTrendMetric metric,
+        ResourceTrendValue value)
+    {
+        // A minute that mixes devices or clocks has no meaningful reading, so only its reason is written.
+        var known = value.Average is not null;
+        // Temperatures and limits keep only their extremes; the archive has no true average for them.
+        var average = ResourceTrendArchive.IsThermal(metric) ? null : value.Average;
+        Row(writer, Utc(minute), TrendName(metric), Number(average), known ? Number(value.Minimum) : null,
+            known ? Number(value.Maximum) : null,
+            known && value.PeakUtcTicks is { } peak ? Utc(new DateTimeOffset(peak, TimeSpan.Zero)) : null,
+            Number((double?)value.ObservedSeconds), Safe(value.DeviceLabel),
+            value.Break switch
+            {
+                ResourceTrendBreak.ResourceChanged => "device_changed",
+                ResourceTrendBreak.ClockChanged => "clock_changed",
+                ResourceTrendBreak.CollectionRestart => "collection_restarted",
+                _ => null
+            });
+    }
+
+    private static string TrendName(ResourceTrendMetric metric)
+    {
+        return metric switch
+        {
+            ResourceTrendMetric.Cpu => "cpu_percent",
+            ResourceTrendMetric.MemoryBytes => "memory_used_bytes",
+            ResourceTrendMetric.MemoryPercent => "memory_used_percent",
+            ResourceTrendMetric.PrimaryDiskActive => "disk_active_percent",
+            ResourceTrendMetric.PrimaryDiskRead => "disk_read_bytes_per_second",
+            ResourceTrendMetric.PrimaryDiskWrite => "disk_write_bytes_per_second",
+            ResourceTrendMetric.SecondaryDiskActive => "secondary_disk_active_percent",
+            ResourceTrendMetric.SecondaryDiskRead => "secondary_disk_read_bytes_per_second",
+            ResourceTrendMetric.SecondaryDiskWrite => "secondary_disk_write_bytes_per_second",
+            ResourceTrendMetric.Receive => "network_receive_bytes_per_second",
+            ResourceTrendMetric.Send => "network_send_bytes_per_second",
+            ResourceTrendMetric.Gpu => "gpu_percent",
+            ResourceTrendMetric.CpuTemperature => "cpu_temperature_celsius",
+            ResourceTrendMetric.GpuTemperature => "gpu_temperature_celsius",
+            ResourceTrendMetric.PrimaryDiskTemperature => "disk_temperature_celsius",
+            ResourceTrendMetric.SecondaryDiskTemperature => "secondary_disk_temperature_celsius",
+            ResourceTrendMetric.CpuPerformanceLimited => "cpu_performance_limited",
+            ResourceTrendMetric.GpuThermalLimited => "gpu_thermal_limited",
+            ResourceTrendMetric.PrimaryDiskLatency => "disk_latency_milliseconds",
+            ResourceTrendMetric.SecondaryDiskLatency => "secondary_disk_latency_milliseconds",
+            ResourceTrendMetric.CommitUtilizationPercent => "commit_utilization_percent",
+            ResourceTrendMetric.PagingReadsPerSecond => "paging_reads_per_second",
+            ResourceTrendMetric.CpuFanRpm => "cpu_fan_rpm",
+            _ => throw new ArgumentOutOfRangeException(nameof(metric))
+        };
+    }
+
     private static void WriteRows(TextWriter writer, CsvExportKind kind, IReadOnlyList<MonitorSample> samples,
         IReadOnlyList<AppUsage> apps, DateTimeOffset usageSince, long machineBusyTicks, long notAttributedTicks,
         IReadOnlyList<ServiceFrame>? services, IReadOnlyList<ConnectionCapture>? connections, UsagePeriod? period)

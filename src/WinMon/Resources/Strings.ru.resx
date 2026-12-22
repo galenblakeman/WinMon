@@ -3122,4 +3122,5 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ServiceStartupManual" xml:space="preserve"><value>Вручную</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, запуск по триггеру</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Тип запуска</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>Сохранить поминутные средние и пиковые значения всех ресурсов за выбранный период.</value></data>
 </root>

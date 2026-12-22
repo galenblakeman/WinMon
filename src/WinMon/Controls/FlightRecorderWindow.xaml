@@ -346,7 +346,9 @@
                 <WrapPanel>
                     <Button x:Name="TrendPrevious" Content="{Binding [FlightRecorderPrevious], Source={x:Static r:Strings.Text}}" Click="OnTrendPrevious" Margin="0,0,8,0"/>
                     <Button x:Name="TrendNext" Content="{Binding [FlightRecorderNext], Source={x:Static r:Strings.Text}}" Click="OnTrendNext" Margin="0,0,8,0"/>
-                    <Button x:Name="OpenTrendDetail" Content="{Binding [FlightRecorderOpenDetailed], Source={x:Static r:Strings.Text}}" Click="OnOpenTrendDetail"/>
+                    <Button x:Name="OpenTrendDetail" Content="{Binding [FlightRecorderOpenDetailed], Source={x:Static r:Strings.Text}}" Click="OnOpenTrendDetail" Margin="0,0,8,0"/>
+                    <Button x:Name="ExportTrends" Content="{Binding [ExportCsv], Source={x:Static r:Strings.Text}}" Click="OnExportTrends"
+                            ToolTip="{Binding [TrendExportHelp], Source={x:Static r:Strings.Text}}"/>
                 </WrapPanel>
                 <TextBlock x:Name="TrendSelection" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,6,0,0"/>
                 <ScrollViewer x:Name="TrendProbeDetails" Visibility="Collapsed" MaxHeight="72" Margin="0,4,0,0"

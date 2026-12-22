@@ -3122,4 +3122,5 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ServiceStartupManual" xml:space="preserve"><value>手動</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}、トリガー開始</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>スタートアップの種類</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>選択した期間の全リソースについて、1分ごとの平均とピークを保存します。</value></data>
 </root>

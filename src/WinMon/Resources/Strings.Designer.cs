@@ -2050,6 +2050,7 @@ public static partial class Strings
     public static string TourTraceBody => Get(nameof(TourTraceBody));
     public static string TourTrendsBody => Get(nameof(TourTrendsBody));
     public static string TrayStatus => Get(nameof(TrayStatus));
+    public static string TrendExportHelp => Get(nameof(TrendExportHelp));
     public static string Unattributed => Get(nameof(Unattributed));
     public static string UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel => Get(nameof(UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel));
     public static string UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel2 => Get(nameof(UnattributedCPUIsTotalCPUMinusAllMeasuredProcessesKernel2));

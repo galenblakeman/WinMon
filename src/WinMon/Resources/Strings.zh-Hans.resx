@@ -3122,4 +3122,5 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ServiceStartupManual" xml:space="preserve"><value>手动</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}，触发器启动</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>启动类型</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>保存所选时间范围内所有资源的每分钟平均值和峰值。</value></data>
 </root>

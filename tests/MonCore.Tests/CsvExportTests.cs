@@ -275,6 +275,43 @@ public sealed class CsvExportTests
     }
 
     [Test]
+    public void TrendsKeepAmbiguousMinutesBlankAndLeaveOutHiddenSensors()
+    {
+        var minute = new DateTimeOffset(2026, 7, 1, 10, 0, 0, TimeSpan.Zero);
+        ResourceTrendBucket[] buckets =
+        [
+            new(minute, new Dictionary<ResourceTrendMetric, ResourceTrendValue>
+            {
+                [ResourceTrendMetric.CpuTemperature] = new(4200, 60, 50, 70, "", ResourceTrendBreak.None),
+                [ResourceTrendMetric.CpuPerformanceLimited] = new(60, 60, 0, 1, "", ResourceTrendBreak.None),
+                [ResourceTrendMetric.Cpu] = new(1200, 60, 5, 90, "", ResourceTrendBreak.CollectionRestart)
+                    { PeakUtcTicks = minute.AddSeconds(30).UtcTicks },
+                [ResourceTrendMetric.Gpu] = new(600, 60, 1, 20, "", ResourceTrendBreak.ResourceChanged)
+                    { DeviceLabel = "=GPU, 1" }
+            })
+        ];
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory, Guid.NewGuid() + ".csv");
+        try
+        {
+            CsvExport.WriteTrends(path, buckets, includeSensors: false);
+            var lines = File.ReadAllLines(path);
+            Assert.That(lines, Is.EqualTo(new[]
+            {
+                "minute_utc,resource,average,minimum,maximum,peak_utc,observed_seconds,device,break",
+                "2026-07-01T10:00:00.0000000Z,cpu_percent,20,5,90,2026-07-01T10:00:30.0000000Z,60,,collection_restarted",
+                "2026-07-01T10:00:00.0000000Z,gpu_percent,,,,,60,\"'=GPU, 1\",device_changed",
+                "2026-07-01T10:00:00.0000000Z,cpu_performance_limited,,0,1,,60,,"
+            }));
+            CsvExport.WriteTrends(path, buckets, includeSensors: true);
+            Assert.That(File.ReadAllText(path), Does.Contain("cpu_temperature_celsius,,50,70"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
     public void ActivityOnlyUsageLeavesUnrecordedTotalsBlankInsteadOfZero()
     {
         var app = new AppUsage("app", "App", "", "", "", 10_000_000, 20, null, 0, 0, true, null);

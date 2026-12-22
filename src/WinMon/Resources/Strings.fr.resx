@@ -3134,4 +3134,5 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupManual" xml:space="preserve"><value>Manuel</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, déclenchement par événement</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Type de démarrage</value></data>
+  <data name="TrendExportHelp" xml:space="preserve"><value>Enregistrer les moyennes et pics par minute de toutes les ressources sur la période sélectionnée.</value></data>
 </root>

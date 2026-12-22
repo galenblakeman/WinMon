@@ -519,6 +519,7 @@ internal partial class FlightRecorderWindow : Window
 
     private void UpdateTrendPresentation()
     {
+        ExportTrends.IsEnabled = !_exportingTrends && _trends is { Buckets.Length: > 0 };
         TrendLegend.Text = SelectedTrendMetric == ResourceTrendMetric.Receive
             ? Strings.FlightRecorderTrendNetworkLegend + " · " + Strings.FlightRecorderTrendPeakLegend
             : ResourceTrendArchive.IsThermal(SelectedTrendMetric)
