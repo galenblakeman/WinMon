@@ -2,8 +2,6 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
@@ -67,7 +65,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Is.EqualTo(new[] { Strings.UsageResetTotals, Strings.Cancel }));
             Assert.That(buttons[1].IsDefault && buttons[1].IsCancel, Is.True);
             Assert.That(buttons[0].IsDefault, Is.False);
-            if (populated && choice == "confirm") CaptureResetConfirmation(dialog);
             if (choice == "close") dialog.Close();
             else buttons[choice == "confirm" ? 0 : 1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         });
@@ -257,20 +254,5 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 if (window.IsVisible)
                     window.Close();
         }
-    }
-
-    private static void CaptureResetConfirmation(MessageDialog dialog)
-    {
-        var directory = TestContext.Parameters.Get("UsageResetArtifactDirectory", "");
-        if (directory.Length == 0) return;
-        Directory.CreateDirectory(directory);
-        var image = new RenderTargetBitmap((int)Math.Ceiling(dialog.ActualWidth),
-            (int)Math.Ceiling(dialog.ActualHeight),
-            96, 96, PixelFormats.Pbgra32);
-        image.Render(dialog);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(image));
-        using var output = File.Create(Path.Combine(directory, "usage-reset-confirm.png"));
-        encoder.Save(output);
     }
 }

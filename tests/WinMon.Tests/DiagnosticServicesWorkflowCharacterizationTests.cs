@@ -78,15 +78,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         }
         finally
         {
-            try
-            {
-                PreserveServicesWorkflowArtifacts("complete");
-            }
-            finally
-            {
-                CultureInfo.DefaultThreadCurrentUICulture = defaultUiCulture;
-                CultureInfo.CurrentUICulture = uiCulture;
-            }
+            CultureInfo.DefaultThreadCurrentUICulture = defaultUiCulture;
+            CultureInfo.CurrentUICulture = uiCulture;
         }
     }
 
@@ -119,14 +112,5 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
         foreach (var key in new[] { "TitleActionButton", "AlwaysOnTopButton" })
             Application.Current.Resources[key] = resources[key];
-    }
-
-    private void PreserveServicesWorkflowArtifacts(string scenario)
-    {
-        if (TestContext.Parameters.Get("ServicesWorkflowArtifactDirectory") is not { Length: > 0 } artifacts) return;
-        artifacts = Path.Combine(artifacts, scenario);
-        Directory.CreateDirectory(artifacts);
-        foreach (var path in Directory.GetFiles(_directory))
-            File.Copy(path, Path.Combine(artifacts, Path.GetFileName(path)), true);
     }
 }

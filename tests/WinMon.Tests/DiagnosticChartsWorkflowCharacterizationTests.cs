@@ -25,52 +25,45 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var scope = new ChartsWorkflowScope(_directory);
         var samples = scope.Window.Session.History.Samples.ToArray();
         var width = scope.Window.Width;
-        try
+        scope.Run();
+        var window = scope.Window;
+        Assert.Multiple(() =>
         {
-            scope.Run();
-            var window = scope.Window;
-            Assert.Multiple(() =>
-            {
-                Assert.That(window.Session.History.Samples, Is.EqualTo(samples));
-                Assert.That(window.SelectedSample, Is.Null);
-                Assert.That(window.SnapshotLayer.Visibility, Is.EqualTo(Visibility.Collapsed));
-                Assert.That(window.Preferences.ResourceChartType, Is.EqualTo(ResourceChartType.Overlay));
-                Assert.That(window.OverallGraph.ChartType, Is.EqualTo(ResourceChartType.Overlay));
-                Assert.That(window.OverallGraph.VisibleMetrics, Is.EqualTo(31));
-                Assert.That(window.Preferences.SecondaryDrive, Is.Null);
-                Assert.That(window.Preferences.Language, Is.EqualTo("en"));
-                Assert.That(window.Width, Is.EqualTo(width));
-                Assert.That(window.ChartResourcesPopup.IsOpen, Is.False);
-                Assert.That(window.ChartTypeSelector.IsDropDownOpen, Is.False);
-                Assert.That(window.ChartBody.Visibility, Is.EqualTo(Visibility.Visible));
-                Assert.That(((ToolTip)window.LiveCaption.ToolTip).IsOpen, Is.False);
-                Assert.That(((ToolTip)window.ChartTypeSelector.ToolTip).IsOpen, Is.False);
-            });
-            scope.AssertOwnerAvailable();
-            var names = Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName).ToArray();
-            var helpNames = from theme in new[] { "dark", "light" }
-                from target in new[] { "header", "selector" }
-                select $"chart-help-{target}-{theme}.png";
-            var chartNames = Enum.GetValues<ResourceChartType>().Where(type => type != ResourceChartType.Temperature)
-                .Select(type => $"chart-{type.ToString().ToLowerInvariant()}.png");
-            string[] expected =
-            [
-                .. helpNames, .. chartNames, "chart-menu.png", "chart-focus-network.png",
-                "chart-focus-cpu-only.png", "chart-focus-resources.png", "chart-legend-narrow-german.png"
-            ];
-            Assert.That(names, Is.EquivalentTo(expected));
-            foreach (var path in Directory.GetFiles(_directory, "*.png"))
-            {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
-                    BitmapCacheOption.OnLoad);
-                Assert.That(frame.PixelWidth, Is.GreaterThan(0));
-                Assert.That(frame.PixelHeight, Is.GreaterThan(0));
-            }
-        }
-        finally
+            Assert.That(window.Session.History.Samples, Is.EqualTo(samples));
+            Assert.That(window.SelectedSample, Is.Null);
+            Assert.That(window.SnapshotLayer.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(window.Preferences.ResourceChartType, Is.EqualTo(ResourceChartType.Overlay));
+            Assert.That(window.OverallGraph.ChartType, Is.EqualTo(ResourceChartType.Overlay));
+            Assert.That(window.OverallGraph.VisibleMetrics, Is.EqualTo(31));
+            Assert.That(window.Preferences.SecondaryDrive, Is.Null);
+            Assert.That(window.Preferences.Language, Is.EqualTo("en"));
+            Assert.That(window.Width, Is.EqualTo(width));
+            Assert.That(window.ChartResourcesPopup.IsOpen, Is.False);
+            Assert.That(window.ChartTypeSelector.IsDropDownOpen, Is.False);
+            Assert.That(window.ChartBody.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(((ToolTip)window.LiveCaption.ToolTip).IsOpen, Is.False);
+            Assert.That(((ToolTip)window.ChartTypeSelector.ToolTip).IsOpen, Is.False);
+        });
+        scope.AssertOwnerAvailable();
+        var names = Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName).ToArray();
+        var helpNames = from theme in new[] { "dark", "light" }
+            from target in new[] { "header", "selector" }
+            select $"chart-help-{target}-{theme}.png";
+        var chartNames = Enum.GetValues<ResourceChartType>().Where(type => type != ResourceChartType.Temperature)
+            .Select(type => $"chart-{type.ToString().ToLowerInvariant()}.png");
+        string[] expected =
+        [
+            .. helpNames, .. chartNames, "chart-menu.png", "chart-focus-network.png",
+            "chart-focus-cpu-only.png", "chart-focus-resources.png", "chart-legend-narrow-german.png"
+        ];
+        Assert.That(names, Is.EquivalentTo(expected));
+        foreach (var path in Directory.GetFiles(_directory, "*.png"))
         {
-            PreserveChartsWorkflowArtifacts("complete");
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                BitmapCacheOption.OnLoad);
+            Assert.That(frame.PixelWidth, Is.GreaterThan(0));
+            Assert.That(frame.PixelHeight, Is.GreaterThan(0));
         }
     }
 
@@ -119,15 +112,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         window.Preferences = window.Preferences with { CpuTemperatureMonitoringEnabled = true };
         window.RefreshPresentation();
         Assert.That(window.SensorSetupBanner.IsVisible, Is.False);
-    }
-
-    private void PreserveChartsWorkflowArtifacts(string scenario)
-    {
-        if (TestContext.Parameters.Get("ChartsWorkflowArtifactDirectory") is not { Length: > 0 } artifacts) return;
-        artifacts = Path.Combine(artifacts, scenario);
-        Directory.CreateDirectory(artifacts);
-        foreach (var path in Directory.GetFiles(_directory))
-            File.Copy(path, Path.Combine(artifacts, Path.GetFileName(path)), true);
     }
 
     private sealed class ChartsWorkflowScope : IDisposable

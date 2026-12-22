@@ -24,7 +24,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var expected = new[]
             { "update-footer-dark.png", "update-footer-light.png", "update-footer-short.png", "update-progress.png" };
         Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EquivalentTo(expected));
-        foreach (var file in expected) fixture.AssertPng(file, $"{theme}-{height:0}-{file}");
+        foreach (var file in expected) fixture.AssertPng(file);
         fixture.AssertRestored();
         Assert.That(fixture.Window.UpdateStatusText.Text, Is.EqualTo(Strings.Format(Strings.DownloadingUpdate, 42)));
         Assert.That(fixture.Window.CancelUpdateButton.Visibility, Is.EqualTo(Visibility.Visible));
@@ -112,7 +112,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(Window.Session.HasLiveSample, Is.False);
         }
 
-        internal void AssertPng(string file, string artifact)
+        internal void AssertPng(string file)
         {
             using var stream = File.Open(Path.Combine(_directory, file), FileMode.Open, FileAccess.ReadWrite,
                 FileShare.None);
@@ -121,12 +121,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(frame.PixelWidth, Is.GreaterThan(0));
             Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             Assert.That(frame.DpiX, Is.EqualTo(96).Within(.1));
-            var directory = TestContext.Parameters.Get("UpdateFooterArtifactDirectory", "");
-            if (directory.Length == 0) return;
-            Directory.CreateDirectory(directory);
-            using var copy = File.Create(Path.Combine(directory, artifact));
-            stream.Position = 0;
-            stream.CopyTo(copy);
         }
 
         public void Dispose()

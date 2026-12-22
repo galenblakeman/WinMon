@@ -43,15 +43,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(frame.DpiY, Is.EqualTo(96).Within(.1));
         Assert.That(frame.PixelWidth, Is.EqualTo((int)Math.Ceiling(tooltip.ActualWidth)));
         Assert.That(frame.PixelHeight, Is.EqualTo((int)Math.Ceiling(tooltip.ActualHeight)));
-        var images = TestContext.Parameters.Get("TooltipArtifactDirectory", "");
-        if (images.Length > 0)
-        {
-            Directory.CreateDirectory(images);
-            var destination = Path.Combine(images, $"tooltip-{originalPresent}.png");
-            using var copy = File.Create(destination);
-            stream.Position = 0;
-            stream.CopyTo(copy);
-        }
     }
 
     private sealed class TooltipDiagnostic : IDisposable

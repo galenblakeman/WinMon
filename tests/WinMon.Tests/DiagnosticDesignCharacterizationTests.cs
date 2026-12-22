@@ -19,65 +19,58 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var scope = new AutoCaptureDiagnosticScope(_directory);
         InstallDesignActionStyles();
-        try
+        scope.Run(WindowDiagnostics.CaptureDesignFixtureAsync);
+        using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "snapshot.json")));
+        Assert.Multiple(() =>
         {
-            scope.Run(WindowDiagnostics.CaptureDesignFixtureAsync);
-            using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "snapshot.json")));
-            Assert.Multiple(() =>
-            {
-                Assert.That(report.RootElement.GetProperty("Corners").GetInt32(), Is.EqualTo(12));
-                foreach (var flag in new[]
-                         {
-                             "ResizedWhileSelected", "ShortChart", "LightAndDark", "Expiry",
-                             "ReturnToLive", "StableChartFooter", "LatestSampleAction", "SnapshotCopy"
-                         })
-                    Assert.That(report.RootElement.GetProperty(flag).GetBoolean(), Is.True, flag);
-                Assert.That(
-                    report.RootElement.GetProperty("RenderScales").EnumerateArray().Select(value => value.GetDouble()),
-                    Is.EqualTo(new[] { 1d, 1.5, 2d }));
-                Assert.That(File.ReadAllText(Path.Combine(_directory, "clipboard.txt")), Does.Contain("process-01"));
-                Assert.That(scope.Window!.Session.History.Samples, Has.Count.EqualTo(1));
-                Assert.That(scope.Window.SelectedSample, Is.Null);
-                Assert.That(scope.Window.SnapshotLayer.Visibility, Is.EqualTo(Visibility.Collapsed));
-                Assert.That(scope.Window.SnapshotCopyButton.IsEnabled, Is.False);
-            });
-            AssertDesignFixtureLifetime(scope);
-            var names = Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName).ToArray();
-            foreach (var chart in Enum.GetValues<ResourceChartType>()
-                         .Where(type => type != ResourceChartType.Temperature))
-                Assert.That(names, Does.Contain($"chart-design-{chart.ToString().ToLowerInvariant()}.png"));
-#if WINMON_STORE
-            Assert.That(names, Does.Not.Contain("chart-design-temperature.png"));
-#else
-            Assert.That(names, Does.Contain("chart-design-temperature.png"));
-#endif
-            foreach (var name in new[]
+            Assert.That(report.RootElement.GetProperty("Corners").GetInt32(), Is.EqualTo(12));
+            foreach (var flag in new[]
                      {
-                         "apps-only-grouped-history.png", "chart-design-focus-second-disk.png",
-                         "disks-settings-dark.png", "disks-settings-light.png", "gpu-process-sort.png",
-                         "memory-process-sort.png", "grouped.png", "snapshot-short.png", "glacier-light.png"
+                         "ResizedWhileSelected", "ShortChart", "LightAndDark", "Expiry",
+                         "ReturnToLive", "StableChartFooter", "LatestSampleAction", "SnapshotCopy"
                      })
-                Assert.That(names, Does.Contain(name));
-            foreach (var width in new[] { 905, 720, 600 })
-            {
-                Assert.That(names, Does.Contain($"chart-mode-live-{width}.png"));
-                Assert.That(names, Does.Contain($"chart-mode-snapshot-{width}.png"));
-                foreach (var corner in new[] { "top-left", "top-right", "bottom-left", "bottom-right" })
-                    Assert.That(names, Does.Contain($"snapshot-{width}-{corner}.png"));
-            }
-
-            foreach (var path in Directory.GetFiles(_directory, "*.png"))
-            {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
-                    BitmapCacheOption.OnLoad);
-                Assert.That(frame.PixelWidth, Is.GreaterThan(0));
-                Assert.That(frame.PixelHeight, Is.GreaterThan(0));
-            }
-        }
-        finally
+                Assert.That(report.RootElement.GetProperty(flag).GetBoolean(), Is.True, flag);
+            Assert.That(
+                report.RootElement.GetProperty("RenderScales").EnumerateArray().Select(value => value.GetDouble()),
+                Is.EqualTo(new[] { 1d, 1.5, 2d }));
+            Assert.That(File.ReadAllText(Path.Combine(_directory, "clipboard.txt")), Does.Contain("process-01"));
+            Assert.That(scope.Window!.Session.History.Samples, Has.Count.EqualTo(1));
+            Assert.That(scope.Window.SelectedSample, Is.Null);
+            Assert.That(scope.Window.SnapshotLayer.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(scope.Window.SnapshotCopyButton.IsEnabled, Is.False);
+        });
+        AssertDesignFixtureLifetime(scope);
+        var names = Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName).ToArray();
+        foreach (var chart in Enum.GetValues<ResourceChartType>()
+                     .Where(type => type != ResourceChartType.Temperature))
+            Assert.That(names, Does.Contain($"chart-design-{chart.ToString().ToLowerInvariant()}.png"));
+#if WINMON_STORE
+        Assert.That(names, Does.Not.Contain("chart-design-temperature.png"));
+#else
+        Assert.That(names, Does.Contain("chart-design-temperature.png"));
+#endif
+        foreach (var name in new[]
+                 {
+                     "apps-only-grouped-history.png", "chart-design-focus-second-disk.png",
+                     "disks-settings-dark.png", "disks-settings-light.png", "gpu-process-sort.png",
+                     "memory-process-sort.png", "grouped.png", "snapshot-short.png", "glacier-light.png"
+                 })
+            Assert.That(names, Does.Contain(name));
+        foreach (var width in new[] { 905, 720, 600 })
         {
-            PreserveDesignArtifacts("complete");
+            Assert.That(names, Does.Contain($"chart-mode-live-{width}.png"));
+            Assert.That(names, Does.Contain($"chart-mode-snapshot-{width}.png"));
+            foreach (var corner in new[] { "top-left", "top-right", "bottom-left", "bottom-right" })
+                Assert.That(names, Does.Contain($"snapshot-{width}-{corner}.png"));
+        }
+
+        foreach (var path in Directory.GetFiles(_directory, "*.png"))
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                BitmapCacheOption.OnLoad);
+            Assert.That(frame.PixelWidth, Is.GreaterThan(0));
+            Assert.That(frame.PixelHeight, Is.GreaterThan(0));
         }
     }
 
@@ -112,14 +105,5 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(scope.DispatcherError, Is.Null);
             Assert.That(scope.TimedOut, Is.False);
         });
-    }
-
-    private void PreserveDesignArtifacts(string scenario)
-    {
-        if (TestContext.Parameters.Get("DesignArtifactDirectory") is not { Length: > 0 } artifacts) return;
-        artifacts = Path.Combine(artifacts, scenario);
-        Directory.CreateDirectory(artifacts);
-        foreach (var path in Directory.GetFiles(_directory))
-            File.Copy(path, Path.Combine(artifacts, Path.GetFileName(path)), true);
     }
 }

@@ -195,12 +195,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var visual = (FrameworkElement)Window.Content;
             Assert.That(frame.PixelWidth, Is.EqualTo((int)Math.Ceiling(visual.ActualWidth)));
             Assert.That(frame.PixelHeight, Is.EqualTo((int)Math.Ceiling(visual.ActualHeight)));
-            var directory = TestContext.Parameters.Get("PositionDiagnosticArtifactDirectory", "");
-            if (directory.Length == 0) return;
-            Directory.CreateDirectory(directory);
-            using var copy = File.Create(Path.Combine(directory, "position-recovery.png"));
-            stream.Position = 0;
-            stream.CopyTo(copy);
         }
 
         public void Dispose()

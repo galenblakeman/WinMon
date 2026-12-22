@@ -29,7 +29,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         };
         Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EquivalentTo(expected));
         foreach (var file in expected)
-            fixture.AssertPng(file, file == "process-search-wide.png" ? visualWidth + 886 - width : visualWidth, width);
+            fixture.AssertPng(file, file == "process-search-wide.png" ? visualWidth + 886 - width : visualWidth);
         Assert.That(File.ReadAllText(Path.Combine(_directory, "search-passed.txt")),
             Is.EqualTo("Native search filtering, clear, count sorting and header checks passed."));
         fixture.AssertFinalState(width);
@@ -115,7 +115,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Cleanup(() => descriptor.RemoveValueChanged(element, apply));
         }
 
-        internal void AssertPng(string file, double expectedWidth, double artifactWidth)
+        internal void AssertPng(string file, double expectedWidth)
         {
             using var stream = File.Open(Path.Combine(_directory, file), FileMode.Open, FileAccess.ReadWrite,
                 FileShare.None);
@@ -124,12 +124,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(frame.PixelWidth, Is.EqualTo((int)Math.Ceiling(expectedWidth)));
             Assert.That(frame.PixelHeight, Is.GreaterThan(0));
             Assert.That(frame.DpiX, Is.EqualTo(96).Within(.1));
-            var directory = TestContext.Parameters.Get("SearchDiagnosticArtifactDirectory", "");
-            if (directory.Length == 0) return;
-            Directory.CreateDirectory(directory);
-            using var copy = File.Create(Path.Combine(directory, $"{artifactWidth:0}-{file}"));
-            stream.Position = 0;
-            stream.CopyTo(copy);
         }
 
         internal void AssertFinalState(double width)

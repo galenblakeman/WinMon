@@ -110,19 +110,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         finally
         {
             scope.DrainWrites();
-            PreserveAutoCaptureArtifacts();
-        }
-    }
-
-    private void PreserveAutoCaptureArtifacts(string? scenario = null)
-    {
-        if (TestContext.Parameters.Get("AutoCaptureArtifactDirectory") is not { Length: > 0 } artifacts) return;
-        if (scenario is not null) artifacts = Path.Combine(artifacts, scenario);
-        foreach (var path in Directory.GetFiles(_directory, "*", SearchOption.AllDirectories))
-        {
-            var target = Path.Combine(artifacts, Path.GetRelativePath(_directory, path));
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(path, target, true);
         }
     }
 

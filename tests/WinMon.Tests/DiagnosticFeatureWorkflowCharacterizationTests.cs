@@ -26,20 +26,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             window => window.Title == "Owned metric capture diagnostic fixture");
         using var fixture = new ActionDrawerDiagnostic(_directory);
         InstallDesignActionStyles();
-        var output = TestContext.Parameters.Get("BackgroundCollectionArtifactDirectory", _directory);
-        Directory.CreateDirectory(output);
+        Directory.CreateDirectory(_directory);
         var settings = new SettingsWindow(new MonitorPreferences(), () => []) { Owner = fixture.Window };
         try
         {
             settings.Show();
             scope.Run((_, token) => new WindowDiagnostics(fixture.Window)
-                .CaptureBackgroundCollectionSettingsAsync(settings, output, token));
+                .CaptureBackgroundCollectionSettingsAsync(settings, _directory, token));
             Assert.That(settings.BackgroundCollectionCheckBox.IsChecked, Is.False);
             Assert.That(scope.DispatcherError, Is.Null);
             foreach (var name in new[] { "feature-background-collection-starting.png", "feature-background-collection-pending-disable.png",
                          "feature-background-collection-error.png" })
             {
-                using var stream = File.OpenRead(Path.Combine(output, name));
+                using var stream = File.OpenRead(Path.Combine(_directory, name));
                 var bitmap = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
                 Assert.That(bitmap.PixelWidth, Is.GreaterThan(0));
                 Assert.That(bitmap.PixelHeight, Is.GreaterThan(0));

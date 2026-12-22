@@ -45,14 +45,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
             Assert.That(frame.PixelWidth, Is.GreaterThan(0));
             Assert.That(frame.PixelHeight, Is.GreaterThan(0));
-            if (originalTab == 0 && TestContext.Parameters.Get("ActivityPanelDiagnosticArtifactDirectory") is
-                    { Length: > 0 } artifacts)
-            {
-                Directory.CreateDirectory(artifacts);
-                stream.Position = 0;
-                using var copy = File.Create(Path.Combine(artifacts, Path.GetFileName(path)));
-                stream.CopyTo(copy);
-            }
         }
     }
 

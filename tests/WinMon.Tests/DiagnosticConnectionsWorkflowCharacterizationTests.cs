@@ -19,67 +19,60 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         var copies = new List<string>();
         using var scope = new ConnectionsWorkflowScope(_directory, copies.Add);
-        try
+        scope.Run();
+        using var native =
+            JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "native-connections.json")));
+        using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "connections.json")));
+        Assert.Multiple(() =>
         {
-            scope.Run();
-            using var native =
-                JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "native-connections.json")));
-            using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(_directory, "connections.json")));
-            Assert.Multiple(() =>
-            {
-                Assert.That(native.RootElement.GetProperty("ProcessId").GetInt32(), Is.EqualTo(Environment.ProcessId));
-                Assert.That(native.RootElement.GetProperty("TcpPort").GetInt32(), Is.GreaterThan(0));
-                Assert.That(native.RootElement.GetProperty("UdpPort").GetInt32(), Is.GreaterThan(0));
-                Assert.That(native.RootElement.GetProperty("OwnEndpoints").GetArrayLength(),
-                    Is.GreaterThanOrEqualTo(4));
-                Assert.That(report.RootElement.GetProperty("NativeEndpoints").GetInt32(), Is.GreaterThan(0));
-                Assert.That(report.RootElement.GetProperty("NativeAvailable").GetBoolean() ||
-                            report.RootElement.GetProperty("NativePartial").GetBoolean(), Is.True);
-                Assert.That(report.RootElement.GetProperty("FixtureChecks").GetString(), Is.EqualTo("passed"));
-                Assert.That(report.RootElement.GetProperty("IllustrativeData").GetBoolean(), Is.True);
-                Assert.That(report.RootElement.GetProperty("CaptureMilliseconds").GetArrayLength(), Is.EqualTo(6));
-                Assert.That(
-                    report.RootElement.GetProperty("CaptureMilliseconds").EnumerateArray()
-                        .All(value => value.GetDouble() >= 0), Is.True);
-                Assert.That(copies, Has.Count.EqualTo(1));
-                Assert.That(copies.Single(), Does.Contain("203.0.113.24:443"));
-                Assert.That(File.ReadAllText(Path.Combine(_directory, "capture-report.txt")),
-                    Does.Contain("203.0.113.24:443"));
-                Assert.That(scope.Window!.Session.History.Samples, Has.Count.EqualTo(121));
-                Assert.That(scope.Window.Preferences.PinnedConnections, Has.Length.EqualTo(1));
-                Assert.That(scope.Window.ConnectionView.DisplayedRows, Has.Count.EqualTo(2));
-                Assert.That(scope.Window.ConnectionView.DisplayedRows[0].Pinned, Is.True);
-                Assert.That(scope.Window.ConnectionView.DisplayedRows[0].Connections, Has.Count.EqualTo(5));
-                Assert.That(scope.Window.ConnectionView.DisplayedRows.Sum(row => row.Connections.Count), Is.EqualTo(6));
-                Assert.That(scope.Window.ConnectionView.PinnedOnly.IsChecked, Is.False);
-            });
-            AssertConnectionsWorkflowClosed(scope);
-            var own = WindowsConnections.Capture().Connections
-                .Where(connection => connection.ProcessId == Environment.ProcessId).ToArray();
-            var tcpPort = native.RootElement.GetProperty("TcpPort").GetInt32();
-            var udpPort = native.RootElement.GetProperty("UdpPort").GetInt32();
+            Assert.That(native.RootElement.GetProperty("ProcessId").GetInt32(), Is.EqualTo(Environment.ProcessId));
+            Assert.That(native.RootElement.GetProperty("TcpPort").GetInt32(), Is.GreaterThan(0));
+            Assert.That(native.RootElement.GetProperty("UdpPort").GetInt32(), Is.GreaterThan(0));
+            Assert.That(native.RootElement.GetProperty("OwnEndpoints").GetArrayLength(),
+                Is.GreaterThanOrEqualTo(4));
+            Assert.That(report.RootElement.GetProperty("NativeEndpoints").GetInt32(), Is.GreaterThan(0));
+            Assert.That(report.RootElement.GetProperty("NativeAvailable").GetBoolean() ||
+                        report.RootElement.GetProperty("NativePartial").GetBoolean(), Is.True);
+            Assert.That(report.RootElement.GetProperty("FixtureChecks").GetString(), Is.EqualTo("passed"));
+            Assert.That(report.RootElement.GetProperty("IllustrativeData").GetBoolean(), Is.True);
+            Assert.That(report.RootElement.GetProperty("CaptureMilliseconds").GetArrayLength(), Is.EqualTo(6));
             Assert.That(
-                own.Any(connection =>
-                    connection.Protocol == TransportProtocol.Tcp && connection.LocalEndpoint.Port == tcpPort),
-                Is.False);
-            Assert.That(
-                own.Any(connection =>
-                    connection.Protocol == TransportProtocol.Udp && connection.LocalEndpoint.Port == udpPort),
-                Is.False);
-            var images = Directory.GetFiles(_directory, "*.png");
-            Assert.That(images.Length, Is.GreaterThanOrEqualTo(20));
-            foreach (var path in images)
-            {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
-                    BitmapCacheOption.OnLoad);
-                Assert.That(frame.PixelWidth, Is.GreaterThan(0));
-                Assert.That(frame.PixelHeight, Is.GreaterThan(0));
-            }
-        }
-        finally
+                report.RootElement.GetProperty("CaptureMilliseconds").EnumerateArray()
+                    .All(value => value.GetDouble() >= 0), Is.True);
+            Assert.That(copies, Has.Count.EqualTo(1));
+            Assert.That(copies.Single(), Does.Contain("203.0.113.24:443"));
+            Assert.That(File.ReadAllText(Path.Combine(_directory, "capture-report.txt")),
+                Does.Contain("203.0.113.24:443"));
+            Assert.That(scope.Window!.Session.History.Samples, Has.Count.EqualTo(121));
+            Assert.That(scope.Window.Preferences.PinnedConnections, Has.Length.EqualTo(1));
+            Assert.That(scope.Window.ConnectionView.DisplayedRows, Has.Count.EqualTo(2));
+            Assert.That(scope.Window.ConnectionView.DisplayedRows[0].Pinned, Is.True);
+            Assert.That(scope.Window.ConnectionView.DisplayedRows[0].Connections, Has.Count.EqualTo(5));
+            Assert.That(scope.Window.ConnectionView.DisplayedRows.Sum(row => row.Connections.Count), Is.EqualTo(6));
+            Assert.That(scope.Window.ConnectionView.PinnedOnly.IsChecked, Is.False);
+        });
+        AssertConnectionsWorkflowClosed(scope);
+        var own = WindowsConnections.Capture().Connections
+            .Where(connection => connection.ProcessId == Environment.ProcessId).ToArray();
+        var tcpPort = native.RootElement.GetProperty("TcpPort").GetInt32();
+        var udpPort = native.RootElement.GetProperty("UdpPort").GetInt32();
+        Assert.That(
+            own.Any(connection =>
+                connection.Protocol == TransportProtocol.Tcp && connection.LocalEndpoint.Port == tcpPort),
+            Is.False);
+        Assert.That(
+            own.Any(connection =>
+                connection.Protocol == TransportProtocol.Udp && connection.LocalEndpoint.Port == udpPort),
+            Is.False);
+        var images = Directory.GetFiles(_directory, "*.png");
+        Assert.That(images.Length, Is.GreaterThanOrEqualTo(20));
+        foreach (var path in images)
         {
-            PreserveConnectionsWorkflowArtifacts("complete");
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                BitmapCacheOption.OnLoad);
+            Assert.That(frame.PixelWidth, Is.GreaterThan(0));
+            Assert.That(frame.PixelHeight, Is.GreaterThan(0));
         }
     }
 
@@ -154,14 +147,5 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
             _scope.Dispose();
         }
-    }
-
-    private void PreserveConnectionsWorkflowArtifacts(string scenario)
-    {
-        if (TestContext.Parameters.Get("ConnectionsWorkflowArtifactDirectory") is not { Length: > 0 } artifacts) return;
-        artifacts = Path.Combine(artifacts, scenario);
-        Directory.CreateDirectory(artifacts);
-        foreach (var path in Directory.GetFiles(_directory))
-            File.Copy(path, Path.Combine(artifacts, Path.GetFileName(path)), true);
     }
 }

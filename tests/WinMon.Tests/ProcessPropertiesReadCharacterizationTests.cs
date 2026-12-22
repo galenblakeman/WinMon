@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
@@ -119,7 +118,6 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         {
             TestDispatcher.Run(() => controlled.Started.Task);
             Assert.That(probe.Copy.IsEnabled, Is.False);
-            if (state == "available") probe.Capture("pending");
             TestDispatcher.Run(() => Task.Run(() => controlled.Result.TrySetResult(inspection)));
         }
 
@@ -128,11 +126,8 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         Assert.That(probe.Details.Text, Is.EqualTo(expected));
         Assert.That(probe.Details.Text, Does.Not.Contain(Strings.ProcessReadingDetails));
         if (state == "available")
-        {
             Assert.That(probe.Details.Text,
                 Does.Contain("--inspected").And.Contain("fixture-account").And.Contain("Owned signer"));
-            if (!immediate) probe.Capture("ready");
-        }
 
         if (state == "exited")
             Assert.That(probe.Details.Text, Does.Contain(Strings.ProcessExited).And.Not.Contain("must not appear"));
@@ -278,7 +273,6 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         internal List<string> Copies { get; } = [];
         internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private TaskCompletionSource Loaded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private TaskCompletionSource Rendered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         internal PropertiesProbe(ProcessDetailsSnapshot snapshot,
             Func<ProcessDetailsSnapshot, Task<ProcessInspection>>? read,
@@ -307,7 +301,6 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             };
             if (Copy.IsEnabled) Ready.TrySetResult();
             Window.Loaded += (_, _) => Loaded.TrySetResult();
-            Window.ContentRendered += (_, _) => Rendered.TrySetResult();
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Window.Dispatcher));
         }
 
@@ -320,23 +313,6 @@ public sealed class ProcessPropertiesReadCharacterizationTests
         internal void ClickCopy()
         {
             Copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        }
-
-        internal void Capture(string state)
-        {
-            var directory = TestContext.Parameters.Get("PropertiesReadArtifactDirectory", "");
-            if (directory.Length == 0) return;
-            TestDispatcher.Run(() => Rendered.Task);
-            Window.UpdateLayout();
-            Directory.CreateDirectory(directory);
-            var image = new RenderTargetBitmap((int)Math.Ceiling(Window.ActualWidth),
-                (int)Math.Ceiling(Window.ActualHeight),
-                96, 96, PixelFormats.Pbgra32);
-            image.Render(Window);
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(image));
-            using var output = File.Create(Path.Combine(directory, state + ".png"));
-            encoder.Save(output);
         }
 
         public void Dispose()
