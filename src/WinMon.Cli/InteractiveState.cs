@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using MonCore.Monitoring;
 using MonCore.Terminal;
 using MonCore.Windows.Monitoring;
@@ -373,7 +372,7 @@ public sealed class InteractiveState
             return;
         }
 
-        if ((uint)(key.Key - ConsoleKey.F1) <= (uint)(ConsoleKey.F5 - ConsoleKey.F1))
+        if (key.Key is >= ConsoleKey.F1 and <= ConsoleKey.F5)
         {
             SelectTab((TerminalTab)(key.Key - ConsoleKey.F1));
             return;
@@ -412,12 +411,6 @@ public sealed class InteractiveState
         if (active.Details || Help)
         {
             NavigateDetails(key.Key, active, pageSize);
-            return;
-        }
-
-        if ((uint)(key.Key - ConsoleKey.D1) <= (uint)(ConsoleKey.D6 - ConsoleKey.D1) && (uint)(key.KeyChar - '1') <= 5)
-        {
-            SortFromShortcut(active, key.KeyChar - '1');
             return;
         }
 
@@ -504,10 +497,9 @@ public sealed class InteractiveState
         if (Paused && _frozen is { } frame) SelectHistory(frame.Full);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void HandleActiveKey(ConsoleKeyInfo key, TerminalTabState active, int pageSize)
     {
-        var navigationKey = (uint)(key.Key - ConsoleKey.PageUp) <= (uint)(ConsoleKey.DownArrow - ConsoleKey.PageUp);
+        var navigationKey = key.Key is >= ConsoleKey.PageUp and <= ConsoleKey.DownArrow;
         if (navigationKey && key.Modifiers.HasFlag(ConsoleModifiers.Alt) && TryNavigateHistory(key.Key)) return;
         if (key.KeyChar is '[' or ']')
         {
@@ -539,8 +531,7 @@ public sealed class InteractiveState
             return;
         }
 
-        if ((uint)(key.Key - ConsoleKey.A) <= (uint)(ConsoleKey.Z - ConsoleKey.A) &&
-            TryHandleTabOption(key.Key, active)) return;
+        if (TryHandleTabOption(key.Key, active)) return;
         HandleShortcut(key, active);
     }
 
@@ -578,7 +569,6 @@ public sealed class InteractiveState
         active.DetailOffset = 0;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool TryHandleTabOption(ConsoleKey key, TerminalTabState active)
     {
         return key switch
@@ -742,12 +732,9 @@ public sealed class InteractiveState
             return;
         }
 
-        var index = key.KeyChar - '1';
-        if ((uint)index > 5) return;
-        SortFromShortcut(active, index);
+        if (key.KeyChar is >= '1' and <= '6') SortFromShortcut(active, key.KeyChar - '1');
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void SortFromShortcut(TerminalTabState active, int index)
     {
         if (Tab == TerminalTab.Processes) active.Sort = (int)ProcessSortFor(index);
