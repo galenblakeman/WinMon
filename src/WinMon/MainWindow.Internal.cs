@@ -108,6 +108,13 @@ public partial class MainWindow
         RefreshConnections();
     }
 
+    internal void SetBackgroundTrafficForFixture(BackgroundTrafficFrame frame)
+    {
+        if (!_diagnosticMode) throw new InvalidOperationException("Synthetic traffic requires diagnostic mode.");
+        _backgroundTraffic = frame;
+        RefreshConnections();
+    }
+
     internal void SetProcessNetworkForFixture(ProcessNetworkFrame? frame)
     {
         if (!_diagnosticMode) throw new InvalidOperationException("Synthetic traffic requires diagnostic mode.");

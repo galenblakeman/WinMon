@@ -3095,4 +3095,22 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Um arquivo de incidente aberto está atrasando a limpeza. A captura continuará e a limpeza será tentada novamente.</value></data>
   <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>Aprovação do WinMon MCP</value></data>
   <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>Permitir que o WinMon MCP execute {0}? Isso pode compartilhar dados locais confidenciais com o cliente de IA conectado ou salvá-los no disco. Aprove apenas se você solicitou esta ação.</value></data>
+  <data name="BackgroundTrafficPeriods" xml:space="preserve"><value>Segundo plano</value></data>
+  <data name="BackgroundTrafficTwelveHours" xml:space="preserve"><value>Últimas 12 horas</value></data>
+  <data name="BackgroundTrafficTitle" xml:space="preserve"><value>Tráfego em segundo plano</value></data>
+  <data name="BackgroundTrafficApp" xml:space="preserve"><value>Aplicativo</value></data>
+  <data name="BackgroundTrafficHelp" xml:space="preserve"><value>Tráfego de aplicativos registrado pela coleta em segundo plano, inclusive com o WinMon fechado. ≈ indica totais que podem estar abaixo do real.</value></data>
+  <data name="BackgroundTrafficTotalsHelp" xml:space="preserve"><value>Tráfego de todos os aplicativos registrados neste período, independentemente da pesquisa ou do Top.</value></data>
+  <data name="BackgroundTrafficCoverage" xml:space="preserve"><value>Registrado durante {0:0}% deste período, inclusive com o WinMon fechado. Os últimos minutos podem ainda não ter sido salvos.</value></data>
+  <data name="BackgroundTrafficIncomplete" xml:space="preserve"><value>≈ Parte do tráfego não foi registrada, então os totais podem estar abaixo do real.</value></data>
+  <data name="BackgroundTrafficHistoryHelp" xml:space="preserve"><value>Tráfego recebido e enviado em barras de uma hora, ou de seis horas para sete dias. Cada aplicativo tem sua própria escala. Uma linha fina indica ausência de tráfego. Um espaço vazio indica que nada foi registrado.</value></data>
+  <data name="BackgroundTrafficBusiest" xml:space="preserve"><value>Maior atividade: {0:g} – {1:t}, {2}</value></data>
+  <data name="BackgroundTrafficShareHelp" xml:space="preserve"><value>Proporção de todo o tráfego em segundo plano registrado neste período.</value></data>
+  <data name="BackgroundTrafficNoCollection" xml:space="preserve"><value>A coleta em segundo plano não está instalada. Ative-a para registrar o tráfego dos aplicativos com o WinMon fechado.</value></data>
+  <data name="BackgroundTrafficNoNetwork" xml:space="preserve"><value>A coleta em segundo plano precisa do serviço de rede para registrar o tráfego dos aplicativos.</value></data>
+  <data name="BackgroundTrafficNetworkUpdate" xml:space="preserve"><value>Atualize o serviço de rede para registrar o tráfego dos aplicativos em segundo plano.</value></data>
+  <data name="BackgroundTrafficOpenSettings" xml:space="preserve"><value>Abrir configurações</value></data>
+  <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Lendo o tráfego em segundo plano…</value></data>
+  <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Não foi possível ler o tráfego em segundo plano.</value></data>
+  <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>Nenhum aplicativo correspondente.</value></data>
 </root>

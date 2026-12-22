@@ -11,6 +11,7 @@ using System.Text.Json;
 using System.Windows;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
+using WinMon.Monitoring;
 
 namespace WinMon.Diagnostics;
 
@@ -204,6 +205,8 @@ internal sealed partial class WindowDiagnostics
                 cancellationToken);
 
             await gallery.CaptureConnectionsPinsAsync(fixture, view, frame, process, output, cancellationToken);
+            if (NetworkSetupBroker.Supported)
+                await gallery.CaptureConnectionsBackgroundAsync(fixture, view, output, cancellationToken);
 
             var previousCulture = Strings.Culture;
             try

@@ -110,6 +110,9 @@ public sealed record MonitorPreferences
     public bool ConnectionPinnedOnly { get; init; }
     public int ConnectionTrafficSeconds { get; init; } = 300;
 
+    /// <summary>Hours of recorded background traffic Connections shows; zero shows live connections.</summary>
+    public int ConnectionBackgroundHours { get; init; }
+
     /// <summary>Gets the column that ranks the process rows.</summary>
     public ProcessSort ProcessSort { get; init; }
 

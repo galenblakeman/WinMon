@@ -32,7 +32,8 @@ internal sealed record ConnectionListSettings(
     ConnectionSort Sort = ConnectionSort.Receive,
     bool AppsOnly = false,
     bool PinnedOnly = false,
-    int TrafficSeconds = 300);
+    int TrafficSeconds = 300,
+    int BackgroundHours = 0);
 
 public partial class ConnectionsView
 {
@@ -72,6 +73,7 @@ public partial class ConnectionsView
     private string? _selectedKey;
     private ConnectionDisplayRow? _contextRow;
     private ConnectionListSettings _settings = new();
+    private BackgroundTrafficFrame? _backgroundFrame;
 
     internal event Action<string>? CopyRequested;
     internal event Action<string>? CopyHistoryRequested;
@@ -99,7 +101,14 @@ public partial class ConnectionsView
     internal TextBlock NetworkHeader => ReceiveHeader;
     internal ConnectionListSettings Settings => _settings;
 
-    internal ConnectionDisplayRow? SelectedConnection => Rows.SelectedItem as ConnectionDisplayRow;
+    internal ConnectionDisplayRow? SelectedConnection =>
+        ShowsBackground ? null : Rows.SelectedItem as ConnectionDisplayRow;
+
+    /// <summary>
+    /// Whether the list shows recorded background traffic. Capture keeps showing the connections of its moment.
+    /// </summary>
+    internal bool ShowsBackground => _settings.BackgroundHours > 0 && !_historical && NetworkSetupBroker.Supported;
+
     internal Action<ContextMenu, ConnectionDisplayRow>? AddAskAiMenuItems { get; set; }
     internal ProcessUsage? SelectedProcessForFixture => SelectedConnection?.Process;
     internal string? SelectedDetailsForFixture => Rows.SelectedItem is ConnectionDisplayRow row ? Details(row) : null;
@@ -119,6 +128,9 @@ public partial class ConnectionsView
         Rows.PreviewMouseRightButtonDown += OnRowRightClick;
         Rows.ContextMenuOpening += OnRowMenuOpening;
         ActionsDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
+        BackgroundTraffic.SelectionChanged += UpdateActionBar;
+        BackgroundTraffic.PropertiesRequested += row => PropertiesRequested?.Invoke(row.Name, BackgroundDetails(row));
+        BackgroundTraffic.CopyRequested += row => CopyRequested?.Invoke(BackgroundDetails(row));
         Load(_settings);
         Strings.Text.PropertyChanged += OnLanguageChanged;
         Unloaded += (_, _) => Strings.Text.PropertyChanged -= OnLanguageChanged;
@@ -154,10 +166,24 @@ public partial class ConnectionsView
         RefreshRows();
     }
 
+    /// <summary>Shows recorded traffic while a background period is selected and no captured moment is open.</summary>
+    internal void UpdateBackground(BackgroundTrafficFrame frame)
+    {
+        _backgroundFrame = frame;
+        if (_historical)
+        {
+            _historical = false;
+            _captureTrigger = null;
+            PinnedOnly.IsEnabled = true;
+            Load(_settings);
+        }
+        else RefreshRows();
+    }
+
     private void UpdateTrafficPrompt(bool networkEnabled, bool historical, bool dismissed)
     {
         var promptVisibility = !networkEnabled && !historical && NetworkSetupBroker.Supported &&
-                               !dismissed
+                               !dismissed && !ShowsBackground
             ? Visibility.Visible
             : Visibility.Collapsed;
         if (TrafficPrompt.Visibility != promptVisibility)
@@ -196,6 +222,67 @@ public partial class ConnectionsView
         try
         {
             _settings = settings;
+            LoadRanking();
+            AppsOnly.IsChecked = settings.AppsOnly;
+            PinnedOnly.IsChecked = !_historical && settings.PinnedOnly;
+            TrafficPeriod.ItemsSource = PeriodItems();
+            TrafficPeriod.SelectedIndex = ShowsBackground
+                ? FirstBackgroundPeriod + Math.Max(0, Array.IndexOf(BackgroundPeriods, settings.BackgroundHours))
+                : settings.TrafficSeconds switch { 60 => 0, 1800 => 2, 0 => 3, _ => 1 };
+            UpdateMode();
+        }
+        finally
+        {
+            _loadingSettings = false;
+        }
+
+        RefreshRows();
+    }
+
+    // Four live periods, then a heading that cannot be chosen, then the background periods.
+    private const int FirstBackgroundPeriod = 5;
+    private static readonly int[] BackgroundPeriods = [12, 24, 168];
+
+    private object[] PeriodItems()
+    {
+        object[] live =
+        [
+            Strings.ConnectionsLastMinute, Strings.ConnectionsLastFiveMinutes,
+            Strings.ConnectionsLastThirtyMinutes, Strings.ConnectionsSinceStart
+        ];
+        if (_historical || !NetworkSetupBroker.Supported) return live;
+        var heading = new ComboBoxItem
+        {
+            Content = Strings.BackgroundTrafficPeriods, IsEnabled = false, FontSize = 11,
+            FontWeight = FontWeights.SemiBold
+        };
+        return
+        [
+            .. live, heading, Strings.BackgroundTrafficTwelveHours, Strings.FlightRecorderTrend24Hours,
+            Strings.FlightRecorderTrend7Days
+        ];
+    }
+
+    private void UpdateMode()
+    {
+        var background = ShowsBackground;
+        var live = background ? Visibility.Collapsed : Visibility.Visible;
+        HeaderScroller.Visibility = Rows.Visibility = live;
+        AppsOnly.Visibility = PinnedOnly.Visibility = LiveCounts.Visibility = live;
+        BackgroundTraffic.Visibility = BackgroundTotals.Visibility =
+            background ? Visibility.Visible : Visibility.Collapsed;
+        if (background) TrafficPrompt.Visibility = Notice.Visibility = Visibility.Collapsed;
+        TrafficPeriod.MinWidth = background ? 120 : 102;
+        TrafficPeriod.ToolTip = background ? Strings.BackgroundTrafficHelp : Strings.ConnectionsTrafficHelp;
+    }
+
+    private void LoadRanking()
+    {
+        var loading = _loadingSettings;
+        _loadingSettings = true;
+        try
+        {
+            var background = ShowsBackground;
             var help = NetworkSetupBroker.Supported
                 ? Strings.ConnectionsTrafficRankingUnavailable
                 : Strings.NetworkProcessMonitoringStoreUnavailable;
@@ -206,32 +293,26 @@ public partial class ConnectionsView
                 Strings.ConnectionsReceived, Strings.ConnectionsSent
             }.Select((label, index) =>
             {
+                var available = background || _networkEnabled || !IsTrafficSort((ConnectionSort)index);
                 var item = new ComboBoxItem
                 {
-                    Content = label, IsEnabled = _networkEnabled || !IsTrafficSort((ConnectionSort)index),
-                    ToolTip = !_networkEnabled && IsTrafficSort((ConnectionSort)index) ? help : null
+                    Content = label, IsEnabled = available, ToolTip = available ? null : help,
+                    // Rates and endpoint counts are not recorded in the background.
+                    Visibility = background && (ConnectionSort)index is not
+                        (ConnectionSort.Received or ConnectionSort.Sent) ? Visibility.Collapsed : Visibility.Visible
                 };
                 ToolTipService.SetShowOnDisabled(item, true);
                 return item;
             }).ToArray();
-            Rank.ToolTip = _networkEnabled ? Strings.ConnectionsRankingHelp : help;
+            Rank.ToolTip = background ? Strings.BackgroundTrafficHelp :
+                _networkEnabled ? Strings.ConnectionsRankingHelp : help;
             AutomationProperties.SetHelpText(Rank, (string)Rank.ToolTip);
-            Rank.SelectedIndex = (int)EffectiveSort;
-            AppsOnly.IsChecked = settings.AppsOnly;
-            PinnedOnly.IsChecked = !_historical && settings.PinnedOnly;
-            TrafficPeriod.ItemsSource = new[]
-            {
-                Strings.ConnectionsLastMinute, Strings.ConnectionsLastFiveMinutes,
-                Strings.ConnectionsLastThirtyMinutes, Strings.ConnectionsSinceStart
-            };
-            TrafficPeriod.SelectedIndex = settings.TrafficSeconds switch { 60 => 0, 1800 => 2, 0 => 3, _ => 1 };
+            Rank.SelectedIndex = (int)(background ? BackgroundSort : EffectiveSort);
         }
         finally
         {
-            _loadingSettings = false;
+            _loadingSettings = loading;
         }
-
-        RefreshRows();
     }
 
     internal void SetTopCount(int count)
@@ -262,6 +343,13 @@ public partial class ConnectionsView
 
     internal bool ShowApp(ProcessUsage process)
     {
+        if (ShowsBackground)
+        {
+            // Navigation targets a current process, so return to the live list first.
+            Load(_settings with { BackgroundHours = 0 });
+            SettingsChanged?.Invoke(_settings);
+        }
+
         var match = Query("", false).FirstOrDefault(row => (row.Process is { ImagePath.Length: > 0 } owner &&
                                                             process.ImagePath.Length > 0 &&
                                                             ProcessIdentityPolicy.Windows.Comparer.Equals(
@@ -298,7 +386,9 @@ public partial class ConnectionsView
     private void OnSettingsChanged(object sender, RoutedEventArgs e)
     {
         if (_loadingSettings || Rank.SelectedIndex < 0) return;
-        if (!_networkEnabled && IsTrafficSort((ConnectionSort)Rank.SelectedIndex))
+        var changesPeriod = ReferenceEquals(sender, TrafficPeriod);
+        if ((changesPeriod && TrafficPeriod.SelectedIndex is < 0 or FirstBackgroundPeriod - 1) ||
+            (!ShowsBackground && !_networkEnabled && IsTrafficSort((ConnectionSort)Rank.SelectedIndex)))
         {
             Load(_settings);
             return;
@@ -307,7 +397,19 @@ public partial class ConnectionsView
         _settings = new ConnectionListSettings(_settings.TopCount,
             ReferenceEquals(sender, Rank) ? (ConnectionSort)Rank.SelectedIndex : _settings.Sort,
             AppsOnly.IsChecked == true, _historical ? _settings.PinnedOnly : PinnedOnly.IsChecked == true,
-            TrafficPeriod.SelectedIndex switch { 0 => 60, 2 => 1800, 3 => 0, _ => 300 });
+            !changesPeriod || TrafficPeriod.SelectedIndex >= FirstBackgroundPeriod
+                ? _settings.TrafficSeconds
+                : TrafficPeriod.SelectedIndex switch { 0 => 60, 2 => 1800, 3 => 0, _ => 300 },
+            !changesPeriod ? _settings.BackgroundHours :
+            TrafficPeriod.SelectedIndex >= FirstBackgroundPeriod
+                ? BackgroundPeriods[TrafficPeriod.SelectedIndex - FirstBackgroundPeriod]
+                : 0);
+        if (changesPeriod)
+        {
+            LoadRanking();
+            UpdateMode();
+        }
+
         _trafficTotals = _networkEnabled
             ? ConnectionTrafficTotals.Build(_history, _capture, _settings.TrafficSeconds)
             : null;
@@ -339,8 +441,23 @@ public partial class ConnectionsView
         ? ConnectionSort.Tcp
         : _settings.Sort;
 
+    private ConnectionSort BackgroundSort =>
+        _settings.Sort is ConnectionSort.Sent or ConnectionSort.Send ? ConnectionSort.Sent : ConnectionSort.Received;
+
     private void RefreshRows()
     {
+        if (ShowsBackground)
+        {
+            var background = _backgroundFrame?.Hours == _settings.BackgroundHours
+                ? _backgroundFrame
+                : _backgroundFrame = new BackgroundTrafficFrame(_settings.BackgroundHours);
+            BackgroundTraffic.Update(background,
+                new BackgroundTrafficOptions(BackgroundSort, _settings.TopCount, SearchText.Trim()));
+            BackgroundTotals.Text = BackgroundTrafficRow.Volume(background);
+            UpdateActionBar();
+            return;
+        }
+
         var frame = _frame;
         var query = SearchText.Trim();
         var rows = Query(query, _settings.AppsOnly);
@@ -600,8 +717,27 @@ public partial class ConnectionsView
             HeaderScroller.ScrollToHorizontalOffset(e.HorizontalOffset);
     }
 
+    private string BackgroundDetails(BackgroundTrafficRow row) =>
+        row.Details(TrafficPeriod.SelectedItem as string ?? "", BackgroundTraffic.Coverage);
+
     private void UpdateActionBar()
     {
+        if (ShowsBackground)
+        {
+            var app = BackgroundTraffic.SelectedRow;
+            SelectionName.Text = app?.Name ?? Strings.BackgroundTrafficTitle;
+            SelectionIcon.Source = app?.Icon;
+            SelectionIcon.Visibility = app?.Icon is null ? Visibility.Collapsed : Visibility.Visible;
+            SelectionDetail.Text = app is null
+                ? ""
+                : $"{Strings.ConnectionsReceived}: {app.Received} · {Strings.ConnectionsSent}: {app.Sent} · " +
+                  $"{Strings.UsageShare}: {app.Share}";
+            SelectionDetail.ToolTip = app is null ? null : SelectionDetail.Text;
+            ActionsDrawer.Summarize(SelectionName.Text, SelectionDetail.Text, app is not null);
+            Properties.IsEnabled = CopyDetails.IsEnabled = MoreActions.IsEnabled = app is not null;
+            return;
+        }
+
         var row = Rows.SelectedItem as ConnectionDisplayRow;
         SelectionName.Text = row?.Name ?? Strings.ConnectionsTab;
         SelectionIcon.Source = row?.Icon;
@@ -631,12 +767,24 @@ public partial class ConnectionsView
 
     private void OnProperties(object sender, RoutedEventArgs e)
     {
+        if (ShowsBackground)
+        {
+            if (BackgroundTraffic.SelectedRow is { } app) PropertiesRequested?.Invoke(app.Name, BackgroundDetails(app));
+            return;
+        }
+
         if (Rows.SelectedItem is ConnectionDisplayRow { Connections.Count: > 0 } row)
             PropertiesRequested?.Invoke(row.Name, Details(row));
     }
 
     private void OnCopyDetails(object sender, RoutedEventArgs e)
     {
+        if (ShowsBackground)
+        {
+            if (BackgroundTraffic.SelectedRow is { } app) CopyRequested?.Invoke(BackgroundDetails(app));
+            return;
+        }
+
         if (Rows.SelectedItem is ConnectionDisplayRow { Connections.Count: > 0 } row)
             CopyRequested?.Invoke(Details(row));
     }
@@ -669,8 +817,9 @@ public partial class ConnectionsView
         return BuildConnectionMenu(row, moreOnly: false);
     }
 
-    internal ContextMenu? CreateMoreMenu() =>
-        Rows.SelectedItem is ConnectionDisplayRow row ? BuildConnectionMenu(row, moreOnly: true) : null;
+    internal ContextMenu? CreateMoreMenu() => ShowsBackground
+        ? BackgroundTraffic.SelectedRow is { } app ? BackgroundTraffic.CreateMenu(app, moreOnly: true) : null
+        : Rows.SelectedItem is ConnectionDisplayRow row ? BuildConnectionMenu(row, moreOnly: true) : null;
 
     private void OnMoreActions(object sender, RoutedEventArgs e) =>
         ActionBarMenu.Open(MoreActions, CreateMoreMenu());

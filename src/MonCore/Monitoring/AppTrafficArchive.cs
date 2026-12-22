@@ -10,7 +10,11 @@ public sealed record AppTrafficArchiveState(int SchemaVersion, AppTrafficHour[] 
 
 /// <summary>Per-app totals over a queried range, with how much of it was observed.</summary>
 public sealed record AppTrafficPeriod(IReadOnlyList<AppTrafficApp> Apps, double ObservedSeconds, int Hours,
-    int IncompleteHours, DateTimeOffset? FirstHourUtc, DateTimeOffset? LastHourUtc);
+    int IncompleteHours, DateTimeOffset? FirstHourUtc, DateTimeOffset? LastHourUtc)
+{
+    /// <summary>The recorded hours behind the totals, oldest first. Hours without a recording are absent.</summary>
+    public IReadOnlyList<AppTrafficHour> Timeline { get; init; } = [];
+}
 
 /// <summary>
 /// Seven days of hourly per-app network totals. Each hour keeps its 100 busiest apps and folds the rest into
@@ -69,14 +73,15 @@ public sealed class AppTrafficArchive
         var end = endUtc.ToUniversalTime().UtcTicks;
         var totals = new Dictionary<string, (string Name, long Received, long Sent)>(_keys);
         double observed = 0;
-        int hours = 0, incomplete = 0;
+        var timeline = new List<AppTrafficHour>();
+        var incomplete = 0;
         DateTimeOffset? first = null, last = null;
         foreach (var (key, open) in _hours)
         {
             if (key < start || key >= end) continue;
             var frozen = open.Freeze(new DateTimeOffset(key, TimeSpan.Zero));
             observed += frozen.ObservedSeconds;
-            hours++;
+            timeline.Add(frozen);
             if (frozen.Incomplete) incomplete++;
             first ??= frozen.StartUtc;
             last = frozen.StartUtc;
@@ -90,7 +95,7 @@ public sealed class AppTrafficArchive
         var apps = totals.Select(pair => new AppTrafficApp(pair.Key, pair.Value.Name, pair.Value.Received, pair.Value.Sent))
             .OrderByDescending(app => Add(app.ReceivedBytes, app.SentBytes)).ThenBy(app => app.Key, StringComparer.Ordinal)
             .ToArray();
-        return new AppTrafficPeriod(apps, observed, hours, incomplete, first, last);
+        return new AppTrafficPeriod(apps, observed, timeline.Count, incomplete, first, last) { Timeline = timeline };
     }
 
     public static AppTrafficArchive Restore(AppTrafficArchiveState state, IEqualityComparer<string>? keyComparer = null)

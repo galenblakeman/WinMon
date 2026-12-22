@@ -18,7 +18,7 @@ Your PC froze for a few seconds, then recovered. Open **History**, click the spi
 ![WinMon History comparing process activity around a CPU spike](docs/example/example_history.png)
 
 ### Let WinMon watch for you
-Set a rule such as “CPU above 90% for 30 seconds” and WinMon records the next slowdown on its own. With optional background collection, it keeps a seven-day record of resources, temperatures and fans even while it’s closed, plus hourly network traffic per app that only you and administrators can see. You can spot problems that only happen overnight or at startup. [Record the next spike](docs/example/README.md#record-the-next-spike) · [Review activity while WinMon was closed](docs/example/README.md#review-activity-while-winmon-was-closed)
+Set a rule such as “CPU above 90% for 30 seconds” and WinMon records the next slowdown on its own. With optional background collection, it keeps a seven-day record of resources, temperatures and fans even while it’s closed, plus hourly network traffic per app that only you and administrators can see, listed in Connections. You can spot problems that only happen overnight or at startup. [Record the next spike](docs/example/README.md#record-the-next-spike) · [Review activity while WinMon was closed](docs/example/README.md#review-activity-while-winmon-was-closed)
 
 ### Just ask
 Type a question and get an answer based on your PC’s own readings:

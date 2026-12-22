@@ -215,6 +215,7 @@ This folder contains the current layout reference, feature design notes and edit
 
 - [Connections monitoring setup strip](CONNECTIONS-MONITORING-SETUP.md) promotes optional traffic monitoring above the connection list.
 
+- [Background traffic in Connections](BACKGROUND-TRAFFIC-VIEW.md) lists the hourly app traffic recorded while WinMon was closed.
 - [Connections traffic periods](CONNECTIONS-TRAFFIC-PERIODS.md) adds interval bytes beside live rates and overall totals in the activity tab bar.
 
 - [Services filter persistence](SERVICE-FILTER-PERSISTENCE.md) remembers sorting, status and Workers between launches.

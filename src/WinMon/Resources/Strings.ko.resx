@@ -3095,4 +3095,22 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>열려 있는 인시던트 파일 때문에 정리가 지연되고 있습니다. 캡처는 계속되며 정리를 다시 시도합니다.</value></data>
   <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon MCP 승인</value></data>
   <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>WinMon MCP가 {0} 작업을 실행하도록 허용하시겠습니까? 민감한 로컬 데이터가 연결된 AI 클라이언트에 공유되거나 디스크에 저장될 수 있습니다. 직접 요청한 작업인 경우에만 승인하세요.</value></data>
+  <data name="BackgroundTrafficPeriods" xml:space="preserve"><value>백그라운드</value></data>
+  <data name="BackgroundTrafficTwelveHours" xml:space="preserve"><value>최근 12시간</value></data>
+  <data name="BackgroundTrafficTitle" xml:space="preserve"><value>백그라운드 트래픽</value></data>
+  <data name="BackgroundTrafficApp" xml:space="preserve"><value>앱</value></data>
+  <data name="BackgroundTrafficHelp" xml:space="preserve"><value>WinMon이 닫혀 있는 동안을 포함해 백그라운드 수집이 기록한 앱 트래픽입니다. ≈는 실제보다 적을 수 있는 합계를 나타냅니다.</value></data>
+  <data name="BackgroundTrafficTotalsHelp" xml:space="preserve"><value>검색이나 상위 항목 수와 관계없이 이 기간에 기록된 모든 앱의 트래픽입니다.</value></data>
+  <data name="BackgroundTrafficCoverage" xml:space="preserve"><value>WinMon이 닫혀 있는 동안을 포함해 이 기간의 {0:0}%가 기록되었습니다. 최근 몇 분은 아직 저장되지 않았을 수 있습니다.</value></data>
+  <data name="BackgroundTrafficIncomplete" xml:space="preserve"><value>≈ 일부 트래픽이 누락되어 합계가 실제보다 적을 수 있습니다.</value></data>
+  <data name="BackgroundTrafficHistoryHelp" xml:space="preserve"><value>수신 및 송신 트래픽을 1시간 단위 막대로 표시하며, 7일 기간은 6시간 단위로 표시합니다. 앱마다 눈금이 다릅니다. 가는 선은 트래픽 없음, 빈칸은 기록 없음을 뜻합니다.</value></data>
+  <data name="BackgroundTrafficBusiest" xml:space="preserve"><value>가장 많은 시간대: {0:g} – {1:t}, {2}</value></data>
+  <data name="BackgroundTrafficShareHelp" xml:space="preserve"><value>이 기간에 기록된 전체 백그라운드 트래픽 대비 비율입니다.</value></data>
+  <data name="BackgroundTrafficNoCollection" xml:space="preserve"><value>백그라운드 수집이 설치되어 있지 않습니다. WinMon이 닫혀 있는 동안 앱 트래픽을 기록하려면 켜세요.</value></data>
+  <data name="BackgroundTrafficNoNetwork" xml:space="preserve"><value>백그라운드 수집에서 앱 트래픽을 기록하려면 네트워크 서비스가 필요합니다.</value></data>
+  <data name="BackgroundTrafficNetworkUpdate" xml:space="preserve"><value>백그라운드에서 앱 트래픽을 기록하려면 네트워크 서비스를 업데이트하세요.</value></data>
+  <data name="BackgroundTrafficOpenSettings" xml:space="preserve"><value>설정 열기</value></data>
+  <data name="BackgroundTrafficLoading" xml:space="preserve"><value>백그라운드 트래픽을 읽는 중…</value></data>
+  <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>백그라운드 트래픽을 읽을 수 없습니다.</value></data>
+  <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>일치하는 앱이 없습니다.</value></data>
 </root>

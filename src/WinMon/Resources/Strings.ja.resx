@@ -3095,4 +3095,22 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>インシデントファイルが開いているため、整理が遅れています。記録を続けながら、整理を再試行します。</value></data>
   <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon MCP の承認</value></data>
   <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>WinMon MCP に {0} の実行を許可しますか？機密性の高いローカルデータが接続先の AI クライアントに共有されるか、ディスクに保存される可能性があります。自分で要求した操作のみ承認してください。</value></data>
+  <data name="BackgroundTrafficPeriods" xml:space="preserve"><value>バックグラウンド</value></data>
+  <data name="BackgroundTrafficTwelveHours" xml:space="preserve"><value>過去 12 時間</value></data>
+  <data name="BackgroundTrafficTitle" xml:space="preserve"><value>バックグラウンド トラフィック</value></data>
+  <data name="BackgroundTrafficApp" xml:space="preserve"><value>アプリ</value></data>
+  <data name="BackgroundTrafficHelp" xml:space="preserve"><value>WinMon を閉じている間も含め、バックグラウンド収集が記録したアプリのトラフィックです。≈ は実際より少ない可能性がある合計を示します。</value></data>
+  <data name="BackgroundTrafficTotalsHelp" xml:space="preserve"><value>検索や上位表示に関係なく、この期間に記録されたすべてのアプリのトラフィックです。</value></data>
+  <data name="BackgroundTrafficCoverage" xml:space="preserve"><value>WinMon を閉じている間も含め、この期間の {0:0}% を記録しました。直近の数分はまだ保存されていない可能性があります。</value></data>
+  <data name="BackgroundTrafficIncomplete" xml:space="preserve"><value>≈ 一部のトラフィックを記録できなかったため、合計が実際より少ない可能性があります。</value></data>
+  <data name="BackgroundTrafficHistoryHelp" xml:space="preserve"><value>受信と送信のトラフィックを 1 時間ごとの棒で示します (7 日間の場合は 6 時間ごと)。目盛りはアプリごとに異なります。細い線はトラフィックなし、空白は記録なしを示します。</value></data>
+  <data name="BackgroundTrafficBusiest" xml:space="preserve"><value>最も多い時間帯: {0:g} – {1:t}、{2}</value></data>
+  <data name="BackgroundTrafficShareHelp" xml:space="preserve"><value>この期間に記録されたバックグラウンド トラフィック全体に対する割合です。</value></data>
+  <data name="BackgroundTrafficNoCollection" xml:space="preserve"><value>バックグラウンド収集がインストールされていません。WinMon を閉じている間のアプリのトラフィックを記録するには、有効にしてください。</value></data>
+  <data name="BackgroundTrafficNoNetwork" xml:space="preserve"><value>アプリのトラフィックを記録するには、バックグラウンド収集にネットワーク サービスが必要です。</value></data>
+  <data name="BackgroundTrafficNetworkUpdate" xml:space="preserve"><value>アプリのトラフィックをバックグラウンドで記録するには、ネットワーク サービスを更新してください。</value></data>
+  <data name="BackgroundTrafficOpenSettings" xml:space="preserve"><value>設定を開く</value></data>
+  <data name="BackgroundTrafficLoading" xml:space="preserve"><value>バックグラウンド トラフィックを読み込んでいます…</value></data>
+  <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>バックグラウンド トラフィックを読み込めませんでした。</value></data>
+  <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>一致するアプリはありません。</value></data>
 </root>

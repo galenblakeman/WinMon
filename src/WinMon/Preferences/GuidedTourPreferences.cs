@@ -68,6 +68,7 @@ internal static class GuidedTourPreferences
             ConnectionPinnedOnly = source.ConnectionPinnedOnly,
             PinnedConnections = source.PinnedConnections,
             ConnectionTrafficSeconds = source.ConnectionTrafficSeconds,
+            ConnectionBackgroundHours = source.ConnectionBackgroundHours,
             HistoryEventsCollapsed = source.HistoryEventsCollapsed,
             HistoryEventsRatio = source.HistoryEventsRatio,
             HistoryTrendSevenDays = source.HistoryTrendSevenDays

@@ -226,6 +226,9 @@ public sealed class PreferenceStore
             ConnectionSortColumn =
             NormalizeColumn(preferences.ConnectionSortColumn, 5),
             ConnectionTrafficSeconds = NormalizeConnectionTrafficWindow(preferences.ConnectionTrafficSeconds),
+            ConnectionBackgroundHours = preferences.ConnectionBackgroundHours is 12 or 24 or 168
+                ? preferences.ConnectionBackgroundHours
+                : 0,
             ProcessSort = NormalizeProcessSort(preferences),
             SortByGpu = false,
             PinnedProcesses = ProcessPins.Normalize(preferences.PinnedProcesses),

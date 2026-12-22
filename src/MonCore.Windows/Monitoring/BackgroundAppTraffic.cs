@@ -84,8 +84,26 @@ public static class BackgroundAppTraffic
     // Files share one collector timeline, so coverage is the widest file's, while app totals add up.
     private static AppTrafficPeriod Merge(IReadOnlyList<AppTrafficPeriod> periods)
     {
+        return new AppTrafficPeriod(MergeApps(periods.SelectMany(period => period.Apps)),
+            periods.Select(period => period.ObservedSeconds).DefaultIfEmpty().Max(),
+            periods.Select(period => period.Hours).DefaultIfEmpty().Max(),
+            periods.Select(period => period.IncompleteHours).DefaultIfEmpty().Max(),
+            periods.Select(period => period.FirstHourUtc).Min(),
+            periods.Select(period => period.LastHourUtc).Max())
+        {
+            Timeline = periods.Count == 1
+                ? periods[0].Timeline
+                : periods.SelectMany(period => period.Timeline).GroupBy(hour => hour.StartUtc)
+                    .OrderBy(group => group.Key)
+                    .Select(group => new AppTrafficHour(group.Key, group.Max(hour => hour.ObservedSeconds),
+                        group.Any(hour => hour.Incomplete), MergeApps(group.SelectMany(hour => hour.Apps)))).ToArray()
+        };
+    }
+
+    private static AppTrafficApp[] MergeApps(IEnumerable<AppTrafficApp> source)
+    {
         var apps = new Dictionary<string, AppTrafficApp>(ProcessIdentityPolicy.Windows.Comparer);
-        foreach (var app in periods.SelectMany(period => period.Apps))
+        foreach (var app in source)
             apps[app.Key] = apps.TryGetValue(app.Key, out var total)
                 ? total with
                 {
@@ -93,14 +111,8 @@ public static class BackgroundAppTraffic
                     SentBytes = Saturating(total.SentBytes, app.SentBytes)
                 }
                 : app;
-        return new AppTrafficPeriod(
-            apps.Values.OrderByDescending(app => Saturating(app.ReceivedBytes, app.SentBytes))
-                .ThenBy(app => app.Key, StringComparer.Ordinal).ToArray(),
-            periods.Select(period => period.ObservedSeconds).DefaultIfEmpty().Max(),
-            periods.Select(period => period.Hours).DefaultIfEmpty().Max(),
-            periods.Select(period => period.IncompleteHours).DefaultIfEmpty().Max(),
-            periods.Select(period => period.FirstHourUtc).Min(),
-            periods.Select(period => period.LastHourUtc).Max());
+        return apps.Values.OrderByDescending(app => Saturating(app.ReceivedBytes, app.SentBytes))
+            .ThenBy(app => app.Key, StringComparer.Ordinal).ToArray();
     }
 
     private static long Saturating(long left, long right) => left > long.MaxValue - right ? long.MaxValue : left + right;

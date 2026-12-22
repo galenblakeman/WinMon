@@ -18,11 +18,12 @@ public partial class MainWindow
         return new ConnectionListSettings(preferences.TopProcessCount,
             (ConnectionSort)preferences.ConnectionSortColumn,
             preferences.ConnectionAppsOnly, preferences.ConnectionPinnedOnly,
-            preferences.ConnectionTrafficSeconds);
+            preferences.ConnectionTrafficSeconds, preferences.ConnectionBackgroundHours);
     }
 
     private void InitializeConnections()
     {
+        InitializeBackgroundTraffic();
         ConnectionView.TrafficSettingsRequested += () =>
         {
             _lastSettingsSection = SettingsSection.ProcessTraffic;
@@ -42,7 +43,8 @@ public partial class MainWindow
             {
                 ConnectionSortColumn = (int)settings.Sort,
                 ConnectionAppsOnly = settings.AppsOnly, ConnectionPinnedOnly = settings.PinnedOnly,
-                ConnectionTrafficSeconds = settings.TrafficSeconds
+                ConnectionTrafficSeconds = settings.TrafficSeconds,
+                ConnectionBackgroundHours = settings.BackgroundHours
             };
             RefreshConnections();
         };
@@ -83,6 +85,7 @@ public partial class MainWindow
     private void RefreshConnections()
     {
         if (ConnectionsTab.IsChecked != true || CompactMode) return;
+        if (RefreshBackgroundTraffic()) return;
         var (capture, frame, owners, network, networkEnabled) = ConnectionReadings();
         UpdateConnectionEndpointCounts(frame);
         var end = _diagnosticMode && SelectedSample is null && Session.LatestFull is { } latest

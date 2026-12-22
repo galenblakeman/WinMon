@@ -301,7 +301,7 @@ public sealed class PreferenceStoreTests
         await store.SaveAsync(new MonitorPreferences
         {
             TopConnectionCount = 20, ConnectionSortColumn = sort, ConnectionAppsOnly = true,
-            ConnectionPinnedOnly = true, ConnectionTrafficSeconds = 60,
+            ConnectionPinnedOnly = true, ConnectionTrafficSeconds = 60, ConnectionBackgroundHours = 168,
             PinnedConnections = [new SavedProcessPin(42, 123, "sample", @"C:\sample.exe", Grouped: true)]
         });
         var loaded = await store.LoadAsync();
@@ -312,9 +312,11 @@ public sealed class PreferenceStoreTests
             Assert.That(loaded.ConnectionAppsOnly, Is.True);
             Assert.That(loaded.ConnectionPinnedOnly, Is.True);
             Assert.That(loaded.ConnectionTrafficSeconds, Is.EqualTo(60));
+            Assert.That(loaded.ConnectionBackgroundHours, Is.EqualTo(168));
             Assert.That(loaded.PinnedConnections.Single().ImagePath, Is.EqualTo(@"C:\sample.exe"));
         });
-        await File.WriteAllTextAsync(settingsPath, "{\"TopConnectionCount\":-1,\"ConnectionSortColumn\":99}");
+        await File.WriteAllTextAsync(settingsPath,
+            "{\"TopConnectionCount\":-1,\"ConnectionSortColumn\":99,\"ConnectionBackgroundHours\":5}");
         loaded = await store.LoadAsync();
         Assert.Multiple(() =>
         {
@@ -323,6 +325,7 @@ public sealed class PreferenceStoreTests
             Assert.That(loaded.ConnectionAppsOnly, Is.False);
             Assert.That(loaded.ConnectionPinnedOnly, Is.False);
             Assert.That(loaded.ConnectionTrafficSeconds, Is.EqualTo(300));
+            Assert.That(loaded.ConnectionBackgroundHours, Is.Zero);
             Assert.That(loaded.PinnedConnections, Is.Empty);
         });
     }

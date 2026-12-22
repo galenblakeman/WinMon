@@ -44,6 +44,10 @@ public sealed class BackgroundAppTrafficTests
                     Is.EqualTo(new[] { (@"C:\a.exe", 105L), (@"C:\s.exe", 1L) }),
                     "The same path merges across files, and hours before the range are left out.");
                 Assert.That(read.Period.Hours, Is.EqualTo(1));
+                Assert.That(read.Period.Timeline.Select(hour => (hour.StartUtc.Hour,
+                        string.Join(",", hour.Apps.Select(app => $"{app.Name}:{app.ReceivedBytes}")))),
+                    Is.EqualTo(new[] { (11, "a.exe:5,s.exe:1"), (13, "a.exe:100") }),
+                    "Hours stay in order and separate across files.");
             });
         }
         finally

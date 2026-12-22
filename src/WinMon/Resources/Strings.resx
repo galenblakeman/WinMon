@@ -3131,4 +3131,22 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>An open incident file is delaying cleanup. Capture will continue and cleanup will retry.</value></data>
   <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon MCP approval</value></data>
   <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>Allow WinMon MCP to run {0}? This may share sensitive local data with the connected AI client or save it to disk. Approve only if you requested this action.</value></data>
+  <data name="BackgroundTrafficPeriods" xml:space="preserve"><value>Background</value></data>
+  <data name="BackgroundTrafficTwelveHours" xml:space="preserve"><value>Last 12 hours</value></data>
+  <data name="BackgroundTrafficTitle" xml:space="preserve"><value>Background traffic</value></data>
+  <data name="BackgroundTrafficApp" xml:space="preserve"><value>App</value></data>
+  <data name="BackgroundTrafficHelp" xml:space="preserve"><value>App traffic that background collection recorded, including while WinMon was closed. ≈ marks totals that may be low.</value></data>
+  <data name="BackgroundTrafficTotalsHelp" xml:space="preserve"><value>Traffic of every recorded app in this period, regardless of search or Top.</value></data>
+  <data name="BackgroundTrafficCoverage" xml:space="preserve"><value>Recorded for {0:0}% of this period, including while WinMon was closed. The last few minutes may not be saved yet.</value></data>
+  <data name="BackgroundTrafficIncomplete" xml:space="preserve"><value>≈ Some traffic was missed, so totals may be low.</value></data>
+  <data name="BackgroundTrafficHistoryHelp" xml:space="preserve"><value>Received and sent traffic in hourly bars, or six-hour bars for seven days. Each app has its own scale. A thin line means no traffic. A gap means nothing was recorded.</value></data>
+  <data name="BackgroundTrafficBusiest" xml:space="preserve"><value>Busiest: {0:g} – {1:t}, {2}</value></data>
+  <data name="BackgroundTrafficShareHelp" xml:space="preserve"><value>Share of all background traffic recorded in this period.</value></data>
+  <data name="BackgroundTrafficNoCollection" xml:space="preserve"><value>Background collection isn't installed. Turn it on to record app traffic while WinMon is closed.</value></data>
+  <data name="BackgroundTrafficNoNetwork" xml:space="preserve"><value>Background collection needs the network service to record app traffic.</value></data>
+  <data name="BackgroundTrafficNetworkUpdate" xml:space="preserve"><value>Update the network service to record app traffic in the background.</value></data>
+  <data name="BackgroundTrafficOpenSettings" xml:space="preserve"><value>Open settings</value></data>
+  <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Reading background traffic…</value></data>
+  <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Background traffic couldn't be read.</value></data>
+  <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>No matching apps.</value></data>
 </root>

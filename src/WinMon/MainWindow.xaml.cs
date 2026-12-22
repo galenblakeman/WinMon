@@ -997,6 +997,7 @@ public partial class MainWindow
             _hotkey?.Unregister();
             var saved = dialog.ShowDialog();
             _lastSettingsSection = dialog.Section;
+            _backgroundTrafficReadAt = null;
             if (saved != true || dialog.Result is not { } result || IsClosing) return;
             SettingsMenuItem.IsEnabled = false;
             UpdateActivityTopAvailability();

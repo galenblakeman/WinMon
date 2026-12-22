@@ -3107,4 +3107,22 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Eine geöffnete Vorfallsdatei verzögert die Bereinigung. Die Aufzeichnung läuft weiter und die Bereinigung wird erneut versucht.</value></data>
   <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon-MCP-Genehmigung</value></data>
   <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>WinMon MCP erlauben, {0} auszuführen? Dabei können vertrauliche lokale Daten an den verbundenen KI-Client weitergegeben oder auf dem Datenträger gespeichert werden. Genehmigen Sie dies nur, wenn Sie die Aktion angefordert haben.</value></data>
+  <data name="BackgroundTrafficPeriods" xml:space="preserve"><value>Hintergrund</value></data>
+  <data name="BackgroundTrafficTwelveHours" xml:space="preserve"><value>Letzte 12 Stunden</value></data>
+  <data name="BackgroundTrafficTitle" xml:space="preserve"><value>Hintergrundverkehr</value></data>
+  <data name="BackgroundTrafficApp" xml:space="preserve"><value>App</value></data>
+  <data name="BackgroundTrafficHelp" xml:space="preserve"><value>App-Datenverkehr, den die Hintergrunderfassung aufgezeichnet hat, auch während WinMon geschlossen war. ≈ kennzeichnet Summen, die zu niedrig sein können.</value></data>
+  <data name="BackgroundTrafficTotalsHelp" xml:space="preserve"><value>Datenverkehr aller erfassten Apps in diesem Zeitraum, unabhängig von Suche oder Top.</value></data>
+  <data name="BackgroundTrafficCoverage" xml:space="preserve"><value>Für {0:0}% dieses Zeitraums erfasst, auch während WinMon geschlossen war. Die letzten Minuten sind möglicherweise noch nicht gespeichert.</value></data>
+  <data name="BackgroundTrafficIncomplete" xml:space="preserve"><value>≈ Ein Teil des Datenverkehrs wurde nicht erfasst, daher können die Summen zu niedrig sein.</value></data>
+  <data name="BackgroundTrafficHistoryHelp" xml:space="preserve"><value>Empfangener und gesendeter Datenverkehr in Stundenbalken, bei sieben Tagen in Sechs-Stunden-Balken. Jede App hat eine eigene Skala. Eine dünne Linie bedeutet keinen Datenverkehr. Eine Lücke bedeutet, dass nichts erfasst wurde.</value></data>
+  <data name="BackgroundTrafficBusiest" xml:space="preserve"><value>Höchste Aktivität: {0:g} – {1:t}, {2}</value></data>
+  <data name="BackgroundTrafficShareHelp" xml:space="preserve"><value>Anteil am gesamten in diesem Zeitraum erfassten Hintergrundverkehr.</value></data>
+  <data name="BackgroundTrafficNoCollection" xml:space="preserve"><value>Die Hintergrunderfassung ist nicht installiert. Aktivieren Sie sie, um App-Datenverkehr zu erfassen, während WinMon geschlossen ist.</value></data>
+  <data name="BackgroundTrafficNoNetwork" xml:space="preserve"><value>Die Hintergrunderfassung benötigt den Netzwerkdienst, um App-Datenverkehr zu erfassen.</value></data>
+  <data name="BackgroundTrafficNetworkUpdate" xml:space="preserve"><value>Aktualisieren Sie den Netzwerkdienst, um App-Datenverkehr im Hintergrund zu erfassen.</value></data>
+  <data name="BackgroundTrafficOpenSettings" xml:space="preserve"><value>Einstellungen öffnen</value></data>
+  <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Hintergrundverkehr wird gelesen…</value></data>
+  <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Der Hintergrundverkehr konnte nicht gelesen werden.</value></data>
+  <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>Keine passenden Apps.</value></data>
 </root>

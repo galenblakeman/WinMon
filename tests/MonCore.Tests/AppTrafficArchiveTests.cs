@@ -27,6 +27,8 @@ public sealed class AppTrafficArchiveTests
             Assert.That(hours[0].ObservedSeconds, Is.EqualTo(4));
             Assert.That(hours[1].Incomplete, Is.True);
             Assert.That(period.Hours, Is.EqualTo(2), "The empty hour between them stays unobserved.");
+            Assert.That(period.Timeline.Select(hour => hour.StartUtc), Is.EqualTo(new[] { Start, Start.AddHours(2) }));
+            Assert.That(period.Timeline[1].Apps.Single(), Is.EqualTo(App(@"C:\b.exe", 7, 1)));
             Assert.That(period.IncompleteHours, Is.EqualTo(1));
             Assert.That(period.ObservedSeconds, Is.EqualTo(6));
             Assert.That(period.Apps.Select(app => app.Key), Is.EqualTo(new[] { @"C:\a.exe", @"C:\b.exe" }));
