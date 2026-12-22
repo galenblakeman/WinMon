@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Net;
 
 namespace MonCore.Monitoring;
@@ -14,11 +15,13 @@ public sealed record NetworkProbeReading(string Target, NetworkProbeOutcome Outc
 {
     public const int MaximumTargets = 3;
 
+    private static readonly SearchValues<char> TargetCharacters =
+        SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.:%");
+
     public static bool IsValidTarget(string? target)
     {
-        return target is { Length: > 0 and <= 253 } &&
-               target.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '.' or ':' or '%') &&
-               (IPAddress.TryParse(target, out _) || Uri.CheckHostName(target) == UriHostNameType.Dns);
+        return target is { Length: > 0 and <= 253 } && !target.AsSpan().ContainsAnyExcept(TargetCharacters) &&
+               (IPAddress.IsValid(target) || Uri.CheckHostName(target) == UriHostNameType.Dns);
     }
 
     internal bool IsValid()

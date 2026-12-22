@@ -539,15 +539,26 @@ public sealed class ResourceTrendArchive
             bucket.Values is null || bucket.Values.Count > MetricCount)
             throw new InvalidDataException("Invalid resource trend bucket.");
         if (ResourceTrendSnapshotEncoding.IsValidated(bucket)) return;
-        foreach (var pair in bucket.Values)
-            ValidateValue(pair.Key, pair.Value, bucket.StartUtc.UtcTicks);
-        if (bucket.NetworkProbes is { } probes && (probes.Length > NetworkProbeMinute.MaximumTargetsPerMinute ||
-                                                   probes.Any(probe => probe is null || !probe.IsValid()) ||
-                                                   probes.Select(probe => probe.Target)
-                                                       .Distinct(StringComparer.OrdinalIgnoreCase).Count() !=
-                                                   probes.Length))
+        if (!ResourceTrendSnapshotEncoding.AreValuesValidated(bucket))
+            foreach (var pair in bucket.Values)
+                ValidateValue(pair.Key, pair.Value, bucket.StartUtc.UtcTicks);
+        if (bucket.NetworkProbes is { } probes && !ValidProbes(probes))
             throw new InvalidDataException("Invalid network probe trends.");
         ResourceTrendSnapshotEncoding.MarkValidated(bucket);
+    }
+
+    // Probed minutes are checked on every save; this runs without allocating.
+    private static bool ValidProbes(NetworkProbeMinute[] probes)
+    {
+        if (probes.Length > NetworkProbeMinute.MaximumTargetsPerMinute) return false;
+        for (var i = 0; i < probes.Length; i++)
+        {
+            if (probes[i] is not { } probe || !probe.IsValid()) return false;
+            for (var j = 0; j < i; j++)
+                if (string.Equals(probes[j].Target, probe.Target, StringComparison.OrdinalIgnoreCase)) return false;
+        }
+
+        return true;
     }
 
     private static void ValidateValue(ResourceTrendMetric metric, ResourceTrendValue value, long minute)

@@ -62,6 +62,44 @@ public sealed class ResourceTrendSnapshotTests
         Assert.That(second.Buckets[0].NetworkProbes![0].Replies, Is.EqualTo(1));
     }
 
+    [Test]
+    public async Task SavingStillChecksTheProbesOfAMinuteWhoseValuesWereAlreadyChecked()
+    {
+        var archive = new ResourceTrendArchive();
+        archive.Add(Reading(1, 10) with { Resources = new() { NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 12) } });
+        var path = Path.Combine(Path.GetTempPath(), $"winmon-trend-{Guid.NewGuid():N}.json.gz");
+        try
+        {
+            await ResourceTrendArchive.SaveAsync(path, archive.Snapshot());
+            var duplicate = archive.Snapshot();
+            duplicate.Buckets[0] = duplicate.Buckets[0] with
+            {
+                NetworkProbes = [.. duplicate.Buckets[0].NetworkProbes!, new("ROUTER.example", 1, 0, 0, 0, null)]
+            };
+            var invalid = archive.Snapshot();
+            invalid.Buckets[0].NetworkProbes![0] = new("bad target", 1, 0, 0, 0, null);
+
+            Assert.ThrowsAsync<InvalidDataException>(() => ResourceTrendArchive.SaveAsync(path, duplicate));
+            Assert.ThrowsAsync<InvalidDataException>(() => ResourceTrendArchive.SaveAsync(path, invalid));
+            Assert.That((await ResourceTrendArchive.LoadAsync(path)).Snapshot().Buckets[0].NetworkProbes![0].Target,
+                Is.EqualTo("router.example"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [TestCase("192.168.1.1", true)]
+    [TestCase("fe80::1%12", true)]
+    [TestCase("router.example", true)]
+    [TestCase("", false)]
+    [TestCase("bad target", false)]
+    [TestCase("under_score.example", false)]
+    [TestCase("1.2.3.4/24", false)]
+    public void ProbeTargetsAcceptAddressesAndHostNamesOnly(string target, bool valid) =>
+        Assert.That(NetworkProbeReading.IsValidTarget(target), Is.EqualTo(valid));
+
     private static MonitorSample Reading(int second, double cpu) => new(Start.AddSeconds(second), cpu, [], 0)
     {
         IntervalSeconds = 1,

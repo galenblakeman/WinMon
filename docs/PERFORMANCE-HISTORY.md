@@ -1,5 +1,18 @@
 # WinMon performance history
 
+## Fewer allocations in the trend save (December 21, 2026)
+
+After the snapshot change above, the background resource-trend save still allocated about 6 MiB per minute on the host's archive. An allocation trace put most of it in validation rather than JSON: each save re-validated every minute that carries network probes, because those minutes are published as fresh copies. That boxed a dictionary enumerator per minute, ran LINQ `Distinct` over probe targets, and parsed every probe target into an `IPAddress`. A copy now reuses the validation of the immutable values it shares with its cached minute (still checked against the minute's start time). Its probes are still validated on every save, by a loop that does not allocate: duplicate targets are compared directly, the character check uses `SearchValues`, and addresses are checked with `IPAddress.IsValid`.
+
+Release probe on copies of the host's `resource-trends.json.gz` (7,510 minutes, 7,509 with probes), three alternating runs of each build, three saves per run:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Allocated per save | 5.7–6.0 MiB | 3.0 MiB |
+| Save time (median of 9) | 626 ms | 604 ms |
+
+Not changed: about 2–3 MiB per save remains, mostly System.Text.Json's per-call write stacks for the probed minutes, which cannot reuse cached bucket JSON. Removing it would mean hand-writing the bucket JSON or caching each minute's encoded values, about 24 MB on this archive.
+
 ## Cached trend minutes with network probes (December 21, 2026)
 
 The resource-trend checkpoint takes a `ResourceTrendArchive.Snapshot` on the UI thread once a minute. On the host's 7-day archive it allocated 20.9 MiB and took 11–16 ms per snapshot, which matches the 22–35 ms subscriber time the host performance log showed on the tick before each history save. With **Network probes** on, 7,509 of the 7,510 retained minutes carry probe results, and a minute with probe results was rebuilt on every snapshot so callers would not share its mutable probe array. Each snapshot therefore rebuilt all 157,767 metric values. A minute now caches its immutable values; a probed minute returns a copy of that cached bucket with a new probe array.
