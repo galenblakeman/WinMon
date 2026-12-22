@@ -576,6 +576,9 @@ public static partial class Strings
     public static string ChartSmallMultiples => Get(nameof(ChartSmallMultiples));
     public static string ChartSmallMultiplesHelp => Get(nameof(ChartSmallMultiplesHelp));
     public static string ChartTimeRange => Get(nameof(ChartTimeRange));
+    public static string ChartTopProcesses => Get(nameof(ChartTopProcesses));
+    public static string ChartTopProcessesEmpty => Get(nameof(ChartTopProcessesEmpty));
+    public static string ChartTopProcessesHelp => Get(nameof(ChartTopProcessesHelp));
     public static string ChartTypes => Get(nameof(ChartTypes));
     public static string ChartViewShortcut => Get(nameof(ChartViewShortcut));
     public static string CheckForUpdates => Get(nameof(CheckForUpdates));

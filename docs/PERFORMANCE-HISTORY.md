@@ -1,5 +1,26 @@
 # WinMon performance history
 
+## Top processes chart (December 21, 2026)
+
+`tools/WinMon.Performance` compared `e7ffa4a7` with the Top processes branch, alternating three Release runs of each on the same machine and taking the median of the per-run medians. The change touches existing views only through one property set and one chart-type check per refresh. Every existing scenario matched or beat the baseline within run-to-run noise, and every pixel hash matched.
+
+| Scenario | Before ms | After ms | Before KB/frame | After KB/frame |
+| --- | ---: | ---: | ---: | ---: |
+| live-frame | 4.203 | 4.134 | 535.5 | 535.5 |
+| grouped-live-frame | 5.231 | 5.058 | 507.8 | 507.9 |
+| pinned-selected-grouped-live-frame | 6.297 | 5.961 | 680.1 | 680.3 |
+| logical-processors-pinned-selected-live-frame | 4.746 | 4.560 | 1,008.8 | 1,009.0 |
+| cpu-guides-overlay-render | 2.193 | 2.112 | 24.3 | 24.6 |
+
+The new `top-processes-*-render` cases render Top processes and Overlay at 800×240 over the same synthetic history, with 120 processes from 40 executables per sample (median of three runs):
+
+| Window | Overlay ms | Top processes ms | Overlay KB | Top processes KB |
+| --- | ---: | ---: | ---: | ---: |
+| 2 minutes | 0.80 | 5.67 | 18.3 | 77.5 |
+| 60 minutes | 1.90 | 18.15 | 243.4 | 222.3 |
+
+These times include `RenderTargetBitmap`'s software rasterization. A one-off run without it measured the UI-thread work alone, ranking and drawing instructions: 0.20 ms against 0.06 ms for Overlay at 2 minutes, and 1.37 ms against 0.52 ms at 60 minutes. Most of the difference is rasterizing six translucent filled bands, which the app does on the WPF render thread. That thread was not measured, so a machine without GPU composition may spend more there.
+
 ## Presized Connections lookups (December 21, 2026)
 
 A 30-minute host performance log put the Connections tab at about 2.1 MiB/s allocated and 84–96 ms of GC pause a minute, against 0.8 MiB/s for the Startup apps tab. An allocation trace of `--connections-scale 600` showed most of the Connections refresh allocating in per-refresh dictionaries indexed by process lifetime: the owner and network-owner indexes and network readings in `ConnectionQuery`, and the totals and baseline in `ConnectionTrafficTotals`. Each grew from empty, reallocating several times. They are now created at the size of the lists they index.

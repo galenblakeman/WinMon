@@ -276,7 +276,9 @@ public sealed partial class CpuGraph
         if (SampleDescription is { } describe) return describe(sample);
         return ChartType == ResourceChartType.Temperature
             ? DescribeTemperatureSample(sample)
-            : DescribeSample(sample) +
+            : ChartType == ResourceChartType.TopProcesses
+                ? DescribeTopProcessesSample(sample)
+                : DescribeSample(sample) +
               (FocusTemperatureDescription(sample) is { } temperature ? "\n" + temperature : "");
     }
 

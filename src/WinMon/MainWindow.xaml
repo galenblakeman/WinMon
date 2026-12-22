@@ -134,6 +134,10 @@
                 <TextBlock Text="{Binding [ChartLogicalProcessorsHelp], Source={x:Static resources:Strings.Text}}" />
             </StackPanel></Border>
             <Border><StackPanel>
+                <TextBlock Style="{StaticResource ChartHelpHeading}" Text="{Binding [ChartTopProcesses], Source={x:Static resources:Strings.Text}}" />
+                <TextBlock Text="{Binding [ChartTopProcessesHelp], Source={x:Static resources:Strings.Text}}" />
+            </StackPanel></Border>
+            <Border><StackPanel>
                 <TextBlock Style="{StaticResource ChartHelpHeading}" Text="{Binding [DetailTemperature], Source={x:Static resources:Strings.Text}}" />
                 <TextBlock Text="{Binding [TemperatureChartHelp], Source={x:Static resources:Strings.Text}}" />
             </StackPanel></Border>

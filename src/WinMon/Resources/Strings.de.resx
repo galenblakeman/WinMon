@@ -1684,6 +1684,9 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="ChartSmallMultiplesHelp" xml:space="preserve"><value>Jede sichtbare Ressource erhält ein eigenes, zeitlich ausgerichtetes Diagramm.</value></data>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>Starke Farben zeigen Zeiträume mit höherer Aktivität.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>Ein eigenes CPU-Diagramm für jeden logischen Prozessor (0–100 %).</value></data>
+  <data name="ChartTopProcesses" xml:space="preserve"><value>Top-Prozesse</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>Die fünf aktivsten Apps gestapelt im Zeitverlauf, sortiert nach der Prozesssortierung: CPU, Arbeitsspeicher, E/A oder GPU.</value></data>
+  <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>Keine Prozessaktivität in diesem Zeitraum</value></data>
   <data name="ChartFocusHelp" xml:space="preserve"><value>Eine Ressource vergrößern und die anderen in kleineren Kontextdiagrammen behalten.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>Laufende Prozesse nach CPU, Arbeitsspeicher, GPU und E/A vergleichen. Prozesse suchen, gruppieren oder anheften, um hohe Auslastung zu verfolgen.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Status und Ressourcennutzung von Windows-Diensten samt Host- und Arbeitsprozessen prüfen. Verfügbare aktuelle Dienste starten, beenden oder neu starten.</value></data>

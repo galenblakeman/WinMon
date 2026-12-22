@@ -1675,6 +1675,9 @@ Windows 健康状态：{2}</value>
   <data name="ChartSmallMultiplesHelp" xml:space="preserve"><value>为每个可见资源显示时间轴对齐的独立图表。</value></data>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>通过颜色强度找出繁忙时段；颜色越浓，活动越多。</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>为每个逻辑处理器显示独立的 CPU 图表（0–100%）。</value></data>
+  <data name="ChartTopProcesses" xml:space="preserve"><value>最活跃的进程</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>按时间堆叠显示最繁忙的五个应用，排名遵循进程排序：CPU、内存、I/O 或 GPU。</value></data>
+  <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>此时间范围内没有进程活动</value></data>
   <data name="ChartFocusHelp" xml:space="preserve"><value>放大一个资源，同时用较小的图表显示其他资源作为参考。</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>按 CPU、内存、GPU 和 I/O 比较正在运行的进程。搜索、分组或固定进程以跟踪繁忙的进程。</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>查看 Windows 服务的状态和资源使用情况，包括宿主进程和工作进程。在允许时启动、停止或重启当前服务。</value></data>

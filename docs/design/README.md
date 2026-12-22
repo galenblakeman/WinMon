@@ -248,6 +248,8 @@ This folder contains the current layout reference, feature design notes and edit
 
 - [Logical processor charts](LOGICAL-PROCESSORS.md) adds a CPU history grid to the chart selector.
 
+- [Top processes chart](TOP-PROCESSES-CHART.md) stacks the five busiest apps over the chart range.
+
 - [Full-width headers](FULL-WIDTH-HEADERS.md) preserves section header edges when the window is shorter than its content.
 
 - [Monitor position recovery](MONITOR-POSITION-RECOVERY.md), which preserves the chosen monitor across sleep and display reconnection

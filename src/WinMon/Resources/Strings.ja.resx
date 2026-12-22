@@ -1675,6 +1675,9 @@ Windows の正常性状態: {2}</value>
   <data name="ChartSmallMultiplesHelp" xml:space="preserve"><value>表示中の各リソースを時間軸の揃った個別のグラフで表示します。</value></data>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>色が濃いほど使用量が多く、負荷の高い時間帯がわかります。</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>論理プロセッサごとにCPUグラフを表示します（0～100%）。</value></data>
+  <data name="ChartTopProcesses" xml:space="preserve"><value>上位のプロセス</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>最も負荷の高い5つのアプリを時間の経過に沿って積み上げて表示します。順位はプロセスの並べ替え（CPU、メモリ、I/O、GPU）に従います。</value></data>
+  <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>この期間にプロセスの活動はありません</value></data>
   <data name="ChartFocusHelp" xml:space="preserve"><value>1つのリソースを拡大し、他のリソースを小さなグラフで表示します。</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>実行中のプロセスをCPU、メモリ、GPU、I/Oで比較します。検索、グループ化、ピン留めで負荷の高いプロセスを追跡できます。</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Windowsサービスの状態と、ホストおよびワーカープロセスを含むリソース使用量を確認します。操作可能な現在のサービスを開始、停止、再起動できます。</value></data>

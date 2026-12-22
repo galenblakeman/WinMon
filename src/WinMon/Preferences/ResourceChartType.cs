@@ -8,5 +8,6 @@ public enum ResourceChartType
     Heatmap,
     Focus,
     LogicalProcessors,
-    Temperature
+    Temperature,
+    TopProcesses
 }

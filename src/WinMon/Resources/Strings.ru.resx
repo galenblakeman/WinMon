@@ -1675,6 +1675,9 @@ GPU {11} · {12}
   <data name="ChartSmallMultiplesHelp" xml:space="preserve"><value>Каждый видимый ресурс показан на отдельном графике с общей шкалой времени.</value></data>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>Более насыщенный цвет означает более высокую активность.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>Отдельный график CPU для каждого логического процессора (0–100%).</value></data>
+  <data name="ChartTopProcesses" xml:space="preserve"><value>Самые активные процессы</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>Пять самых активных приложений, сложенные по времени, в порядке сортировки процессов: CPU, память, ввод-вывод или GPU.</value></data>
+  <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>Нет активности процессов за этот период</value></data>
   <data name="ChartFocusHelp" xml:space="preserve"><value>Увеличьте один ресурс, сохранив остальные на небольших графиках для сравнения.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>Сравнивайте запущенные процессы по CPU, памяти, GPU и вводу-выводу. Ищите, группируйте или закрепляйте процессы для отслеживания нагрузки.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Проверяйте состояние и ресурсы служб Windows, включая хост-процессы и рабочие процессы. Запускайте, останавливайте или перезапускайте текущие службы, когда это разрешено.</value></data>

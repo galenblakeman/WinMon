@@ -320,6 +320,7 @@ internal static partial class Program
         var usagePixels = Pixels(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0]))!,
             Path.GetFileNameWithoutExtension(args[0]) + "-usage.png"));
         MeasureChartRenders(args[0], anchor, thread, cyclesPerMs, results);
+        MeasureTopProcessesRenders(anchor, thread, cyclesPerMs, results);
         var report = new
         {
             LoggingEnabled = diagnosticLog is not null,
@@ -730,6 +731,43 @@ internal static partial class Program
                 encoder.Save(stream);
             }
             return PixelHash(bitmap);
+        }
+    }
+
+    /// <summary>Top processes against Overlay on the same synthetic history: 120 processes from 40 executables per
+    /// sample, rendered at 800x240 over two minutes and an hour. Grouped values stay cached between frames, as live.</summary>
+    private static void MeasureTopProcessesRenders(DateTimeOffset anchor, nint thread, double cyclesPerMs,
+        List<object> results)
+    {
+        const int width = 800, height = 240;
+        var samples = Enumerable.Range(0, 3600).Select(index => new MonitorSample(anchor.AddSeconds(index), 40,
+            [.. Enumerable.Range(0, 120).Select(process => new ProcessUsage(4 * (process + 1), 1000 + process,
+                $"app{process % 40}.exe", (process * 7 + index) % 13 * 0.25) { PrivateBytes = 1_000_000UL * (ulong)(process + 1) })],
+            0, MonotonicTimestamp: (100 + index) * Stopwatch.Frequency)).ToArray();
+        foreach (var (mode, seconds, name) in new[]
+                 {
+                     (ResourceChartType.Overlay, 120, "overlay-120s-render"),
+                     (ResourceChartType.TopProcesses, 120, "top-processes-120s-render"),
+                     (ResourceChartType.Overlay, 3600, "overlay-3600s-render"),
+                     (ResourceChartType.TopProcesses, 3600, "top-processes-3600s-render")
+                 })
+        {
+            var graph = new WinMon.Controls.CpuGraph { ShowGrid = true, ChartType = mode, VisibleMetrics = 1 };
+            graph.Resources["PlotSurface"] = Brushes.Black;
+            graph.Resources["Line"] = Brushes.CornflowerBlue;
+            graph.Resources["Muted"] = Brushes.White;
+            graph.Measure(new Size(width, height));
+            graph.Arrange(new Rect(0, 0, width, height));
+            var (times, allocations) = MeasureFrames(_ => Timed(thread, () =>
+            {
+                graph.SetData(samples, seconds, null);
+                graph.UpdateLayout();
+                new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32).Render(graph);
+            }), cyclesPerMs);
+            if (mode == ResourceChartType.TopProcesses && graph.TopProcessNames.Any(n => n is null))
+                throw new InvalidOperationException("The Top processes benchmark requires five ranked groups.");
+            results.Add(new { Name = name, MedianMilliseconds = Median(times), MedianAllocatedBytes = Median(allocations),
+                MillisecondsPerFrame = times, AllocatedBytesPerFrame = allocations });
         }
     }
 

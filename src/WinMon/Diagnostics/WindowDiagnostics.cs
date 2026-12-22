@@ -215,7 +215,7 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         if (window.Session.History.Samples.Count < 3)
             throw new InvalidOperationException("Native chart samples did not arrive.");
         if (window.ChartTypeSelector.Items.OfType<ComboBoxItem>().Count() !=
-            (window.Preferences.TemperatureChartsEnabled ? 10 : 9) ||
+            (window.Preferences.TemperatureChartsEnabled ? 11 : 10) ||
             window.ChartTypeSelector.Items.OfType<Separator>().Count() != 1)
             throw new InvalidOperationException("The combined chart menu has the wrong choices.");
     }
