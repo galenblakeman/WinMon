@@ -77,6 +77,9 @@ internal sealed partial class DiagnosticTools
                 return ProjectIncidentPoint(observation, recording.Metric, first + index, top);
             }).ToArray();
             var savedEvents = recording.WindowsEvents;
+            // A log that was read is Unknown only when it hit the event cap; otherwise the recorder read no logs.
+            var eventsCollected = savedEvents.LimitReached || savedEvents.Events.Count > 0 ||
+                                  savedEvents.Coverage.Any(row => row.Status != IncidentEventCoverageStatus.Unknown);
             var eventPage = savedEvents with
             {
                 Events = savedEvents.Events.Skip(eventOffset).Take(eventLimit).ToArray()
@@ -96,7 +99,8 @@ internal sealed partial class DiagnosticTools
                 recording.SelectedIndex >= 0 ? Utc(observations[recording.SelectedIndex]) : null,
                 first, points,
                 savedEvents.Coverage
-                    .Select(coverage => new SavedEventCoverage(coverage.Log, coverage.Status.ToString())).ToArray(),
+                    .Select(coverage => new SavedEventCoverage(coverage.Log,
+                        eventsCollected ? coverage.Status.ToString() : "NotCollected")).ToArray(),
                 savedEvents.LimitReached, savedEvents.Events.Count, eventOffset, events,
                 recording.DiskTrace is { } trace ? ProjectDiskTrace(trace) : null);
             return Historical(observations.Length > 0 || savedEvents.Events.Count > 0 ? "ok" : "notObserved", result,

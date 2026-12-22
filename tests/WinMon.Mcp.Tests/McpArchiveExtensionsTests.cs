@@ -244,6 +244,9 @@ public sealed class McpArchiveExtensionsTests
             Assert.That(reply.GetRawText(), Does.Not.Contain(_folder).And.Not.Contain("private-secret"));
             Assert.That(File.Exists(file), Is.True);
         });
+        var bundle = Json(await harness.Tools.ReadIncidentBundle(file)).GetProperty("data");
+        Assert.That(bundle.GetProperty("eventCoverage").EnumerateArray().Select(row => row.GetProperty("status").GetString()),
+            Is.All.EqualTo("NotCollected"));
         var saved = IncidentRecording.Load(file);
         Assert.That(saved.Observations, Has.Length.EqualTo(1));
         Assert.That(saved.SelectedIndex, Is.Zero);

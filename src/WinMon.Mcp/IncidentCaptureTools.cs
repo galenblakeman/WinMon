@@ -11,7 +11,7 @@ internal sealed partial class DiagnosticTools
 
     [McpServerTool(Name = "record_incident", ReadOnly = false, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
-    [Description("Opt-in recording to a new local .wmincident file. Untriggered capture lasts at most 300 seconds. A triggered request can wait up to 3600 seconds for one resource, process, application or service threshold, then records a short follow-up. Requires an explicit output path, never overwrites, and does not enable desktop capture rules. The saved bundle may contain process names and paths; the response omits them.")]
+    [Description("Opt-in recording to a new local .wmincident file. Untriggered capture lasts at most 300 seconds. A triggered request can wait up to 3600 seconds for one resource, process, application or service threshold, then records a short follow-up. Requires an explicit output path, never overwrites, and does not enable desktop capture rules. Windows events are not collected; use get_system_events or list_crashes for the same period. The saved bundle may contain process names and paths; the response omits them.")]
     public async Task<CallToolResult> RecordIncident(
         [Description("Explicit absolute local path for a new .wmincident file. Parent folder must exist.")]
         string filePath,
