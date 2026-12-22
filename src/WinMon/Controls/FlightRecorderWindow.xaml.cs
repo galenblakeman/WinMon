@@ -816,26 +816,8 @@ internal partial class FlightRecorderWindow : Window
         };
     }
 
-    private string TrendValue(double value)
-    {
-        return ResourceTrendArchive.IsTemperature(SelectedTrendMetric)
-            ? GaugeReadoutText.Temperature(value, TemperatureUnit)
-            : SelectedTrendMetric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited
-                ? value > 0 ? Strings.SettingsOn : Strings.SettingsOff
-                : SelectedTrendMetric switch
-                {
-                    ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
-                    ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
-                    ResourceTrendMetric.CpuFanRpm => Strings.Format(Strings.TemperatureFanRpmValue, value),
-                    ResourceTrendMetric.PrimaryDiskLatency or ResourceTrendMetric.SecondaryDiskLatency =>
-                        CaptureReportText.Latency(value),
-                    ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
-                        ResourceTrendMetric.PrimaryDiskWrite or ResourceTrendMetric.SecondaryDiskRead
-                        or ResourceTrendMetric.SecondaryDiskWrite =>
-                        TableMetricText.IoRate(value),
-                    _ => value.ToString("F1", CultureInfo.CurrentCulture) + "%"
-                };
-    }
+    private string TrendValue(double value) =>
+        ResourceTrendGraph.FormatValue(SelectedTrendMetric, value, TemperatureUnit, "F1");
 
     private string TrendBreakText(ResourceTrendBreak? value)
     {

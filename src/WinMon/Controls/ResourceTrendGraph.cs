@@ -374,11 +374,21 @@ internal sealed class ResourceTrendGraph : FrameworkElement
 
     private string FormatValue(double value)
     {
-        return ResourceTrendArchive.IsTemperature(_metric)
-            ? GaugeReadoutText.Temperature(value, TemperatureUnit)
-            : _metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited
-                ? value == 0 ? Strings.SettingsOff : value == 1 ? Strings.SettingsOn : ""
-                : _metric switch
+        // An on/off axis labels only its two ends.
+        return _metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited &&
+               value is not (0 or 1)
+            ? ""
+            : FormatValue(_metric, value, TemperatureUnit, "F0");
+    }
+
+    internal static string FormatValue(ResourceTrendMetric metric, double value, TemperatureUnit unit,
+        string percentFormat)
+    {
+        return ResourceTrendArchive.IsTemperature(metric)
+            ? GaugeReadoutText.Temperature(value, unit)
+            : metric is ResourceTrendMetric.CpuPerformanceLimited or ResourceTrendMetric.GpuThermalLimited
+                ? value > 0 ? Strings.SettingsOn : Strings.SettingsOff
+                : metric switch
                 {
                     ResourceTrendMetric.MemoryBytes => TableMetricText.Memory((ulong)value),
                     ResourceTrendMetric.PagingReadsPerSecond => SnapshotText.PerSecond(value),
@@ -388,7 +398,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
                     ResourceTrendMetric.Receive or ResourceTrendMetric.Send or ResourceTrendMetric.PrimaryDiskRead or
                         ResourceTrendMetric.PrimaryDiskWrite or ResourceTrendMetric.SecondaryDiskRead
                         or ResourceTrendMetric.SecondaryDiskWrite => TableMetricText.IoRate(value),
-                    _ => value.ToString("F0", CultureInfo.CurrentCulture) + "%"
+                    _ => value.ToString(percentFormat, CultureInfo.CurrentCulture) + "%"
                 };
     }
 
