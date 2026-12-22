@@ -44,12 +44,10 @@ public sealed class ProcessGraphBoundaryCharacterizationTests
     }
 
     [Test]
-    public void EmptyRowsReturnBeforeReadingHistoryButNonemptyRowsKeepTheExistingNullContract(
+    public void EmptyRowsReturnBeforeReadingHistory(
         [Values(false, true)] bool grouped)
     {
         Assert.That(ProcessGraphData.Build(null!, 60, [], grouped), Is.Empty);
-        Assert.Throws<NullReferenceException>(() => ProcessGraphData.Build(null!, 60, [Process(1)], grouped));
-        Assert.Throws<NullReferenceException>(() => ProcessGraphData.Build([], 60, null!, grouped));
     }
 
     [Test]

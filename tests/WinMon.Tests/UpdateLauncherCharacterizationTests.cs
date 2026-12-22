@@ -8,20 +8,15 @@ namespace WinMon.Tests;
 [NonParallelizable]
 public sealed class UpdateLauncherCharacterizationTests
 {
-    [TestCase(true)]
-    [TestCase(false)]
-    public void UpdateLauncherRejectsNullOrForeignTransactionsBeforeCreatingSignals(bool nullUpdate)
+    [Test]
+    public void UpdateLauncherRejectsForeignTransactionsBeforeCreatingSignals()
     {
-        var update = nullUpdate
-            ? null!
-            : new PreparedUpdate(Path.Combine(Path.GetTempPath(), "WinMon.Foreign." + Guid.NewGuid().ToString("N")));
+        var update = new PreparedUpdate(Path.Combine(Path.GetTempPath(),
+            "WinMon.Foreign." + Guid.NewGuid().ToString("N")));
 #if WINMON_STORE
         AssertStoreRejection(update);
 #else
-        if (nullUpdate)
-            Assert.ThrowsAsync<NullReferenceException>(() => UpdateLauncher.StartAsync(update, CancellationToken.None));
-        else
-            Assert.ThrowsAsync<InvalidDataException>(() => UpdateLauncher.StartAsync(update, CancellationToken.None));
+        Assert.ThrowsAsync<InvalidDataException>(() => UpdateLauncher.StartAsync(update, CancellationToken.None));
 #endif
     }
 

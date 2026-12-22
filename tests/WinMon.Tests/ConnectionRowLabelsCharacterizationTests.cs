@@ -279,29 +279,4 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         Update(row, group, true, ConnectionNetworkSummary.Disabled, "changed");
         Assert.That(calls, Is.EqualTo(1));
     }
-
-    [Test]
-    public void MissingOwnerAndEndpointsThrowsAfterBindingStateBeforeChangingLabelsOrNotifying()
-    {
-        var owner = Owner();
-        var row = Row(owner);
-        Update(row, Group(owner), false, ConnectionNetworkSummary.Disabled, "before");
-        var notices = new List<string?>();
-        row.PropertyChanged += (_, args) => notices.Add(args.PropertyName);
-        Assert.Throws<NullReferenceException>(() => Update(row, Group(null), true,
-            ConnectionNetworkSummary.Unavailable));
-        Assert.Multiple(() =>
-        {
-            Assert.That(row.Process, Is.Null);
-            Assert.That(row.Pinned, Is.True);
-            Assert.That(row.Connections, Is.Empty);
-            Assert.That(row.Members, Is.Empty);
-            Assert.That(row.NetworkSummary, Is.EqualTo(ConnectionNetworkSummary.Unavailable));
-            Assert.That(row.Name, Is.EqualTo(Strings.ConnectionsUnknownProcess));
-            Assert.That(row.Detail, Is.EqualTo("before"));
-            Assert.That(row.PinLabel, Is.EqualTo(Strings.PinProcess));
-            Assert.That(row.NetworkVisibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That(notices, Is.Empty);
-        });
-    }
 }

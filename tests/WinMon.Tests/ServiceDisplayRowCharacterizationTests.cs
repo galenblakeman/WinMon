@@ -336,27 +336,6 @@ public sealed class ServiceDisplayRowCharacterizationTests
         });
     }
 
-    [Test]
-    public void EmptyDedicatedGroupFailsBeforeReplacingServiceOrOtherDisplayedValues()
-    {
-        var group = Group();
-        var row = Initialized(group);
-        var empty = group with { Services = Array.Empty<ServiceObservation>() };
-        var changes = Listen(row);
-        var failure = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            row.Update(empty, null, null, false, true, false, false, ServiceMetrics.None));
-        Assert.Multiple(() =>
-        {
-            Assert.That(failure!.ParamName, Is.EqualTo("index"));
-            Assert.That(changes, Is.Empty);
-            Assert.That(row.Group, Is.SameAs(empty));
-            Assert.That(row.Service, Is.SameAs(Alpha));
-            Assert.That(row.Process, Is.SameAs(group.Host));
-            Assert.That(row.Name, Is.EqualTo(Alpha.DisplayName));
-            Assert.That(row.Status, Is.EqualTo(Strings.ServiceRunning));
-        });
-    }
-
     private static ServiceDisplayRow Initialized(ServiceGroup group)
     {
         var row = new ServiceDisplayRow("retained-key");

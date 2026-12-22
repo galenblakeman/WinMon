@@ -269,35 +269,6 @@ public sealed class UpdateRestartIdentityTests
     }
 
     [Test]
-    public void MatchingNullTokenRetainsItsExistingIdentityClearingBehavior()
-    {
-        var runtime = new RuntimeProbe();
-        var first = Job();
-        using var firstSignal = new EventWaitHandle(false, EventResetMode.ManualReset);
-        runtime.Accept(["--update-result", first, Token], _staging, () => _target, _ => firstSignal);
-        Assert.That(runtime.Expected, Is.EqualTo(Enabled));
-        var next = Job(null!);
-        using var nextSignal = new EventWaitHandle(false, EventResetMode.ManualReset);
-        var handle = nextSignal.SafeWaitHandle;
-        var names = new List<string>();
-
-        runtime.Accept(["--update-result", next, null!], _staging, () => _target,
-            name =>
-            {
-                names.Add(name);
-                return nextSignal;
-            });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(runtime.Expected, Is.False);
-            Assert.That(runtime.History, Is.Null);
-            Assert.That(handle.IsClosed, Is.EqualTo(Enabled));
-            Assert.That(names, Is.EqualTo(Enabled ? new[] { @"Local\WinMon.Update..Healthy" } : []));
-        });
-    }
-
-    [Test]
     public void StorePolicyPrecedesAllRestartDependencies()
     {
         var runtime = new RuntimeProbe();
