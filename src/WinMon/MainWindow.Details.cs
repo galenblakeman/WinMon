@@ -147,7 +147,8 @@ public partial class MainWindow
         var packageWatts = CpuPackageWatts(resource);
         rows[2].Value = packageWatts is { } watts ? Strings.Format(Strings.DetailWattsValue, watts) : Dash;
         rows[2].Visibility = packageWatts is not null ? Visibility.Visible : Visibility.Collapsed;
-        rows[3].Value = CpuTemperaturePeakText(latest, temperature);
+        var peak = latest is not null && temperature is not null ? CpuTemperaturePeak(latest, temperature) : null;
+        rows[3].Value = peak is { } item ? TemperaturePeakText(item) : Dash;
         rows[4].Value = latest?.TotalCpuPercent is { } total && resource?.CpuKernelPercent is { } kernel
             ? F("{0:0.0}% / {1:0.0}%", Math.Max(0, total - kernel), kernel)
             : Dash;
@@ -157,7 +158,7 @@ public partial class MainWindow
         var upTime = TimeSpan.FromMilliseconds(Environment.TickCount64);
         rows[8].Value = F("{0} d {1:00}:{2:00}", (int)upTime.TotalDays, upTime.Hours, upTime.Minutes);
         rows[9].Value = PerformanceLimitText(latest);
-        FillCpuSensorDetails(rows, resource, latest, temperature, displayTemperature is not null);
+        FillCpuSensorDetails(rows, resource, latest, peak is not null, displayTemperature is not null);
     }
 
     private void FillMemoryDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource)
@@ -227,18 +228,14 @@ public partial class MainWindow
     }
 
     private void FillCpuSensorDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource,
-        MonitorSample? latest,
-        CpuTemperatureReading? temperature, bool hasDisplayTemperature)
+        MonitorSample? latest, bool hasTemperaturePeak, bool hasDisplayTemperature)
     {
         rows[10].Value = ThermalZonesText(latest);
         UpdateFanDetail(rows[11], resource?.HardwareFans, true);
         UpdateFanDetail(rows[12], resource?.HardwareFans, false);
         UpdateHardwareSensorDetail(rows[13], resource, null);
         rows[1].Visibility = hasDisplayTemperature ? Visibility.Visible : Visibility.Collapsed;
-        rows[3].Visibility = temperature is not null && latest is not null &&
-                             CpuTemperaturePeak(latest, temperature) is not null
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        rows[3].Visibility = hasTemperaturePeak ? Visibility.Visible : Visibility.Collapsed;
         rows[9].Visibility = resource?.CpuPerformanceLimitPercent is not null
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -257,11 +254,7 @@ public partial class MainWindow
         rows[6].Value = thermal?.FanRpm is { } fan ? Strings.Format(Strings.TemperatureFanRpmValue, fan) : Dash;
         rows[7].Value = gpuPower ?? Dash;
         var peak = showTemperature && latest is not null ? GpuThermalPeak(latest, thermal!.AdapterId) : null;
-        rows[8].Value = peak is { } item
-            ? Strings.Format(Strings.TemperaturePeakAt,
-                GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit),
-                item.Sample.Timestamp.ToLocalTime())
-            : Dash;
+        rows[8].Value = peak is { } item ? TemperaturePeakText(item) : Dash;
         rows[9].Value = OtherGpuTemperatures(resource, thermal);
         SetGpuDetailVisibility(rows, resource, thermal, showTemperature, gpuPower is not null, peak is not null);
         var clock = GaugeReadoutText.GpuClock(resource?.GpuGraphicsClockMhz);
@@ -362,10 +355,7 @@ public partial class MainWindow
         {
             var peak = ThermalZonePeak(latest!, zone.Name);
             var detail = zone.Name + ": " + GaugeReadoutText.Temperature(zone.Celsius, _preferences.TemperatureUnit);
-            if (peak is { } item)
-                detail += " · " + Strings.Format(Strings.TemperaturePeakAt,
-                    GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit),
-                    item.Sample.Timestamp.ToLocalTime());
+            if (peak is { } item) detail += " · " + TemperaturePeakText(item);
             if (zone.Unchanging) detail += " · " + Strings.DetailUnchangedFor10Minutes;
             return detail;
         })) + "\n" + Strings.DetailAcpiThermalZoneNotCpuDie;
@@ -382,17 +372,6 @@ public partial class MainWindow
             ? Strings.Format(Strings.TemperatureMaxFormat, temperature,
                 GaugeReadoutText.Temperature(maximum, _preferences.TemperatureUnit))
             : temperature;
-    }
-
-    private string CpuTemperaturePeakText(MonitorSample? latest, CpuTemperatureReading? temperature)
-    {
-        if (latest is null || temperature is null) return Dash;
-        var peak = CpuTemperaturePeak(latest, temperature);
-        return peak is { } item
-            ? Strings.Format(Strings.TemperaturePeakAt,
-                GaugeReadoutText.Temperature(item.Value, _preferences.TemperatureUnit),
-                item.Sample.Timestamp.ToLocalTime())
-            : Dash;
     }
 
     private static void UpdateFanDetail(DetailRow row, IReadOnlyList<HardwareFanReading>? fans, bool cpu)

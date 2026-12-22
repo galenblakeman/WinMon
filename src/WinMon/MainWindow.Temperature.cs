@@ -1,4 +1,5 @@
 using MonCore.Monitoring;
+using WinMon.Controls;
 
 namespace WinMon;
 
@@ -35,51 +36,35 @@ public partial class MainWindow
         return true;
     }
 
-    private TemperaturePeak? ThermalZonePeak(MonitorSample latest, string name)
+    private TemperaturePeak? ThermalZonePeak(MonitorSample latest, string name) =>
+        TemperaturePeakOver(latest, resource => resource.ThermalZones.FirstOrDefault(item => item.Name == name)?.Celsius);
+
+    private TemperaturePeak? GpuThermalPeak(MonitorSample latest, string adapterId) =>
+        TemperaturePeakOver(latest, resource =>
+            resource.GpuThermals.FirstOrDefault(item => item.AdapterId == adapterId)?.TemperatureCelsius);
+
+    private TemperaturePeak? CpuTemperaturePeak(MonitorSample latest, CpuTemperatureReading temperature) =>
+        TemperaturePeakOver(latest, resource => resource.CpuTemperature is { } reading &&
+            reading.Generation == temperature.Generation && reading.HardwareId == temperature.HardwareId &&
+            reading.SensorId == temperature.SensorId ? reading.Celsius : null);
+
+    private TemperaturePeak? TemperaturePeakOver(MonitorSample latest, Func<ResourceSample, double?> read)
     {
         TemperaturePeak? peak = null;
-        foreach (var sample in Session.History.Samples.Reverse())
+        foreach (var sample in NewestFirst(Session.History.Samples))
         {
-            if (!InTemperatureWindow(sample, latest)) break;
-            if (sample.IsGap) break;
-            var zone = sample.Resources.ThermalZones.FirstOrDefault(item => item.Name == name);
-            if (zone is not null && (peak is null || zone.Celsius > peak.Value.Value))
-                peak = new TemperaturePeak(zone.Celsius, sample);
-        }
-
-        return peak;
-    }
-
-    private TemperaturePeak? GpuThermalPeak(MonitorSample latest, string adapterId)
-    {
-        TemperaturePeak? peak = null;
-        foreach (var sample in Session.History.Samples.Reverse())
-        {
-            if (!InTemperatureWindow(sample, latest)) break;
-            if (sample.IsGap) break;
-            var temperature = sample.Resources.GpuThermals.FirstOrDefault(item => item.AdapterId == adapterId)
-                ?.TemperatureCelsius;
-            if (temperature is { } value && (peak is null || value > peak.Value.Value))
+            if (!InTemperatureWindow(sample, latest) || sample.IsGap) break;
+            if (read(sample.Resources) is { } value && (peak is null || value > peak.Value.Value))
                 peak = new TemperaturePeak(value, sample);
         }
 
         return peak;
     }
 
-    private TemperaturePeak? CpuTemperaturePeak(MonitorSample latest, CpuTemperatureReading temperature)
-    {
-        TemperaturePeak? peak = null;
-        foreach (var sample in Session.History.Samples.Reverse())
-        {
-            if (!InTemperatureWindow(sample, latest) || sample.IsGap) break;
-            var reading = sample.Resources.CpuTemperature;
-            if (reading is null || reading.Generation != temperature.Generation ||
-                reading.HardwareId != temperature.HardwareId || reading.SensorId != temperature.SensorId) continue;
-            if (peak is null || reading.Celsius > peak.Value.Value) peak = new TemperaturePeak(reading.Celsius, sample);
-        }
-
-        return peak;
-    }
+    private string TemperaturePeakText(TemperaturePeak peak) =>
+        Strings.Format(Strings.TemperaturePeakAt,
+            GaugeReadoutText.Temperature(peak.Value, _preferences.TemperatureUnit),
+            peak.Sample.Timestamp.ToLocalTime());
 
     private static bool InTemperatureWindow(MonitorSample sample, MonitorSample latest)
     {
