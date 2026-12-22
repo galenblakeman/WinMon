@@ -184,9 +184,6 @@ Clique para ordenar os processos por {1}.</value>
     <value>{0}
 Memória de vídeo dedicada: {1:0.##} GiB</value>
   </data>
-  <data name="Default" xml:space="preserve">
-    <value>Padrão</value>
-  </data>
   <data name="DetailsUnavailable" xml:space="preserve">
     <value>{0}: detalhes indisponíveis</value>
   </data>
@@ -350,9 +347,6 @@ Uso de GPU: 0–{1:0.0}%</value>
   </data>
   <data name="Individual" xml:space="preserve">
     <value>Individuais</value>
-  </data>
-  <data name="Info" xml:space="preserve">
-    <value>Informações</value>
   </data>
   <data name="InitializationFailedCloseAndRestartWinMon" xml:space="preserve">
     <value>Falha na inicialização. Feche e reinicie o WinMon.</value>
@@ -1737,9 +1731,6 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="HideChartResources" xml:space="preserve">
     <value>Ocultar controles de recursos</value>
   </data>
-  <data name="ChartPreferences" xml:space="preserve">
-    <value>Preferências dos gráficos</value>
-  </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
     <value>Cada visualização do gráfico lembra os recursos selecionados e o intervalo de tempo. A redefinição é aplicada ao salvar as configurações.</value>
   </data>
@@ -2121,7 +2112,6 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="DetailSensorPercent" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="DetailSensorAtLeastPercent" xml:space="preserve"><value>≥{0:0}%</value></data>
   <data name="DetailWattsValue" xml:space="preserve"><value>{0:0.0} W</value></data>
-  <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>Sensor</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>Monitorar temperatura da CPU</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>O monitoramento da temperatura da CPU está desativado.</value></data>

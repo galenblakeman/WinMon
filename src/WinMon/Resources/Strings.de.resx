@@ -184,9 +184,6 @@ Klicken, um Prozesse nach {1} zu sortieren.</value>
     <value>{0}
 Dedizierter Videospeicher: {1:0.##} GiB</value>
   </data>
-  <data name="Default" xml:space="preserve">
-    <value>Standard</value>
-  </data>
   <data name="DetailsUnavailable" xml:space="preserve">
     <value>{0}: Details nicht verfügbar</value>
   </data>
@@ -350,9 +347,6 @@ Klicken zum Festhalten; obere Werte bleiben live</value>
   </data>
   <data name="Individual" xml:space="preserve">
     <value>Einzeln</value>
-  </data>
-  <data name="Info" xml:space="preserve">
-    <value>Info</value>
   </data>
   <data name="InitializationFailedCloseAndRestartWinMon" xml:space="preserve">
     <value>Initialisierung fehlgeschlagen. Schließen Sie WinMon und starten Sie es neu.</value>
@@ -1746,9 +1740,6 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="HideChartResources" xml:space="preserve">
     <value>Ressourcen-Steuerelemente ausblenden</value>
   </data>
-  <data name="ChartPreferences" xml:space="preserve">
-    <value>Diagrammeinstellungen</value>
-  </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
     <value>Jede Diagrammansicht merkt sich die ausgewählten Ressourcen und den Zeitraum. Das Zurücksetzen wird beim Speichern der Einstellungen wirksam.</value>
   </data>
@@ -2133,7 +2124,6 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="DetailSensorPercent" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="DetailSensorAtLeastPercent" xml:space="preserve"><value>≥{0:0}%</value></data>
   <data name="DetailWattsValue" xml:space="preserve"><value>{0:0.0} W</value></data>
-  <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>Sensor</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>CPU-Temperatur überwachen</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>Die CPU-Temperaturüberwachung ist aus.</value></data>

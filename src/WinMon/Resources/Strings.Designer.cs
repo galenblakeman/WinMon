@@ -608,7 +608,6 @@ public static partial class Strings
     public static string ChartPalette => Get(nameof(ChartPalette));
     public static string ChartPausedAt => Get(nameof(ChartPausedAt));
     public static string ChartPauseHint => Get(nameof(ChartPauseHint));
-    public static string ChartPreferences => Get(nameof(ChartPreferences));
     public static string ChartPreferencesNote => Get(nameof(ChartPreferencesNote));
     public static string ChartResources => Get(nameof(ChartResources));
     public static string ChartResponse => Get(nameof(ChartResponse));
@@ -820,7 +819,6 @@ public static partial class Strings
     public static string DDR4 => Get(nameof(DDR4));
     public static string DDR5 => Get(nameof(DDR5));
     public static string DedicatedVideoMemoryGiB => Get(nameof(DedicatedVideoMemoryGiB));
-    public static string Default => Get(nameof(Default));
     public static string DetailAcpiThermalZoneNotCpuDie => Get(nameof(DetailAcpiThermalZoneNotCpuDie));
     public static string DetailActiveTime => Get(nameof(DetailActiveTime));
     public static string DetailAdapter => Get(nameof(DetailAdapter));
@@ -837,7 +835,6 @@ public static partial class Strings
     public static string DetailCpuFans => Get(nameof(DetailCpuFans));
     public static string DetailCpuPackagePower => Get(nameof(DetailCpuPackagePower));
     public static string DetailCpuTemperature => Get(nameof(DetailCpuTemperature));
-    public static string DetailCpuTemperatureSensor => Get(nameof(DetailCpuTemperatureSensor));
     public static string DetailDedicatedMemory => Get(nameof(DetailDedicatedMemory));
     public static string DetailDiskDefinition => Get(nameof(DetailDiskDefinition));
     public static string DetailFanSpeed => Get(nameof(DetailFanSpeed));
@@ -1247,7 +1244,6 @@ public static partial class Strings
     public static string IncludeWorkerProcesses => Get(nameof(IncludeWorkerProcesses));
     public static string Index => Get(nameof(Index));
     public static string Individual => Get(nameof(Individual));
-    public static string Info => Get(nameof(Info));
     public static string InfoHardware => Get(nameof(InfoHardware));
     public static string InfoStoreUpdates => Get(nameof(InfoStoreUpdates));
     public static string InitializationFailedCloseAndRestartWinMon => Get(nameof(InitializationFailedCloseAndRestartWinMon));

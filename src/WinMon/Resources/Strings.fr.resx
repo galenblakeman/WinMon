@@ -184,9 +184,6 @@ Cliquez pour classer les processus par {1}.</value>
     <value>{0}
 Mémoire vidéo dédiée : {1:0.##} GiB</value>
   </data>
-  <data name="Default" xml:space="preserve">
-    <value>Par défaut</value>
-  </data>
   <data name="DetailsUnavailable" xml:space="preserve">
     <value>{0} : détails indisponibles</value>
   </data>
@@ -350,9 +347,6 @@ Utilisation GPU 0–{1:0.0}%</value>
   </data>
   <data name="Individual" xml:space="preserve">
     <value>Individuels</value>
-  </data>
-  <data name="Info" xml:space="preserve">
-    <value>Infos</value>
   </data>
   <data name="InitializationFailedCloseAndRestartWinMon" xml:space="preserve">
     <value>Échec de l’initialisation. Fermez puis relancez WinMon.</value>
@@ -1746,9 +1740,6 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="HideChartResources" xml:space="preserve">
     <value>Masquer les commandes des ressources</value>
   </data>
-  <data name="ChartPreferences" xml:space="preserve">
-    <value>Préférences des graphiques</value>
-  </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
     <value>Chaque vue du graphique mémorise les ressources sélectionnées et la période. La réinitialisation prend effet lors de la sauvegarde des paramètres.</value>
   </data>
@@ -2133,7 +2124,6 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="DetailSensorPercent" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="DetailSensorAtLeastPercent" xml:space="preserve"><value>≥{0:0}%</value></data>
   <data name="DetailWattsValue" xml:space="preserve"><value>{0:0.0} W</value></data>
-  <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>Capteur</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>Surveiller la température du processeur</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>La surveillance de la température du processeur est désactivée.</value></data>

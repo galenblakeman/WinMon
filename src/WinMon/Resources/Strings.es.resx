@@ -184,9 +184,6 @@ Haz clic para ordenar los procesos por {1}.</value>
     <value>{0}
 Memoria de vídeo dedicada: {1:0.##} GiB</value>
   </data>
-  <data name="Default" xml:space="preserve">
-    <value>Predeterminado</value>
-  </data>
   <data name="DetailsUnavailable" xml:space="preserve">
     <value>{0}: detalles no disponibles</value>
   </data>
@@ -350,9 +347,6 @@ Uso de GPU: 0–{1:0.0}%</value>
   </data>
   <data name="Individual" xml:space="preserve">
     <value>Individuales</value>
-  </data>
-  <data name="Info" xml:space="preserve">
-    <value>Información</value>
   </data>
   <data name="InitializationFailedCloseAndRestartWinMon" xml:space="preserve">
     <value>Error de inicialización. Cierra y reinicia WinMon.</value>
@@ -1746,9 +1740,6 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="HideChartResources" xml:space="preserve">
     <value>Ocultar controles de recursos</value>
   </data>
-  <data name="ChartPreferences" xml:space="preserve">
-    <value>Preferencias de gráficos</value>
-  </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
     <value>Cada vista del gráfico recuerda los recursos seleccionados y el intervalo de tiempo. El restablecimiento se aplica al guardar la configuración.</value>
   </data>
@@ -2133,7 +2124,6 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="DetailSensorPercent" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="DetailSensorAtLeastPercent" xml:space="preserve"><value>≥{0:0}%</value></data>
   <data name="DetailWattsValue" xml:space="preserve"><value>{0:0.0} W</value></data>
-  <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>Sensor</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>Supervisar la temperatura de la CPU</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>La supervisión de temperatura de la CPU está desactivada.</value></data>

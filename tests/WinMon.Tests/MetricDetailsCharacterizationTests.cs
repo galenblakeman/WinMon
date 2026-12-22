@@ -62,7 +62,6 @@ public sealed class MetricDetailsCharacterizationTests
             Assert.That(details.Rows[1].Value, Is.EqualTo("55 °C"));
             Assert.That(details.Rows[3].Value, Is.EqualTo(Strings.Format(Strings.TemperaturePeakAt,
                 "70 °C", matchingPeak.Timestamp.ToLocalTime())));
-            Assert.That(details.Rows.Select(row => row.Label), Does.Not.Contain(Strings.DetailCpuTemperatureSensor));
             Assert.That(details.Rows.Select(row => row.Value), Has.None.Contains("LibreHardwareMonitor"));
             Assert.That(details.Rows[3].Label, Is.EqualTo(Strings.Format(Strings.DetailTemperaturePeakWindow, 10)));
             Assert.That(details.Rows[3].Value, Does.Not.Contain("+00:00").And.Not.Contain("2026"));

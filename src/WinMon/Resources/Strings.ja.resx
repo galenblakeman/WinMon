@@ -184,9 +184,6 @@ Windows から追加の CPU 仕様を取得できません。</value>
     <value>{0}
 専用ビデオメモリ: {1:0.##} GiB</value>
   </data>
-  <data name="Default" xml:space="preserve">
-    <value>既定</value>
-  </data>
   <data name="DetailsUnavailable" xml:space="preserve">
     <value>{0} 詳細を取得できません</value>
   </data>
@@ -350,9 +347,6 @@ GPU 使用率 0–{1:0.0}%</value>
   </data>
   <data name="Individual" xml:space="preserve">
     <value>個別</value>
-  </data>
-  <data name="Info" xml:space="preserve">
-    <value>情報</value>
   </data>
   <data name="InitializationFailedCloseAndRestartWinMon" xml:space="preserve">
     <value>初期化に失敗しました。WinMon を閉じて再起動してください。</value>
@@ -1737,9 +1731,6 @@ Windows の正常性状態: {2}</value>
   <data name="HideChartResources" xml:space="preserve">
     <value>リソースのコントロールを非表示</value>
   </data>
-  <data name="ChartPreferences" xml:space="preserve">
-    <value>グラフの設定</value>
-  </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
     <value>グラフのビューごとに、選択したリソースと時間範囲を記憶します。リセットは設定の保存時に適用されます。</value>
   </data>
@@ -2121,7 +2112,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="DetailSensorPercent" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="DetailSensorAtLeastPercent" xml:space="preserve"><value>≥{0:0}%</value></data>
   <data name="DetailWattsValue" xml:space="preserve"><value>{0:0.0} W</value></data>
-  <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>センサー</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>CPU 温度を監視する</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>CPU 温度監視はオフです。</value></data>

@@ -184,9 +184,6 @@ Click to rank processes by {1}.</value>
     <value>{0}
 Dedicated video memory: {1:0.##} GiB</value>
   </data>
-  <data name="Default" xml:space="preserve">
-    <value>Default</value>
-  </data>
   <data name="DetailsUnavailable" xml:space="preserve">
     <value>{0} Details unavailable</value>
   </data>
@@ -350,9 +347,6 @@ Click to hold; top readouts stay live</value>
   </data>
   <data name="Individual" xml:space="preserve">
     <value>Individual</value>
-  </data>
-  <data name="Info" xml:space="preserve">
-    <value>Info</value>
   </data>
   <data name="InitializationFailedCloseAndRestartWinMon" xml:space="preserve">
     <value>Initialization failed. Close and restart WinMon.</value>
@@ -1766,9 +1760,6 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="HideChartResources" xml:space="preserve">
     <value>Hide resource controls</value>
   </data>
-  <data name="ChartPreferences" xml:space="preserve">
-    <value>Chart preferences</value>
-  </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
     <value>Each chart view remembers its selected resources and time range. Reset takes effect when you save Preferences.</value>
   </data>
@@ -2157,7 +2148,6 @@ Restoring throttling also failed: {1}</value></data>
   <data name="DetailSensorPercent" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="DetailSensorAtLeastPercent" xml:space="preserve"><value>≥{0:0}%</value></data>
   <data name="DetailWattsValue" xml:space="preserve"><value>{0:0.0} W</value></data>
-  <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>Sensor</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>Monitor CPU temperature</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>CPU temperature monitoring is off.</value></data>

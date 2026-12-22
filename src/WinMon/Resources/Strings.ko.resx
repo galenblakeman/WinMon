@@ -184,9 +184,6 @@ Windows에서 추가 CPU 사양을 가져올 수 없습니다.</value>
     <value>{0}
 전용 비디오 메모리: {1:0.##} GiB</value>
   </data>
-  <data name="Default" xml:space="preserve">
-    <value>기본값</value>
-  </data>
   <data name="DetailsUnavailable" xml:space="preserve">
     <value>{0} 세부 정보를 사용할 수 없음</value>
   </data>
@@ -350,9 +347,6 @@ GPU 사용률 0–{1:0.0}%</value>
   </data>
   <data name="Individual" xml:space="preserve">
     <value>개별</value>
-  </data>
-  <data name="Info" xml:space="preserve">
-    <value>정보</value>
   </data>
   <data name="InitializationFailedCloseAndRestartWinMon" xml:space="preserve">
     <value>초기화하지 못했습니다. WinMon을 닫고 다시 시작하세요.</value>
@@ -1737,9 +1731,6 @@ Windows 상태: {2}</value>
   <data name="HideChartResources" xml:space="preserve">
     <value>리소스 컨트롤 숨기기</value>
   </data>
-  <data name="ChartPreferences" xml:space="preserve">
-    <value>차트 기본 설정</value>
-  </data>
   <data name="ChartPreferencesNote" xml:space="preserve">
     <value>각 차트 보기는 선택한 리소스와 시간 범위를 기억합니다. 초기화는 설정을 저장할 때 적용됩니다.</value>
   </data>
@@ -2121,7 +2112,6 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="DetailSensorPercent" xml:space="preserve"><value>{0:0}%</value></data>
   <data name="DetailSensorAtLeastPercent" xml:space="preserve"><value>≥{0:0}%</value></data>
   <data name="DetailWattsValue" xml:space="preserve"><value>{0:0.0} W</value></data>
-  <data name="DetailCpuTemperatureSensor" xml:space="preserve"><value>센서</value></data>
   <data name="GaugeCpuTemperaturePair" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="CpuTemperatureMonitoringEnabled" xml:space="preserve"><value>CPU 온도 모니터링</value></data>
   <data name="CpuTemperatureMonitoringDisabled" xml:space="preserve"><value>CPU 온도 모니터링이 꺼져 있습니다.</value></data>
