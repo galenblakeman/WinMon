@@ -76,6 +76,23 @@ public sealed class CapabilityParityTests
     }
 
     [Test]
+    public void StartTimeComesFromTheWindowsFileTimeTokenOnly()
+    {
+        var process = new ProcessUsage(1, Start.ToFileTime(), "app", 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProcessMetrics.From(process).StartedAtUtc, Is.EqualTo(Start));
+            Assert.That(ProcessMetrics.From(process with { CreationTicks = 0 }).StartedAtUtc, Is.Null);
+            Assert.That(ProcessMetrics.From(process with { CreationTicks = long.MaxValue }).StartedAtUtc, Is.Null);
+            Assert.That(ProcessMetrics.From(process with
+            {
+                LifetimeDomain = Enum.GetValues<ProcessLifetimeDomain>()
+                    .First(domain => domain != ProcessLifetimeDomain.WindowsFileTime)
+            }).StartedAtUtc, Is.Null, "Other domains have opaque units.");
+        });
+    }
+
+    [Test]
     public async Task SystemEventsUsesSharedClassificationAndDoesNotExposeMessages()
     {
         IncidentEvent[] events =
