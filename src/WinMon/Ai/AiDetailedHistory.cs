@@ -51,7 +51,14 @@ internal static class AiDetailedHistory
 
     private static string Format(MonitorSample sample)
     {
-        var resources = sample.Resources;
+        // A gap keeps its device names but reports no measured value.
+        var resources = !sample.IsGap ? sample.Resources : new ResourceSample
+        {
+            GpuId = sample.Resources.GpuId, GpuName = sample.Resources.GpuName, GpuEngine = sample.Resources.GpuEngine,
+            DiskName = sample.Resources.DiskName, SecondaryDiskName = sample.Resources.SecondaryDiskName,
+            NetworkId = sample.Resources.NetworkId, NetworkName = sample.Resources.NetworkName
+        };
+        var cpuPercent = sample.IsGap ? null : sample.TotalCpuPercent;
         var processes = sample.ResourceOnly || sample.IsGap
             ? []
             : sample.Processes.Where(process => process.ObservedCpuPercent.HasValue)
@@ -62,26 +69,26 @@ internal static class AiDetailedHistory
                 $"observationUtc={Stamp(sample.Timestamp)} · intervalSeconds={Number(sample.IntervalSeconds)} · " +
                 $"kind=instantaneousInterval · gap={sample.IsGap.ToString().ToLowerInvariant()} · " +
                 $"resourceOnly={sample.ResourceOnly.ToString().ToLowerInvariant()} · compactedProcesses={sample.CompactedProcesses}"),
-            $"cpuPercent={Number(sample.IsGap ? null : sample.TotalCpuPercent)}",
-            $"physicalMemoryPercent={Number(sample.IsGap ? null : resources.MemoryPercent)} · " +
-            $"usedBytes={Integer(sample.IsGap ? null : resources.UsedMemoryBytes)} · totalBytes={Integer(sample.IsGap ? null : resources.TotalMemoryBytes)}",
+            $"cpuPercent={Number(cpuPercent)}",
+            $"physicalMemoryPercent={Number(resources.MemoryPercent)} · " +
+            $"usedBytes={Integer(resources.UsedMemoryBytes)} · totalBytes={Integer(resources.TotalMemoryBytes)}",
             $"gpu id={Text(resources.GpuId)} · name={Text(resources.GpuName)} · engine={Text(resources.GpuEngine)} · " +
-            $"percent={Number(sample.IsGap ? null : resources.GpuPercent)}",
-            Disk("primaryDisk", resources.DiskName, sample.IsGap ? null : resources.DiskActivePercent,
-                sample.IsGap ? null : resources.DiskReadBytesPerSecond, sample.IsGap ? null : resources.DiskWriteBytesPerSecond,
-                sample.IsGap ? null : Combined(resources.DiskBytesPerSecond, resources.DiskReadBytesPerSecond,
-                    resources.DiskWriteBytesPerSecond), sample.IsGap ? null : resources.DiskQueueLength,
-                sample.IsGap ? null : SecondsToMilliseconds(resources.DiskResponseSeconds)),
-            Disk("secondaryDisk", resources.SecondaryDiskName, sample.IsGap ? null : resources.SecondaryDiskActivePercent,
-                sample.IsGap ? null : resources.SecondaryDiskReadBytesPerSecond,
-                sample.IsGap ? null : resources.SecondaryDiskWriteBytesPerSecond,
-                sample.IsGap ? null : Combined(resources.SecondaryDiskBytesPerSecond,
+            $"percent={Number(resources.GpuPercent)}",
+            Disk("primaryDisk", resources.DiskName, resources.DiskActivePercent,
+                resources.DiskReadBytesPerSecond, resources.DiskWriteBytesPerSecond,
+                Combined(resources.DiskBytesPerSecond, resources.DiskReadBytesPerSecond,
+                    resources.DiskWriteBytesPerSecond), resources.DiskQueueLength,
+                SecondsToMilliseconds(resources.DiskResponseSeconds)),
+            Disk("secondaryDisk", resources.SecondaryDiskName, resources.SecondaryDiskActivePercent,
+                resources.SecondaryDiskReadBytesPerSecond,
+                resources.SecondaryDiskWriteBytesPerSecond,
+                Combined(resources.SecondaryDiskBytesPerSecond,
                     resources.SecondaryDiskReadBytesPerSecond, resources.SecondaryDiskWriteBytesPerSecond),
-                sample.IsGap ? null : resources.SecondaryDiskQueueLength,
-                sample.IsGap ? null : SecondsToMilliseconds(resources.SecondaryDiskResponseSeconds)),
+                resources.SecondaryDiskQueueLength,
+                SecondsToMilliseconds(resources.SecondaryDiskResponseSeconds)),
             $"network id={Text(resources.NetworkId)} · name={Text(resources.NetworkName)} · " +
-            $"receiveBytesPerSecond={Number(sample.IsGap ? null : resources.ReceiveBytesPerSecond)} · " +
-            $"sendBytesPerSecond={Number(sample.IsGap ? null : resources.SendBytesPerSecond)}"
+            $"receiveBytesPerSecond={Number(resources.ReceiveBytesPerSecond)} · " +
+            $"sendBytesPerSecond={Number(resources.SendBytesPerSecond)}"
         };
         if (sample.ResourceOnly) lines.Add("processes=unavailable (resource-only observation)");
         else if (sample.IsGap) lines.Add("processes=unavailable (gap)");
