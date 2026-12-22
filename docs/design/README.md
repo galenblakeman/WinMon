@@ -27,6 +27,8 @@
 - [Recent background resource history](RECENT-BACKGROUND-HISTORY.md) describes rolling service checkpoints and startup chart backfill.
 - [Background sensors and per-app traffic](BACKGROUND-SENSORS-TRAFFIC.md) adds temperatures, the CPU fan and per-account hourly app traffic to background collection.
 
+- [Longer Usage periods](USAGE-PERIODS.md) adds the last 12 hours, the last 24 hours and 30 days to the Usage tab.
+
 - [Shared Ask AI core](SHARED-ASK-AI.md) moves the provider protocol, tool-call streaming and chat history into portable `MonCore.Ai` for MacMon.
 - [Portable MonCore reconciliation](PORTABLE-MONCORE-RECONCILIATION.md) inventories MacMon's patch against the current shared core and records the package handoff.
 

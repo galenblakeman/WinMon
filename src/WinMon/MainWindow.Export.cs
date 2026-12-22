@@ -24,7 +24,7 @@ public partial class MainWindow
     {
         if (IsClosing) return;
         var choice = CsvExportOperations.Choose(InitialCsvExportKind(),
-            SelectedSample is null && UsageView.ArchiveDays == 0 ? null : UsageText.PeriodNote(CurrentUsageFrame()),
+            SelectedSample is null && UsageView.ShowsSession ? null : UsageText.PeriodNote(CurrentUsageFrame()),
             this);
         if (choice is null || IsClosing) return;
 
@@ -86,7 +86,7 @@ public partial class MainWindow
             : Array.Empty<MonitorSample>();
         var ledger = Session.Usage;
         var usageFrame = CurrentUsageFrame();
-        var scopedUsage = SelectedSample is not null || UsageView.ArchiveDays > 0;
+        var scopedUsage = SelectedSample is not null || !UsageView.ShowsSession;
         var period = CsvUsagePeriod(kind, scopedUsage, usageFrame);
         var apps = kind == CsvExportKind.UsageTotals ? ledger.Apps.ToArray() : [];
         var (since, busyTicks, notAttributedTicks) =
@@ -109,7 +109,7 @@ public partial class MainWindow
         return kind == CsvExportKind.UsageTotals && scoped && usage.Available && usage.Latest is { } latest
             ? new UsagePeriod(usage.Apps, usage.MachineBusyTicks, usage.NotAttributedTicks, usage.Since, latest,
                     usage.Complete)
-                { Archived = usage.Archived }
+                { Archived = usage.Archived, ActivityOnly = usage.Rolling }
             : null;
     }
 

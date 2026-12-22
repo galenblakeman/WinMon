@@ -1937,7 +1937,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="UsageArchiveDate" xml:space="preserve"><value>时段截止日期</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>可执行文件 · 专用</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>无法保存或加载每日使用量。现有历史已保留。请检查对本地历史文件的访问权限。</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>已记录 {0:N0} 秒。缺失时间不计入；每周进程数为每日观测之和。</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>已记录 {0:N0} 秒。缺失时间不计入；多日进程数为每日观测之和。</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] 较早 / 较晚  Space 实时  U 使用时段  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>天</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>准确的 Windows 服务名称。共享宿主无法归属。网络规则需要按应用监控。</value></data>
@@ -3113,4 +3113,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>正在读取后台流量…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>无法读取后台流量。</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>没有匹配的应用。</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 天</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>过去 {0} 小时，截至 {1:g}。已记录 {2:N0} 分钟；缺失时间不计入。此时段不记录占比和进程数。</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>过去 {0} 小时内未记录应用使用情况。</value></data>
 </root>

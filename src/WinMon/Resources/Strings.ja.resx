@@ -1937,7 +1937,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="UsageArchiveDate" xml:space="preserve"><value>期間の終了日</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>実行ファイル · プライベート</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>日別使用量を保存または読み込めませんでした。既存の履歴は保持されます。ローカル履歴ファイルへのアクセスを確認してください。</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>記録済み {0:N0} 秒。未記録時間は除外され、週のプロセス数は日別観測の合計です。</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>記録済み {0:N0} 秒。未記録時間は除外され、複数日のプロセス数は日別観測の合計です。</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] 前 / 次  Space ライブ  U 使用期間  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>日</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>正確な Windows サービス名。共有ホストは帰属できません。ネットワーク規則にはアプリ別監視が必要です。</value></data>
@@ -3113,4 +3113,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>バックグラウンド トラフィックを読み込んでいます…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>バックグラウンド トラフィックを読み込めませんでした。</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>一致するアプリはありません。</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 日間</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>過去 {0} 時間 ({1:g} まで)。記録済み {2:N0} 分。未記録時間は除外されます。この期間の割合とプロセス数は記録されません。</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>過去 {0} 時間のアプリ使用状況は記録されていません。</value></data>
 </root>

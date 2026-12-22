@@ -1946,7 +1946,7 @@ La actualización del hardware es independiente del historial de recursos en pau
   <data name="UsageArchiveDate" xml:space="preserve"><value>Periodo hasta</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Ejecutable · Privada</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>No se pudo guardar o cargar el uso diario. Se conserva el historial existente. Compruebe el acceso al archivo de historial local.</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s registrados. Se excluye el tiempo sin datos; los procesos semanales suman observaciones diarias.</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s registrados. Se excluye el tiempo sin datos; los procesos de varios días suman observaciones diarias.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Anterior / posterior  Space En vivo  U Periodo de uso  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Día</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>Nombre exacto del servicio. No atribuye hosts compartidos. La red requiere monitoreo por aplicación.</value></data>
@@ -3125,4 +3125,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Leyendo el tráfico en segundo plano…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>No se pudo leer el tráfico en segundo plano.</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>No hay aplicaciones coincidentes.</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 días</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>Últimas {0} horas, hasta {1:g}. {2:N0} min registrados; se excluye el tiempo sin datos. La cuota y el número de procesos no se registran para este período.</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>No se registró uso de aplicaciones en las últimas {0} horas.</value></data>
 </root>

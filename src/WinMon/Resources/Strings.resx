@@ -1966,7 +1966,7 @@ Hardware refresh is independent of paused resource history.</value></data>
   <data name="UsageArchiveDate" xml:space="preserve"><value>Period ending on</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Executable · Private</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>Daily usage could not be saved or loaded. Existing history is preserved. Check access to the local history file.</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>Recorded {0:N0} s. Missing time is excluded; weekly process counts sum daily observations.</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>Recorded {0:N0} s. Missing time is excluded; process counts over several days sum daily observations.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Earlier / later  Space Live  U Usage period  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Day</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>Exact Windows service name. Shared hosts are unattributed. Network rules require per-app monitoring.</value></data>
@@ -3149,4 +3149,7 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Reading background traffic…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Background traffic couldn't be read.</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>No matching apps.</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 days</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>Last {0} hours, ending {1:g}. Recorded {2:N0} min; missing time is excluded. Share and process counts are not recorded for this period.</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>No app usage was recorded in the last {0} hours.</value></data>
 </root>

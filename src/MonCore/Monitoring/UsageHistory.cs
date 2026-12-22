@@ -361,5 +361,8 @@ public sealed record UsagePeriod(
     bool Complete)
 {
     public bool Archived { get; init; }
+
+    /// <summary>The source kept app activity only, so machine totals and process counts are unknown, not zero.</summary>
+    public bool ActivityOnly { get; init; }
     public double ObservedSeconds { get; init; }
 }

@@ -275,6 +275,24 @@ public sealed class CsvExportTests
     }
 
     [Test]
+    public void ActivityOnlyUsageLeavesUnrecordedTotalsBlankInsteadOfZero()
+    {
+        var app = new AppUsage("app", "App", "", "", "", 10_000_000, 20, null, 0, 0, true, null);
+        var period = new UsagePeriod([app], 0, 0, Start, Start.AddHours(12), false)
+            { Archived = true, ActivityOnly = true };
+        var path = Path.Combine(_directory, "rolling.csv");
+        CsvExport.Write(path, CsvExportKind.UsageTotals, [], [], Start, 0, 0, usagePeriod: period);
+        var rows = File.ReadAllLines(path).Select(row => row.Split(',')).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows[1][6], Is.EqualTo("1"));
+            Assert.That(rows[1][7], Is.Empty, "share");
+            Assert.That(rows[1][10], Is.Empty, "process counts");
+            Assert.That(rows[2][6], Is.Empty, "not attributed CPU time");
+        });
+    }
+
+    [Test]
     public void FailedWrite_PreservesExistingFileAndRemovesTemporaryFile()
     {
         var path = Path.Combine(_directory, "existing.csv");

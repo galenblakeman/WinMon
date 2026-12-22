@@ -170,7 +170,7 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
         var application = ExecutableName(app?.Name, app?.ImagePath);
         var day = window.SelectedSample is null && window.UsageView.ArchiveDays == 1
             ? DateOnly.FromDateTime(window.UsageView.ArchiveDate) : (DateOnly?)null;
-        return (AiInspectSelection.Usage(application, day, window.SelectedSample is null && window.UsageView.ArchiveDays == 0), application);
+        return (AiInspectSelection.Usage(application, day, window.SelectedSample is null && window.UsageView.ShowsSession), application);
     }
 
     private static string? ExecutableName(string? name, string? path) =>

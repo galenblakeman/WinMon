@@ -1937,7 +1937,7 @@ Odświeżanie sprzętu jest niezależne od wstrzymania historii zasobów.</value
   <data name="UsageArchiveDate" xml:space="preserve"><value>Koniec okresu</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Plik wykonywalny · Prywatna</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>Nie można zapisać lub odczytać użycia dziennego. Istniejąca historia jest zachowana. Sprawdź dostęp do lokalnego pliku historii.</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>Zapisano {0:N0} s. Brakujący czas jest pomijany; tygodniowa liczba procesów sumuje dzienne obserwacje.</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>Zapisano {0:N0} s. Brakujący czas jest pomijany; liczba procesów z kilku dni sumuje dzienne obserwacje.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Wcześniej / później  Space Na żywo  U Okres  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Dzień</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>Dokładna nazwa usługi Windows. Hosty współdzielone są nieprzypisane. Sieć wymaga monitorowania aplikacji.</value></data>
@@ -3113,4 +3113,7 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Odczytywanie ruchu w tle…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Nie można odczytać ruchu w tle.</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>Brak pasujących aplikacji.</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 dni</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>Ostatnie {0} godz., do {1:g}. Zapisano {2:N0} min; brakujący czas jest pomijany. Udział i liczba procesów nie są zapisywane dla tego okresu.</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>W ciągu ostatnich {0} godz. nie zapisano użycia aplikacji.</value></data>
 </root>

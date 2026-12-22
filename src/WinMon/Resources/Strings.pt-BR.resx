@@ -1937,7 +1937,7 @@ A atualização de hardware independe da pausa no histórico de recursos.</value
   <data name="UsageArchiveDate" xml:space="preserve"><value>Período até</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Executável · Privada</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>Não foi possível salvar ou carregar o uso diário. O histórico existente é preservado. Verifique o acesso ao arquivo de histórico local.</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s registrados. Lacunas são excluídas; processos semanais somam observações diárias.</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s registrados. Lacunas são excluídas; processos de vários dias somam observações diárias.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Anterior / posterior  Space Ao vivo  U Período  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Dia</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>Nome exato do serviço. Hosts compartilhados não são atribuídos. A rede exige monitoramento por aplicativo.</value></data>
@@ -3113,4 +3113,7 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Lendo o tráfego em segundo plano…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Não foi possível ler o tráfego em segundo plano.</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>Nenhum aplicativo correspondente.</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 dias</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>Últimas {0} horas, até {1:g}. {2:N0} min registrados; lacunas são excluídas. A participação e o número de processos não são registrados para este período.</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>Nenhum uso de aplicativo foi registrado nas últimas {0} horas.</value></data>
 </root>

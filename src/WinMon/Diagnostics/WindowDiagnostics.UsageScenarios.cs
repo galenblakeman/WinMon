@@ -216,10 +216,72 @@ internal sealed partial class WindowDiagnostics
                 throw new InvalidOperationException("Weekly Usage must include the previous day's observations.");
             await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-week-" + theme + ".png"),
                 cancellationToken);
+
+            view.ArchiveScope.SelectedIndex = 3;
+            fixture.RefreshVisiblePresentation();
+            await CaptureServiceWindowAsync(fixture, Path.Combine(output, "usage-month-" + theme + ".png"),
+                cancellationToken);
         }
 
+        view.ArchiveScope.SelectedIndex = 2;
         await CaptureNarrowUsageToolbarAsync(fixture, output, cancellationToken);
+        await CaptureRollingUsageAsync(fixture, output, cancellationToken);
         view.ArchiveScope.SelectedIndex = 0;
+    }
+
+    /// <summary>Seven recorded hours in the last day, five of them in the last 12 hours.</summary>
+    private static async Task CaptureRollingUsageAsync(MainWindow fixture, string output,
+        CancellationToken cancellationToken)
+    {
+        var view = fixture.UsageView;
+        var end = RollingUsageArchive.CompletedMinuteEnd(DateTimeOffset.UtcNow);
+        RollingUsageArchive.Total[] apps =
+        [
+            new(@"C:\Program Files\Google\Chrome\Application\chrome.exe", "chrome", "Google Chrome",
+                60_000_000, 9_000_000, 2.4),
+            new(@"C:\ProgramData\Microsoft\Windows Defender\Platform\MsMpEng.exe", "MsMpEng",
+                "Antimalware Service Executable", 21_000_000, 40_000_000, null),
+            new("System", "System", "", 9_000_000, 14_000_000, null)
+        ];
+        var minutes = Enumerable.Range(0, 24 * 60).Select(index => end.AddMinutes(index - 24 * 60))
+            .Where(start => (end - start).TotalHours is <= 5 or > 13 and <= 15)
+            .Select(start => new RollingUsageArchive.Minute(start, 60, false, apps)).ToArray();
+        var path = Path.Combine(output, "rolling-fixture.json.gz");
+        await RollingUsageArchive.SaveAsync(path, new RollingUsageArchive.State(1, end, minutes));
+        fixture.RollingUsageForFixture = await RollingUsageArchive.LoadAsync(path, cancellationToken);
+
+        var culture = Strings.Culture;
+        var (width, theme) = (fixture.Width, fixture.Preferences.Theme);
+        try
+        {
+            foreach (var (scope, name, language, narrow) in new[]
+                     { (4, "Dark", "en", false), (5, "Light", "en", false), (5, "Dark", "de", true) })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = name };
+                fixture.ApplyTheme();
+                fixture.Width = narrow ? fixture.MinWidth : width;
+                fixture.UpdateLayout();
+                Strings.SetCulture(CultureInfo.GetCultureInfo(language));
+                view.ArchiveScope.SelectedIndex = scope;
+                fixture.RefreshVisiblePresentation();
+                var frame = fixture.CurrentUsageFrame();
+                if (!frame.Rolling || frame.Apps.Count < 3 || view.ResetUsage.IsEnabled ||
+                    view.ArchiveDateHost.Visibility != Visibility.Collapsed ||
+                    view.NotAttributedCpu.Text != Strings.MissingReading ||
+                    frame.Apps.Single(app => app.Name == "chrome") is not { IsApp: true, ImagePath.Length: > 0 })
+                    throw new InvalidOperationException(
+                        "Trailing Usage must show saved minutes with app details and leave unsaved totals unknown.");
+                await CaptureServiceWindowAsync(fixture,
+                    Path.Combine(output, $"usage-rolling-{view.RollingHours}-{name}-{language}.png"), cancellationToken);
+            }
+        }
+        finally
+        {
+            Strings.SetCulture(culture);
+            fixture.Preferences = fixture.Preferences with { Theme = theme };
+            fixture.ApplyTheme();
+            fixture.Width = width;
+        }
     }
 
     private static async Task CaptureNarrowUsageToolbarAsync(MainWindow fixture, string output,
@@ -233,7 +295,7 @@ internal sealed partial class WindowDiagnostics
         {
             fixture.Width = fixture.MinWidth;
             view.Sort.SelectedIndex = (int)UsageSort.LastActive;
-            foreach (var language in new[] { "en", "ru" })
+            foreach (var language in new[] { "en", "ru", "de" })
             {
                 Strings.SetCulture(CultureInfo.GetCultureInfo(language));
                 await CaptureServiceWindowAsync(fixture, Path.Combine(output, $"usage-week-narrow-{language}.png"),

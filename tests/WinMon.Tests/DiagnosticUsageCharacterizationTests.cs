@@ -62,7 +62,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 "usage-from-processes", "usage-dark", "usage-light", "usage-show-exited", "usage-recorded-period",
                 "usage-day-Dark", "usage-day-Light", "usage-calendar-Dark", "usage-calendar-Light",
                 "usage-calendar-years-Dark", "usage-calendar-years-Light", "usage-week-Dark", "usage-week-Light",
-                "usage-week-narrow-en", "usage-week-narrow-ru"
+                "usage-month-Dark", "usage-month-Light", "usage-rolling-12-Dark-en", "usage-rolling-24-Light-en",
+                "usage-rolling-24-Dark-de", "usage-week-narrow-en", "usage-week-narrow-ru", "usage-week-narrow-de"
             }));
             foreach (var path in images)
             {

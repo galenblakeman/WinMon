@@ -6,6 +6,10 @@ namespace WinMon;
 
 public partial class MainWindow
 {
+    // The rolling archive changes once a minute; summing 24 hours of it on every tick would be wasted work.
+    private (DateTimeOffset End, DateTimeOffset? Sampled, int Hours, RollingUsageArchive Source, object? Language,
+        UsageFrame Frame)? _rollingUsageFrame;
+
     private void InitializeUsage()
     {
         Session.LiveSampleRecorded += RecordDailyUsage;
@@ -52,6 +56,8 @@ public partial class MainWindow
 
     internal UsageFrame CurrentUsageFrame()
     {
+        if (SelectedSample is null && UsageView.RollingHours > 0)
+            return RollingUsageFrame(UsageView.RollingHours);
         if (SelectedSample is null && UsageView.ArchiveDays > 0)
             return ArchivedUsageFrame();
         if (SelectedSample is { } selected)
@@ -86,9 +92,59 @@ public partial class MainWindow
         };
     }
 
+    private UsageFrame RollingUsageFrame(int hours)
+    {
+        var now = UsageArchiveClock.GetUtcNow();
+        var end = RollingUsageArchive.CompletedMinuteEnd(now);
+        // A minute is saved once a sample lands after it, which can be a tick later than the clock reaches its end.
+        DateTimeOffset? sampled = Session.Latest is { } latest
+            ? RollingUsageArchive.CompletedMinuteEnd(latest.Timestamp) : null;
+        if (_rollingUsageFrame is { } cached && cached.End == end && cached.Sampled == sampled &&
+            cached.Hours == hours && ReferenceEquals(cached.Source, _rollingUsage) &&
+            Equals(cached.Language, Strings.Culture)) return cached.Frame;
+
+        _rollingUsage.Capture(Session.UsageHistory, now);
+        var period = _rollingUsage.Query(now, hours * 60);
+        var start = end.AddHours(-hours);
+        var frame = new UsageFrame(period is null ? [] : DescribeRollingApps(period.Apps, start), 0, 0,
+            period?.Since ?? start, period?.Latest ?? end, true, false, period is not null)
+        {
+            Archived = true, Rolling = true,
+            Notice = !_rollingUsageWritable || _usageArchiveError
+                ? Strings.UsageArchiveError
+                : period is null
+                    ? Strings.Format(Strings.UsageRollingUnavailable, hours)
+                    : Strings.Format(Strings.UsageRollingNote, hours, end.ToLocalTime().DateTime,
+                        Math.Floor(period.ObservedSeconds / 60))
+        };
+        _rollingUsageFrame = (end, sampled, hours, _rollingUsage, Strings.Culture, frame);
+        return frame;
+    }
+
+    /// <summary>Saved minutes hold names and amounts; the daily archive knows the same executables' details.</summary>
+    private AppUsage[] DescribeRollingApps(IReadOnlyList<AppUsage> apps, DateTimeOffset start)
+    {
+        var comparer = ProcessIdentityPolicy.Windows.Comparer;
+        var daily = _usageArchive?.Query(_usageArchive.CalendarDate(start),
+            _usageArchive.CalendarDate(UsageArchiveClock.GetUtcNow())).Period.Apps ?? Session.Usage.Apps;
+        var known = daily.ToDictionary(app => app.Key, comparer);
+        return apps.Select(app =>
+        {
+            // The key is the executable path whenever Windows allowed reading it, and the process name otherwise.
+            var path = Path.IsPathFullyQualified(app.Key) ? app.Key : "";
+            return known.TryGetValue(app.Key, out var details)
+                ? app with
+                {
+                    ImagePath = path, Publisher = details.Publisher, IsApp = details.IsApp,
+                    LastActive = details.LastActive is { } active && active.Timestamp >= start ? active : null
+                }
+                : app with { ImagePath = path };
+        }).ToArray();
+    }
+
     private void ResetUsage()
     {
-        if (SelectedSample is not null || UsageView.ArchiveDays > 0) return;
+        if (SelectedSample is not null || !UsageView.ShowsSession) return;
         if (!MessageDialog.Confirm(this, Strings.UsageResetConfirm, Strings.UsageResetTotals,
                 Strings.UsageResetTotals)) return;
         Session.Usage.Reset(DateTimeOffset.Now);

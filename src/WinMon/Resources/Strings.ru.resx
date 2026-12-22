@@ -1937,7 +1937,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="UsageArchiveDate" xml:space="preserve"><value>Конец периода</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Исполняемый файл · Частная</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>Не удалось сохранить или загрузить ежедневное использование. Существующая история сохранена. Проверьте доступ к локальному файлу истории.</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>Записано {0:N0} с. Пропуски исключены; недельное число процессов суммирует дневные наблюдения.</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>Записано {0:N0} с. Пропуски исключены; число процессов за несколько дней суммирует дневные наблюдения.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Раньше / позже  Space Сейчас  U Период  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>День</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>Точное имя службы Windows. Общие хосты не атрибутируются. Сеть требует мониторинга приложений.</value></data>
@@ -3113,4 +3113,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Чтение фонового трафика…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Не удалось прочитать фоновый трафик.</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>Нет подходящих приложений.</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 дней</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>Последние {0} ч, до {1:g}. Записано {2:N0} мин; пропуски исключены. Доля и число процессов за этот период не записываются.</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>За последние {0} ч использование приложений не записано.</value></data>
 </root>

@@ -2082,6 +2082,7 @@ public static partial class Strings
     public static string UsageGpuTimeHelp => Get(nameof(UsageGpuTimeHelp));
     public static string UsageIoHelp => Get(nameof(UsageIoHelp));
     public static string UsageLastActive => Get(nameof(UsageLastActive));
+    public static string UsageMonthScope => Get(nameof(UsageMonthScope));
     public static string UsageNoAppsMatch => Get(nameof(UsageNoAppsMatch));
     public static string UsageNotAttributed => Get(nameof(UsageNotAttributed));
     public static string UsageNotAttributedHelp => Get(nameof(UsageNotAttributedHelp));
@@ -2099,6 +2100,8 @@ public static partial class Strings
     public static string UsageReset => Get(nameof(UsageReset));
     public static string UsageResetConfirm => Get(nameof(UsageResetConfirm));
     public static string UsageResetTotals => Get(nameof(UsageResetTotals));
+    public static string UsageRollingNote => Get(nameof(UsageRollingNote));
+    public static string UsageRollingUnavailable => Get(nameof(UsageRollingUnavailable));
     public static string UsageSearch => Get(nameof(UsageSearch));
     public static string UsageSessionScope => Get(nameof(UsageSessionScope));
     public static string UsageShare => Get(nameof(UsageShare));

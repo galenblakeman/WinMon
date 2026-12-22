@@ -52,7 +52,11 @@ public partial class MainWindow
     }
 
     internal TimeProvider UsageArchiveClock { get; set; } = TimeProvider.System;
-    internal RollingUsageArchive RollingUsageForFixture => _rollingUsage;
+    internal RollingUsageArchive RollingUsageForFixture
+    {
+        get => _rollingUsage;
+        set => _rollingUsage = value;
+    }
     internal CpuTemperatureReading? HeldCpuTemperatureForFixture { get; set; }
     internal double? CpuPackageWattsForFixture { get; set; }
     internal IReadOnlyList<HardwareSensorReading> HardwareSensorsForFixture { get; set; } = [];

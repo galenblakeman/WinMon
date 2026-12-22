@@ -1946,7 +1946,7 @@ L’actualisation du matériel est indépendante de la mise en pause de l’hist
   <data name="UsageArchiveDate" xml:space="preserve"><value>Période se terminant le</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Exécutable · Privée</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>Impossible de charger ou enregistrer l&amp;apos;utilisation quotidienne. L&amp;apos;historique existant est conservé. Vérifiez l'accès au fichier d'historique local.</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s enregistrées. Les périodes manquantes sont exclues ; les processus hebdomadaires additionnent les observations quotidiennes.</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s enregistrées. Les périodes manquantes sont exclues ; les processus sur plusieurs jours additionnent les observations quotidiennes.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Avant / après  Space Direct  U Période  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Jour</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>Nom exact du service. Les hôtes partagés restent non attribués. Le réseau exige le suivi par application.</value></data>
@@ -3125,4 +3125,7 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Lecture du trafic en arrière-plan…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Impossible de lire le trafic en arrière-plan.</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>Aucune application correspondante.</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 jours</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>Dernières {0} heures, jusqu’au {1:g}. {2:N0} min enregistrées ; les périodes manquantes sont exclues. La part et le nombre de processus ne sont pas enregistrés pour cette période.</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>Aucune utilisation d’application n’a été enregistrée au cours des dernières {0} heures.</value></data>
 </root>

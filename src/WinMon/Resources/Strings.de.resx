@@ -1946,7 +1946,7 @@ Die Hardwareaktualisierung ist unabhängig vom pausierten Ressourcenverlauf.</va
   <data name="UsageArchiveDate" xml:space="preserve"><value>Zeitraum endet am</value></data>
   <data name="CaptureAppMemory" xml:space="preserve"><value>Programmdatei · Privat</value></data>
   <data name="UsageArchiveError" xml:space="preserve"><value>Tägliche Nutzung konnte nicht gespeichert oder geladen werden. Vorhandener Verlauf bleibt erhalten. Prüfen Sie den Zugriff auf die lokale Verlaufsdatei.</value></data>
-  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s erfasst. Fehlende Zeit wird ausgelassen; wöchentliche Prozesszahlen summieren Tagesbeobachtungen.</value></data>
+  <data name="UsageArchiveObserved" xml:space="preserve"><value>{0:N0} s erfasst. Fehlende Zeit wird ausgelassen; mehrtägige Prozesszahlen summieren Tagesbeobachtungen.</value></data>
   <data name="CliHistoryKeys" xml:space="preserve"><value>[ / ] Früher / später  Space Live  U Nutzungszeitraum  Alt+Left/Right x60</value></data>
   <data name="UsageDayScope" xml:space="preserve"><value>Tag</value></data>
   <data name="CaptureServiceTargetHelp" xml:space="preserve"><value>Exakter Windows-Dienstname. Gemeinsame Hosts bleiben unzugeordnet. Netzwerkregeln benötigen die App-Überwachung.</value></data>
@@ -3125,4 +3125,7 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="BackgroundTrafficLoading" xml:space="preserve"><value>Hintergrundverkehr wird gelesen…</value></data>
   <data name="BackgroundTrafficReadFailed" xml:space="preserve"><value>Der Hintergrundverkehr konnte nicht gelesen werden.</value></data>
   <data name="BackgroundTrafficNoMatches" xml:space="preserve"><value>Keine passenden Apps.</value></data>
+  <data name="UsageMonthScope" xml:space="preserve"><value>30 Tage</value></data>
+  <data name="UsageRollingNote" xml:space="preserve"><value>Letzte {0} Stunden, bis {1:g}. {2:N0} min erfasst; fehlende Zeit wird ausgelassen. Anteil und Prozesszahlen werden für diesen Zeitraum nicht erfasst.</value></data>
+  <data name="UsageRollingUnavailable" xml:space="preserve"><value>In den letzten {0} Stunden wurde keine App-Nutzung erfasst.</value></data>
 </root>

@@ -223,12 +223,76 @@ public sealed class UsageFrameCharacterizationTests
         Assert.That(frame.Latest, Is.EqualTo(selected.Timestamp));
     }
 
+    [TestCase(4, 12, 720)]
+    [TestCase(5, 24, 1440)]
+    public void RollingFramesSumSavedMinutesAndTakeDetailsFromTheDailyArchive(int scope, int hours, int minutes)
+    {
+        _window.UsageArchiveClock = new ArchiveClock { UtcNow = Start.AddSeconds(30) };
+        SaveMinutes(Start.AddDays(-1), 1440);
+        var daily = new UsageArchive(TimeZoneInfo.Utc);
+        daily.Add(Sample(-60, Process with { Publisher = "Example", HasAppWindow = true }));
+        _window.DailyUsageArchive = daily;
+        _window.UsageView.ArchiveScope.SelectedIndex = scope;
+
+        var frame = _window.CurrentUsageFrame();
+        Flags(frame, true, false, true, true);
+        Assert.Multiple(() =>
+        {
+            Assert.That(frame.Rolling, Is.True);
+            Assert.That(frame.Since, Is.EqualTo(Start.AddHours(-hours)));
+            Assert.That(frame.Latest, Is.EqualTo(Start));
+            Assert.That(frame.Notice, Is.EqualTo(Strings.Format(Strings.UsageRollingNote, hours,
+                Start.ToLocalTime().DateTime, (double)minutes)));
+        });
+        var app = frame.Apps.Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(app.CpuTicks, Is.EqualTo(minutes * 100L));
+            Assert.That(app.ImagePath, Is.EqualTo(Process.ImagePath));
+            Assert.That(app.Publisher, Is.EqualTo("Example"));
+            Assert.That(app.IsApp, Is.True, "App Only keeps apps the daily archive saw a window for.");
+            Assert.That(app.LastActive?.Timestamp, Is.EqualTo(Start.AddSeconds(-60)));
+        });
+        Assert.That(_window.CurrentUsageFrame(), Is.SameAs(frame), "A tick in the same minute must not sum again.");
+
+        var report = UsageText.Report(frame, _window.UsageView.Settings, "");
+        Assert.That(report, Does.Contain(frame.Notice).And.Not.Contain(Strings.UsageNotAttributed),
+            "A machine total that was never saved must not read as zero.");
+    }
+
+    [Test]
+    public void ARollingPeriodWithoutSavedMinutesIsUnavailableInsteadOfZero()
+    {
+        _window.UsageArchiveClock = new ArchiveClock { UtcNow = Start };
+        SaveMinutes(Start.AddHours(-20), 60);
+        _window.UsageView.ArchiveScope.SelectedIndex = 4;
+        var frame = _window.CurrentUsageFrame();
+        Flags(frame, true, false, false, true);
+        Assert.That(frame.Apps, Is.Empty);
+        Assert.That(frame.Notice, Is.EqualTo(Strings.Format(Strings.UsageRollingUnavailable, 12)));
+        Assert.That(_window.UsageView.ResetUsage.IsEnabled, Is.False);
+    }
+
+    private void SaveMinutes(DateTimeOffset first, int count)
+    {
+        var minutes = Enumerable.Range(0, count).Select(index => new RollingUsageArchive.Minute(first.AddMinutes(index), 60,
+            false, [new RollingUsageArchive.Total(Process.ImagePath, Process.Name, "", 100, 10, null)])).ToArray();
+        TestDispatcher.Run(async () =>
+        {
+            await RollingUsageArchive.SaveAsync(_store.RollingUsageArchivePath,
+                new RollingUsageArchive.State(1, first.AddMinutes(count), minutes));
+            _window.RollingUsageForFixture =
+                await RollingUsageArchive.LoadAsync(_store.RollingUsageArchivePath, CancellationToken.None);
+        });
+    }
+
     [TestCase(1, 1)]
     [TestCase(2, 7)]
+    [TestCase(3, 30)]
     public void ArchivedFramesUseTheSelectedInclusiveCalendarPeriod(int scope, int days)
     {
         var archive = new UsageArchive(TimeZoneInfo.Utc);
-        for (var day = -7; day <= 1; day++) archive.Add(Sample(1) with { Timestamp = Start.AddDays(day) });
+        for (var day = -30; day <= 1; day++) archive.Add(Sample(1) with { Timestamp = Start.AddDays(day) });
         _window.DailyUsageArchive = archive;
         ArchiveScope(scope, Start.Date);
         var frame = _window.CurrentUsageFrame();
