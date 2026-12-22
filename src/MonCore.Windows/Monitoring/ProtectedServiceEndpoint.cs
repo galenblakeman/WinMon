@@ -40,8 +40,7 @@ public sealed record ProtectedSetupPackageDescriptor(
     string HelperFileName,
     string ArchiveFileName,
     string ManifestFileName,
-    string SignatureFileName,
-    string PublicKeyResourceName);
+    string SignatureFileName);
 
 /// <summary>Well-known privileged-service endpoints. These values are never client supplied.</summary>
 public static class ProtectedServiceEndpoints
@@ -63,13 +62,13 @@ public static class ProtectedServiceEndpoints
 
     public static ProtectedSetupPackageDescriptor NetworkPackage { get; } = new(
         "WinMon.NetworkSetup.exe", "network-service.zip", "network-service-manifest.json",
-        "network-service-manifest.sig", "WinMon.NetworkSetupPublicKey");
+        "network-service-manifest.sig");
 
     public static ProtectedSetupPackageDescriptor CollectionPackage { get; } = new(
         "WinMon.CollectionSetup.exe", "collection-service.zip", "collection-service-manifest.json",
-        "collection-service-manifest.sig", "WinMon.NetworkSetupPublicKey");
+        "collection-service-manifest.sig");
 
     public static ProtectedSetupPackageDescriptor SensorPackage { get; } = new(
         "WinMon.SensorSetup.exe", "sensor-service.zip", "sensor-service-manifest.json",
-        "sensor-service-manifest.sig", "WinMon.NetworkSetupPublicKey");
+        "sensor-service-manifest.sig");
 }

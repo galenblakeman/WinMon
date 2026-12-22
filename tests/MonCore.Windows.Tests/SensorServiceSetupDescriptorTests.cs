@@ -35,7 +35,7 @@ public sealed class SensorServiceSetupDescriptorTests
     }
 
     [Test]
-    public void SensorPackage_UsesFixedNamesAndTheExistingReleaseTrustRoot()
+    public void SensorPackage_UsesFixedNames()
     {
         var package = ProtectedServiceEndpoints.SensorPackage;
         Assert.Multiple(() =>
@@ -44,8 +44,6 @@ public sealed class SensorServiceSetupDescriptorTests
             Assert.That(package.ArchiveFileName, Is.EqualTo("sensor-service.zip"));
             Assert.That(package.ManifestFileName, Is.EqualTo("sensor-service-manifest.json"));
             Assert.That(package.SignatureFileName, Is.EqualTo("sensor-service-manifest.sig"));
-            Assert.That(package.PublicKeyResourceName,
-                Is.EqualTo(ProtectedServiceEndpoints.NetworkPackage.PublicKeyResourceName));
         });
     }
 

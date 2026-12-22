@@ -12,6 +12,7 @@ public sealed class NetworkSetupPackage : IDisposable
 {
     private const int SchemaVersion = 1;
     private const string Runtime = "win-x64";
+    private const string PublicKeyResourceName = "WinMon.NetworkSetupPublicKey";
     private const string ExpectedPublisher = "Galen Blakeman";
     private const long MaximumHelperBytes = 200L * 1024 * 1024;
     private const long MaximumArchiveBytes = 500L * 1024 * 1024;
@@ -26,11 +27,6 @@ public sealed class NetworkSetupPackage : IDisposable
     public NetworkSetupManifest Manifest { get; }
     public FileStream HelperStream { get; }
     public FileStream ArchiveStream { get; }
-
-    public static NetworkSetupPackage Open(string directory, string expectedVersion)
-    {
-        return Open(directory, expectedVersion, ProtectedServiceEndpoints.NetworkPackage);
-    }
 
     /// <summary>Opens a fixed signed privileged-service package; callers cannot supply asset names from IPC.</summary>
     public static NetworkSetupPackage Open(string directory, string expectedVersion,
@@ -67,23 +63,11 @@ public sealed class NetworkSetupPackage : IDisposable
         }
     }
 
-    public static NetworkSetupManifest VerifyManifest(byte[] manifestBytes, string signature, string expectedVersion)
-    {
-        return VerifyManifest(manifestBytes, signature, expectedVersion, ProtectedServiceEndpoints.NetworkPackage);
-    }
-
     public static NetworkSetupManifest VerifyManifest(byte[] manifestBytes, string signature, string expectedVersion,
         ProtectedSetupPackageDescriptor descriptor)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
-        return VerifyManifest(manifestBytes, signature, expectedVersion, ReadEmbeddedPublicKey(descriptor), descriptor);
-    }
-
-    internal static NetworkSetupManifest VerifyManifest(byte[] manifestBytes, string signature, string expectedVersion,
-        string publicKeyPem)
-    {
-        return VerifyManifest(manifestBytes, signature, expectedVersion, publicKeyPem,
-            ProtectedServiceEndpoints.NetworkPackage);
+        return VerifyManifest(manifestBytes, signature, expectedVersion, ReadEmbeddedPublicKey(), descriptor);
     }
 
     internal static NetworkSetupManifest VerifyManifest(byte[] manifestBytes, string signature, string expectedVersion,
@@ -212,10 +196,10 @@ public sealed class NetworkSetupPackage : IDisposable
             throw new InvalidDataException("Network setup manifest asset is invalid.");
     }
 
-    private static string ReadEmbeddedPublicKey(ProtectedSetupPackageDescriptor descriptor)
+    private static string ReadEmbeddedPublicKey()
     {
         using var stream =
-            typeof(NetworkSetupPackage).Assembly.GetManifestResourceStream(descriptor.PublicKeyResourceName)
+            typeof(NetworkSetupPackage).Assembly.GetManifestResourceStream(PublicKeyResourceName)
             ?? throw new InvalidOperationException("Network setup trust key is missing.");
         using var reader = new StreamReader(stream, Encoding.UTF8, true);
         return reader.ReadToEnd();

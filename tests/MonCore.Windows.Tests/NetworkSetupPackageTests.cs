@@ -24,7 +24,7 @@ public sealed class NetworkSetupPackageTests
         var version = typeof(NetworkSetupPackage).Assembly.GetName().Version!.ToString(3);
         var helper = Path.Combine(root!, "WinMon.NetworkSetup.exe");
         var archive = Path.Combine(root!, "network-service.zip");
-        using (var package = NetworkSetupPackage.Open(root!, version))
+        using (var package = NetworkSetupPackage.Open(root!, version, ProtectedServiceEndpoints.NetworkPackage))
         {
             Assert.That(package.Manifest.Version, Is.EqualTo(version));
             Assert.That(package.HelperStream.Position, Is.Zero);
@@ -63,7 +63,8 @@ public sealed class NetworkSetupPackageTests
             }
 
             Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.Open(root,
-                typeof(NetworkSetupPackage).Assembly.GetName().Version!.ToString(3)));
+                typeof(NetworkSetupPackage).Assembly.GetName().Version!.ToString(3),
+                ProtectedServiceEndpoints.NetworkPackage));
             using var helper = File.Open(Path.Combine(root, "WinMon.NetworkSetup.exe"), FileMode.Open, FileAccess.Read,
                 FileShare.None);
             using var releasedArchive = File.Open(archive, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -79,14 +80,16 @@ public sealed class NetworkSetupPackageTests
     [TestCase(" ")]
     public void Open_RequiresPackageDirectory(string? directory)
     {
-        Assert.Throws<ArgumentException>(() => NetworkSetupPackage.Open(directory!, "3.5.1"));
+        Assert.Throws<ArgumentException>(() => NetworkSetupPackage.Open(directory!, "3.5.1",
+            ProtectedServiceEndpoints.NetworkPackage));
     }
 
     [Test]
     public void Open_RejectsMissingDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "WinMon-missing-" + Guid.NewGuid().ToString("N"));
-        Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.Open(path, "3.5.1"));
+        Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.Open(path, "3.5.1",
+            ProtectedServiceEndpoints.NetworkPackage));
     }
 
     [TestCase(0, 4)]
@@ -103,7 +106,8 @@ public sealed class NetworkSetupPackageTests
         {
             File.WriteAllText(Path.Combine(root, "network-service-manifest.json"), new string('x', manifestSize));
             File.WriteAllText(Path.Combine(root, "network-service-manifest.sig"), new string('x', signatureSize));
-            var error = Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.Open(root, "3.5.1"));
+            var error = Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.Open(root, "3.5.1",
+                ProtectedServiceEndpoints.NetworkPackage));
             Assert.That(error!.Message, Does.Contain(manifestSize == 4 && signatureSize == 5
                 ? "signature is invalid"
                 : "metadata size is invalid"));
@@ -121,7 +125,7 @@ public sealed class NetworkSetupPackageTests
     {
         using var key = RSA.Create(2048);
         Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.VerifyManifest([1], signature, "3.5.1",
-            key.ExportSubjectPublicKeyInfoPem()));
+            key.ExportSubjectPublicKeyInfoPem(), ProtectedServiceEndpoints.NetworkPackage));
     }
 
     [TestCase("null")]
@@ -131,7 +135,8 @@ public sealed class NetworkSetupPackageTests
         using var key = RSA.Create(2048);
         var bytes = Encoding.UTF8.GetBytes(json);
         var error = Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.VerifyManifest(bytes,
-            Sign(key, bytes), "3.5.1", key.ExportSubjectPublicKeyInfoPem()));
+            Sign(key, bytes), "3.5.1", key.ExportSubjectPublicKeyInfoPem(),
+            ProtectedServiceEndpoints.NetworkPackage));
         Assert.That(error!.Message, Is.EqualTo("Network setup manifest is invalid."));
     }
 
@@ -140,7 +145,7 @@ public sealed class NetworkSetupPackageTests
     public void VerifyManifest_RejectsOutOfBoundsSize(int size)
     {
         Assert.Throws<InvalidDataException>(() => NetworkSetupPackage.VerifyManifest(new byte[size], "signature",
-            "3.5.1", "key"));
+            "3.5.1", "key", ProtectedServiceEndpoints.NetworkPackage));
     }
 
     [TestCase("", "key")]
@@ -148,7 +153,8 @@ public sealed class NetworkSetupPackageTests
     public void VerifyManifest_RequiresVersionAndPublicKey(string version, string publicKey)
     {
         Assert.Throws<ArgumentException>(() =>
-            NetworkSetupPackage.VerifyManifest([1], "signature", version, publicKey));
+            NetworkSetupPackage.VerifyManifest([1], "signature", version, publicKey,
+                ProtectedServiceEndpoints.NetworkPackage));
     }
 
     [Test]
@@ -159,7 +165,8 @@ public sealed class NetworkSetupPackageTests
         var bytes = JsonSerializer.SerializeToUtf8Bytes(manifest,
             NetworkSetupManifestJsonContext.Default.NetworkSetupManifest);
         var verified =
-            NetworkSetupPackage.VerifyManifest(bytes, Sign(key, bytes), "3.5.1", key.ExportSubjectPublicKeyInfoPem());
+            NetworkSetupPackage.VerifyManifest(bytes, Sign(key, bytes), "3.5.1", key.ExportSubjectPublicKeyInfoPem(),
+                ProtectedServiceEndpoints.NetworkPackage);
 
         Assert.That(verified, Is.EqualTo(manifest));
     }
@@ -175,9 +182,11 @@ public sealed class NetworkSetupPackageTests
         var tampered = bytes.ToArray();
         tampered[^1] ^= 1;
         Assert.Throws<InvalidDataException>(() =>
-            NetworkSetupPackage.VerifyManifest(tampered, signature, "3.5.1", key.ExportSubjectPublicKeyInfoPem()));
+            NetworkSetupPackage.VerifyManifest(tampered, signature, "3.5.1", key.ExportSubjectPublicKeyInfoPem(),
+                ProtectedServiceEndpoints.NetworkPackage));
         Assert.Throws<InvalidDataException>(() =>
-            NetworkSetupPackage.VerifyManifest(bytes, signature, "3.5.2", key.ExportSubjectPublicKeyInfoPem()));
+            NetworkSetupPackage.VerifyManifest(bytes, signature, "3.5.2", key.ExportSubjectPublicKeyInfoPem(),
+                ProtectedServiceEndpoints.NetworkPackage));
     }
 
     [TestCase("../WinMon.NetworkSetup.exe")]
@@ -190,7 +199,8 @@ public sealed class NetworkSetupPackageTests
             NetworkSetupManifestJsonContext.Default.NetworkSetupManifest);
 
         Assert.Throws<InvalidDataException>(() =>
-            NetworkSetupPackage.VerifyManifest(bytes, Sign(key, bytes), "3.5.1", key.ExportSubjectPublicKeyInfoPem()));
+            NetworkSetupPackage.VerifyManifest(bytes, Sign(key, bytes), "3.5.1", key.ExportSubjectPublicKeyInfoPem(),
+                ProtectedServiceEndpoints.NetworkPackage));
     }
 
     [Test]
@@ -211,7 +221,7 @@ public sealed class NetworkSetupPackageTests
                 NetworkSetupManifestJsonContext.Default.NetworkSetupManifest);
             Assert.Throws<InvalidDataException>(() =>
                 NetworkSetupPackage.VerifyManifest(bytes, Sign(key, bytes), "3.5.1",
-                    key.ExportSubjectPublicKeyInfoPem()));
+                    key.ExportSubjectPublicKeyInfoPem(), ProtectedServiceEndpoints.NetworkPackage));
         }
     }
 
