@@ -2,7 +2,7 @@
 
 ## December 22 quick wins
 
-These are the 79 quick wins from the [fourth audit](ponytail-audit.md): 73 are fixed, 3 are partly fixed, 1 is unchanged and 2 are open. The 77 commits run from `1551da0a` to `24d64a00`, on top of `cd420ec6`. The other findings in that audit are untouched.
+These are the 79 quick wins from the [fourth audit](ponytail-audit.md): 75 are fixed, 3 are partly fixed and 1 is unchanged. The first 77 commits run from `1551da0a` to `24d64a00`, on top of `cd420ec6`. The two installer commits came later and have not been compiled. The other findings in that audit are untouched.
 
 Only focused checks ran on the combined tree: the desktop, Store and benchmark builds (0 warnings), 1,636 tests in six projects, and the `capture` and `feature` smoke modes. The full `Verify.ps1` run and the other smoke modes did not run.
 
@@ -88,8 +88,8 @@ The UI benchmark is unresolved. Two alternating runs of each build gave identica
 | A4-CLI-3 | P3 | Fixed · `6ed623e3` | The key handler sorts by digit in two places and uses range tricks meant for hot loops |
 | A4-CLI-4 | P3 | Fixed · `8a26ba08` | Commands bypass the shared report helpers |
 | A4-IN-5 | P3 | Fixed · `06fdc38c` | The verification self-check retests the same lookup for ten skip entries |
-| A4-IN-6 | P3 | Open | The MCP installer repeats its helper launch and cleanup message. The edit is written but not committed. It needs the Inno Setup compiler, which is not on this machine. |
-| A4-IN-7 | P3 | Open | The CLI installer has a second PATH parser. The same as A4-IN-6. |
+| A4-IN-6 | P3 | Fixed · `817bb3c9` | The MCP installer repeats its helper launch and cleanup message. Not compiled or tested: the Inno Setup compiler is not on this machine. |
+| A4-IN-7 | P3 | Fixed · `6e8233fe` | The CLI installer has a second PATH parser. Not compiled or tested, as for A4-IN-6. |
 | A4-NP-2 | P3 | Fixed · `ee6e055f` | The README and a row type still describe the removed ledger |
 
 ## December 21 third audit
