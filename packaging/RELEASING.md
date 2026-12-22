@@ -91,7 +91,7 @@ Generating manifests does not publish a package to WinGet. First publish the Git
 
 ```powershell
 winget validate --manifest ./manifests/g/GalenBlakeman/WinMon/4.0.1
-winget validate --manifest ./manifests/g/GalenBlakeman/WinMon.Cli/4.0.1
+winget validate --manifest ./manifests/g/GalenBlakeman/WinMon/Cli/4.0.1
 ```
 
 Copy each package directory into a fork of [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs) and submit a separate pull request per package. Follow Microsoft's [submission instructions](https://learn.microsoft.com/windows/package-manager/package/repository) and [validation requirements](https://learn.microsoft.com/windows/package-manager/package/winget-validation). Local schema validation does not prove acceptance or a working public download URL. Recheck each downloaded release asset's SHA-256 before submission.
