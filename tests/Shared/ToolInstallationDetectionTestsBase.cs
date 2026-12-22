@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using Microsoft.Win32;
 using NUnit.Framework;
 using WinMon.Updates;
@@ -146,8 +144,18 @@ public abstract class ToolInstallationDetectionTestsBase
         Assert.That(probe.AssetRequests, Is.EqualTo(new[] { probe.AssetName(installed) }));
         var files = Directory.GetFiles(probe.Root, "*", SearchOption.AllDirectories);
         Assert.That(files.Length, Is.EqualTo(retained ? 1 : 0));
-        if (retained) Assert.That(await File.ReadAllBytesAsync(files[0]), Is.EqualTo(Probe.Payload));
-        else Assert.That(Directory.GetDirectories(probe.Root), Is.Empty);
+        if (retained)
+        {
+            Assert.That(Path.GetFileName(files[0]), Is.EqualTo(probe.AssetName(installed)));
+            Assert.That(await File.ReadAllBytesAsync(files[0]), Is.EqualTo(Probe.Payload));
+            if (installed) Assert.That(probe.LaunchPath, Is.EqualTo(files[0]));
+            else Assert.That(probe.Output.ToString(), Does.Contain(files[0]));
+        }
+        else
+        {
+            Assert.That(Directory.GetDirectories(probe.Root), Is.Empty);
+        }
+
         if (installed)
         {
             Assert.That(probe.LaunchPath, Does.StartWith(probe.Root + Path.DirectorySeparatorChar));
@@ -225,6 +233,7 @@ public abstract class ToolInstallationDetectionTestsBase
         internal bool UseShellExecute { get; private set; }
         internal List<string> Requests { get; } = [];
         internal List<string> AssetRequests { get; } = [];
+        internal StringWriter Output { get; } = new();
         internal StringWriter Error { get; } = new();
         internal int ProcessPathCalls { get; private set; }
         internal int OverrideCalls { get; private set; }
@@ -247,8 +256,7 @@ public abstract class ToolInstallationDetectionTestsBase
         internal async Task AssertSelection(bool installed, bool? detectionOverride = null)
         {
             Assert.That(await Run(ToolUpdateAction.Install, detectionOverride), Is.EqualTo(1));
-            var expected = _product.AssetStem + "-" + Version + (installed ? "-Setup-x64.exe" : "-win-x64.zip");
-            Assert.That(AssetRequests, Is.EqualTo(new[] { expected }));
+            Assert.That(AssetRequests, Is.EqualTo(new[] { AssetName(installed) }));
             Assert.That(Requests.Count, Is.EqualTo(4));
             Assert.That(Error.ToString(), Does.Contain("404"));
             Assert.That(Launches, Is.Zero);
@@ -258,52 +266,35 @@ public abstract class ToolInstallationDetectionTestsBase
 
         internal string AssetName(bool installed)
         {
-            return _product.AssetStem + "-" + Version + (installed ? "-Setup-x64.exe" : "-win-x64.zip");
+            return SignedToolRelease.AssetName(_product, Version, installed);
         }
 
         internal async Task<int> Run(ToolUpdateAction action, bool? detectionOverride = null,
             CancellationToken cancellationToken = default)
         {
             using var key = TestUpdateSigningKey.Create();
-            var portable = _product.AssetStem + "-" + Version + "-win-x64.zip";
-            var installer = _product.AssetStem + "-" + Version + "-Setup-x64.exe";
-            var manifest = JsonSerializer.SerializeToUtf8Bytes(new
-            {
-                schemaVersion = 1, version = Version, runtime = "win-x64", portable = Asset(portable),
-                installer = Asset(installer)
-            });
-            var signature =
-                Encoding.UTF8.GetBytes(Convert.ToBase64String(key.SignData(manifest, HashAlgorithmName.SHA256,
-                    RSASignaturePadding.Pkcs1)));
+            var release = SignedToolRelease.Create(key, _product, Version, Payload);
             using var handler = new FakeGitHubRelease(request =>
             {
                 var path = request.RequestUri!.AbsolutePath;
                 Requests.Add(request.RequestUri.AbsoluteUri);
                 if (path.EndsWith("/latest", StringComparison.Ordinal))
-                {
-                    if (Mode == "not-found") return new HttpResponseMessage(HttpStatusCode.NotFound);
-                    var names =
-                        new[] { _product.ManifestName, _product.SignatureName, portable, installer }.Where(name =>
-                            Mode switch
+                    return Mode == "not-found"
+                        ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                        : release.Latest(Mode == "draft", Mode == "prerelease",
+                            Mode == "invalid-version" ? "invalid" : null, Mode switch
                             {
-                                "missing-metadata" => name != _product.ManifestName,
-                                "missing-signature" => name != _product.SignatureName,
-                                "missing-portable" => name != portable,
-                                "missing-installer" => name != installer,
-                                _ => true
+                                "missing-metadata" => _product.ManifestName,
+                                "missing-signature" => _product.SignatureName,
+                                "missing-portable" => AssetName(false),
+                                "missing-installer" => AssetName(true),
+                                _ => null
                             });
-                    return Bytes(JsonSerializer.SerializeToUtf8Bytes(new
-                    {
-                        draft = Mode == "draft", prerelease = Mode == "prerelease",
-                        tag_name = Mode == "invalid-version" ? "invalid" : "v" + Version,
-                        assets = names.Select(name => new { name })
-                    }));
-                }
-
-                if (path.EndsWith("/fixture/manifest", StringComparison.Ordinal)) return Bytes(manifest);
-                if (path.EndsWith("/" + _product.ManifestName, StringComparison.Ordinal))
+                if (path.EndsWith("/fixture/manifest", StringComparison.Ordinal))
+                    return SignedToolRelease.Bytes(release.Manifest);
+                if (path.EndsWith("/" + _product.ManifestName, StringComparison.Ordinal) &&
+                    Mode.StartsWith("redirect", StringComparison.Ordinal))
                 {
-                    if (!Mode.StartsWith("redirect", StringComparison.Ordinal)) return Bytes(manifest);
                     var redirect = new HttpResponseMessage(HttpStatusCode.Found);
                     if (Mode != "redirect-no-location")
                         redirect.Headers.Location = Mode switch
@@ -318,9 +309,11 @@ public abstract class ToolInstallationDetectionTestsBase
                     return redirect;
                 }
 
-                if (path.EndsWith("/" + _product.SignatureName, StringComparison.Ordinal)) return Bytes(signature);
+                if (path.EndsWith("/" + _product.ManifestName, StringComparison.Ordinal) ||
+                    path.EndsWith("/" + _product.SignatureName, StringComparison.Ordinal))
+                    return release.Respond(request);
                 AssetRequests.Add(Path.GetFileName(path));
-                if (Mode == "payload-header-length") return Bytes(Payload.Append((byte)1).ToArray());
+                if (Mode == "payload-header-length") return SignedToolRelease.Bytes(Payload.Append((byte)1).ToArray());
                 if (Mode == "payload-chunk-oversize")
                     return new HttpResponseMessage(HttpStatusCode.OK)
                         { Content = new StreamContent(new FakeGitHubRelease.ChunkedStream(Payload.Append((byte)1).ToArray())) };
@@ -328,10 +321,10 @@ public abstract class ToolInstallationDetectionTestsBase
                 {
                     var changed = Payload.ToArray();
                     changed[0] ^= 1;
-                    return Bytes(changed);
+                    return SignedToolRelease.Bytes(changed);
                 }
 
-                if (Mode.StartsWith("payload-", StringComparison.Ordinal)) return Bytes(Payload);
+                if (Mode.StartsWith("payload-", StringComparison.Ordinal)) return release.Respond(request);
                 return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new ByteArrayContent([]) };
             });
             var dependencies = new ToolUpdateDependencies
@@ -361,8 +354,7 @@ public abstract class ToolInstallationDetectionTestsBase
                     return Mode == "payload-started";
                 }
             };
-            using var output = new StringWriter();
-            return await ToolUpdateCommand.RunAsync(_product, action, output, Error, cancellationToken, dependencies);
+            return await ToolUpdateCommand.RunAsync(_product, action, Output, Error, cancellationToken, dependencies);
         }
 
         public void Dispose()
@@ -375,17 +367,8 @@ public abstract class ToolInstallationDetectionTestsBase
             if (!Path.GetFullPath(Root).Equals(expected, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Refusing cleanup outside the owned test directory.");
             if (Directory.Exists(Root)) Directory.Delete(Root, true);
+            Output.Dispose();
             Error.Dispose();
-        }
-
-        private static object Asset(string name)
-        {
-            return new { name, sha256 = Convert.ToHexString(SHA256.HashData(Payload)), size = Payload.Length };
-        }
-
-        private static HttpResponseMessage Bytes(byte[] bytes)
-        {
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
         }
     }
 }

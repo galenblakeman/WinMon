@@ -31,7 +31,7 @@ public abstract class ToolUpdateTests
     {
         RequireGitHubUpdates();
         using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "9.0.0", "installer");
+        var responses = Release(key, Product, "9.0.0");
         var output = new StringWriter();
 
         var result = await Run(ToolUpdateAction.Check, responses, key, output);
@@ -50,7 +50,7 @@ public abstract class ToolUpdateTests
         RequireGitHubUpdates();
         using var key = TestUpdateSigningKey.Create();
         var output = new StringWriter();
-        var result = await Run(ToolUpdateAction.Check, Responses(key, Product, "1.0.0", "installer"), key, output);
+        var result = await Run(ToolUpdateAction.Check, Release(key, Product, "1.0.0"), key, output);
 
         Assert.Multiple(() =>
         {
@@ -65,13 +65,13 @@ public abstract class ToolUpdateTests
     {
         RequireGitHubUpdates();
         using var key = TestUpdateSigningKey.Create();
-        var tampered = Responses(key, Product, "9.0.0", "installer") with { Signature = "invalid" };
+        var tampered = Release(key, Product, "9.0.0") with { Signature = "invalid" };
         var error = new StringWriter();
         Assert.That(await Run(ToolUpdateAction.Check, tampered, key, new StringWriter(), error), Is.EqualTo(1));
 
         var mismatch =
-            Responses(key, Product == ToolUpdateProduct.Cli ? ToolUpdateProduct.Mcp : ToolUpdateProduct.Cli, "9.0.0",
-                    "installer") with
+            Release(key, Product == ToolUpdateProduct.Cli ? ToolUpdateProduct.Mcp : ToolUpdateProduct.Cli,
+                    "9.0.0") with
                 {
                     Product = Product
                 };
@@ -88,7 +88,7 @@ public abstract class ToolUpdateTests
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
 
-        var result = await Run(ToolUpdateAction.Check, Responses(key, Product, "9.0.0", "installer"), key,
+        var result = await Run(ToolUpdateAction.Check, Release(key, Product, "9.0.0"), key,
             new StringWriter(), new StringWriter(), cancelled.Token);
 
         Assert.That(result, Is.EqualTo(130));
@@ -96,41 +96,11 @@ public abstract class ToolUpdateTests
     }
 
     [Test]
-    public async Task Install_InstalledCopy_VerifiesAndLaunchesMatchingInstaller()
-    {
-        RequireGitHubUpdates();
-        using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "9.0.0", "installer bytes");
-        string? launched = null;
-        var dependencies = new ToolUpdateDependencies
-        {
-            Handler = new FakeGitHubRelease(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
-            StagingRoot = _root,
-            IsInstalled = (_, _) => true, StartInstaller = info =>
-            {
-                launched = info.FileName;
-                return true;
-            }
-        };
-
-        var result = await ToolUpdateCommand.RunAsync(Product, ToolUpdateAction.Install, new StringWriter(),
-            new StringWriter(), CancellationToken.None, dependencies);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result, Is.Zero);
-            Assert.That(launched, Does.EndWith($"{Product.AssetStem}-9.0.0-Setup-x64.exe"));
-            Assert.That(launched, Is.Not.Null);
-            Assert.That(File.Exists(launched!), Is.True);
-        });
-    }
-
-    [Test]
     public async Task Install_CleansOnlyOldProductInstallers()
     {
         RequireGitHubUpdates();
         using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "1.0.0", "installer");
+        var responses = Release(key, Product, "1.0.0");
         var old = Stage($"{Product.AssetStem}-1.0.0-Setup-x64.exe", true);
         var recent = Stage($"{Product.AssetStem}-2.0.0-Setup-x64.exe", false);
         var portable = Stage($"{Product.AssetStem}-1.0.0-win-x64.zip", true);
@@ -178,33 +148,20 @@ public abstract class ToolUpdateTests
     }
 
     [Test]
-    public async Task Install_PortableCopy_VerifiesMatchingArchiveWithoutLaunchingInstaller()
-    {
-        RequireGitHubUpdates();
-        using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "9.0.0", "installer");
-        var output = new StringWriter();
-        var result = await Run(ToolUpdateAction.Install, responses, key, output);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(result, Is.Zero);
-            Assert.That(output.ToString(), Does.Contain($"{Product.AssetStem}-9.0.0-win-x64.zip"));
-            Assert.That(Directory.GetFiles(_root, "*.zip", SearchOption.AllDirectories), Has.Length.EqualTo(1));
-        });
-    }
-
-    [Test]
     public async Task Install_StalledPayload_TimesOutWithoutLaunching()
     {
         RequireGitHubUpdates();
         using var key = TestUpdateSigningKey.Create();
-        var responses = Responses(key, Product, "9.0.0", "installer") with { BlockInstaller = true };
+        var responses = Release(key, Product, "9.0.0");
         var launched = false;
         var dependencies = new ToolUpdateDependencies
         {
-            Handler = new FakeGitHubRelease(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
-            StagingRoot = _root,
+            Handler = new FakeGitHubRelease(request =>
+                request.RequestUri!.AbsolutePath.EndsWith("Setup-x64.exe", StringComparison.Ordinal)
+                    ? new HttpResponseMessage(HttpStatusCode.OK)
+                        { Content = new StreamContent(new FakeGitHubRelease.StalledStream()) }
+                    : responses.Respond(request)),
+            PublicKey = key.ExportSubjectPublicKeyInfoPem(), StagingRoot = _root,
             IsInstalled = (_, _) => true, StartInstaller = _ =>
             {
                 launched = true;
@@ -227,86 +184,87 @@ public abstract class ToolUpdateTests
             Assert.Ignore("GitHub updates are disabled for Microsoft Store builds.");
     }
 
-    private Task<int> Run(ToolUpdateAction action, ResponseSet responses, RSA key, StringWriter output,
+    private static SignedToolRelease Release(RSA key, ToolUpdateProduct product, string version)
+    {
+        return SignedToolRelease.Create(key, product, version, Encoding.UTF8.GetBytes("payload"));
+    }
+
+    private Task<int> Run(ToolUpdateAction action, SignedToolRelease responses, RSA key, StringWriter output,
         StringWriter? error = null,
         CancellationToken cancellationToken = default)
     {
         return ToolUpdateCommand.RunAsync(Product, action, output,
             error ?? new StringWriter(), cancellationToken, new ToolUpdateDependencies
             {
-                Handler = new FakeGitHubRelease(responses.Handle), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
+                Handler = new FakeGitHubRelease(responses.Respond), PublicKey = key.ExportSubjectPublicKeyInfoPem(),
                 StagingRoot = _root,
                 IsInstalled = (_, _) => false
             });
     }
+}
 
-    private static ResponseSet Responses(RSA key, ToolUpdateProduct product, string version, string installerContents)
+/// <summary>A signed release for one tool whose installer and archive share one payload.</summary>
+internal sealed record SignedToolRelease(
+    ToolUpdateProduct Product,
+    string Version,
+    byte[] Manifest,
+    string Signature,
+    byte[] Payload)
+{
+    internal static SignedToolRelease Create(RSA key, ToolUpdateProduct product, string version, byte[] payload)
     {
-        var installer = Encoding.UTF8.GetBytes(installerContents);
-        var portable = Encoding.UTF8.GetBytes("portable bytes");
-        var document = new
+        var manifest = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            schemaVersion = 1, version, runtime = "win-x64",
-            portable = Asset(product.AssetStem, version, "win-x64.zip", portable),
-            installer = Asset(product.AssetStem, version, "Setup-x64.exe", installer)
-        };
-        var manifest = JsonSerializer.SerializeToUtf8Bytes(document);
-        return new ResponseSet(product, version, manifest,
+            schemaVersion = 1, version, runtime = "win-x64", portable = Asset(false), installer = Asset(true)
+        });
+        return new SignedToolRelease(product, version, manifest,
             Convert.ToBase64String(key.SignData(manifest, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)),
-            installer, portable);
+            payload);
+
+        object Asset(bool installer)
+        {
+            return new
+            {
+                name = AssetName(product, version, installer), sha256 = Convert.ToHexString(SHA256.HashData(payload)),
+                size = payload.Length
+            };
+        }
     }
 
-    private static object Asset(string stem, string version, string suffix, byte[] bytes)
+    internal static string AssetName(ToolUpdateProduct product, string version, bool installer)
     {
-        return new
-        {
-            name = $"{stem}-{version}-{suffix}",
-            sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), size = bytes.Length
-        };
+        return product.AssetStem + "-" + version + (installer ? "-Setup-x64.exe" : "-win-x64.zip");
     }
 
-    private sealed record ResponseSet(
-        ToolUpdateProduct Product,
-        string Version,
-        byte[] Manifest,
-        string Signature,
-        byte[] Installer,
-        byte[] Portable)
+    internal HttpResponseMessage Respond(HttpRequestMessage request)
     {
-        internal bool BlockInstaller { get; set; }
+        var path = request.RequestUri!.AbsolutePath;
+        if (path.EndsWith("/latest", StringComparison.Ordinal)) return Latest();
+        var name = path[(path.LastIndexOf('/') + 1)..];
+        if (name == Product.ManifestName) return Bytes(Manifest);
+        if (name == Product.SignatureName) return Bytes(Encoding.UTF8.GetBytes(Signature));
+        if (name == AssetName(Product, Version, true) || name == AssetName(Product, Version, false))
+            return Bytes(Payload);
+        throw new AssertionException(path);
+    }
 
-        internal HttpResponseMessage Handle(HttpRequestMessage request)
+    internal HttpResponseMessage Latest(bool draft = false, bool prerelease = false, string? tag = null,
+        string? missing = null)
+    {
+        string[] names =
+        [
+            Product.ManifestName, Product.SignatureName, AssetName(Product, Version, false),
+            AssetName(Product, Version, true)
+        ];
+        return Bytes(JsonSerializer.SerializeToUtf8Bytes(new
         {
-            var path = request.RequestUri!.AbsolutePath;
-            if (path.EndsWith("/latest"))
-                return Json(new
-                {
-                    draft = false, prerelease = false, tag_name = "v" + Version,
-                    assets = new[]
-                    {
-                        Product.ManifestName, Product.SignatureName, $"{Product.AssetStem}-{Version}-win-x64.zip",
-                        $"{Product.AssetStem}-{Version}-Setup-x64.exe"
-                    }.Select(name => new { name })
-                });
-            if (path.EndsWith(Product.ManifestName)) return Bytes(Manifest);
-            if (path.EndsWith(Product.SignatureName)) return Bytes(Encoding.UTF8.GetBytes(Signature));
-            if (path.EndsWith("Setup-x64.exe"))
-                return BlockInstaller
-                    ? new HttpResponseMessage(HttpStatusCode.OK)
-                        { Content = new StreamContent(new FakeGitHubRelease.StalledStream()) }
-                    : Bytes(Installer);
-            if (path.EndsWith("win-x64.zip")) return Bytes(Portable);
-            throw new AssertionException(path);
-        }
+            draft, prerelease, tag_name = tag ?? "v" + Version,
+            assets = names.Where(name => name != missing).Select(name => new { name })
+        }));
+    }
 
-        private static HttpResponseMessage Json(object value)
-        {
-            return Bytes(JsonSerializer.SerializeToUtf8Bytes(value));
-        }
-
-        private static HttpResponseMessage Bytes(byte[] bytes)
-        {
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
-        }
+    internal static HttpResponseMessage Bytes(byte[] bytes)
+    {
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
     }
 }
