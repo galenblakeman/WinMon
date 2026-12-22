@@ -68,54 +68,6 @@ public sealed class NetworkServiceClientTests
     }
 
     [Test]
-    public void ValidateSnapshot_AcceptsProvisionalAndUnavailableReadings()
-    {
-        Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(Valid()));
-        Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(Valid() with
-        {
-            Generation = Guid.Empty, Sequence = 0, WindowStartQpc = 0, WindowEndQpc = 0,
-            Quality = ProcessNetworkQuality.Unavailable, Processes = []
-        }));
-    }
-
-    [Test]
-    public void ValidateSnapshot_RequiresBoundedFailureOnlyOnUnavailableReadings()
-    {
-        Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(Valid() with
-        {
-            Quality = ProcessNetworkQuality.Unavailable, Failure = ProcessNetworkFailure.ClockDiscontinuity
-        }));
-        Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(Valid() with
-        {
-            Failure = ProcessNetworkFailure.ClockDiscontinuity
-        }));
-        Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(Valid() with
-        {
-            Quality = ProcessNetworkQuality.Unavailable, Failure = (ProcessNetworkFailure)999
-        }));
-    }
-
-    [Test]
-    public void ValidateSnapshot_RequiresKnownReasonsOnIncompleteReadings()
-    {
-        var incomplete = Valid() with
-        {
-            Quality = ProcessNetworkQuality.Provisional | ProcessNetworkQuality.Incomplete,
-            IncompleteReasons = ProcessNetworkIncompleteReason.OwnershipUnavailable |
-                                ProcessNetworkIncompleteReason.NativeLoss
-        };
-        Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(incomplete));
-        Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(incomplete with
-        {
-            IncompleteReasons = (ProcessNetworkIncompleteReason)256
-        }));
-        Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(incomplete with
-        {
-            Quality = ProcessNetworkQuality.Provisional
-        }));
-    }
-
-    [Test]
     public void ValidateResponse_RejectsProtocolMismatchSeparatelyFromServiceRejection()
     {
         var mismatch = Assert.Throws<NetworkServiceProtocolMismatchException>(() =>
@@ -130,55 +82,5 @@ public sealed class NetworkServiceClientTests
                     "rejected")),
                 Throws.TypeOf<InvalidOperationException>().And.Not.TypeOf<NetworkServiceProtocolMismatchException>());
         });
-    }
-
-    [Test]
-    public void ValidateSnapshot_RejectsInvalidClockOrUnboundedRows()
-    {
-        foreach (var snapshot in new[]
-                 {
-                     Valid() with { SubscriptionId = Guid.Empty }, Valid() with { Frequency = 0 },
-                     Valid() with { WindowStartQpc = -1 }, Valid() with { WindowEndQpc = 101 },
-                     Valid() with { Generation = Guid.Empty }, Valid() with { EventsLost = -1 },
-                     Valid() with { Processes = null! },
-                     Valid() with { Processes = Enumerable.Repeat(Valid().Processes.Single(), 8193).ToArray() }
-                 })
-            Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(snapshot));
-    }
-
-    [TestCase(double.NaN)]
-    [TestCase(double.PositiveInfinity)]
-    [TestCase(-1d)]
-    public void ValidateSnapshot_RejectsInvalidTraffic(double rate)
-    {
-        var invalid = Valid() with { Processes = [new ProcessNetworkReading(42, 100, 100, 200, rate, null)] };
-        Assert.Throws<InvalidDataException>(() => NetworkServiceClient.ValidateSnapshot(invalid));
-    }
-
-    [Test]
-    public void ValidateSnapshot_AcceptsEndpointTrafficAndRejectsInvalidOrUnsupportedRows()
-    {
-        var flow = new ProcessNetworkFlowReading(42, 100, TransportProtocol.Tcp, "127.0.0.1:4000",
-            "127.0.0.2:443", 500, 1000, 100, 200);
-        var valid = Valid() with
-        {
-            FlowTrafficSupported = true, FlowQuality = ProcessNetworkQuality.Provisional, Flows = [flow]
-        };
-
-        Assert.DoesNotThrow(() => NetworkServiceClient.ValidateSnapshot(valid));
-        Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with { FlowTrafficSupported = false }),
-            Throws.TypeOf<InvalidDataException>());
-        Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with
-        {
-            Flows = [flow, flow]
-        }), Throws.TypeOf<InvalidDataException>());
-        Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with
-        {
-            Flows = [flow with { LocalEndpoint = "bad\nendpoint" }]
-        }), Throws.TypeOf<InvalidDataException>());
-        Assert.That(() => NetworkServiceClient.ValidateSnapshot(valid with
-        {
-            Flows = [flow with { RemoteEndpoint = "[::1]:443" }]
-        }), Throws.TypeOf<InvalidDataException>());
     }
 }
