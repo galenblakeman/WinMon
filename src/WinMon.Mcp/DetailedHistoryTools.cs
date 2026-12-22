@@ -53,9 +53,7 @@ internal sealed partial class DiagnosticTools
         if (slotLease is null) return Busy();
         try
         {
-            var path = filePath ?? Path.Combine(diagnosisDataDirectory ??
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon"),
-                RestartHistory.NormalFileName);
+            var path = filePath ?? Path.Combine(DesktopDataFolder, RestartHistory.NormalFileName);
             var archive = await ReadCheckpointAsync(path, cancellationToken);
             var source = filePath is null ? "desktopCheckpoint" : "explicitCheckpoint";
             if (filePath is null && application is null && pid is null &&

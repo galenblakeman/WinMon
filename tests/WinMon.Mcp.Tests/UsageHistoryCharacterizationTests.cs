@@ -29,6 +29,8 @@ public sealed class UsageHistoryCharacterizationTests
     [TestCase("path-drive-relative")]
     [TestCase("path-unc")]
     [TestCase("path-device")]
+    [TestCase("path-stream")]
+    [TestCase("path-nul")]
     public async Task InvalidArchiveRequestsNeverReadEvenWhenCancelled(string kind)
     {
         string first = "2026-11-01", last = "2026-11-15", sort = "cpu-time", filter = "";
@@ -58,6 +60,8 @@ public sealed class UsageHistoryCharacterizationTests
             case "path-drive-relative": path = "C:usage.json"; break;
             case "path-unc": path = @"\\server\share\usage.json"; break;
             case "path-device": path = @"\\?\C:\usage.json"; break;
+            case "path-stream": path = @"C:\usage.json:hidden"; break;
+            case "path-nul": path = "C:\\usage\0.json"; break;
         }
 
         await using var owner = Owner();

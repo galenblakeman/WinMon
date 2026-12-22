@@ -19,9 +19,7 @@ internal sealed partial class DiagnosticTools
         if (slotLease is null) return Busy();
         try
         {
-            var path = Path.Combine(diagnosisDataDirectory ??
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon"),
-                "settings.json");
+            var path = Path.Combine(DesktopDataFolder, "settings.json");
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return Historical("unavailable");
             await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
                 4096, FileOptions.Asynchronous);

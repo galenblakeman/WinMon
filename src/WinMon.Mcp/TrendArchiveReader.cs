@@ -6,9 +6,11 @@ namespace WinMon.Mcp;
 
 internal sealed partial class DiagnosticTools
 {
-    private string DesktopTrendsPath() => Path.Combine(diagnosisDataDirectory ??
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon"),
-        "resource-trends.json.gz");
+    // Without a local app data folder this is relative, which IsLocalDiagnosticPath refuses.
+    private string DesktopDataFolder => diagnosisDataDirectory ??
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon");
+
+    private string DesktopTrendsPath() => Path.Combine(DesktopDataFolder, "resource-trends.json.gz");
 
     private string BackgroundTrendsPath() => Path.Combine(backgroundDataDirectory ?? BackgroundCollection.DataDirectory,
         "resource-trends.json.gz");

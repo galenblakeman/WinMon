@@ -24,8 +24,7 @@ internal sealed partial class DiagnosticTools
         try
         {
             var end = RollingUsageArchive.CompletedMinuteEnd(owner.UtcNow);
-            var archive = await RollingUsageArchive.LoadAsync(filePath ?? Path.Combine(diagnosisDataDirectory ??
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon"),
+            var archive = await RollingUsageArchive.LoadAsync(filePath ?? Path.Combine(DesktopDataFolder,
                 "usage-rolling.json.gz"), cancellationToken);
             var period = archive.Query(end, hours * 60);
             var (apps, truncated) = HeadlessQueries.GetUsage(

@@ -38,8 +38,8 @@ internal sealed partial class DiagnosticTools
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            var archive = await _readUsageArchive(filePath ?? Path.Combine(Environment.GetFolderPath(
-                Environment.SpecialFolder.LocalApplicationData), "WinMon", "usage-history.json"), cancellationToken);
+            var archive = await _readUsageArchive(filePath ?? Path.Combine(DesktopDataFolder,
+                "usage-history.json"), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var (period, observedSeconds) = archive.Query(first, last);
             var (apps, truncated) = HeadlessQueries.GetUsage(period.Apps, metric, filter, limit);
@@ -69,8 +69,7 @@ internal sealed partial class DiagnosticTools
             return last == DateOnly.MaxValue || first > last ||
                    last.DayNumber - first.DayNumber >= UsageArchive.RetainedDays ||
                    metric < 0 || filter is null || filter.Length > 256 || limit is < 1 or > 200 ||
-                   (filePath is not null && (filePath.Length is < 3 or > 1024 || !char.IsAsciiLetter(filePath[0]) ||
-                                             filePath[1] != ':' || !Path.IsPathFullyQualified(filePath)));
+                   (filePath is not null && !IsLocalDiagnosticPath(filePath));
         }
     }
 }

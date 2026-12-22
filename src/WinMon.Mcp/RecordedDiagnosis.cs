@@ -79,9 +79,7 @@ internal sealed partial class DiagnosticTools
         var frames = owner.ReadAfter(0).Select(frame => frame.Frame.Full)
             .Where(sample => sample.Timestamp >= start && sample.Timestamp <= end).ToArray();
         var diagnosis = SystemDiagnosis.Analyze(symptom, start, end, frames, "mcpSessionHistory", true);
-        var userData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var winMonFolder = diagnosisDataDirectory ?? (userData.Length == 0 ? "" : Path.Combine(userData, "WinMon"));
-        var lookup = await Task.Run(() => FindIncident(captureFolder ?? Path.Combine(winMonFolder, "Captures"),
+        var lookup = await Task.Run(() => FindIncident(captureFolder ?? Path.Combine(DesktopDataFolder, "Captures"),
             incident, token,
             captureFolder is null ? "defaultCaptureLookup" : "explicitCaptureLookup"), token);
         var coverage = diagnosis.Coverage;
@@ -95,10 +93,10 @@ internal sealed partial class DiagnosticTools
 
         diagnosis = diagnosis with { Coverage = [.. coverage, lookup.Coverage] };
         var useAllTrendMetrics = diagnosis.Verdict is "insufficientEvidence" or "resourceContextOnly";
-        if (IsLocalDiagnosticPath(winMonFolder) &&
+        if (IsLocalDiagnosticPath(DesktopDataFolder) &&
             (useAllTrendMetrics ||
              diagnosis.Measurements.Any(row => IsHistoricalMemoryMetric(row.Metric) && !row.Peak.HasValue)))
-            diagnosis = await AddArchivedTrendsAsync(diagnosis, Path.Combine(winMonFolder, "resource-trends.json.gz"),
+            diagnosis = await AddArchivedTrendsAsync(diagnosis, DesktopTrendsPath(),
                 useAllTrendMetrics, token);
 
         // Fall back to the independent machine archive only for still-missing measurements.
