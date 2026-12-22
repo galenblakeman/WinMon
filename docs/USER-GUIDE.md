@@ -11,13 +11,19 @@ Choose the product you use. Each has a separate installer and update path.
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
-## In version 6.4.6
+## In version 7.0.0
 
-- [Find which apps used the network while WinMon was closed](example/README.md#review-activity-while-winmon-was-closed).
-- [Set up Ask AI](APP.md#ask-ai) and [chart retained readings](example/README.md#chart-recorded-readings-with-ask-ai).
-- [Record and analyze an incident in Ask AI](example/README.md#record-and-compare-incidents-with-ask-ai).
-- [Keep a process, app, or service visible in Pop-out Monitor](APP.md#watch-one-target-in-pop-out-monitor).
-- [Take the guided tour](example/README.md#take-the-guided-tour) to learn the dashboard using your own readings.
+- [See which process started another](example/README.md#see-what-started-a-process) and end a process tree.
+- [Stack the busiest apps on the chart](example/README.md#see-which-apps-made-up-a-spike).
+- [Record an app that freezes](example/README.md#record-an-app-that-freezes).
+- [Get an alert](example/README.md#get-an-alert-when-something-stops-or-fills-up) for low disk space, an app that exits or a service that stops.
+- [Review crashes, unexpected shutdowns and disk errors](example/README.md#check-for-crashes-and-disk-errors).
+- [Rank apps over 12 hours to 30 days](APP.md#usage-over-longer-periods) and [export Longer trends to CSV](APP.md#read-longer-trends).
+- [Browse background app traffic in Connections](example/README.md#review-activity-while-winmon-was-closed).
+- [Review scheduled tasks and packaged apps that start at sign-in](APP.md#review-startup-apps).
+- [Approve sensitive MCP requests](MCP.md#available-tools) in a local Windows dialog.
+
+New to WinMon? [Take the guided tour](example/README.md#take-the-guided-tour) to learn the dashboard using your own readings.
 
 ## Previous guide links
 
@@ -61,7 +67,7 @@ These links keep section bookmarks from the former combined guide usable.
 
 <a id="see-what-used-your-pc-this-session"></a>[See what used your PC this session](APP.md#see-what-used-your-pc-this-session)
 
-<a id="daily-and-weekly-usage"></a>[Daily and weekly Usage](APP.md#daily-and-weekly-usage)
+<a id="daily-and-weekly-usage"></a>[Usage over longer periods](APP.md#usage-over-longer-periods)
 
 <a id="export-readings-as-csv"></a>[Export readings as CSV](APP.md#export-readings-as-csv)
 

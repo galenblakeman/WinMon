@@ -160,6 +160,6 @@ WinMon.Cli usage-history --days 7 --ending 2026-11-11 --format json
 WinMon.Cli usage-history --days 1 --file 'D:\Portable\WinMon\usage-history.json'
 ```
 
-The CLI reads the [desktop archive](APP.md#daily-and-weekly-usage) without writing it or starting sampling. `--days` accepts 1 or 7. `--ending` is an inclusive `yyyy-MM-dd` date and defaults to today. JSON preserves calendar bounds, time zone, observed seconds and raw app totals. It reports unknown running counts as null. Each CLI or MCP process collects its own live Usage totals separately.
+The CLI reads the [desktop archive](APP.md#usage-over-longer-periods) without writing it or starting sampling. `--days` accepts 1 or 7. `--ending` is an inclusive `yyyy-MM-dd` date and defaults to today. JSON preserves calendar bounds, time zone, observed seconds and raw app totals. It reports unknown running counts as null. Each CLI or MCP process collects its own live Usage totals separately.
 
 An explicit `--file` returns an error when the archive cannot be opened. With the default path, a missing archive produces an empty report.

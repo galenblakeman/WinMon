@@ -4,16 +4,21 @@
 
 - [Take the guided tour](#take-the-guided-tour)
 - [Find what was busy during a CPU spike](#investigate)
+- [See which apps made up a spike](#see-which-apps-made-up-a-spike)
 - [Explain a recorded spike with Ask AI](#explain-a-recorded-spike-with-ask-ai)
 - [Chart recorded readings with Ask AI](#chart-recorded-readings-with-ask-ai)
 - [Record and compare incidents with Ask AI](#record-and-compare-incidents-with-ask-ai)
 - [Ask about an app’s usage on a specific day](#ask-about-an-apps-usage-on-a-specific-day)
 - [Review activity while WinMon was closed](#review-activity-while-winmon-was-closed)
 - [Record the next spike while you're away](#record-the-next-spike)
+- [Record an app that freezes](#record-an-app-that-freezes)
+- [Get an alert when something stops or fills up](#get-an-alert-when-something-stops-or-fills-up)
+- [Check for crashes and disk errors](#check-for-crashes-and-disk-errors)
 - [Find which app is sending data](#find-which-app-is-sending-data)
 - [Compare RAM use with committed memory](#compare-ram-use-with-committed-memory)
 - [See whether a service's workers are busy](#see-whether-a-services-workers-are-busy)
 - [See what used CPU after an app closed](#see-what-used-cpu-after-an-app-closed)
+- [See what started a process](#see-what-started-a-process)
 - [Keep an app in view as rankings change](#keep-an-app-in-view-as-rankings-change)
 - [Watch one app in a Pop-out Monitor](#watch-one-app-in-a-pop-out-monitor)
 - [Keep live readings visible in less space](#keep-live-readings-visible-in-less-space)
@@ -45,6 +50,12 @@ Expand **Events** to see Windows events near the selected moment. Use **Crashes*
 
 If the spike is still on the main chart, [click it to inspect that moment](example_snapshot.png). Use **Pause view** in the chart footer to hold the latest observation, then choose **Resume live** to catch up. The gauges stay live. For an older spike, try **History → Longer trends**. Select the minute peak and use **Open detailed history** if it is still retained, or **Find saved incident** to look for an automatic recording that covers it. [History and retention details](../APP.md#catch-the-spikeeven-after-it-passes).
 
+## See which apps made up a spike
+
+1. In **Processes**, set **Sort by** to the resource you want to break down, such as **CPU** or **Memory**.
+2. Choose **Top processes** in the **Chart** menu. The chart stacks the five busiest apps, combining processes that share an executable, and puts the rest in **Other processes**.
+3. Hover over the spike to read each app's value, or click it to inspect that interval. [Chart options](../APP.md#your-system-at-a-glance)
+
 ## Explain a recorded spike with Ask AI
 
 1. [Set up Ask AI](../APP.md#ask-ai). For a local provider, turn WinMon data **On**. For a cloud provider, choose **Review every time** to see which readings would be sent.
@@ -67,14 +78,14 @@ If the spike is still on the main chart, [click it to inspect that moment](examp
 
 1. Open **Usage**, set **Period** to **Day**, and pick a date from the calendar. Select a row to see its recorded CPU time, even if the app has exited.
 2. With Ask AI enabled, right-click the row and choose **Ask AI**. The question includes the app and selected date. Edit it if needed, then send it.
-3. Check the recorded coverage in the reply. For an app outside the ranking, type a question such as “How much CPU did `chrome.exe` use yesterday?” [Daily and weekly Usage](../APP.md#daily-and-weekly-usage)
+3. Check the recorded coverage in the reply. For an app outside the ranking, type a question such as “How much CPU did `chrome.exe` use yesterday?” [Usage over longer periods](../APP.md#usage-over-longer-periods)
 
 ## Review activity while WinMon was closed
 
 1. In the signed desktop installation, open **Preferences → Background collection**, enable **Collect resource trends when WinMon is closed**, and save. Approve administrator setup when prompted.
 2. Close WinMon and leave the computer awake while the activity you want to observe runs. Reopen WinMon afterward.
 3. Open **History → Longer trends**, choose **This computer** as the history source, and select a recorded minute to inspect resource readings and coverage. Recent charts also recover missing service readings from up to the last hour, bounded by your history retention.
-4. If the network service is installed, ask Ask AI **“Which apps used the most network while WinMon was closed?”** The answer ranks hourly per-app traffic from the last seven days, with incomplete hours marked.
+4. If the network service is installed, open **Connections** and choose **Last 12 hours**, **Last 24 hours** or **Last 7 days** under **Background** in the traffic-period list to rank apps by the data they received and sent. You can also ask Ask AI **“Which apps used the most network while WinMon was closed?”** Both show when part of the period was not recorded.
 
 Resource trends show when the computer was busy but not which app was responsible; only network traffic is recorded per app. To identify an app behind a CPU, memory or disk spike, keep the desktop running and [record an automatic incident](#record-the-next-spike). [Setup, clearing and limits](../APP.md#background-collection).
 
@@ -82,13 +93,33 @@ Resource trends show when the computer was busy but not which app was responsibl
 
 Set WinMon to save the evidence when Chrome gets busy while you're away.
 
-1. Open **File → Preferences → Automatic captures** and select the **Automatic captures** checkbox.
+1. Open **File → Preferences → Automatic captures** and select **Turn on automatic captures and alerts**.
 2. Under **Apps & services**, choose **Add rule**. Set **Target type** to **Executable** and **Metric** to **CPU**, enter `chrome.exe`, and set a threshold and duration. Choose **Add to list**, then **Save**. The rule measures CPU as a percentage of one logical processor and combines matching processes.
 3. After the rule fires, choose **History → Open incident…** and open the matching `.wmincident` file. History opens at the trigger so you can review the readings around it, even after it has rolled out of recent history.
 
 WinMon saves a text report alongside the incident. [Automatic capture settings and saved reports](../APP.md#automatic-captures).
 
 To catch sustained heat instead, configure a temperature rule under **Built-in triggers**. It uses a Celsius threshold and requires a reading from the chosen sensor. [Temperature trends and captures](../design/TEMPERATURE-HISTORY.md).
+
+## Record an app that freezes
+
+1. Open **File → Preferences → Automatic captures** and select **Turn on automatic captures and alerts**.
+2. At the end of **Built-in triggers**, enable **App not responding**, keep the default 3 seconds or set your own duration, and choose **Save**. Windows takes about five seconds to mark a window as not responding, so the default captures about 8 seconds into a freeze.
+3. After a freeze, choose **History → Open incident…** and open the matching `.wmincident` file to see what was busy around it. The report names the app. WinMon 6.4.8 and earlier cannot open these incidents. [Capture rules](../APP.md#set-capture-rules)
+
+## Get an alert when something stops or fills up
+
+1. In **Preferences → Automatic captures**, select **Turn on automatic captures and alerts** and find **Alerts**.
+2. For low disk space, enable a drive and set the free space in GiB. For an app exiting or a service stopping, choose the type, enter the executable or Windows service name, set how long it must stay stopped, and select **Add alert**.
+3. Choose **Save** and leave WinMon running. It must see the app or service running before it can report that it stopped. Missed a notification? **Auto Captures** in the chart toolbar lists the last ten alerts since WinMon started.
+
+To be notified by a capture rule without saving a report, select **Alert only** beside it. [Alert details](../APP.md#get-an-alert-without-a-capture)
+
+## Check for crashes and disk errors
+
+1. Open **History → Reliability** and choose **Last 7 days** or **Last 30 days**.
+2. Look for repeated app crashes or hangs, unexpected shutdowns, and disk or file system errors. An unexpected shutdown shows the time Windows next started.
+3. Read the line above the list before you treat an empty list as good news. It says when a Windows log doesn't cover the whole period. [Reliability details](../APP.md#check-reliability)
 
 ## Find which app is sending data
 
@@ -123,12 +154,18 @@ Services sharing a host appear under a combined host total. [How WinMon identifi
 
 ## See what used CPU after an app closed
 
-1. Open **Usage**, set **Period** to **Session**, and sort by **CPU time**. In the example, Example Setup used 2 minutes and 38 seconds of CPU time and has zero processes still running.
+1. Open **Usage**, set **Period** to **Session**, and sort by **CPU time**. In the example, Example Setup used 3 minutes and 31 seconds of CPU time and has zero processes still running.
 2. Check **Not attributed** for busy CPU time that WinMon couldn't assign to an app. Choose **Copy** to keep a plain-text summary.
 
-[![Session Usage ranked by CPU time with Example Setup at 0:02:38 and zero running processes](example_usage.png)](example_usage.png)
+[![Session Usage ranked by CPU time with Example Setup at 0:03:31 and zero running processes](example_usage.png)](example_usage.png)
 
-Use **Day** or **7 days** for recorded activity across launches. Pick an ending date in the archive's time zone to compare the same days even if Windows has changed time zones. [Daily and weekly Usage](../APP.md#daily-and-weekly-usage).
+Use **Last 12 hours** or **Last 24 hours** for recent activity across launches, or **Day**, **7 days** or **30 days** for calendar dates. Pick an ending date in the archive's time zone to compare the same days even if Windows has changed time zones. [Usage over longer periods](../APP.md#usage-over-longer-periods).
+
+## See what started a process
+
+1. In **Processes**, choose **Tree**. Each process appears under the one that started it, with the busiest branches first.
+2. Search for a process to keep its parents in view, or open its **Properties** and read **Parent process**. A process whose parent has exited is listed at the top level.
+3. To close a process and everything it started, right-click it and choose **End process tree**. WinMon lists the affected processes and asks first. Unsaved work in them may be lost. [Tree behavior](../APP.md#find-the-process-you-need)
 
 ## Keep an app in view as rankings change
 
@@ -199,13 +236,13 @@ Open the same file in the desktop app through **History → Open incident…**. 
 
 ## Investigate an incident with a coding agent
 
-With WinMon MCP registered, ask the agent to use `read_incident_bundle` with the saved incident's absolute path and summarize the process readings around the selected time. To put the incident in context, ask it to use `get_resource_trends` for the matching resource and time window. Longer trends come from the desktop's saved archive. [MCP setup and tool reference](../MCP.md#available-tools).
+With WinMon MCP registered, ask the agent to use `read_incident_bundle` with the saved incident's absolute path and summarize the process readings around the selected time. Approve the Windows dialog that names the tool; WinMon asks for each call. To put the incident in context, ask it to use `get_resource_trends` for the matching resource and time window. Longer trends come from the desktop's saved archive. [MCP setup and tool reference](../MCP.md#available-tools).
 
 ## About these examples
 
 Click any preview to open the full-size image. The windows show illustrative identities and measurements. The process dashboard, History, chart and Compact views share one recording. Services, Usage and Connections use separate fixtures. Connections uses synthetic traffic. The captures include the Windows-composed caption buttons and use installed app icons where available.
 
-The dashboard, appearance, Services, Usage and Connections examples were captured December 5, 2026, with **WinMon 6.0.0** on Windows build **26300**, x64. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`. The interrupted M-Lab example uses simulated traffic in the desktop network smoke and was not recaptured for 6.0.0.
+The dashboard, appearance, Services, Usage and Connections examples were captured December 22, 2026, with **WinMon 7.0.0** on Windows build **26300**, x64. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`. The interrupted M-Lab example uses simulated traffic in the desktop network smoke and was not recaptured for 7.0.0.
 
 [Regenerate and verify the examples](REGENERATING.md).
 

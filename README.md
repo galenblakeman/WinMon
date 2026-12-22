@@ -4,7 +4,7 @@
 
 Task Manager shows you what’s happening *now*. WinMon also shows you what *happened*: the spike ten minutes ago, the stutter during last night’s game, the fan that kicked in while you were away. Rewind to any moment and see which apps were responsible. Or just ask.
 
-[**Download WinMon 6.4.8**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.8) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
+[**Download WinMon 7.0.0**](https://github.com/galenblakeman/WinMon/releases/tag/v7.0.0) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
 
 **Free and open source · Windows 10 and 11 (x64) · Signed installer or portable ZIP · Nothing else to install**
 
@@ -64,13 +64,17 @@ Stress-test your CPU and GPU, and benchmark memory, disk and internet speed from
 
 [Privacy policy](docs/PRIVACY.md)
 
-## New in 6.4.6
+## New in 7.0.0
 
-- **See which apps used the network while WinMon was closed:** background collection records hourly traffic per app for seven days. Ask AI or the MCP tool `get_background_app_traffic` can rank it.
-- **Faster to the details:** double click a row to open its properties, and pop out a monitor from Connections and Startup Apps.
-- **Ask AI investigates for you:** it charts up to a week of history, finds and compares saved incidents, and records new ones on request.
-- **Choose any model:** local runners or OpenAI and Claude, with a preview before anything is sent.
-- **Pop-out Monitor:** watch one app or service in its own window that stays on top.
+- **See what started what:** switch Processes to **Tree**, find a process's parent in its properties, or end a process together with everything it started.
+- **See which apps caused a spike:** the **Top processes** chart stacks the five busiest apps over time.
+- **Catch freezes and get alerts:** record the moment an app stops responding, or get a notification when a drive runs low, an app exits or a service stops.
+- **Check your PC's reliability:** **History → Reliability** lists up to 30 days of crashes, hangs, unexpected shutdowns and disk errors.
+- **Look back further:** rank apps over the last 12 or 24 hours or 30 days in Usage, browse background app traffic in Connections, and export Longer trends to CSV.
+- **Find more of what starts with Windows:** Startup Apps adds scheduled tasks and packaged apps, and Services shows how each service starts.
+- **Approve sensitive agent requests:** WinMon MCP asks in a local Windows dialog before it shares network endpoints, hardware identifiers or saved reports and incidents, or records an incident.
+
+[Try the new features](docs/example/README.md) · WinMon 6.4.8 and earlier cannot open incidents saved by the new **App not responding** rule.
 
 ## For power users and developers
 
