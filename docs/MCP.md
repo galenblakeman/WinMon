@@ -1,5 +1,7 @@
 # WinMon MCP guide
 
+Sensitive tool calls show a local Windows approval dialog before returning network endpoints, hardware identifiers, capture report text or incident-bundle contents (including comparisons), or before starting incident recording or a watch. The dialog names the requested MCP tool, defaults to No and asks again for each call. If there is no interactive desktop or the dialog is declined, the server returns `approvalRequired` without performing the sensitive action. An agent's tool arguments cannot grant this approval.
+
 [All guides](USER-GUIDE.md) · [WinMon App](APP.md) · [WinMon CLI](CLI.md)
 
 `WinMon.Mcp.exe` exposes local Windows performance readings to compatible coding agents over stdin/stdout. It runs as your user and requires no separate .NET installation in a published build. Its recording tools write only new incident files at an explicit path or in an explicit folder; it has no process, service, installation or Settings mutation tools.

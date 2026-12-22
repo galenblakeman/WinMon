@@ -3099,4 +3099,6 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Wählen Sie ein Aufzeichnungsfenster von 1–300 Sekunden, eine Haltedauer innerhalb dieses Fensters und einen Schwellenwert von 1–100 %.</value></data>
   <data name="CliSettingsReadFailed" xml:space="preserve"><value>Die gespeicherten CLI-Einstellungen konnten nicht gelesen werden.</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Eine geöffnete Vorfallsdatei verzögert die Bereinigung. Die Aufzeichnung läuft weiter und die Bereinigung wird erneut versucht.</value></data>
+  <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon-MCP-Genehmigung</value></data>
+  <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>WinMon MCP erlauben, {0} auszuführen? Dabei können vertrauliche lokale Daten an den verbundenen KI-Client weitergegeben oder auf dem Datenträger gespeichert werden. Genehmigen Sie dies nur, wenn Sie die Aktion angefordert haben.</value></data>
 </root>

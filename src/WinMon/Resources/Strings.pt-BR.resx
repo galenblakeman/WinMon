@@ -3087,4 +3087,6 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Use um intervalo de 1 a 300 segundos, uma duração dentro desse intervalo e um limite de 1 a 100%.</value></data>
   <data name="CliSettingsReadFailed" xml:space="preserve"><value>Não foi possível ler as configurações salvas da CLI.</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Um arquivo de incidente aberto está atrasando a limpeza. A captura continuará e a limpeza será tentada novamente.</value></data>
+  <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>Aprovação do WinMon MCP</value></data>
+  <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>Permitir que o WinMon MCP execute {0}? Isso pode compartilhar dados locais confidenciais com o cliente de IA conectado ou salvá-los no disco. Aprove apenas se você solicitou esta ação.</value></data>
 </root>

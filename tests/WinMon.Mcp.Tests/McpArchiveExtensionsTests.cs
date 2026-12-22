@@ -11,6 +11,28 @@ namespace WinMon.Mcp.Tests;
 [TestFixture]
 public sealed class McpArchiveExtensionsTests
 {
+    [Test]
+    public async Task SensitiveToolsRequireServerHeldApprovalBeforeReadingOrRecording()
+    {
+        await using var owner = QueryHarness.GuardedOwner();
+        var tools = new DiagnosticTools(owner.Runtime);
+        var folder = _folder;
+        var incident = Path.Combine(folder, "approval-test.wmincident");
+        var replies = new[]
+        {
+            await tools.GetNetworkConnections(includeEndpoints: true),
+            await tools.GetHardwareInfo(true),
+            await tools.ReadCaptureReport(folder, "WinMon-capture_2026-12-22_12-00-00_o+0000_cpu.txt", true),
+            await tools.ReadIncidentBundle(incident),
+            await tools.CompareIncidentBundles(incident, Path.Combine(folder, "second.wmincident")),
+            await tools.RecordIncident(incident, durationSeconds: 1),
+            await tools.StartIncidentWatch(folder, "Cpu", 50)
+        };
+        Assert.That(replies.All(reply => reply.IsError == true &&
+            Json(reply).GetProperty("status").GetString() == "approvalRequired"), Is.True);
+        Assert.That(File.Exists(incident), Is.False);
+    }
+
     private static readonly DateTimeOffset Start = new(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);
     private string _folder = "";
 
@@ -31,7 +53,7 @@ public sealed class McpArchiveExtensionsTests
     {
         var file = await WriteTrends();
         await using var owner = OfflineOwner(Start.AddMinutes(3));
-        var reply = Json(await new DiagnosticTools(owner.Runtime).GetRecorderStatus(file));
+        var reply = Json(await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).GetRecorderStatus(file));
         var data = reply.GetProperty("data");
         Assert.Multiple(() =>
         {
@@ -50,7 +72,7 @@ public sealed class McpArchiveExtensionsTests
     {
         var file = Path.Combine(_folder, "missing.json.gz");
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner.Runtime);
+        var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
         Assert.That(Json(await tools.GetRecorderStatus(file)).GetProperty("status").GetString(),
             Is.EqualTo("notObserved"));
         await File.WriteAllTextAsync(file, "corrupt");
@@ -64,7 +86,7 @@ public sealed class McpArchiveExtensionsTests
     {
         var file = await WriteTrends();
         await using var owner = OfflineOwner();
-        var reply = Json(await new DiagnosticTools(owner.Runtime).GetResourceTrendSummary(["Cpu", "MemoryPercent"], Start,
+        var reply = Json(await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).GetResourceTrendSummary(["Cpu", "MemoryPercent"], Start,
             Start.AddHours(1), file));
         var data = reply.GetProperty("data");
         var metrics = data.GetProperty("metrics");
@@ -94,7 +116,7 @@ public sealed class McpArchiveExtensionsTests
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         await using var owner = OfflineOwner();
-        var reply = await new DiagnosticTools(owner.Runtime).GetResourceTrendSummary(metrics, Start, Start.AddHours(1));
+        var reply = await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).GetResourceTrendSummary(metrics, Start, Start.AddHours(1));
         Assert.That(reply.IsError, Is.True);
         Assert.That(Json(reply).GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
     }
@@ -103,7 +125,7 @@ public sealed class McpArchiveExtensionsTests
     public async Task TrendSummaryRejectsMisalignedOrOverlongWindows()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner.Runtime);
+        var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
         Assert.That((await tools.GetResourceTrendSummary(["Cpu"], Start.AddSeconds(1), Start.AddHours(1))).IsError,
             Is.True);
         Assert.That((await tools.GetResourceTrendSummary(["Cpu"], Start, Start.AddHours(169))).IsError, Is.True);
@@ -116,7 +138,7 @@ public sealed class McpArchiveExtensionsTests
         await File.WriteAllTextAsync(file, "corrupt");
         await using var owner = OfflineOwner();
 
-        var reply = Json(await new DiagnosticTools(owner.Runtime).GetResourceTrendSummary(["Cpu"], Start,
+        var reply = Json(await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).GetResourceTrendSummary(["Cpu"], Start,
             Start.AddHours(1), file));
 
         Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
@@ -129,7 +151,7 @@ public sealed class McpArchiveExtensionsTests
         var samples = Enumerable.Range(0, 3).Select(index => Sample(Start.AddSeconds(index + 1), index + 1)).ToArray();
         Assert.That(RestartHistory.SaveNormal(file, "test", samples, RestartClock.System), Is.True);
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner.Runtime);
+        var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
         var first = Json(await tools.GetDetailedHistory(Start, Start.AddSeconds(4), "Cpu", limit: 2, top: 1,
             filePath: file));
         var data = first.GetProperty("data");
@@ -155,7 +177,7 @@ public sealed class McpArchiveExtensionsTests
     public async Task DetailedHistoryRejectsUnsupportedMetricAndWindow()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner.Runtime);
+        var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddHours(2))).IsError, Is.True);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), "Process")).IsError, Is.True);
         Assert.That((await tools.GetDetailedHistory(Start, Start.AddMinutes(1), pid: 42)).IsError, Is.True);
@@ -173,7 +195,7 @@ public sealed class McpArchiveExtensionsTests
         int hold)
     {
         await using var owner = OfflineOwner();
-        var reply = await new DiagnosticTools(owner.Runtime).RecordIncident(path, metric, duration, threshold, hold);
+        var reply = await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).RecordIncident(path, metric, duration, threshold, hold);
         Assert.That(reply.IsError, Is.True);
         Assert.That(Json(reply).GetProperty("status").GetString(), Is.EqualTo("invalidInput"));
     }
@@ -323,7 +345,7 @@ public sealed class McpArchiveExtensionsTests
     public async Task RecordIncidentRejectsMissingTargetAndUntriggeredLongDuration()
     {
         await using var owner = OfflineOwner();
-        var tools = new DiagnosticTools(owner.Runtime);
+        var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
         var file = Path.Combine(_folder, "targeted.wmincident");
         Assert.That((await tools.RecordIncident(file, "ApplicationCpu", 1, 1)).IsError, Is.True);
         Assert.That((await tools.RecordIncident(file, durationSeconds: 301)).IsError, Is.True);
@@ -399,7 +421,7 @@ public sealed class McpArchiveExtensionsTests
         var file = Path.Combine(_folder, "existing.wmincident");
         await File.WriteAllTextAsync(file, "existing contents");
         await using var owner = OfflineOwner();
-        var reply = Json(await new DiagnosticTools(owner.Runtime).RecordIncident(file, durationSeconds: 1));
+        var reply = Json(await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).RecordIncident(file, durationSeconds: 1));
         Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("existing contents"));
     }
@@ -528,7 +550,7 @@ public sealed class McpArchiveExtensionsTests
         private CaptureHarness(Func<NetworkTrafficClient>? createTraffic = null)
         {
             Owner = new SamplingOwner(() => _source, _clock, TimeSpan.FromTicks(1), createTraffic);
-            Tools = new DiagnosticTools(Owner.Runtime);
+            Tools = new DiagnosticTools(Owner.Runtime, approveSensitive: _ => true);
         }
 
         internal static CaptureHarness CreateCold(Func<NetworkTrafficClient>? createTraffic = null)

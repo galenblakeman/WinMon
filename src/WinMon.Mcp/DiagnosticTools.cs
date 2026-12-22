@@ -24,8 +24,10 @@ internal sealed partial class DiagnosticTools(
     Func<DateTimeOffset, DateTimeOffset, CancellationToken, IncidentEventResult>? readSystemEvents = null,
     string? backgroundDataDirectory = null,
     Func<int, long, ProcessSignature>? readProcessSignature = null,
-    Func<WindowsStartupInventoryResult>? readStartupInventory = null) : IAsyncDisposable
+    Func<WindowsStartupInventoryResult>? readStartupInventory = null,
+    Func<string, bool>? approveSensitive = null) : IAsyncDisposable
 {
+    private readonly Func<string, bool> _approveSensitive = approveSensitive ?? (_ => false);
     private readonly SemaphoreSlim _samplingSlots = new(4, 4);
     private readonly SemaphoreSlim _hardwareSlot = new(1, 1);
 
@@ -108,6 +110,7 @@ internal sealed partial class DiagnosticTools(
         CancellationToken cancellationToken = default)
     {
         if (InvalidRequest(pid, expectedStartToken, expectedDomain, limit)) return Invalid();
+        if (includeEndpoints && !_approveSensitive("get_network_connections (endpoints)")) return ApprovalRequired();
         await using var request = await owner.AcquireAsync(cancellationToken);
         var frame = await owner.CurrentAsync(cancellationToken);
         if (frame is null || !owner.IsFresh(frame)) return Responses.Result(Responses.Envelope(owner, frame, null));
@@ -155,6 +158,7 @@ internal sealed partial class DiagnosticTools(
         bool includeIdentifiers = false,
         CancellationToken cancellationToken = default)
     {
+        if (includeIdentifiers && !_approveSensitive("get_hardware_info (identifiers)")) return ApprovalRequired();
         if (!await _hardwareSlot.WaitAsync(0, cancellationToken))
             return Responses.HardwareResult(new HardwareResponse(1, owner.UtcNow, "busy", false, null));
 
@@ -184,6 +188,9 @@ internal sealed partial class DiagnosticTools(
         return Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
             "invalidInput", "unavailable", 0, true, 0, "invalidInput", null));
     }
+
+    private CallToolResult ApprovalRequired() => Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
+        "approvalRequired", "unavailable", 0, true, 0, null, null));
 
     internal static bool ValidIdentity(int pid, string? token, string? domain)
     {

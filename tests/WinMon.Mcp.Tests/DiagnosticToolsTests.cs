@@ -139,7 +139,7 @@ public sealed class DiagnosticToolsTests
     {
         await using var owner =
             new SamplingOwner(() => new Source(Frame()), TimeProvider.System, TimeSpan.FromHours(1));
-        var tools = new DiagnosticTools(owner.Runtime, (_, _) => Hardware());
+        var tools = new DiagnosticTools(owner.Runtime, (_, _) => Hardware(), approveSensitive: _ => true);
 
         var privateResult = Json(await tools.GetHardwareInfo());
         var publicResult = Json(await tools.GetHardwareInfo(true));
@@ -301,7 +301,7 @@ public sealed class DiagnosticToolsTests
         await using var owner = new SamplingOwner(() => new Source(Frame(Process(10, 9007199254740993, "alpha", 1))),
             TimeProvider.System, TimeSpan.FromMilliseconds(5));
         await owner.StartAsync(default);
-        var tools = new DiagnosticTools(owner.Runtime);
+        var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
         var safe = Json(await tools.GetNetworkConnections());
         Assert.Multiple(() =>
         {

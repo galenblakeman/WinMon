@@ -20,6 +20,7 @@ internal sealed partial class DiagnosticTools
             string.Equals(firstPath, secondPath, StringComparison.OrdinalIgnoreCase) ||
             (metric is not null && (!Enum.TryParse(metric, true, out CaptureMetric parsed) ||
                                     !HistoricalResourceMetrics.Contains(parsed)))) return Invalid();
+        if (!_approveSensitive("compare_incident_bundles")) return ApprovalRequired();
 
         return await RunIncidentRead(token =>
         {

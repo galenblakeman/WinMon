@@ -61,7 +61,7 @@ internal abstract class QueryHarness : IAsyncDisposable
     protected QueryHarness(Func<NetworkTrafficClient>? createTraffic = null)
     {
         Owner = new SamplingOwner(() => new QueuedSource(_frames), Clock, TimeSpan.FromMilliseconds(1), createTraffic);
-        Tools = new DiagnosticTools(Owner.Runtime);
+        Tools = new DiagnosticTools(Owner.Runtime, approveSensitive: _ => true);
     }
 
     internal static SamplingOwner GuardedOwner()

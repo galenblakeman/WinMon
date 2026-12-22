@@ -3087,4 +3087,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>記録時間は 1～300 秒、継続時間はその範囲内、しきい値は 1～100% にしてください。</value></data>
   <data name="CliSettingsReadFailed" xml:space="preserve"><value>保存済みのCLI設定を読み込めませんでした。</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>インシデントファイルが開いているため、整理が遅れています。記録を続けながら、整理を再試行します。</value></data>
+  <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon MCP の承認</value></data>
+  <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>WinMon MCP に {0} の実行を許可しますか？機密性の高いローカルデータが接続先の AI クライアントに共有されるか、ディスクに保存される可能性があります。自分で要求した操作のみ承認してください。</value></data>
 </root>

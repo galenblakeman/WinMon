@@ -1294,6 +1294,8 @@ public static partial class Strings
     public static string MappingUnavailable => Get(nameof(MappingUnavailable));
     public static string MaximumClockIsAReportedSpecificationNotLiveFrequencyOr => Get(nameof(MaximumClockIsAReportedSpecificationNotLiveFrequencyOr));
     public static string MBS => Get(nameof(MBS));
+    public static string McpSensitiveApprovalPrompt => Get(nameof(McpSensitiveApprovalPrompt));
+    public static string McpSensitiveApprovalTitle => Get(nameof(McpSensitiveApprovalTitle));
     public static string MediaConnectionCapacity => Get(nameof(MediaConnectionCapacity));
     public static string MegabitsPerSecond => Get(nameof(MegabitsPerSecond));
     public static string MegabytesPerSecond => Get(nameof(MegabytesPerSecond));

@@ -3087,4 +3087,6 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Wybierz okno od 1 do 300 sekund, czas trwania w tym oknie i próg od 1 do 100%.</value></data>
   <data name="CliSettingsReadFailed" xml:space="preserve"><value>Nie można odczytać zapisanych ustawień CLI.</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Otwarty plik incydentu opóźnia czyszczenie. Rejestrowanie będzie kontynuowane, a czyszczenie zostanie ponowione.</value></data>
+  <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>Zgoda dla WinMon MCP</value></data>
+  <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>Czy zezwolić WinMon MCP na wykonanie {0}? Może to udostępnić poufne dane lokalne połączonemu klientowi AI lub zapisać je na dysku. Zatwierdź tylko wtedy, gdy czynność została zlecona przez Ciebie.</value></data>
 </root>

@@ -47,7 +47,7 @@ internal static class Responses
         {
             var trimmed = TrimDiagnosticData(current.Data);
             return current with { Data = trimmed.Data, ReturnedCount = trimmed.Count, Truncated = true };
-        }, current => current.Status is "invalidInput" or "busy" or "identityMismatch", Json);
+        }, current => current.Status is "invalidInput" or "busy" or "identityMismatch" or "approvalRequired", Json);
     }
 
     internal static (object? Data, int Count) TrimDiagnosticData(object? data)

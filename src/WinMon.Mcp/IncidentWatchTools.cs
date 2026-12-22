@@ -28,6 +28,7 @@ internal sealed partial class DiagnosticTools
         if (maxCaptures is < 1 or > 20 || !IsLocalDiagnosticPath(folder) ||
             !ValidIncidentRequest(Path.Combine(folder, "probe.wmincident"), metric, maximumSeconds, threshold,
                 holdSeconds, target, out var selected)) return Task.FromResult(Invalid());
+        if (!_approveSensitive("start_incident_watch")) return Task.FromResult(ApprovalRequired());
         try
         {
             if (!Directory.Exists(folder) || (File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)

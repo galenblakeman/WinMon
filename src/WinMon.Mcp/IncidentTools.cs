@@ -60,6 +60,7 @@ internal sealed partial class DiagnosticTools
         CancellationToken cancellationToken = default)
     {
         if (!IsIncidentReadRequest(filePath, startIndex, limit, top, eventLimit, eventOffset)) return Invalid();
+        if (!_approveSensitive("read_incident_bundle")) return ApprovalRequired();
 
         return await RunIncidentRead(token =>
         {

@@ -42,6 +42,7 @@ internal sealed partial class DiagnosticTools
         if (!includeSensitiveData || !ValidCaptureFolder(folder) || string.IsNullOrEmpty(fileName) ||
             fileName.Length > 160 ||
             fileName != Path.GetFileName(fileName) || fileName.IndexOfAny(['/', '\\', ':']) >= 0) return Invalid();
+        if (!_approveSensitive("read_capture_report")) return ApprovalRequired();
         try
         {
             var path = Path.Combine(folder, fileName);

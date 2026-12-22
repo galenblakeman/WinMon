@@ -3087,4 +3087,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>请使用 1–300 秒的记录窗口、窗口内的持续时间，以及 1–100% 的阈值。</value></data>
   <data name="CliSettingsReadFailed" xml:space="preserve"><value>无法读取已保存的 CLI 设置。</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>打开的事件文件导致清理延迟。捕获将继续，并会重试清理。</value></data>
+  <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon MCP 授权</value></data>
+  <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>允许 WinMon MCP 执行 {0} 吗？这可能会与连接的 AI 客户端共享敏感的本地数据，或将其保存到磁盘。仅在您请求了此操作时批准。</value></data>
 </root>

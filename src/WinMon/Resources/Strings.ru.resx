@@ -3087,4 +3087,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Укажите окно записи от 1 до 300 секунд, длительность в пределах этого окна и порог от 1 до 100%.</value></data>
   <data name="CliSettingsReadFailed" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки CLI.</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>Открытый файл инцидента задерживает очистку. Запись продолжится, а очистка будет повторена.</value></data>
+  <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>Подтверждение WinMon MCP</value></data>
+  <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>Разрешить WinMon MCP выполнить {0}? Конфиденциальные локальные данные могут быть переданы подключённому ИИ-клиенту или сохранены на диске. Подтверждайте только запрошенные вами действия.</value></data>
 </root>

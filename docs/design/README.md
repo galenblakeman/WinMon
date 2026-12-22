@@ -40,6 +40,7 @@
 - [MCP archive review and bounded capture](MCP-ARCHIVE-AND-CAPTURE.md) covers recorder evidence, multi-metric summaries, saved detailed history, and explicit incident recording.
 
 - [MCP incident investigations](MCP-INCIDENT-INVESTIGATIONS.md) covers saved disk traces, incident comparisons and bounded targeted or background capture.
+- [Local MCP approval](MCP-LOCAL-APPROVAL.md) covers per-call consent for sensitive reads and recording.
 
 - [Volume I/O incident traces](VOLUME-IO-INCIDENTS.md) covers physical disk attribution during automatic incidents.
 

@@ -30,6 +30,7 @@ public sealed class StdioTests
                 ]
                 : [],
             WorkingDirectory = Path.GetTempPath(),
+            EnvironmentVariables = new Dictionary<string, string?> { ["WINMON_MCP_DISABLE_LOCAL_APPROVAL"] = "1" },
             ShutdownTimeout = TimeSpan.FromSeconds(5),
             StandardErrorLines = line => errors.Enqueue(line)
         });
@@ -153,18 +154,17 @@ public sealed class StdioTests
             }, cancellationToken: timeout.Token);
             Assert.Multiple(() =>
             {
-                Assert.That(read.IsError, Is.Not.True);
-                Assert.That(read.StructuredContent!.Value.GetProperty("data").GetProperty("diskTrace")
-                    .GetProperty("processes")[0].GetProperty("readBytes").GetInt64(), Is.EqualTo(60));
+                Assert.That(read.IsError, Is.True);
+                Assert.That(read.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("approvalRequired"));
+                Assert.That(read.StructuredContent.Value.GetProperty("data").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.Null));
             });
             var comparison = await client.CallToolAsync("compare_incident_bundles",
                 new Dictionary<string, object?> { ["firstPath"] = first, ["secondPath"] = second },
                 cancellationToken: timeout.Token);
             Assert.Multiple(() =>
             {
-                Assert.That(comparison.IsError, Is.Not.True);
-                Assert.That(comparison.StructuredContent!.Value.GetProperty("data")
-                    .GetProperty("averageChange").GetDouble(), Is.EqualTo(40));
+                Assert.That(comparison.IsError, Is.True);
+                Assert.That(comparison.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("approvalRequired"));
                 Assert.That(comparison.StructuredContent.Value.GetRawText(), Does.Not.Contain(folder));
             });
             var watch = await client.CallToolAsync("start_incident_watch", new Dictionary<string, object?>
@@ -172,14 +172,14 @@ public sealed class StdioTests
                 ["folder"] = folder, ["metric"] = "Cpu", ["threshold"] = 100,
                 ["holdSeconds"] = 1, ["maximumSeconds"] = 30, ["maxCaptures"] = 1
             }, cancellationToken: timeout.Token);
-            Assert.That(watch.IsError, Is.Not.True);
-            Assert.That(watch.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("ok"));
+            Assert.That(watch.IsError, Is.True);
+            Assert.That(watch.StructuredContent!.Value.GetProperty("status").GetString(), Is.EqualTo("approvalRequired"));
             var stopped = await client.CallToolAsync("stop_incident_watch", cancellationToken: timeout.Token);
             Assert.Multiple(() =>
             {
                 Assert.That(stopped.IsError, Is.Not.True);
                 Assert.That(stopped.StructuredContent!.Value.GetProperty("data").GetProperty("status").GetString(),
-                    Is.AnyOf("stopped", "unavailable"));
+                    Is.AnyOf("idle", "stopped", "unavailable"));
                 Assert.That(Directory.GetFiles(folder, "WinMon-Mcp-*.wmincident"), Is.Empty);
             });
         }

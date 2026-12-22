@@ -30,6 +30,7 @@ internal sealed partial class DiagnosticTools
         if (!ValidIncidentRequest(filePath, metric, durationSeconds, threshold, holdSeconds, target,
                 out var selected))
             return Invalid();
+        if (!_approveSensitive("record_incident")) return ApprovalRequired();
         using var slotLease = await TryEnterAsync(_incidentCaptureSlot, cancellationToken);
         if (slotLease is null) return Historical("busy");
         try

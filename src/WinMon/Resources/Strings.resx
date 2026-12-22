@@ -3123,4 +3123,6 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="AiConditionalRecordingRange" xml:space="preserve"><value>Use a recording window of 1–300 seconds, a hold duration within that window, and a threshold of 1–100%.</value></data>
   <data name="CliSettingsReadFailed" xml:space="preserve"><value>Could not read saved CLI settings.</value></data>
   <data name="CliIncidentRetentionDeferred" xml:space="preserve"><value>An open incident file is delaying cleanup. Capture will continue and cleanup will retry.</value></data>
+  <data name="McpSensitiveApprovalTitle" xml:space="preserve"><value>WinMon MCP approval</value></data>
+  <data name="McpSensitiveApprovalPrompt" xml:space="preserve"><value>Allow WinMon MCP to run {0}? This may share sensitive local data with the connected AI client or save it to disk. Approve only if you requested this action.</value></data>
 </root>
