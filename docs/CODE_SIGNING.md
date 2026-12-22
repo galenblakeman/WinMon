@@ -29,7 +29,7 @@ For this repository's current immutable-ID subject format, the configured subjec
 repo:galenblakeman@4369241/WinMon@1426202531:environment:release
 ```
 
-Issuer: `https://token.actions.githubusercontent.com`; audience: `api://AzureADTokenExchange`. Keep these aligned if the repository or OIDC settings change. Restrict the GitHub environment's allowed deployment branches/tags to refs approved for signing. The maintainer reviews changes and draft releases before publication; environment protection rules can add a separate approval gate if desired.
+Issuer: `https://token.actions.githubusercontent.com`; audience: `api://AzureADTokenExchange`. Keep these aligned if the repository or OIDC settings change. Before the next signed CI run, configure the `release` environment to allow only the protected `v*` tags and the reviewed default branch used for manual packaging. Keep all four signing secrets above only in that environment, not as repository or organization secrets accessible to other jobs. Require deployment review before the environment releases its secrets; prevent self-review when an independent reviewer is available. Add an active tag ruleset for `v*` that restricts creation, updates and deletion to release maintainers, and protect the default branch so signing workflows and packaging scripts enter through review. Check the resulting rules and secret placement in GitHub Settings; repository code cannot verify or enforce these settings.
 
 ## Packaging and verification
 
