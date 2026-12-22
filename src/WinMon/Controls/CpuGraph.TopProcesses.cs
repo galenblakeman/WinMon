@@ -11,10 +11,8 @@ public sealed partial class CpuGraph
     /// <summary>The Processes sort the Top processes chart stacks; thread and handle counts fall back to CPU.</summary>
     internal ProcessSort TopProcessSort { get; set; }
 
+    // Each slot's band reuses the resource color with the same index, so custom palettes and patterns apply.
     internal const int TopProcessCount = 5;
-
-    // Band colors reuse the palette's resource colors, so custom palettes and patterns apply.
-    private static readonly int[] TopProcessMetrics = [0, 1, 2, 3, 4];
 
     /// <summary>Group ID per color slot; a group keeps its slot while it stays in the top five.</summary>
     private readonly int[] _topSlots = [-1, -1, -1, -1, -1];
@@ -247,7 +245,7 @@ public sealed partial class CpuGraph
             if (dc is null)
                 origin.X += 32 + LabelWidth(name);
             else
-                LegendItem(dc, ref origin, right, name, other ? muted : MetricBrush(TopProcessMetrics[slot], accent),
+                LegendItem(dc, ref origin, right, name, other ? muted : MetricBrush(slot, accent),
                     text, fill: other ? 0.4 : 0.75);
         }
 
@@ -289,9 +287,9 @@ public sealed partial class CpuGraph
             {
                 if (layer < TopProcessCount && _topSlots[layer] < 0) continue;
                 var other = layer == TopProcessCount;
-                var brush = other ? muted : MetricBrush(TopProcessMetrics[layer], accent);
+                var brush = other ? muted : MetricBrush(layer, accent);
                 DrawTopBand(dc, plot, layer, brush, other ? 0.4 : 0.75,
-                    other ? null : SegmentDashStyle(true, TopProcessMetrics[layer]));
+                    other ? null : SegmentDashStyle(true, layer));
             }
 
             dc.Pop();

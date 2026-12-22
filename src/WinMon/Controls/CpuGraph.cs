@@ -334,20 +334,15 @@ public sealed partial class CpuGraph : FrameworkElement
         }
         else
         {
-            var keys = new[]
-            {
-                "CpuChartAccent", "MemoryChartAccent", "DiskChartAccent", "NetworkChartAccent",
-                "GpuChartAccent", "SecondaryDiskChartAccent"
-            };
             // Paint every wash first so later series cannot tint an earlier trace. More than two washes stack into
             // a gray film over the plot, so busier overlays keep only the lines.
             if (!SystemParameters.HighContrast && BitOperations.PopCount((uint)(VisibleMetrics & 63)) <= 2)
-                for (var metric = 0; metric < keys.Length; metric++)
+                for (var metric = 0; metric < 6; metric++)
                     if ((VisibleMetrics & (1 << metric)) != 0)
-                        DrawSeries(drawingContext, plot, Resource(keys[metric], accent), metric, true);
-            for (var metric = 0; metric < keys.Length; metric++)
+                        DrawSeries(drawingContext, plot, MetricBrush(metric, accent), metric, true);
+            for (var metric = 0; metric < 6; metric++)
                 if ((VisibleMetrics & (1 << metric)) != 0)
-                    DrawSeries(drawingContext, plot, Resource(keys[metric], accent), metric);
+                    DrawSeries(drawingContext, plot, MetricBrush(metric, accent), metric);
         }
     }
 
@@ -861,11 +856,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
     private Brush MetricBrush(int metric, Brush fallback)
     {
-        return Resource(metric switch
-        {
-            0 => "CpuChartAccent", 1 => "MemoryChartAccent", 2 => "DiskChartAccent",
-            3 => "NetworkChartAccent", 4 => "GpuChartAccent", _ => "SecondaryDiskChartAccent"
-        }, fallback);
+        return Resource(ChartBrushKey(MetricBrushKey(metric)), fallback);
     }
 
     private Brush MetricTextBrush(int metric, Brush fallback)
