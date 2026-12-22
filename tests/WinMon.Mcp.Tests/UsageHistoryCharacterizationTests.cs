@@ -29,6 +29,8 @@ public sealed class UsageHistoryCharacterizationTests
     [TestCase("path-drive-relative")]
     [TestCase("path-unc")]
     [TestCase("path-device")]
+    [TestCase("path-forward-unc")]
+    [TestCase("path-mixed-unc")]
     [TestCase("path-stream")]
     [TestCase("path-nul")]
     public async Task InvalidArchiveRequestsNeverReadEvenWhenCancelled(string kind)
@@ -60,6 +62,8 @@ public sealed class UsageHistoryCharacterizationTests
             case "path-drive-relative": path = "C:usage.json"; break;
             case "path-unc": path = @"\\server\share\usage.json"; break;
             case "path-device": path = @"\\?\C:\usage.json"; break;
+            case "path-forward-unc": path = "//server/share/usage.json"; break;
+            case "path-mixed-unc": path = @"\/server/share/usage.json"; break;
             case "path-stream": path = @"C:\usage.json:hidden"; break;
             case "path-nul": path = "C:\\usage\0.json"; break;
         }

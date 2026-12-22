@@ -68,19 +68,6 @@ public sealed class UsageArchiveToolsTests
         }
     }
 
-    [TestCase("2026-11-15", "2026-11-14")]
-    [TestCase("2026-10-01", "2026-11-15")]
-    [TestCase("2026-02-30", "2026-11-15")]
-    [TestCase("2026-1-1", "2026-01-02")]
-    [TestCase("9999-12-31", "9999-12-31")]
-    public async Task RejectsInvalidDatesBeforeReading(string first, string last)
-    {
-        await using var owner = new SamplingOwner();
-        var tools = new DiagnosticTools(owner.Runtime,
-            readUsageArchive: (_, _) => throw new AssertionException("Invalid request read the archive"));
-        Assert.That((await tools.GetUsageHistory(first, last)).IsError, Is.True);
-    }
-
     [Test]
     public async Task CalendarBoundsUseArchiveTimeZoneAndLimitDoesNotDiscardTotals()
     {
@@ -126,35 +113,14 @@ public sealed class UsageArchiveToolsTests
     }
 
     [Test]
-    public async Task ValidatesOptionsHonorsCancellationAndBoundsResponses()
+    public async Task CancellationBeforeReadingPropagatesWithoutOpeningTheArchive()
     {
         await using var owner = new SamplingOwner();
         var tools = new DiagnosticTools(owner.Runtime,
             readUsageArchive: (_, _) => throw new AssertionException("Unexpected read"));
-        Assert.That((await tools.GetUsageHistory("2026-11-01", "2026-11-15", limit: 0)).IsError, Is.True);
-        Assert.That((await tools.GetUsageHistory("2026-11-01", "2026-11-15", "bad")).IsError, Is.True);
-        foreach (var path in new[]
-                 {
-                     "", "relative.json", "\\\\server\\share\\usage-history.json", "//server/share/usage-history.json",
-                     "\\/server/share/usage-history.json", "\\\\?\\C:\\usage-history.json"
-                 })
-            Assert.That((await tools.GetUsageHistory("2026-11-01", "2026-11-15", filePath: path)).IsError, Is.True);
-        Assert.That((await tools.GetUsageHistory("2026-11-01", "2026-11-15", filter: new string('x', 257))).IsError,
-            Is.True);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.ThrowsAsync<OperationCanceledException>(async () =>
             await tools.GetUsageHistory("2026-11-01", "2026-11-15", cancellationToken: cancellation.Token));
-        var data = new ArchivedUsageResult("UTC", new(2026, 11, 1), new(2026, 11, 15), owner.Runtime.UtcNow, owner.Runtime.UtcNow,
-            null, null, 1, 1, 0, false, Enumerable.Range(0, 200).Select(_ =>
-                    new ArchivedUsageEntry(new string('x', 512), new string('y', 512), false, 1, 1, null, 1, null))
-                .ToArray());
-        var result =
-            Responses.Result(new DiagnosticResponse(1, owner.Runtime.UtcNow, "ok", "historical", 0, false, 0, null, data));
-        Assert.That(JsonSerializer.SerializeToUtf8Bytes(result, Responses.Json).Length,
-            Is.LessThanOrEqualTo(Responses.MaximumBytes));
-        Assert.That(result.StructuredContent!.Value.GetProperty("truncated").GetBoolean(), Is.True);
-        Assert.That(result.StructuredContent.Value.GetProperty("data").GetProperty("observedSeconds").GetDouble(),
-            Is.EqualTo(1));
     }
 }

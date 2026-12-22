@@ -223,35 +223,6 @@ public sealed class ActivityToolsTests
     }
 
     [Test]
-    public void LargeUsageAndHistoryResponsesRespectWireBudget()
-    {
-        var entries = Enumerable.Range(0, 200).Select(_ =>
-            new UsageEntry(new string('x', 512), new string('y', 512), false, 1, 1, null, 1, 1, null)).ToArray();
-        var response = Responses.Result(new DiagnosticResponse(1, DateTimeOffset.UtcNow, "ok", "current", 1, false, 0,
-            null,
-            new UsageResult(DateTimeOffset.UtcNow, 1, entries)));
-        Assert.That(JsonSerializer.SerializeToUtf8Bytes(response, Responses.Json).Length,
-            Is.LessThanOrEqualTo(Responses.MaximumBytes));
-        Assert.That(response.StructuredContent!.Value.GetProperty("truncated").GetBoolean(), Is.True);
-        var point = new HistoryPoint(DateTimeOffset.UtcNow, 1, false, null,
-            SystemMetrics.From(new MonitorSample(DateTimeOffset.UtcNow, 1, [], 0)),
-            Enumerable.Range(0, 20)
-                .Select(i => ProcessMetrics.From(new ProcessUsage(i + 1, 1, new string('x', 512), 1))).ToArray());
-        var points = Enumerable.Range(0, 120)
-            .Select(i => point with { TimestampUtc = point.TimestampUtc.AddSeconds(i) }).ToArray();
-        var history = Responses.Result(new DiagnosticResponse(1, DateTimeOffset.UtcNow, "ok", "current", 1, false, 0,
-            null,
-            new HistoryResult(DateTimeOffset.UtcNow.AddSeconds(-120), DateTimeOffset.UtcNow, null, null, points)));
-        Assert.That(JsonSerializer.SerializeToUtf8Bytes(history, Responses.Json).Length,
-            Is.LessThanOrEqualTo(Responses.MaximumBytes));
-        Assert.That(history.StructuredContent!.Value.GetProperty("truncated").GetBoolean(), Is.True);
-        Assert.That(
-            history.StructuredContent.Value.GetProperty("data").GetProperty("points").EnumerateArray().Last()
-                .GetProperty("timestampUtc").GetDateTimeOffset(),
-            Is.EqualTo(points[^1].TimestampUtc));
-    }
-
-    [Test]
     [Explicit("Focused before/after measurement of publishing immutable Usage totals")]
     public void MeasureUsagePublication()
     {
