@@ -89,7 +89,7 @@ internal sealed class WindowsGpuMemory : IDisposable
     }
 
     public static IReadOnlyDictionary<string, ulong> ReadCapacities(Dictionary<string, string>? names = null,
-        List<WindowsGpuDevice>? devices = null)
+        List<WindowsGpuDevice>? devices = null, HashSet<string>? software = null)
     {
         var result = new Dictionary<string, ulong>(StringComparer.Ordinal);
         var iid = new Guid("770AAE78-F26F-4DBA-A829-253C83D1B387"); // IDXGIFactory1
@@ -109,7 +109,12 @@ internal sealed class WindowsGpuMemory : IDisposable
                     Marshal.ThrowExceptionForHR(Method<GetDesc>(adapter, 10)(adapter, out var description));
                     var id = $"0x{description.LuidHigh:x8}_0x{description.LuidLow:x8}/0";
                     names?[id] = description.Description.TrimEnd('\0', ' ');
-                    if ((description.Flags & 2) != 0) continue; // Software adapter has no physical capacity.
+                    if ((description.Flags & 2) != 0)
+                    {
+                        software?.Add(id);
+                        continue; // Software adapter has no physical capacity.
+                    }
+
                     if (devices is not null)
                         WindowsGpuDevices.Add(devices, description.LuidLow, description.LuidHigh,
                             description.Description.TrimEnd('\0', ' '));
