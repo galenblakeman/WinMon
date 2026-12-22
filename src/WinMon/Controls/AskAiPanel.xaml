@@ -5,6 +5,16 @@
     xmlns:aicore="clr-namespace:MonCore.Ai;assembly=MonCore.Ai"
     xmlns:resources="clr-namespace:WinMon.Resources"
     xmlns:local="clr-namespace:WinMon.Controls">
+    <UserControl.Resources>
+        <!-- TextBlock turns a null Text into an empty string, so this also covers a missing value. -->
+        <Style x:Key="HideWhenEmpty" TargetType="TextBlock">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Border Background="{DynamicResource PanelSurface}" Padding="12">
         <Grid>
             <Grid.RowDefinitions>
@@ -223,40 +233,10 @@
                                             </Expander.Style>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding AutoApproval}" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource Muted}" Margin="0,4,0,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding AutoApproval}" Value="{x:Null}">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
+                                                           Foreground="{DynamicResource Muted}" Margin="0,4,0,0" Style="{StaticResource HideWhenEmpty}" />
                                                 <TextBlock Text="{Binding ReadingsCollected}" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource Muted}" Margin="0,4,0,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding ReadingsCollected}" Value="{x:Null}">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                                <TextBlock Text="{Binding WinMonData}" TextWrapping="Wrap" Margin="0,4,0,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding WinMonData}" Value="{x:Null}">
-                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
+                                                           Foreground="{DynamicResource Muted}" Margin="0,4,0,0" Style="{StaticResource HideWhenEmpty}" />
+                                                <TextBlock Text="{Binding WinMonData}" TextWrapping="Wrap" Margin="0,4,0,0" Style="{StaticResource HideWhenEmpty}" />
                                                 <ItemsControl x:Name="EarlierSnapshots" ItemsSource="{Binding EarlierSnapshots}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
@@ -295,17 +275,7 @@
                                             </StackPanel>
                                         </Expander>
                                         <TextBlock Text="{Binding UsageStatus}" Foreground="{DynamicResource Muted}"
-                                                   TextWrapping="Wrap" Margin="0,6,0,0">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding UsageStatus}" Value="{x:Null}">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
+                                                   TextWrapping="Wrap" Margin="0,6,0,0" Style="{StaticResource HideWhenEmpty}" />
                                     </StackPanel>
                                 </Border>
                                 <DataTemplate.Triggers>
