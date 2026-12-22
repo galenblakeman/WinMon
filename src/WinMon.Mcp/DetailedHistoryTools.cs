@@ -74,10 +74,10 @@ internal sealed partial class DiagnosticTools
             cancellationToken.ThrowIfCancellationRequested();
             if (archive is null) return Historical("unavailable");
             var samples = archive.Samples;
-            var matches = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp < end).ToArray();
+            var query = DetailedHistoryQuery.Read(samples, start, end, offset, limit);
             var filtered = application is not null || pid.HasValue;
             var expected = pid.HasValue ? ExpectedIdentity(pid.Value, expectedStartToken, expectedDomain) : null;
-            var page = matches.Skip(offset).Take(limit).Select((sample, index) =>
+            var page = query.Observations.Select((sample, index) =>
             {
                 var point = ProjectIncidentPoint(new IncidentObservation(sample, null, [], null, null), selected,
                     offset + index, top);
@@ -89,10 +89,10 @@ internal sealed partial class DiagnosticTools
                     .Select(process => new IncidentRankedProcess(ProcessMetrics.From(process), null)).ToArray(),
                     MoreProcesses = processes.Length > top };
             }).ToArray();
-            var data = new DetailedHistoryResult(start, end, samples.FirstOrDefault()?.Timestamp.ToUniversalTime(),
-                samples.LastOrDefault()?.Timestamp.ToUniversalTime(), matches.Length, offset, page,
-                offset + page.Length < matches.Length ? offset + page.Length : null) { Source = source };
-            return Historical(matches.Length > 0 ? "ok" : "notObserved", data, page.Length,
+            var data = new DetailedHistoryResult(query.RequestedStartUtc, query.RequestedEndUtc,
+                query.RetainedStartUtc, query.RetainedEndUtc, query.MatchingObservations, query.Offset, page,
+                query.NextOffset) { Source = source };
+            return Historical(query.MatchingObservations > 0 ? "ok" : "notObserved", data, page.Length,
                 data.NextOffset.HasValue);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
