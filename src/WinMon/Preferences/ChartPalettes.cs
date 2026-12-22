@@ -119,37 +119,13 @@ internal static class ChartPalettes
     /// <summary>The palette paired with an appearance; Settings follows it until the user picks another palette.</summary>
     internal static string ForTheme(string? theme)
     {
-        if (theme is null) return "Classic";
-        // Dispatch unique lengths directly; only the shared lengths need comparisons against multiple names.
-        return theme.Length switch
-        {
-            5 => PaletteForFiveLetterThemeName(theme),
-            6 => theme == "Copper" ? theme : "Classic",
-            7 => theme == "Crystal" ? "Cool Tech" : "Classic",
-            8 => theme == "Gunmetal" ? theme : "Classic",
-            19 => theme == "EvergreenInstrument" ? "Warm Earth Tones" : "Classic",
-            >= 9 => PaletteForLongThemeName(theme),
-            _ => "Classic"
-        };
-    }
-
-    private static string PaletteForFiveLetterThemeName(string theme)
-    {
         return theme switch
         {
-            "Candy" => theme,
+            "Candy" or "Copper" or "Gunmetal" or "Wildberry" => theme,
             "Prism" => "Arcade",
             "Slate" => "Ocean",
-            _ => "Classic"
-        };
-    }
-
-    private static string PaletteForLongThemeName(string theme)
-    {
-        return theme switch
-        {
-            "Wildberry" => theme,
-            "Porcelain" => "Warm Earth Tones",
+            "Crystal" => "Cool Tech",
+            "Porcelain" or "EvergreenInstrument" => "Warm Earth Tones",
             "FrostedPorcelain" => "High-Contrast & Inclusive",
             "MidnightInk" => "Neon",
             "SmokedSapphire" => "Tropical",
