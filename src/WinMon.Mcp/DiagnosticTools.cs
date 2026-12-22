@@ -25,7 +25,8 @@ internal sealed partial class DiagnosticTools(
     string? backgroundDataDirectory = null,
     Func<int, long, ProcessSignature>? readProcessSignature = null,
     Func<WindowsStartupInventoryResult>? readStartupInventory = null,
-    Func<string, bool>? approveSensitive = null) : IAsyncDisposable
+    Func<string, bool>? approveSensitive = null,
+    Func<string?>? findTrafficRecordingIssue = null) : IAsyncDisposable
 {
     private readonly Func<string, bool> _approveSensitive = approveSensitive ?? (_ => false);
     private readonly SemaphoreSlim _samplingSlots = new(4, 4);
@@ -159,8 +160,9 @@ internal sealed partial class DiagnosticTools(
         CancellationToken cancellationToken = default)
     {
         if (includeIdentifiers && !_approveSensitive("get_hardware_info (identifiers)")) return ApprovalRequired();
-        if (!await _hardwareSlot.WaitAsync(0, cancellationToken))
-            return Responses.HardwareResult(new HardwareResponse(1, owner.UtcNow, "busy", false, null));
+        if (!await _hardwareSlot.WaitAsync(SlotWait, cancellationToken))
+            return Responses.HardwareResult(new HardwareResponse(1, owner.UtcNow, "busy", false, null)
+                { RetryAfterSeconds = BusyRetrySeconds });
 
         var worker = _hardwareProvider.ReadAsync(new HardwareInventoryRequest(includeIdentifiers), cancellationToken);
         _ = worker.ContinueWith(completed =>
@@ -183,10 +185,10 @@ internal sealed partial class DiagnosticTools(
         }
     }
 
-    private CallToolResult Invalid()
+    private CallToolResult Invalid(string reason = "invalidInput")
     {
         return Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
-            "invalidInput", "unavailable", 0, true, 0, "invalidInput", null));
+            "invalidInput", "unavailable", 0, true, 0, reason, null));
     }
 
     private CallToolResult ApprovalRequired() => Responses.Result(new DiagnosticResponse(1, owner.UtcNow,

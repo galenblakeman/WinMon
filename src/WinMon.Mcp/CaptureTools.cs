@@ -39,14 +39,17 @@ internal sealed partial class DiagnosticTools
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!includeSensitiveData || !ValidCaptureFolder(folder) || string.IsNullOrEmpty(fileName) ||
-            fileName.Length > 160 ||
-            fileName != Path.GetFileName(fileName) || fileName.IndexOfAny(['/', '\\', ':']) >= 0) return Invalid();
+        if (!ValidCaptureFolder(folder)) return Invalid("invalidFolder");
+        if (string.IsNullOrEmpty(fileName) || fileName.Length > 160 ||
+            fileName != Path.GetFileName(fileName) || fileName.IndexOfAny(['/', '\\', ':']) >= 0)
+            return Invalid("invalidName");
+        if (!includeSensitiveData) return Invalid("consentRequired");
         if (!_approveSensitive("read_capture_report")) return ApprovalRequired();
         try
         {
             var path = Path.Combine(folder, fileName);
-            if (!CaptureReports.IsReport(path)) return CaptureUnavailable();
+            if (!File.Exists(path)) return CaptureUnavailable("fileNotFound");
+            if (!CaptureReports.IsReport(path)) return CaptureUnavailable("notACaptureReport");
             cancellationToken.ThrowIfCancellationRequested();
             using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read));
             var buffer = new char[8001];
@@ -54,7 +57,7 @@ internal sealed partial class DiagnosticTools
             var text = new string(buffer, 0, Math.Min(read, 8000));
             // Validate the opened file too, in case it changed after directory discovery.
             var firstLine = text.Split(['\r', '\n'], 2)[0];
-            if (CaptureReports.ParseReportId(firstLine) is null) return CaptureUnavailable();
+            if (CaptureReports.ParseReportId(firstLine) is null) return CaptureUnavailable("notACaptureReport");
             if (text.Length > 0 && char.IsHighSurrogate(text[^1])) text = text[..^1];
             text = string.Concat(text.Where(c => (c is '\r' or '\n' or '\t' || !char.IsControl(c)) &&
                                                  CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format));
@@ -73,9 +76,9 @@ internal sealed partial class DiagnosticTools
                Path.IsPathFullyQualified(folder) && !folder.StartsWith("\\\\", StringComparison.Ordinal);
     }
 
-    private CallToolResult CaptureUnavailable()
+    private CallToolResult CaptureUnavailable(string? reason = null)
     {
         return Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
-            "unavailable", "historical", 0, true, 0, null, null));
+            "unavailable", "historical", 0, true, 0, reason, null));
     }
 }

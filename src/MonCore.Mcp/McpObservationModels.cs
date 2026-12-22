@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using MonCore.Headless;
 using MonCore.Monitoring;
 
@@ -16,7 +17,12 @@ public sealed record DiagnosticResponse(
     string? CollectionError,
     object? Data,
     bool Truncated = false,
-    int ReturnedCount = 0);
+    int ReturnedCount = 0)
+{
+    /// <summary>Present only when the same request is worth repeating after this delay.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? RetryAfterSeconds { get; init; }
+}
 
 public sealed record ProcessIdentity(int Pid, string StartToken, string Domain)
 {
@@ -58,10 +64,22 @@ public sealed record ProcessMetrics(
             process.WorkingSetBytes, process.PrivateBytes, process.IoBytesPerSecond,
             process.GpuPercent, process.ThreadCount, process.HandleCount)
         {
-            StartedAtUtc = process.StartedAtUtc?.ToUniversalTime(),
+            StartedAtUtc = StartTime(process),
             ParentPid = process.ParentProcessId > 0 ? process.ParentProcessId : null
         };
     }
+
+    // Collectors keep only the start token. Its units are known for Windows file times alone.
+    private static DateTimeOffset? StartTime(ProcessUsage process)
+    {
+        if (process.StartedAtUtc is { } started) return started.ToUniversalTime();
+        return process.LifetimeDomain == ProcessLifetimeDomain.WindowsFileTime &&
+               process.CreationTicks > 0 && process.CreationTicks <= DateTime.MaxValue.Ticks - WindowsEpochTicks
+            ? new DateTimeOffset(process.CreationTicks + WindowsEpochTicks, TimeSpan.Zero)
+            : null;
+    }
+
+    private static readonly long WindowsEpochTicks = new DateTime(1601, 1, 1, 0, 0, 0, DateTimeKind.Utc).Ticks;
 
     public static ProcessMetrics From(ProcessUsage process, IReadOnlyList<ProcessUsage> processes)
     {

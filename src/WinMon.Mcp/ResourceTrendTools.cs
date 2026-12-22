@@ -40,7 +40,7 @@ internal sealed partial class DiagnosticTools
             return Invalid();
 
         using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         try
         {
             var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
@@ -128,17 +128,29 @@ internal sealed partial class DiagnosticTools
         };
     }
 
-    private CallToolResult Historical(string status, object? data = null, int count = 0, bool truncated = false)
+    private CallToolResult Historical(string status, object? data = null, int count = 0, bool truncated = false,
+        string? error = null, int? retryAfterSeconds = null)
     {
         return Responses.Result(new DiagnosticResponse(1, owner.UtcNow, status, "historical", 0, status != "ok", 0,
-            null,
-            data, truncated, count));
+            error,
+            data, truncated, count) { RetryAfterSeconds = retryAfterSeconds });
     }
 
-    // Holds a one-request tool slot until disposed; null while another request has it.
-    private static async Task<IDisposable?> TryEnterAsync(SemaphoreSlim slot, CancellationToken token)
+    private const int BusyRetrySeconds = 5;
+
+    private CallToolResult Busy(int retryAfterSeconds = BusyRetrySeconds) =>
+        Historical("busy", retryAfterSeconds: retryAfterSeconds);
+
+    /// <summary>
+    /// How long a short read waits for its slot. Clients send calls in parallel; waiting runs them one at a time, so
+    /// only one archive is in memory per slot, and the limit still ends requests behind a stuck reader.
+    /// </summary>
+    internal TimeSpan SlotWait { get; init; } = TimeSpan.FromSeconds(10);
+
+    // Holds a one-request tool slot until disposed; null when another request keeps it past the wait.
+    private async Task<IDisposable?> TryEnterAsync(SemaphoreSlim slot, CancellationToken token, TimeSpan? wait = null)
     {
-        return await slot.WaitAsync(0, token) ? new SlotLease(slot) : null;
+        return await slot.WaitAsync(wait ?? SlotWait, token) ? new SlotLease(slot) : null;
     }
 
     private sealed class SlotLease(SemaphoreSlim slot) : IDisposable

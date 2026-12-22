@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
 using MonCore.Headless;
 using MonCore.Mcp;
@@ -14,6 +15,9 @@ internal sealed record HardwareResponse(
     bool Truncated,
     HardwareInventorySnapshot? Data)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? RetryAfterSeconds { get; init; }
+
     internal static HardwareResponse From(HardwareInventorySnapshot inventory, bool includeIdentifiers)
     {
         var data = HardwareProjection.Safe(inventory with { IdentifiersIncluded = includeIdentifiers },
@@ -27,7 +31,8 @@ internal sealed record HardwareResponse(
 internal static class Responses
 {
     internal const int MaximumBytes = McpResponseBudget.MaximumBytes;
-    internal static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web);
+    internal static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web)
+        { Converters = { new UtcTimestampConverter() } };
 
     internal static string Text(string value) => McpText.Safe(value);
 
@@ -47,7 +52,8 @@ internal static class Responses
         {
             var trimmed = TrimDiagnosticData(current.Data);
             return current with { Data = trimmed.Data, ReturnedCount = trimmed.Count, Truncated = true };
-        }, current => current.Status is "invalidInput" or "busy" or "identityMismatch" or "approvalRequired", Json);
+        }, current => current.Status is "invalidInput" or "busy" or "identityMismatch" or "approvalRequired" or
+            "fileExists", Json);
     }
 
     internal static (object? Data, int Count) TrimDiagnosticData(object? data)
@@ -181,6 +187,20 @@ internal static class Responses
     {
         var trimmed = Trim(source);
         return (trimmed, trimmed.Groups.Length);
+    }
+}
+
+/// <summary>Samples carry local offsets, so every timestamp is converted once, where responses are written.</summary>
+internal sealed class UtcTimestampConverter : JsonConverter<DateTimeOffset>
+{
+    public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        return reader.GetDateTimeOffset();
+    }
+
+    public override void Write(Utf8JsonWriter writer, DateTimeOffset value, JsonSerializerOptions options)
+    {
+        writer.WriteStringValue(value.ToUniversalTime());
     }
 }
 

@@ -21,7 +21,7 @@ internal sealed partial class DiagnosticTools
         if (hours is not (12 or 24) || metric < 0 || filter is null || filter.Length > 256 || limit is < 1 or > 200 ||
             filePath is not null && !IsLocalDiagnosticPath(filePath)) return Invalid();
         using var slotLease = await TryEnterAsync(_rollingUsageSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         try
         {
             var end = RollingUsageArchive.CompletedMinuteEnd(owner.UtcNow);

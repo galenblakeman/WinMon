@@ -159,6 +159,33 @@ public sealed class ActivityToolsTests
         }
     }
 
+    [TestCase("missing.txt", false, "invalidInput", "consentRequired")]
+    [TestCase("missing.txt", true, "unavailable", "fileNotFound")]
+    [TestCase("foreign.txt", true, "unavailable", "notACaptureReport")]
+    [TestCase("..\\foreign.txt", true, "invalidInput", "invalidName")]
+    public async Task ReportRefusalsNameTheirReasonWithoutThePath(string file, bool consent, string status,
+        string reason)
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon-capture-test-");
+        try
+        {
+            File.WriteAllText(Path.Combine(folder.FullName, "foreign.txt"), "secret");
+            await using var owner = new SamplingOwner(() => new Source(), TimeProvider.System);
+            var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
+            var reply = (await tools.ReadCaptureReport(folder.FullName, file, consent)).StructuredContent!.Value;
+            Assert.Multiple(() =>
+            {
+                Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo(status));
+                Assert.That(reply.GetProperty("collectionError").GetString(), Is.EqualTo(reason));
+                Assert.That(reply.GetRawText(), Does.Not.Contain(folder.Name).And.Not.Contain("foreign.txt"));
+            });
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
     [Test]
     public async Task DirectCaptureReadKeepsDiscoveryValidation()
     {

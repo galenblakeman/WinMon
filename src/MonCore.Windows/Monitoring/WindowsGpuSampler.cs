@@ -21,6 +21,7 @@ internal sealed class WindowsGpuSampler : IDisposable
     private readonly Func<uint> _collectEngineData;
     private readonly Func<EngineCounter[]>? _readStressCounters;
     private readonly Func<WindowsGpuDevice[]> _discoverDevices;
+    private readonly Func<HashSet<string>?> _findExcludedAdapters;
     private long _timestamp;
 
     private long _collectionFileTime;
@@ -39,13 +40,26 @@ internal sealed class WindowsGpuSampler : IDisposable
     internal long _devicesRead;
     private string? _deviceId;
 
+    // Adapter LUIDs are never reused within a boot, so adapters are classified again only when a new one appears.
+    private readonly HashSet<string> _classifiedAdapters = new(StringComparer.Ordinal);
+    private HashSet<string> _excludedAdapters = [];
+    private long _classificationFailed;
+
+    // One missed reading costs up to two samples, because a failed query needs a new baseline.
+    private const int MaximumMissedReadings = 2;
+    private ResourceSample? _lastSelected;
+    private string? _lastRequestedDevice;
+    private int _missedReadings;
+
     internal WindowsGpuSampler(WindowsGpuThermals? thermals = null, Func<uint>? collectEngineData = null,
-        Func<EngineCounter[]>? readStressCounters = null, Func<WindowsGpuDevice[]>? discoverDevices = null)
+        Func<EngineCounter[]>? readStressCounters = null, Func<WindowsGpuDevice[]>? discoverDevices = null,
+        Func<HashSet<string>?>? findExcludedAdapters = null)
     {
         _thermals = thermals ?? new();
         _collectEngineData = collectEngineData ?? CollectEngineData;
         _readStressCounters = readStressCounters;
         _discoverDevices = discoverDevices ?? WindowsGpuDevices.Discover;
+        _findExcludedAdapters = findExcludedAdapters ?? WindowsGpuDevices.FindExcludedAdapters;
     }
 
     internal void RefreshDevices(string? deviceId)
@@ -63,6 +77,12 @@ internal sealed class WindowsGpuSampler : IDisposable
         bool includeGpuDeviceIdentity = false, bool trendsOnly = false)
     {
         if (reset) Reset();
+        if (_lastRequestedDevice != deviceId)
+        {
+            _lastSelected = null;
+            _lastRequestedDevice = deviceId;
+        }
+
         sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
         try
         {
@@ -75,7 +95,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             _timestamp = now;
             // Formatting a rate before its second collection can fail. Keep the query
             // alive so that failure cannot turn every pass into another first sample.
-            if (!validInterval) return sample;
+            if (!validInterval) return KeepSelection(sample, trendsOnly);
             var counters = _readStressCounters is null
                 ? ReadCounters(_counter, _instances, _engineBuffer ??= new())
                 : new ArraySegment<EngineCounter>(_readStressCounters());
@@ -88,12 +108,33 @@ internal sealed class WindowsGpuSampler : IDisposable
                     string.Equals(candidate.Id, deviceId, StringComparison.OrdinalIgnoreCase));
             var busiest = deviceId is not null && device is null
                 ? null
-                : _aggregation.Busiest(readings, device?.Adapter);
-            if (trendsOnly) return AttachTrendResources(sample, busiest, device);
-            var perProcess = _aggregation.ByProcess(readings);
-            return sample with
+                : device is null
+                    ? SelectAutomatically(readings)
+                    : _aggregation.Busiest(readings, device.Adapter);
+            var attached = busiest is null
+                ? KeepSelection(sample, trendsOnly)
+                : trendsOnly
+                    ? AttachTrendResources(sample, busiest, device)
+                    : sample with
+                    {
+                        Resources = AttachGpuResources(sample.Resources, busiest, device, includeGpuDeviceIdentity)
+                    };
+            if (busiest is not null)
             {
-                Resources = AttachGpuResources(sample.Resources, busiest, device, includeGpuDeviceIdentity),
+                _lastSelected = new ResourceSample
+                {
+                    GpuId = attached.Resources.GpuId, GpuName = attached.Resources.GpuName,
+                    GpuDeviceInstanceId = attached.Resources.GpuDeviceInstanceId
+                };
+                _missedReadings = 0;
+            }
+            else if (includeGpuDeviceIdentity && device is not null)
+                attached = attached with { Resources = attached.Resources with { GpuDeviceInstanceId = device.Id } };
+
+            if (trendsOnly) return attached;
+            var perProcess = _aggregation.ByProcess(readings);
+            return attached with
+            {
                 Processes = AttachProcesses(sample.Processes, perProcess, intervalStart, ReadCreationTime)
             };
         }
@@ -101,13 +142,53 @@ internal sealed class WindowsGpuSampler : IDisposable
         {
             Trace.TraceWarning("GPU counters unavailable: {0}", ex.Message);
             ResetEngineQuery();
-            return sample;
+            return KeepSelection(sample, trendsOnly);
         }
     }
 
-    private MonitorSample AttachTrendResources(MonitorSample sample, GpuUsage? busiest, WindowsGpuDevice? device)
+    private GpuUsage? SelectAutomatically(List<EngineReading> readings)
     {
-        if (busiest is null) return sample;
+        _aggregation.Total(readings);
+        if (_aggregation.HasAdapterOutside(_classifiedAdapters) && (_classificationFailed == 0 ||
+                Stopwatch.GetElapsedTime(_classificationFailed) > TimeSpan.FromSeconds(30)))
+        {
+            if (_findExcludedAdapters() is { } excluded)
+            {
+                _excludedAdapters = excluded;
+                _aggregation.AddAdaptersTo(_classifiedAdapters);
+                _classificationFailed = 0;
+            }
+            else _classificationFailed = Stopwatch.GetTimestamp();
+        }
+
+        var busiest = _aggregation.Pick(_excludedAdapters);
+        // Another idle adapter must not take over because the selected one missed a reading.
+        return _lastSelected is { } last && busiest?.Adapter != last.GpuId &&
+               _missedReadings < MaximumMissedReadings && !_excludedAdapters.Contains(last.GpuId) &&
+               !_aggregation.HasReading(last.GpuId)
+            ? null
+            : busiest;
+    }
+
+    /// <summary>After a missed reading, report the selected adapter without a load instead of dropping it.</summary>
+    private MonitorSample KeepSelection(MonitorSample sample, bool trendsOnly)
+    {
+        if (_lastSelected is not { } last) return sample;
+        if (++_missedReadings > MaximumMissedReadings)
+        {
+            _lastSelected = null;
+            return sample;
+        }
+
+        var resources = sample.Resources with
+        {
+            GpuId = last.GpuId, GpuName = last.GpuName, GpuDeviceInstanceId = last.GpuDeviceInstanceId
+        };
+        return sample with { Resources = trendsOnly ? resources : _memory.Attach(resources) };
+    }
+
+    private MonitorSample AttachTrendResources(MonitorSample sample, GpuUsage busiest, WindowsGpuDevice? device)
+    {
         var adapter = device ?? WindowsGpuDevices.FindByAdapter(_devices, busiest.Adapter);
         return sample with
         {
@@ -120,13 +201,9 @@ internal sealed class WindowsGpuSampler : IDisposable
         };
     }
 
-    private ResourceSample AttachGpuResources(ResourceSample resources, GpuUsage? busiest, WindowsGpuDevice? device,
+    private ResourceSample AttachGpuResources(ResourceSample resources, GpuUsage busiest, WindowsGpuDevice? device,
         bool includeGpuDeviceIdentity)
     {
-        if (busiest is null)
-            return includeGpuDeviceIdentity && device is not null
-                ? resources with { GpuDeviceInstanceId = device.Id }
-                : resources;
         return _memory.Attach(resources with
         {
             GpuPercent = busiest.Percent, GpuId = busiest.Adapter, GpuEngine = busiest.Engine,
@@ -277,7 +354,25 @@ internal sealed class WindowsGpuSampler : IDisposable
         private readonly Dictionary<(int ProcessId, string Adapter, string Engine), EngineTotal> _processEngines = [];
         private readonly Dictionary<int, EngineTotal?> _busiestProcesses = [];
 
+        internal bool HasAdapterOutside(HashSet<string> known)
+        {
+            foreach (var total in _physicalEngines.Values)
+                if (!known.Contains(total.Adapter)) return true;
+            return false;
+        }
+
+        internal void AddAdaptersTo(HashSet<string> known)
+        {
+            foreach (var total in _physicalEngines.Values) known.Add(total.Adapter);
+        }
+
         public GpuUsage? Busiest(List<EngineReading> readings, string? adapter = null)
+        {
+            Total(readings, adapter);
+            return Pick();
+        }
+
+        internal void Total(List<EngineReading> readings, string? adapter = null)
         {
             _physicalEngines.Clear();
             foreach (var reading in readings)
@@ -288,10 +383,21 @@ internal sealed class WindowsGpuSampler : IDisposable
                     (_physicalEngines.TryGetValue(key, out var total) ? total : EngineTotal.Start(reading.Instance))
                     .Add(reading);
             }
+        }
 
+        internal bool HasReading(string adapter)
+        {
+            foreach (var total in _physicalEngines.Values)
+                if (total.Valid && total.Adapter == adapter)
+                    return true;
+            return false;
+        }
+
+        internal GpuUsage? Pick(HashSet<string>? excluded = null)
+        {
             EngineTotal? busiest = null;
             foreach (var total in _physicalEngines.Values)
-                if (total.Valid && (busiest is not { } current || total.Precedes(current)))
+                if (total.Valid && excluded?.Contains(total.Adapter) != true && (busiest is not { } current || total.Precedes(current)))
                     busiest = total;
             return busiest?.ToUsage();
         }

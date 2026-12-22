@@ -22,6 +22,26 @@ public static class BackgroundAppTraffic
     /// <summary>The collector saves the open hour every five minutes, so the latest few minutes may be missing.</summary>
     public static readonly TimeSpan CheckpointDelay = TimeSpan.FromMinutes(5);
 
+    /// <summary>First network service that admits the background collector; earlier ones refuse its connection.</summary>
+    public static readonly Version MinimumNetworkService = new(6, 4, 8);
+
+    /// <summary>
+    /// Why background collection cannot be recording app traffic, or null when its installed parts can.
+    /// </summary>
+    public static string? FindRecordingIssue()
+    {
+        var network = ProtectedServiceEndpoints.Network;
+        return FindRecordingIssue(File.Exists(ProtectedServiceEndpoints.Collection.InstalledServiceExecutable),
+            File.Exists(network.InstalledServiceExecutable), () => network.IsInstalledOlderThan(MinimumNetworkService));
+    }
+
+    internal static string? FindRecordingIssue(bool collectorInstalled, bool networkInstalled, Func<bool> networkOutdated)
+    {
+        return !collectorInstalled ? "backgroundCollectionNotInstalled" :
+            !networkInstalled ? "networkServiceNotInstalled" :
+            networkOutdated() ? "networkServiceUpdateRequired" : null;
+    }
+
     /// <summary>Reads the <paramref name="hours"/> UTC hours ending with the current one.</summary>
     public static async Task<BackgroundAppTrafficResult> ReadAsync(int hours, DateTimeOffset nowUtc,
         CancellationToken token, string? directory = null, string? ownSid = null)

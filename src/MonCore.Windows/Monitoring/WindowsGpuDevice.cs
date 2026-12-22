@@ -42,6 +42,24 @@ public static partial class WindowsGpuDevices
             .Where(group => group.Count() == 1).Select(group => group.Single()).ToArray();
     }
 
+    /// <summary>Adapters Automatic selection must skip: software renderers, unless Windows reports no hardware GPU.
+    /// Null when Windows could not list the adapters.</summary>
+    internal static HashSet<string>? FindExcludedAdapters()
+    {
+        var software = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            if (WindowsGpuMemory.ReadCapacities(software: software).Count == 0) software.Clear();
+        }
+        catch (Exception ex) when (ex is COMException or Win32Exception)
+        {
+            Trace.TraceWarning("GPU adapter classification unavailable: {0}", ex.Message);
+            return null;
+        }
+
+        return software;
+    }
+
     internal static void Add(List<WindowsGpuDevice> devices, uint low, uint high, string name)
     {
         var opened = new OpenAdapter { Low = low, High = high };

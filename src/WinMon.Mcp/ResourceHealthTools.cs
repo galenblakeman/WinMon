@@ -40,8 +40,9 @@ internal sealed partial class DiagnosticTools
         volume = volume?.ToUpperInvariant() ?? Path.GetPathRoot(Environment.SystemDirectory)?.TrimEnd('\\');
         if (string.IsNullOrEmpty(volume))
             return Responses.Result(Responses.Envelope(owner, null, null));
-        if (!await _resourceHealthSlot.WaitAsync(0, cancellationToken))
-            return Responses.Result(Responses.Envelope(owner, null, null, "busy"));
+        if (!await _resourceHealthSlot.WaitAsync(SlotWait, cancellationToken))
+            return Responses.Result(Responses.Envelope(owner, null, null, "busy")
+                with { RetryAfterSeconds = BusyRetrySeconds });
 
         var selected = volume;
         var worker = Task.Run(async () =>

@@ -166,7 +166,7 @@ public sealed class DiagnosticToolsTests
             release.Task.GetAwaiter().GetResult();
             token.ThrowIfCancellationRequested();
             return Hardware();
-        });
+        }) { SlotWait = TimeSpan.Zero };
         var first = tools.GetHardwareInfo();
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var second = await tools.GetHardwareInfo();
@@ -175,6 +175,7 @@ public sealed class DiagnosticToolsTests
 
         Assert.That(second.IsError, Is.True);
         Assert.That(Json(second).GetProperty("status").GetString(), Is.EqualTo("busy"));
+        Assert.That(Json(second).GetProperty("retryAfterSeconds").GetInt32(), Is.EqualTo(5));
     }
 
     [Test]
@@ -190,7 +191,7 @@ public sealed class DiagnosticToolsTests
             release.Task.GetAwaiter().GetResult();
             token.ThrowIfCancellationRequested();
             return Hardware();
-        });
+        }) { SlotWait = TimeSpan.Zero };
         using var cancellation = new CancellationTokenSource();
         var first = tools.GetHardwareInfo(cancellationToken: cancellation.Token);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));

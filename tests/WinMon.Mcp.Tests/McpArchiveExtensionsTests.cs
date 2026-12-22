@@ -68,6 +68,32 @@ public sealed class McpArchiveExtensionsTests
     }
 
     [Test]
+    public async Task ParallelArchiveAndIncidentReadsAllSucceed()
+    {
+        var trends = await WriteTrends();
+        var incident = Path.Combine(_folder, "parallel.wmincident");
+        new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+            [new(new MonitorSample(Start, 50, [], 0, false, 1), null, [], null, null)], CaptureMetric.Cpu, 0)
+            .Save(incident, false);
+        var second = Path.Combine(_folder, "parallel-second.wmincident");
+        File.Copy(incident, second);
+        await using var owner = OfflineOwner(Start.AddMinutes(3));
+        var tools = new DiagnosticTools(owner.Runtime, approveSensitive: _ => true);
+        var calls = Enumerable.Range(0, 5).SelectMany(_ => new Func<Task<CallToolResult>>[]
+        {
+            () => tools.GetRecorderStatus(trends),
+            () => tools.GetNetworkReliability(Start.AddHours(-1), Start, trends),
+            () => tools.GetResourceTrends("Cpu", 1, Start.AddMinutes(3), filePath: trends),
+            () => tools.GetResourceTrendSummary(["Cpu"], Start.AddHours(-1).AddMinutes(3), Start.AddMinutes(3), trends),
+            () => tools.ReadIncidentBundle(incident),
+            () => tools.CompareIncidentBundles(incident, second)
+        });
+        var replies = await Task.WhenAll(calls.Select(call => Task.Run(call))).WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.That(replies.Select(reply => Json(reply).GetProperty("status").GetString()),
+            Has.None.EqualTo("busy").And.None.EqualTo("invalidInput"));
+    }
+
+    [Test]
     public async Task RecorderStatusDistinguishesMissingAndInvalidArchives()
     {
         var file = Path.Combine(_folder, "missing.json.gz");
@@ -218,6 +244,9 @@ public sealed class McpArchiveExtensionsTests
             Assert.That(reply.GetRawText(), Does.Not.Contain(_folder).And.Not.Contain("private-secret"));
             Assert.That(File.Exists(file), Is.True);
         });
+        var bundle = Json(await harness.Tools.ReadIncidentBundle(file)).GetProperty("data");
+        Assert.That(bundle.GetProperty("eventCoverage").EnumerateArray().Select(row => row.GetProperty("status").GetString()),
+            Is.All.EqualTo("NotCollected"));
         var saved = IncidentRecording.Load(file);
         Assert.That(saved.Observations, Has.Length.EqualTo(1));
         Assert.That(saved.SelectedIndex, Is.Zero);
@@ -422,7 +451,7 @@ public sealed class McpArchiveExtensionsTests
         await File.WriteAllTextAsync(file, "existing contents");
         await using var owner = OfflineOwner();
         var reply = Json(await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).RecordIncident(file, durationSeconds: 1));
-        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("fileExists"));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("existing contents"));
     }
 
@@ -464,7 +493,7 @@ public sealed class McpArchiveExtensionsTests
         await File.WriteAllTextAsync(file, "foreign contents");
         await harness.Publish(80);
         var result = Json(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
-        Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("fileExists"));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("foreign contents"));
     }
 

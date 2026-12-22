@@ -21,7 +21,7 @@ internal sealed partial class DiagnosticTools
         var start = startUtc.ToUniversalTime();
         var end = endUtc.ToUniversalTime();
         if (end <= start || end - start > TimeSpan.FromDays(7) || end > owner.UtcNow) return Invalid();
-        if (!await _systemEventSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        if (!await _systemEventSlot.WaitAsync(SlotWait, cancellationToken)) return Busy();
         var worker = Task.Run(() =>
         {
             try

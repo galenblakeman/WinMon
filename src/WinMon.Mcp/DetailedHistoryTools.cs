@@ -51,7 +51,7 @@ internal sealed partial class DiagnosticTools
             return Invalid();
 
         using var slotLease = await TryEnterAsync(_detailedHistorySlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         try
         {
             var path = filePath ?? Path.Combine(diagnosisDataDirectory ??
