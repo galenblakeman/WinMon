@@ -19,7 +19,7 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     private static readonly Regex RelativeDate = new(@"\b(today|yesterday)\b", Options);
     // "Est" and "ist" are ordinary words in French and German, so lowercase time zones count only after a clock time.
     private const string WordTimeZone = @"\s*[ei]st\b";
-    private static readonly Regex Clock = new(
+    internal static readonly Regex Clock = new(
         @"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", Options);
     private static readonly Regex LastDay = new(@"\b(?:last|past|previous)\s+(?:24\s*hours?|(?:one|1)\s+day|day)\b", Options);
     private static readonly Regex LastHalfDay = new(@"\b(?:last|past|previous)\s+(?:12|twelve)\s*(?:hours?|hrs?)\b", Options);
@@ -333,11 +333,9 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             ? new(HistoryStart: now.AddMinutes(-minutes), HistoryEnd: now) : null;
     }
 
-    internal static AiQuestionRange? ResolveHistory(string question)
+    /// <summary>The time of a <see cref="Clock"/> match as HH:mm, or null when its hour does not fit its a.m. or p.m. marker.</summary>
+    internal static string? ClockText(Match clock)
     {
-        var clocks = Clock.Matches(question);
-        if (clocks.Count != 1) return null;
-        var clock = clocks[0];
         var hour = int.Parse(clock.Groups["hour"].Value, CultureInfo.InvariantCulture);
         var marker = clock.Groups["marker"].Value;
         if (marker.Length > 0)
@@ -346,7 +344,15 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             hour = hour % 12 + (marker.Equals("p", StringComparison.OrdinalIgnoreCase) ? 12 : 0);
         }
 
-        var clockText = FormattableString.Invariant($"{hour:00}:{clock.Groups["minute"].Value}");
+        return FormattableString.Invariant($"{hour:00}:{clock.Groups["minute"].Value}");
+    }
+
+    internal static AiQuestionRange? ResolveHistory(string question)
+    {
+        var clocks = Clock.Matches(question);
+        if (clocks.Count != 1) return null;
+        var clock = clocks[0];
+        if (ClockText(clock) is not { } clockText) return null;
         var withoutClock = question.Remove(clock.Index, clock.Length).Insert(clock.Index, " ");
         if (!TryDate(withoutClock, out var date, out var relative, out var rest) ||
             OtherTime.IsMatch(rest) || Regex.IsMatch(question[(clock.Index + clock.Length)..], @"^\s*(?:Z\b|[+-]\d{2}:?\d{2}\b)|^" + WordTimeZone, Options))

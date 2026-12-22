@@ -427,17 +427,8 @@ internal static partial class AiDataIntent
     private static string? TryHistoryQuestion(string question)
     {
         if (!HistoryQuestion().IsMatch(question)) return null;
-        var match = HistoryClock().Match(question);
-        if (!match.Success) return null;
-        var hour = int.Parse(match.Groups["hour"].Value, CultureInfo.InvariantCulture);
-        var marker = match.Groups["marker"].Value;
-        if (marker.Length > 0)
-        {
-            if (hour is < 1 or > 12) return null;
-            hour = hour % 12 + (marker.Equals("p", StringComparison.OrdinalIgnoreCase) ? 12 : 0);
-        }
-
-        var time = hour.ToString("00", CultureInfo.InvariantCulture) + ":" + match.Groups["minute"].Value;
+        var match = AiQuestionRange.Clock.Match(question);
+        if (!match.Success || AiQuestionRange.ClockText(match) is not { } time) return null;
         var date = HistoryDate().Match(question);
         if (date.Success) return $"{date.Value}T{time}";
         return Yesterday().IsMatch(question) ? $"yesterday {time}" : time;
@@ -617,9 +608,6 @@ internal static partial class AiDataIntent
 
     [GeneratedRegex(@"\b(?:what happened|what was happening|history|recorded readings)\b", IgnoreCase)]
     private static partial Regex ExplicitHistoryQuestion();
-
-    [GeneratedRegex(@"(?<![\d:])(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])(?:\s*(?<marker>[ap])\.?\s*m\.?(?!\w))?(?![\w:])", IgnoreCase)]
-    private static partial Regex HistoryClock();
 
     [GeneratedRegex(@"(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])", IgnoreCase)]
     private static partial Regex HistoryDate();
