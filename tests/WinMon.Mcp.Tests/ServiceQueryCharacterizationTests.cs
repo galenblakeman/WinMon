@@ -282,51 +282,6 @@ public sealed class ServiceQueryCharacterizationTests
         await harness.Clock.IdleCreated.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
-    internal static async Task<(Func<object> Invoke, IAsyncDisposable Owner)> CreateBenchmarkRequest(string scenario)
-    {
-        if (scenario == "invalid")
-        {
-            var owner = QueryHarness.GuardedOwner();
-            return (() => new DiagnosticTools(owner.Runtime).ListServices(limit: 0).GetAwaiter().GetResult(), owner);
-        }
-
-        var harness = await Harness.Create();
-        try
-        {
-            if (scenario != "unavailable")
-            {
-                if (scenario == "limited")
-                {
-                    await harness.Publish(ManyGroups());
-                }
-                else if (scenario == "caps")
-                {
-                    var members = Enumerable.Range(1, 201).Select(i => Process(i, 1, 1, 1)).ToArray();
-                    await harness.Publish([
-                        new ServiceGroup("key",
-                            Enumerable.Range(1, 201)
-                                .Select(i => new ServiceObservation("service-" + i, "display-" + i, 4, i, 0)).ToArray(),
-                            members[0], members)
-                    ]);
-                }
-                else
-                {
-                    for (var i = 0; i < (scenario == "history" ? 5 : 1); i++) await harness.Publish(Groups());
-                }
-            }
-
-            harness.Clock.SystemTimers = true;
-            return (
-                () => harness.Tools.ListServices("memory", limit: 200, includeWorkers: scenario != "host").GetAwaiter()
-                    .GetResult(), harness);
-        }
-        catch
-        {
-            await harness.DisposeAsync();
-            throw;
-        }
-    }
-
     private static ProcessUsage Process(int id, double cpu, ulong memory, double? io)
     {
         return new ProcessUsage(id, id * 10, "private-process", cpu)

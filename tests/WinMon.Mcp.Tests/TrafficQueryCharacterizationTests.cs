@@ -324,56 +324,6 @@ public sealed class TrafficQueryCharacterizationTests
         ];
     }
 
-    internal static async Task<(Func<object> Invoke, IAsyncDisposable Owner, string Session)> CreateBenchmarkRequest(
-        string scenario)
-    {
-        if (scenario == "invalid")
-        {
-            var owner = QueryHarness.GuardedOwner();
-            var tools = new DiagnosticTools(owner.Runtime);
-            return (() => tools.GetProcessNetworkTraffic(limit: 0).GetAwaiter().GetResult(), owner,
-                Guid.Empty.ToString());
-        }
-
-        var harness = await Harness.Create();
-        try
-        {
-            if (scenario != "warm")
-                await harness.Prepare(scenario == "limited"
-                    ? Enumerable.Range(1, 201).Select(i => new ProcessNetworkReading(i, i * 10, i, i * 2, i, i * 2))
-                        .ToArray()
-                    : Rows());
-            if (scenario == "unavailable") await harness.FailService();
-            harness.Clock.SystemTimers = true;
-            return (() => harness.Tools.GetProcessNetworkTraffic(limit: scenario == "limited" ? 200 : 20,
-                    pid: scenario == "mismatch" ? 10 : null, expectedStartToken: scenario == "mismatch" ? "999" : null,
-                    expectedDomain: scenario == "mismatch" ? "WindowsFileTime" : null).GetAwaiter().GetResult(),
-                harness,
-                harness.Client.Sample.SessionId.ToString());
-        }
-        catch
-        {
-            await harness.DisposeAsync();
-            throw;
-        }
-    }
-
-    internal static string Fingerprint(object value, string expectedSession)
-    {
-        var result = (CallToolResult)value;
-        var data = result.StructuredContent!.Value.GetProperty("data");
-        var json = JsonSerializer.Serialize(result, Responses.Json);
-        if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("sessionId", out var session))
-        {
-            Assert.That(session.GetGuid(), Is.EqualTo(Guid.Parse(expectedSession)).And.Not.EqualTo(Guid.Empty));
-            Assert.That(json.Split(expectedSession, StringSplitOptions.None), Has.Length.EqualTo(3),
-                "Session appears once in each protocol representation.");
-            return json.Replace(expectedSession, Guid.Empty.ToString(), StringComparison.Ordinal);
-        }
-
-        return json;
-    }
-
     private sealed class Connection : INetworkTrafficConnection
     {
         internal readonly Channel<ProcessNetworkSnapshot> Snapshots = Channel.CreateUnbounded<ProcessNetworkSnapshot>();

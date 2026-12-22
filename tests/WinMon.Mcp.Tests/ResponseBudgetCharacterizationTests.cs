@@ -376,24 +376,4 @@ public sealed class ResponseBudgetCharacterizationTests
             _ => throw new ArgumentException("Unknown shape.", nameof(shape))
         };
     }
-
-    internal static Func<object> CreateBenchmarkRequest(string scenario)
-    {
-        var data = scenario == "small"
-            ? Data("usage", 3, 12)
-            : scenario == "unsupported"
-                ? new { payload = new string('x', 140_000) }
-                : Data(scenario, 65, 12_000);
-        var response = Envelope(data);
-        return () => Responses.Result(response);
-    }
-
-    internal static object ProbeIrreducible(string readinessPath)
-    {
-        var response = Envelope(null) with { Status = new string('x', 140_000) };
-        var fixedPoint = response with { Data = null, ReturnedCount = 0, Truncated = true };
-        File.WriteAllText(readinessPath,
-            JsonSerializer.Serialize(new { FixedPointBytes = Size(Wire(fixedPoint)), Limit = Responses.MaximumBytes }));
-        return Responses.Result(response);
-    }
 }

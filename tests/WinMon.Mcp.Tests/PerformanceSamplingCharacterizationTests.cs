@@ -260,25 +260,6 @@ public sealed class PerformanceSamplingCharacterizationTests
                 .GetString(), Is.EqualTo("notObserved"));
     }
 
-    internal static async Task<JsonElement> BenchmarkRequest(string mode)
-    {
-        if (mode == "invalid")
-        {
-            await using var owner =
-                new SamplingOwner(() => throw new InvalidOperationException("Unexpected collection."), new Clock());
-            return (await new DiagnosticTools(owner.Runtime).SamplePerformance(0)).StructuredContent!.Value;
-        }
-
-        await using var harness = await Harness.Create();
-        var process = mode != "system";
-        var request = harness.Tools.SamplePerformance(2, 1, process ? 42 : null,
-            process ? "100" : null, process ? "WindowsFileTime" : null);
-        await harness.Clock.TimerCreated.Task.ConfigureAwait(false);
-        await harness.Publish(10).ConfigureAwait(false);
-        await harness.Publish(30, processToken: mode == "exit" ? 101 : 100).ConfigureAwait(false);
-        return (await request.ConfigureAwait(false)).StructuredContent!.Value;
-    }
-
     private sealed class Clock : TimeProvider
     {
         private readonly SamplingOwnerTests.ManualClock _inner = new();

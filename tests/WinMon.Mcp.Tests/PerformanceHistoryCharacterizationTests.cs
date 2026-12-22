@@ -311,32 +311,6 @@ public sealed class PerformanceHistoryCharacterizationTests
         ];
     }
 
-    internal static async Task<(Func<object> Invoke, IAsyncDisposable Owner)> CreateBenchmarkRequest(string scenario)
-    {
-        if (scenario is "invalid" or "empty")
-        {
-            var owner = new SamplingOwner(() => throw new AssertionException("Unexpected sampling."), new Clock());
-            var tools = new DiagnosticTools(owner.Runtime);
-            return (() => tools.GetPerformanceHistory(scenario == "invalid" ? 0 : 120).GetAwaiter().GetResult(), owner);
-        }
-
-        var harness = await Harness.Create();
-        try
-        {
-            var count = scenario == "retained" ? 120 : 3;
-            for (var second = 1; second <= count; second++)
-                await harness.Publish(Origin.AddSeconds(second), Processes());
-            return (() => harness.Tools.GetPerformanceHistory(count, Origin.AddSeconds(count), top: 3,
-                pid: scenario == "pinned" ? 2 : null, expectedStartToken: scenario == "pinned" ? "20" : null,
-                expectedDomain: scenario == "pinned" ? "WindowsFileTime" : null).GetAwaiter().GetResult(), harness);
-        }
-        catch
-        {
-            await harness.DisposeAsync();
-            throw;
-        }
-    }
-
     private sealed class Clock : TimeProvider
     {
         private readonly SamplingOwnerTests.ManualClock _inner = new();

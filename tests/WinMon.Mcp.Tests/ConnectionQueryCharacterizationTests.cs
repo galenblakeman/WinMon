@@ -321,36 +321,6 @@ public sealed class ConnectionQueryCharacterizationTests
         await harness.Clock.IdleCreated.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
-    internal static async Task<(Func<object> Invoke, IAsyncDisposable Owner)> CreateBenchmarkRequest(string scenario)
-    {
-        if (scenario == "invalid")
-        {
-            var owner = QueryHarness.GuardedOwner();
-            return (() => new DiagnosticTools(owner.Runtime).GetNetworkConnections(limit: 0).GetAwaiter().GetResult(), owner);
-        }
-
-        var harness = await Harness.Create();
-        try
-        {
-            await harness.Publish(Processes(), scenario == "limited"
-                ? new NetworkConnectionsFrame(ManyRows(201), NetworkAddressFamilyStatus.Success,
-                    NetworkAddressFamilyStatus.Success)
-                : scenario == "unavailable"
-                    ? Connections() with { Ipv4 = new(false, 50) }
-                    : Connections());
-            harness.Clock.SystemTimers = true;
-            return (() => harness.Tools.GetNetworkConnections(scenario is "pinned" or "mismatch" ? 10 : null,
-                scenario == "pinned" ? "100" : scenario == "mismatch" ? "99" : null,
-                scenario is "pinned" or "mismatch" ? "WindowsFileTime" : null, 200,
-                scenario == "disclosed").GetAwaiter().GetResult(), harness);
-        }
-        catch
-        {
-            await harness.DisposeAsync();
-            throw;
-        }
-    }
-
     private static ProcessUsage Process(int pid, long token, string name,
         ProcessLifetimeDomain domain = ProcessLifetimeDomain.WindowsFileTime)
     {

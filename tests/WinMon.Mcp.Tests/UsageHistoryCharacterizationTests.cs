@@ -311,21 +311,4 @@ public sealed class UsageHistoryCharacterizationTests
         return new SamplingOwner(() => throw new AssertionException("Archive reads must not sample."),
             TimeProvider.System);
     }
-
-    internal static (Func<object> Invoke, IAsyncDisposable Owner) CreateBenchmarkRequest(string scenario)
-    {
-        var archive = CreateArchive(scenario == "many" ? 500 : scenario == "three" ? 3 : 0);
-        var owner = new SamplingOwner(() => throw new AssertionException("Unexpected sampling."), new FixedClock());
-        var tools = new DiagnosticTools(owner.Runtime, readUsageArchive: (_, _) => Task.FromResult(archive));
-        return (() => tools.GetUsageHistory("2026-11-15", "2026-11-15", limit: scenario == "invalid" ? 0 : 200,
-            filePath: @"C:\fixture\usage.json").GetAwaiter().GetResult(), owner);
-    }
-
-    private sealed class FixedClock : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow()
-        {
-            return new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero);
-        }
-    }
 }

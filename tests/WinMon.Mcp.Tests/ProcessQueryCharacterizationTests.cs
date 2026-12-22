@@ -356,32 +356,6 @@ public sealed class ProcessQueryCharacterizationTests
         await harness.Clock.IdleCreated.Task.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
-    internal static async Task<(Func<object> Invoke, IAsyncDisposable Owner)> CreateBenchmarkRequest(string scenario)
-    {
-        if (scenario == "invalid")
-        {
-            var owner = QueryHarness.GuardedOwner();
-            return (() => new DiagnosticTools(owner.Runtime).ListProcesses(limit: 0).GetAwaiter().GetResult(), owner);
-        }
-
-        var harness = await Harness.Create();
-        try
-        {
-            if (scenario == "stale") harness.Clock.Advance(TimeSpan.FromSeconds(3));
-            else await harness.Publish(scenario == "limited" ? ManyRows(201) : Rows());
-            harness.Clock.SystemTimers = true;
-            return (
-                () => harness.Tools
-                    .ListProcesses(scenario == "handles" ? "handles" : scenario == "uppercase" ? "CPU" : "cpu",
-                        scenario == "filtered" ? "friendly" : "", 200).GetAwaiter().GetResult(), harness);
-        }
-        catch
-        {
-            await harness.DisposeAsync();
-            throw;
-        }
-    }
-
     private static ProcessUsage Process(int pid, long token, string name, double cpu)
     {
         return new ProcessUsage(pid, token, name, cpu, 1, 1)

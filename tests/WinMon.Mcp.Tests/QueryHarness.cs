@@ -11,7 +11,6 @@ internal sealed class QueryClock : TimeProvider
     internal static readonly DateTimeOffset Origin = new(2026, 11, 22, 0, 0, 0, TimeSpan.Zero);
     private readonly SamplingOwnerTests.ManualClock _inner = new();
     private int _readsBeforeExpiry;
-    internal bool SystemTimers { get; set; }
     internal TaskCompletionSource CurrentCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal TaskCompletionSource IdleCreated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public override long TimestampFrequency => _inner.TimestampFrequency;
@@ -35,8 +34,6 @@ internal sealed class QueryClock : TimeProvider
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-        // Timed repeated queries must release disposed timers instead of retaining the manual helper's timer history.
-        if (SystemTimers) return System.CreateTimer(callback, state, dueTime, period);
         var timer = _inner.CreateTimer(callback, state, dueTime, period);
         if (dueTime == TimeSpan.FromSeconds(5)) CurrentCreated.TrySetResult();
         if (dueTime == TimeSpan.FromSeconds(30)) IdleCreated.TrySetResult();
