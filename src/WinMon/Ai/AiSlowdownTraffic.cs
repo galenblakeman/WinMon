@@ -93,8 +93,7 @@ internal static class AiSlowdownTraffic
             }
             var key = ConnectionQuery.OwnerKey(owner);
             if (!totals.TryGetValue(key, out var app))
-                totals.Add(key, app = new AppTraffic(AiSkillData.PublicName(
-                    string.IsNullOrWhiteSpace(owner.AppName) ? owner.Name : owner.AppName)));
+                totals.Add(key, app = new AppTraffic(AiSkillData.PublicName(AiSkillData.ProcessName(owner))));
             app.Received += Math.Min(received, long.MaxValue - app.Received);
             app.Sent += Math.Min(sent, long.MaxValue - app.Sent);
         }

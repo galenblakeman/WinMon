@@ -572,7 +572,7 @@ internal static class AiHistorySkill
         var apps = leaders.Select(row =>
             {
                 var process = row.Process;
-                var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
+                var name = AiSkillData.ProcessName(process);
                 var reading = metric switch
                 {
                     CaptureMetric.Memory => UsageText.Bytes(row.Value!.Value),

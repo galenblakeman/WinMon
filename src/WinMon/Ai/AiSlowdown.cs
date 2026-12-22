@@ -141,7 +141,7 @@ internal static class AiSlowdown
         var leader = sample.Processes.Select(process => (Process: process, Value: readProcess(process)))
             .Where(row => row.Value is > 0 and < double.PositiveInfinity).DefaultIfEmpty().MaxBy(row => row.Value);
         if (leader.Process is not { } process || leader.Value is not { } value) return null;
-        var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
+        var name = AiSkillData.ProcessName(process);
         lines.Add(Strings.Format(Strings.AiSlowdownContributor, AiSkillData.PublicName(name),
             metric.HasByteContributor ? UsageText.Bytes(value) : Value(value, metric.Unit)));
         return process.Name;
@@ -169,7 +169,7 @@ internal static class AiSlowdown
         foreach (var row in processes)
         {
             var process = row.Process;
-            var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
+            var name = AiSkillData.ProcessName(process);
             var value = row.Value.GetValueOrDefault();
             lines.Add($"{AiSkillData.PublicName(name)} · {SelectedProcessValue(metric, value)}");
         }

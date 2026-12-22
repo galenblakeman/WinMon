@@ -75,10 +75,7 @@ internal static partial class AiLiveProcessDetails
         if (!HasFreshProcesses(sample, now))
             return (null, Strings.AiReadingsUnavailable);
 
-        // Match the same display, product, and executable names as Processes search.
-        var query = name.Length > 4 && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
-        var matches = ProcessSearch.Filter(sample.Processes, query)
-            .Where(process => process.ProcessId > 0)
+        var matches = AiSkillData.MatchProcesses(name, null, sample.Processes)
             .OrderByDescending(process => process.ObservedCpuPercent)
             .ThenByDescending(process => process.WorkingSetBytes)
             .ThenBy(process => process.ProcessId)

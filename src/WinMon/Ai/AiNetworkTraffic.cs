@@ -57,7 +57,7 @@ internal static class AiNetworkTraffic
         foreach (var row in matches.Take(Top))
         {
             var process = row.Process!;
-            var name = AiSkillData.PublicName(string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName);
+            var name = AiSkillData.PublicName(AiSkillData.ProcessName(process));
             var partial = totals ? row.Traffic.Incomplete : (row.Network.Quality & Incomplete) != 0;
             lines.Add(name);
             lines.Add($"{(totals ? Strings.ConnectionsReceived : Strings.ConnectionsReceiveRate)} · {Value(upload: false)}");
@@ -108,7 +108,7 @@ internal static class AiNetworkTraffic
                 {
                     var row = item.Row;
                     var owner = row.Process!;
-                    var name = AiSkillData.PublicName(string.IsNullOrWhiteSpace(owner.AppName) ? owner.Name : owner.AppName);
+                    var name = AiSkillData.PublicName(AiSkillData.ProcessName(owner));
                     var partial = totals ? row.Traffic.Incomplete : (row.Network.Quality & Incomplete) != 0;
                     var value = totals
                         ? UsageText.Bytes(upload ? row.Traffic.SentBytes : row.Traffic.ReceivedBytes)

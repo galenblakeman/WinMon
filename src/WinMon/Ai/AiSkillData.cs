@@ -46,7 +46,7 @@ internal static class AiSkillData
                   Strings.Format(Strings.RankedByMetric, label));
         lines.AddRange(processes.Take(Top).Select(process =>
         {
-            var name = string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
+            var name = ProcessName(process);
             var value = metric switch
             {
                 AiSkillMetric.Memory => process.WorkingSetBytes is { } bytes ? UsageText.Bytes(bytes) : Strings.MissingReading,
@@ -196,6 +196,9 @@ internal static class AiSkillData
         value is { } percent ? Strings.Format(Strings.PercentOneDecimal, percent) : Strings.MissingReading;
     internal static string PublicName(string name) =>
         string.Concat(name.Select(character => char.IsControl(character) ? ' ' : character));
+
+    internal static string ProcessName(ProcessUsage process) =>
+        string.IsNullOrWhiteSpace(process.AppName) ? process.Name : process.AppName;
 
     /// <summary>Running processes for one PID, or for a name matched like Processes search.</summary>
     internal static ProcessUsage[] MatchProcesses(string? application, int? processId, IReadOnlyList<ProcessUsage> processes)
