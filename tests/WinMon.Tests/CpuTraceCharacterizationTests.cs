@@ -238,7 +238,7 @@ public sealed class CpuTraceCharacterizationTests
     }
 
     [Test]
-    public void CompactSamplesCollapsedIntoOneBinRetainTheExistingMissingStrokeBehavior()
+    public void CompactSamplesCollapsedIntoOneBinPaintADotAtTheirAverage()
     {
         MonitorSample[] samples = [Sample(0, 10), Sample(1, 90), Sample(2, 30)];
         var control = Graph(false, 100, 40);
@@ -247,10 +247,14 @@ public sealed class CpuTraceCharacterizationTests
         var graph = Graph(false, 101, 40);
         graph.SetData(samples, 600, null);
         var rendered = Render(graph);
-        var stroke = Strokes(rendered.Drawings).Single();
-        Assert.That(PathGeometry.CreateFromGeometry(stroke.Geometry).Figures.SelectMany(figure => figure.Segments),
-            Is.Empty);
-        Assert.That(RedPixels(rendered.Pixels), Is.Zero);
+        Assert.That(Strokes(rendered.Drawings), Is.Empty);
+        var dot = rendered.Drawings.Single(drawing => drawing.Geometry is EllipseGeometry &&
+                                                      drawing.Brush is SolidColorBrush brush &&
+                                                      brush.Color == Colors.Red);
+        var center = ((EllipseGeometry)dot.Geometry).Center;
+        Assert.That(center.X, Is.InRange(100, 101));
+        Assert.That(center.Y, Is.EqualTo(40 * (1 - (10 + 90 + 30) / 300d)).Within(0.01));
+        Assert.That(RedPixels(rendered.Pixels), Is.GreaterThan(0));
     }
 
     [Test]

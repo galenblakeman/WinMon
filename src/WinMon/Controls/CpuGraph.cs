@@ -1316,14 +1316,14 @@ public sealed partial class CpuGraph : FrameworkElement
         double? thickness = null)
     {
         if (points.Count == 0) return;
+        // Sparklines carry about two samples per pixel; averaging into 2px bins keeps a readable trace instead of a solid block.
+        if (!overlay && points.Count > 1) points = Bin(points, 2, _binned);
         if (points.Count == 1)
         {
             if (!fillOnly) dc.DrawEllipse(accent, null, points[0], 1.5, 1.5);
             return;
         }
 
-        // Sparklines carry about two samples per pixel; averaging into 2px bins keeps a readable trace instead of a solid block.
-        if (!overlay) points = Bin(points, 2, _binned);
         // Faint washes add depth while keeping the grid and crossing traces readable.
         if (allowFill && (!overlay || fillOnly) && (TileMetric is null || !SystemParameters.HighContrast))
             DrawSegmentArea(dc, points, baseline, accent, overlay, fillOpacity);
