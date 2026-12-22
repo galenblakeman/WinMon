@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -9,11 +8,9 @@ namespace WinMon.Tests;
 
 public sealed class PreparedStressChart
 {
-    private static readonly string[] Cases = ["small", "empty", "gaps", "cpu", "gpu", "both"];
     private readonly StressChart _chart = new();
     private readonly int _width;
     private readonly int _height;
-    private RenderTargetBitmap? _bitmap;
 
     public PreparedStressChart(string mode)
     {
@@ -63,30 +60,8 @@ public sealed class PreparedStressChart
         _chart.Measure(new Size(_width, _height));
         _chart.Arrange(new Rect(0, 0, _width, _height));
         _chart.UpdateLayout();
-        _bitmap = new RenderTargetBitmap(_width, _height, 96, 96, PixelFormats.Pbgra32);
-        _bitmap.Render(_chart);
-    }
-
-    public string Fingerprint()
-    {
-        var pixels = new byte[_width * _height * 4];
-        (_bitmap ?? throw new InvalidOperationException("Render the chart first.")).CopyPixels(pixels, _width * 4, 0);
-        return Convert.ToHexString(SHA256.HashData(pixels));
-    }
-
-    public static string LoadedAppPath()
-    {
-        return typeof(StressChart).Assembly.Location;
-    }
-
-    public static string[] Matrix()
-    {
-        return Cases.Select(mode =>
-        {
-            var fixture = new PreparedStressChart(mode);
-            fixture.Run();
-            return fixture.Fingerprint();
-        }).ToArray();
+        var bitmap = new RenderTargetBitmap(_width, _height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(_chart);
     }
 
     internal IEnumerable<Drawing> Drawings => Leaves(VisualTreeHelper.GetDrawing(_chart));

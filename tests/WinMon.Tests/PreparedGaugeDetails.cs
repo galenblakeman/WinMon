@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using MonCore.Monitoring;
@@ -10,9 +9,6 @@ namespace WinMon.Tests;
 
 public sealed class PreparedGaugeDetails : IDisposable
 {
-    private static readonly string[] Cases =
-        ["collapsed", "basic", "mismatched", "auto-fans", "board-fans", "gpu-channel"];
-
     private readonly TestMainWindow _ui = new();
     private readonly MainWindow _window;
 
@@ -78,32 +74,6 @@ public sealed class PreparedGaugeDetails : IDisposable
     public void Run()
     {
         _window.RefreshVisiblePresentation();
-    }
-
-    public string Fingerprint()
-    {
-        return JsonSerializer.Serialize(new
-        {
-            Strip.DetailsHeight,
-            Secondary = Strip.SecondaryDisk.Visibility,
-            Columns = new[] { Strip.Cpu, Strip.Memory, Strip.Disk, Strip.SecondaryDisk, Strip.Network, Strip.Gpu }
-                .Select(control => control.Content as GaugeDetailsStrip.Column)
-        });
-    }
-
-    public static string LoadedAppPath()
-    {
-        return typeof(MainWindow).Assembly.Location;
-    }
-
-    public static string[] Matrix()
-    {
-        return Cases.Select(mode =>
-        {
-            using var fixture = new PreparedGaugeDetails(mode);
-            fixture.Run();
-            return fixture.Fingerprint();
-        }).ToArray();
     }
 
     public void Dispose()
