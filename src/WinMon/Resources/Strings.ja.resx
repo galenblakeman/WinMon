@@ -1878,6 +1878,12 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="InstallerMcpCodexTask" xml:space="preserve"><value>このユーザーの Codex に WinMon MCP を登録する</value></data>
   <data name="InstallerMcpClaudeTask" xml:space="preserve"><value>このユーザーの Claude Code に WinMon MCP を登録する</value></data>
   <data name="InstallerMcpRegistrationFailed" xml:space="preserve"><value>WinMon MCP はインストールされましたが、{0} への登録は完了しませんでした。手動設定についてはインストーラーログを参照してください。</value></data>
+  <data name="InstallerMcpClaudeNotFound" xml:space="preserve"><value>WinMon MCP はインストールされましたが、Claude Code CLI が見つかりませんでした。先に Claude Code をインストールしてから、PowerShell で次のコマンドを実行してください:</value></data>
+  <data name="InstallerMcpClaudeFailed" xml:space="preserve"><value>WinMon MCP はインストールされましたが、Claude Code への登録に失敗しました。再試行するには、PowerShell で次のコマンドを実行してください:</value></data>
+  <data name="InstallerMcpClaudeConflict" xml:space="preserve"><value>WinMon MCP はインストールされました。Claude Code の既存の winmon エントリは変更されていません。確認するには、PowerShell で次のコマンドを実行してください:</value></data>
+  <data name="InstallerMcpLogPath" xml:space="preserve"><value>インストーラーログ: {0}</value></data>
+  <data name="InstallerMcpCopyCommand" xml:space="preserve"><value>コマンドをコピー</value></data>
+  <data name="InstallerMcpOpenLog" xml:space="preserve"><value>ログを開く</value></data>
   <data name="InstallerCliLegacyPathTask" xml:space="preserve"><value>このユーザーの旧インストーラーが管理する WinMon CLI の PATH エントリを削除する</value></data>
   <data name="InstallerCliDirectoryConflict" xml:space="preserve"><value>WinMon デスクトップまたは MCP が所有していないフォルダーを選択してください。</value></data>
   <data name="InstallerMcpDirectoryConflict" xml:space="preserve"><value>WinMon デスクトップまたは CLI が所有していないフォルダーを選択してください。</value></data>

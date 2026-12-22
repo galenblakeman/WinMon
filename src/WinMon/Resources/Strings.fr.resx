@@ -1887,6 +1887,12 @@ Q quitte. Ctrl+C annule. Les programmes et services épinglés restent enregistr
   <data name="InstallerMcpCodexTask" xml:space="preserve"><value>Inscrire WinMon MCP dans Codex pour cet utilisateur</value></data>
   <data name="InstallerMcpClaudeTask" xml:space="preserve"><value>Inscrire WinMon MCP dans Claude Code pour cet utilisateur</value></data>
   <data name="InstallerMcpRegistrationFailed" xml:space="preserve"><value>WinMon MCP a été installé, mais son inscription dans {0} a échoué. Consultez le journal d’installation pour la configuration manuelle.</value></data>
+  <data name="InstallerMcpClaudeNotFound" xml:space="preserve"><value>WinMon MCP a été installé, mais la CLI Claude Code est introuvable. Installez d’abord Claude Code, puis exécutez cette commande dans PowerShell :</value></data>
+  <data name="InstallerMcpClaudeFailed" xml:space="preserve"><value>WinMon MCP a été installé, mais son inscription dans Claude Code a échoué. Pour réessayer, exécutez cette commande dans PowerShell :</value></data>
+  <data name="InstallerMcpClaudeConflict" xml:space="preserve"><value>WinMon MCP a été installé. Une entrée winmon existante dans Claude Code est restée inchangée. Pour la vérifier, exécutez cette commande dans PowerShell :</value></data>
+  <data name="InstallerMcpLogPath" xml:space="preserve"><value>Journal d’installation : {0}</value></data>
+  <data name="InstallerMcpCopyCommand" xml:space="preserve"><value>Copier la commande</value></data>
+  <data name="InstallerMcpOpenLog" xml:space="preserve"><value>Ouvrir le journal</value></data>
   <data name="InstallerCliLegacyPathTask" xml:space="preserve"><value>Supprimer l’ancienne entrée PATH de WinMon CLI gérée par le programme d’installation pour cet utilisateur</value></data>
   <data name="InstallerCliDirectoryConflict" xml:space="preserve"><value>Choisissez un dossier qui n’appartient ni à WinMon de bureau ni à MCP.</value></data>
   <data name="InstallerMcpDirectoryConflict" xml:space="preserve"><value>Choisissez un dossier qui n’appartient ni à WinMon de bureau ni à CLI.</value></data>

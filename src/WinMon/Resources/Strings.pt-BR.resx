@@ -1878,6 +1878,12 @@ Q sai. Ctrl+C cancela. Programas e serviços fixados persistem entre sessões.</
   <data name="InstallerMcpCodexTask" xml:space="preserve"><value>Registrar o WinMon MCP no Codex para este usuário</value></data>
   <data name="InstallerMcpClaudeTask" xml:space="preserve"><value>Registrar o WinMon MCP no Claude Code para este usuário</value></data>
   <data name="InstallerMcpRegistrationFailed" xml:space="preserve"><value>O WinMon MCP foi instalado, mas o registro no {0} não foi concluído. Consulte o log do instalador para configurar manualmente.</value></data>
+  <data name="InstallerMcpClaudeNotFound" xml:space="preserve"><value>O WinMon MCP foi instalado, mas a CLI do Claude Code não foi encontrada. Instale primeiro o Claude Code e depois execute este comando no PowerShell:</value></data>
+  <data name="InstallerMcpClaudeFailed" xml:space="preserve"><value>O WinMon MCP foi instalado, mas o registro no Claude Code falhou. Para tentar novamente, execute este comando no PowerShell:</value></data>
+  <data name="InstallerMcpClaudeConflict" xml:space="preserve"><value>O WinMon MCP foi instalado. Uma entrada winmon existente no Claude Code não foi alterada. Para verificá-la, execute este comando no PowerShell:</value></data>
+  <data name="InstallerMcpLogPath" xml:space="preserve"><value>Log do instalador: {0}</value></data>
+  <data name="InstallerMcpCopyCommand" xml:space="preserve"><value>Copiar comando</value></data>
+  <data name="InstallerMcpOpenLog" xml:space="preserve"><value>Abrir log</value></data>
   <data name="InstallerCliLegacyPathTask" xml:space="preserve"><value>Remover a entrada PATH antiga do WinMon CLI gerenciada pelo instalador para este usuário</value></data>
   <data name="InstallerCliDirectoryConflict" xml:space="preserve"><value>Escolha uma pasta que não pertença ao WinMon para desktop nem ao MCP.</value></data>
   <data name="InstallerMcpDirectoryConflict" xml:space="preserve"><value>Escolha uma pasta que não pertença ao WinMon para desktop nem à CLI.</value></data>

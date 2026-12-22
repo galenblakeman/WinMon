@@ -1878,6 +1878,12 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="InstallerMcpCodexTask" xml:space="preserve"><value>Зарегистрировать WinMon MCP в Codex для этого пользователя</value></data>
   <data name="InstallerMcpClaudeTask" xml:space="preserve"><value>Зарегистрировать WinMon MCP в Claude Code для этого пользователя</value></data>
   <data name="InstallerMcpRegistrationFailed" xml:space="preserve"><value>WinMon MCP установлен, но регистрация в {0} не завершена. Инструкции по ручной настройке см. в журнале установщика.</value></data>
+  <data name="InstallerMcpClaudeNotFound" xml:space="preserve"><value>WinMon MCP установлен, но интерфейс командной строки Claude Code не найден. Сначала установите Claude Code, затем выполните эту команду в PowerShell:</value></data>
+  <data name="InstallerMcpClaudeFailed" xml:space="preserve"><value>WinMon MCP установлен, но регистрация в Claude Code не удалась. Чтобы повторить попытку, выполните эту команду в PowerShell:</value></data>
+  <data name="InstallerMcpClaudeConflict" xml:space="preserve"><value>WinMon MCP установлен. Существующая запись winmon в Claude Code оставлена без изменений. Чтобы проверить её, выполните эту команду в PowerShell:</value></data>
+  <data name="InstallerMcpLogPath" xml:space="preserve"><value>Журнал установщика: {0}</value></data>
+  <data name="InstallerMcpCopyCommand" xml:space="preserve"><value>Копировать команду</value></data>
+  <data name="InstallerMcpOpenLog" xml:space="preserve"><value>Открыть журнал</value></data>
   <data name="InstallerCliLegacyPathTask" xml:space="preserve"><value>Удалить старую запись PATH WinMon CLI, созданную установщиком для этого пользователя</value></data>
   <data name="InstallerCliDirectoryConflict" xml:space="preserve"><value>Выберите папку, не принадлежащую WinMon для рабочего стола или MCP.</value></data>
   <data name="InstallerMcpDirectoryConflict" xml:space="preserve"><value>Выберите папку, не принадлежащую WinMon для рабочего стола или CLI.</value></data>

@@ -1218,10 +1218,16 @@ public static partial class Strings
     public static string InstallerCollectionServiceTask => Get(nameof(InstallerCollectionServiceTask));
     public static string InstallerDesktopDirectoryConflict => Get(nameof(InstallerDesktopDirectoryConflict));
     public static string InstallerDowngradeBlocked => Get(nameof(InstallerDowngradeBlocked));
+    public static string InstallerMcpClaudeConflict => Get(nameof(InstallerMcpClaudeConflict));
+    public static string InstallerMcpClaudeFailed => Get(nameof(InstallerMcpClaudeFailed));
+    public static string InstallerMcpClaudeNotFound => Get(nameof(InstallerMcpClaudeNotFound));
     public static string InstallerMcpClaudeTask => Get(nameof(InstallerMcpClaudeTask));
     public static string InstallerMcpCleanupSkipped => Get(nameof(InstallerMcpCleanupSkipped));
     public static string InstallerMcpCodexTask => Get(nameof(InstallerMcpCodexTask));
+    public static string InstallerMcpCopyCommand => Get(nameof(InstallerMcpCopyCommand));
     public static string InstallerMcpDirectoryConflict => Get(nameof(InstallerMcpDirectoryConflict));
+    public static string InstallerMcpLogPath => Get(nameof(InstallerMcpLogPath));
+    public static string InstallerMcpOpenLog => Get(nameof(InstallerMcpOpenLog));
     public static string InstallerMcpRegistrationFailed => Get(nameof(InstallerMcpRegistrationFailed));
     public static string InstallerMcpRegistrationHelp => Get(nameof(InstallerMcpRegistrationHelp));
     public static string InstallerNetworkServiceTask => Get(nameof(InstallerNetworkServiceTask));

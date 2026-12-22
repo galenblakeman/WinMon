@@ -35,6 +35,13 @@ $pawnIoPin | ConvertTo-Json | Set-Content $pawnIoPinPath
   <data name="InstallerMcpCodexTask"><value>Register WinMon MCP with Codex for this user</value></data>
   <data name="InstallerMcpClaudeTask"><value>Register WinMon MCP with Claude Code for this user</value></data>
   <data name="InstallerMcpRegistrationFailed"><value>WinMon MCP registration did not complete. See the installer log for manual setup.</value></data>
+  <data name="InstallerMcpClaudeNotFound"><value>WinMon MCP was installed, but the Claude Code CLI was not found. Install Claude Code first, then run this command in PowerShell:</value></data>
+  <data name="InstallerMcpClaudeFailed"><value>WinMon MCP was installed, but registration with Claude Code failed. To try again, run this command in PowerShell:</value></data>
+  <data name="InstallerMcpClaudeConflict"><value>WinMon MCP was installed. An existing winmon entry in Claude Code was left unchanged. To inspect it, run this command in PowerShell:</value></data>
+  <data name="InstallerMcpLogPath"><value>Installer log: {0}</value></data>
+  <data name="InstallerMcpCopyCommand"><value>Copy command</value></data>
+  <data name="InstallerMcpOpenLog"><value>Open log</value></data>
+  <data name="Close"><value>Close</value></data>
   <data name="InstallerMcpDirectoryConflict"><value>Choose a directory that is not owned by WinMon desktop or CLI.</value></data>
   <data name="InstallerDesktopDirectoryConflict"><value>Choose a directory that is not owned by WinMon CLI or MCP.</value></data>
   <data name="InstallerDowngradeBlocked"><value>An older WinMon version cannot replace a newer installation.</value></data>
