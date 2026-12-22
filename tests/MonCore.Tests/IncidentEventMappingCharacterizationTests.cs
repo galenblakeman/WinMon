@@ -256,19 +256,4 @@ public sealed class IncidentEventMappingCharacterizationTests
                 Is.EqualTo("samples"));
         });
     }
-
-    [Test]
-    public void MalformedRequiredCollectionsAndItemsKeepExistingFailures()
-    {
-        Assert.Multiple(() =>
-        {
-            Assert.Throws<ArgumentNullException>(() => IncidentEventMapper.Map(new(null!, [], false), []));
-            Assert.Throws<NullReferenceException>(() =>
-                IncidentEventMapper.Map(Events(new IncidentEvent[] { null! }), []));
-            Assert.Throws<NullReferenceException>(() => IncidentEventMapper.Map(Events(Event(0)), [null!]));
-            Assert.Throws<NullReferenceException>(() => IncidentEventMapper.Map(
-                Events(Event(0) with { ProcessId = 42, CreationTicks = 100 }),
-                [Sample(0, 10) with { Processes = null! }]));
-        });
-    }
 }

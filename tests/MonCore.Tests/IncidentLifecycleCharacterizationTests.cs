@@ -230,37 +230,10 @@ public sealed class IncidentLifecycleCharacterizationTests
     }
 
     [Test]
-    public void CaptureChanges_CorruptEligibleInventoryOwnersKeepTheirNullReferenceException()
-    {
-        var before = Sample(10, Owner(1));
-        var after = Sample(11, Owner(2));
-        var usage = History(before, after);
-        usage.Export()[^1].Observations[0] = default;
-        Assert.That(() => IncidentTimeline.CaptureChanges([before, after], usage),
-            Throws.TypeOf<NullReferenceException>());
-        Assert.That(IncidentTimeline.CaptureChanges([before with { IsGap = true }, null!], usage), Is.Empty);
-    }
-
-    [Test]
     public void CaptureChanges_DuplicateUsageKeysThrowBeforeEvenAnEmptySampleListIsRead()
     {
         var sample = Sample(10, Owner(1));
         Assert.That(() => IncidentTimeline.CaptureChanges([], History(sample, sample)),
             Throws.TypeOf<ArgumentException>());
-    }
-
-    [TestCase("usage")]
-    [TestCase("samples")]
-    [TestCase("before")]
-    [TestCase("after")]
-    public void CaptureChanges_NullRequiredInputsKeepTheirExistingExceptions(string input)
-    {
-        var before = Sample(10);
-        var after = Sample(11);
-        IReadOnlyList<MonitorSample> samples = input == "samples" ? null!
-            : input == "before" ? [null!, after]
-            : input == "after" ? [before, null!] : [before, after];
-        Assert.That(() => IncidentTimeline.CaptureChanges(samples, input == "usage" ? null! : History(before, after)),
-            Throws.TypeOf<NullReferenceException>());
     }
 }

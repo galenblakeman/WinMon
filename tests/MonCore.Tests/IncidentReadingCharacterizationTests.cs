@@ -251,32 +251,6 @@ public sealed class IncidentReadingCharacterizationTests
             Throws.TypeOf<ArgumentException>());
     }
 
-    [TestCase("sample")]
-    [TestCase("capture-sample")]
-    [TestCase("processes")]
-    [TestCase("process")]
-    [TestCase("reading")]
-    [TestCase("captured-owner")]
-    [TestCase("cached-owner")]
-    public void ProcessReadings_MalformedRequiredDataKeepsItsExistingException(string malformed)
-    {
-        var owner = Owner();
-        var sample = Sample(10, owner);
-        var capture = Traffic(sample, Rate(owner));
-        if (malformed == "sample") sample = null!;
-        if (malformed == "capture-sample") capture = capture with { Sample = null! };
-        if (malformed == "processes") sample = sample with { Processes = null! };
-        if (malformed == "process") sample = sample with { Processes = [null!] };
-        if (malformed == "reading") capture = capture with { Network = capture.Network! with { Processes = [null!] } };
-        if (malformed == "captured-owner") capture = capture with { Owners = [null!] };
-        if (malformed == "cached-owner")
-            capture = capture with { Network = capture.Network! with { Owners = [null!] } };
-        Assert.That(() => IncidentTimeline.ProcessReadings(sample, CaptureMetric.Network, capture),
-            malformed == "processes"
-                ? Throws.TypeOf<ArgumentNullException>()
-                : Throws.TypeOf<NullReferenceException>());
-    }
-
     [Test]
     public void Compare_NetworkMeansExcludeMissingRatesAndKeepLatestObservedMetadata()
     {

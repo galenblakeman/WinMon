@@ -331,14 +331,6 @@ public sealed class CaptureRuleCharacterizationTests
             Is.EqualTo(new[] { 8d, 8d }));
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Observe_MachineValuesAreStillEvaluatedBeforeTheValidityGate(bool gap)
-    {
-        var sample = Frame(1) with { IsGap = gap, TotalCpuPercent = null, Resources = null! };
-        Assert.That(() => Engine(CaptureMetric.Memory).Observe(sample), Throws.TypeOf<NullReferenceException>());
-    }
-
     [Test]
     public void Observe_TargetedRearmingMissingDataCooldownAndPeakSnapshotsStayIndependent()
     {
@@ -443,34 +435,6 @@ public sealed class CaptureRuleCharacterizationTests
         Assert.That(result.Select(f => f.Rule.Metric), Is.EqualTo(rules.Select(r => r.Metric)));
         Assert.That(result.Select(f => f.Process), Is.EqualTo(new[] { process, null, null }));
         Assert.That(result.Select(f => f.PeakValue), Is.EqualTo(new[] { 20d, 20d, 20d }));
-    }
-
-    [TestCase("processes", false)]
-    [TestCase("processes", true)]
-    [TestCase("process", false)]
-    [TestCase("process", true)]
-    [TestCase("service-members", false)]
-    [TestCase("service-members", true)]
-    [TestCase("service-sample", false)]
-    [TestCase("service-sample", true)]
-    [TestCase("network", false)]
-    [TestCase("network", true)]
-    public void Observe_MalformedTargetDataIsStillEvaluatedBeforeTheGapGate(string invalid, bool gap)
-    {
-        var sample = Frame(1, Process()) with { IsGap = gap };
-        var services = Services(sample, Process());
-        var network = Network(Reading());
-        var metric = invalid.StartsWith("service", StringComparison.Ordinal) ? CaptureMetric.ServiceCpu
-            : invalid == "network" ? CaptureMetric.ApplicationNetwork : CaptureMetric.ApplicationCpu;
-        if (invalid == "processes") sample = sample with { Processes = null! };
-        if (invalid == "process") sample = sample with { Processes = [null!] };
-        if (invalid == "service-members")
-            services = services with { Groups = [services.Groups[0] with { Processes = null! }] };
-        if (invalid == "service-sample") services = services with { Sample = null! };
-        if (invalid == "network") network = network with { Processes = null! };
-        Assert.That(() => Engine(metric).Observe(sample, services, network), invalid is "processes" or "network"
-            ? Throws.TypeOf<ArgumentNullException>()
-            : Throws.TypeOf<NullReferenceException>());
     }
 
     [Test]

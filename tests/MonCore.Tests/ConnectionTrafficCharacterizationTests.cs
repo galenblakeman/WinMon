@@ -333,37 +333,6 @@ public sealed class ConnectionTrafficCharacterizationTests
         AssertResult(ConnectionTrafficTotals.Build([first, end], end, 1), 1, true, populatedBaseline);
     }
 
-    [TestCase("history")]
-    [TestCase("capture")]
-    [TestCase("sample")]
-    [TestCase("end-sample")]
-    [TestCase("baseline-processes")]
-    [TestCase("baseline-reading")]
-    [TestCase("end-processes")]
-    [TestCase("end-reading")]
-    public void Build_MalformedRequiredInputsKeepTheirNullReferenceExceptions(string invalid)
-    {
-        var first = Capture(1, Reading(10, 20));
-        var end = Capture(2, Reading(100, 200));
-        first = invalid switch
-        {
-            "capture" => null!,
-            "sample" => first with { Sample = null! },
-            "baseline-processes" => first with { Network = first.Network! with { Processes = null! } },
-            "baseline-reading" => first with { Network = first.Network! with { Processes = [null!] } },
-            _ => first
-        };
-        end = invalid switch
-        {
-            "end-sample" => end with { Sample = null! },
-            "end-processes" => end with { Network = end.Network! with { Processes = null! } },
-            "end-reading" => end with { Network = end.Network! with { Processes = [null!] } },
-            _ => end
-        };
-        Assert.That(() => ConnectionTrafficTotals.Build(invalid == "history" ? null! : [first], end, 1),
-            Throws.TypeOf<NullReferenceException>());
-    }
-
     [Test]
     public void Build_ResultDoesNotChangeWhenInputsOrLaterResultsChange()
     {

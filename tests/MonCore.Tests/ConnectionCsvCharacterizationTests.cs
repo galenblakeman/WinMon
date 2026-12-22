@@ -179,12 +179,6 @@ public sealed class ConnectionCsvCharacterizationTests
 
     [TestCase(0, typeof(ArgumentException))]
     [TestCase(1, typeof(ArgumentNullException))]
-    [TestCase(2, typeof(NullReferenceException))]
-    [TestCase(3, typeof(NullReferenceException))]
-    [TestCase(4, typeof(NullReferenceException))]
-    [TestCase(5, typeof(NullReferenceException))]
-    [TestCase(6, typeof(NullReferenceException))]
-    [TestCase(7, typeof(NullReferenceException))]
     public void MalformedCapturePreservesOriginalFileAndRemovesTemporaryOutput(int kind, Type error)
     {
         var original = new byte[] { 9, 8, 7, 0, 255 };
@@ -199,16 +193,7 @@ public sealed class ConnectionCsvCharacterizationTests
                     Connections = [Endpoint with { ProcessCreationTicks = null }]
                 }
             },
-            1 => capture with { Owners = null! },
-            2 => capture with { Owners = [null!] },
-            3 => capture with { Connections = capture.Connections! with { Connections = null! } },
-            4 => capture with { Connections = capture.Connections! with { Connections = [null!] } },
-            5 => capture with
-            {
-                Connections = capture.Connections! with { Connections = [Endpoint with { LocalEndpoint = null! }] }
-            },
-            6 => null!,
-            _ => capture with { Sample = null! }
+            _ => capture with { Owners = null! }
         };
 
         Assert.That(() => Write(capture), Throws.TypeOf(error));

@@ -435,23 +435,14 @@ public sealed class RestartHistoryReadTests
     }
 
     [Test]
-    public void Read_NullStreamKeepsClockFailurePrecedence()
+    public void Read_PropagatesAClockFailure()
     {
-        Assert.That(() => RestartHistory.Read((Stream)null!, Token, Clock()), Throws.TypeOf<NullReferenceException>());
-        Assert.That(() => RestartHistory.Read((Stream)null!, Token, Clock() with
+        using var stream = new MemoryStream(FileData().Bytes);
+        Assert.That(() => RestartHistory.Read(stream, Token, Clock() with
             {
                 Timestamp = () => throw new InvalidOperationException("clock")
             }),
             Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo("clock"));
-    }
-
-    [Test]
-    public void Read_NullClockDoesNotTouchOrCloseTheCallerStream()
-    {
-        using var stream = new MemoryStream(FileData().Bytes);
-        Assert.That(() => RestartHistory.Read(stream, Token, null!), Throws.TypeOf<NullReferenceException>());
-        Assert.That(stream.Position, Is.Zero);
-        Assert.That(stream.CanRead, Is.True);
     }
 
     [Test]

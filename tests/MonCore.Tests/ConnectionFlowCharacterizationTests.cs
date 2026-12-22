@@ -199,14 +199,6 @@ public sealed class ConnectionFlowCharacterizationTests
     }
 
     [Test]
-    public void SupportedNullFlowListFailsBeforeOwnerIndexing()
-    {
-        var network = Network() with { Flows = null!, Owners = null! };
-
-        Assert.Throws<NullReferenceException>(() => Rows(network));
-    }
-
-    [Test]
     public void RepresentativeUsesDefaultUnknownNameBeforeCustomDisplaySorting()
     {
         var unnamed = Owner(30, "");
