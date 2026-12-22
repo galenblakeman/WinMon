@@ -102,6 +102,7 @@ The [ETW network prototype](../tools/WinMon.NetworkProbe/README.md) and its `Win
 
 - **Single-file compression is off.** Compressed assemblies are inflated into private memory instead of mapped from the file, which roughly doubled the working set and slowed startup, in exchange for an executable about 90 MB smaller.
 - **The GC gen0 budget is capped at 6 MiB** (`System.GC.Gen0MaxBudget`), in every configuration. Workstation GC sizes gen0 from the L3 cache, and at WinMon's allocation rate the app committed the whole budget between rare collections. The setting is undocumented, so confirm with `GC.GetConfigurationVariables()` that it still applies after a runtime upgrade.
+- **The desktop app sets `System.GC.ConserveMemory` to 9**, in every configuration. Full collections then compact the heap when more than about 10% of it is gaps. With an hour of history this cut private memory by about a third, for occasional pauses of about 165 ms. See the [performance history](PERFORMANCE-HISTORY.md).
 
 ## Verify a change
 

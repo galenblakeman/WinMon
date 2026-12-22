@@ -1,5 +1,26 @@
 # WinMon performance history
 
+## Compacting the desktop heap (December 22, 2026)
+
+A host's WinMon held about 680 MB of private memory. A heap dump found about 300 MB of live objects. After the full collection the dump forced, the GC still had 554 MB committed, and 77 MB of the large object heap was gaps. The desktop app now sets `System.GC.ConserveMemory` to 9.
+
+The real window and collectors ran from isolated folders, seeded with an hour of history built from the host's files. Each of the two rounds ran the three settings side by side for 420 seconds after 60 seconds of warm-up. Network and sensor monitoring were off. Values are round 1 / round 2, with memory averaged over the last minute:
+
+| Measure | Default (0) | 5 | 9 |
+| --- | ---: | ---: | ---: |
+| Private memory, MB | 798 / 779 | 759 / 790 | 522 / 518 |
+| Heap gaps, MB | 135 / 83 | 109 / 50 | 19 / 34 |
+| CPU, ms/s | 58.7 / 58.5 | 57.9 / 58.9 | 61.8 / 59.8 |
+| GC pause, ms per minute | 23 / 41 | 23 / 25 | 50 / 50 |
+| Largest GC pause between samples, ms | 24 / 139 | 18 / 23 | 164 / 163 |
+| Full collections | 1 / 1 | 1 / 1 | 3 / 4 |
+| Longest dispatcher wait, ms | 1 / 0 | 0 / 0 | 0 / 0 |
+
+- Setting 5 made no consistent difference to private memory.
+- With 9, the long pause came once per run, in the first few seconds of the measurement. The last full collection in each run paused for 4–7 ms.
+- Every run captured all 420 samples.
+- Not measured: sessions longer than eight minutes, and pauses during clicking or scrolling.
+
 ## History saves keep every sample (December 22, 2026)
 
 A 30-minute host recording showed minute history saves reaching the 1.2-second cut-off in `RestartHistory`. Sample and investigation chunks alternated, so the cut-off dropped the older samples as well: a file saved after 1 h 42 min held 24 minutes. All sample chunks are now written first, and investigation chunks use the time that is left.
