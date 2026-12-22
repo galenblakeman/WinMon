@@ -10,7 +10,7 @@ namespace WinMon.Monitoring;
 /// <summary>Runs a signed, elevated service setup helper over a private authenticated pipe.</summary>
 internal sealed class NetworkSetupBroker
 {
-    private static readonly Version MinimumInstalledVersion = new(5, 8, 2);
+    private static readonly Version MinimumInstalledVersion = new(7, 0, 0);
     private static readonly TimeSpan SetupDeadline = TimeSpan.FromSeconds(90);
 
     private static readonly string[] FailurePhases =

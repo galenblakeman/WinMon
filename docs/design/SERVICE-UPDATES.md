@@ -28,7 +28,7 @@ Departures and limits:
 
 ## Per-service minimums for automatic upgrades
 
-The restart after an in-app update now compares each enabled service to its own minimum installed version. The initial network minimum is 5.1.0, a release with the current network collector. The sensor minimum is 5.2.1, which shipped expanded hardware readings including CPU package power. A service at or above its minimum reconnects through the normal startup path.
+The restart after an in-app update now compares each enabled service to its own minimum installed version. The initial network minimum is 5.1.0, a release with the current network collector. The sensor minimum is 5.2.1, which shipped expanded hardware readings including CPU package power. A service at or above its minimum reconnects through the normal startup path. Both services now share one minimum, 7.0.0, the first release in which one Windows account cannot use up every service connection.
 
 Carry the minimums forward for app-only releases. Raise the affected broker's `MinimumInstalledVersion` to the first release containing a service change that existing installations should receive. This includes capability, correctness and security fixes in the service or its bundled dependencies.
 
