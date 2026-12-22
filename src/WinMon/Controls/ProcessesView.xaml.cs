@@ -299,12 +299,21 @@ public partial class ProcessesView
         UpdateBranches(tree, query.Length > 0);
 
         RefreshProcessActions(rowSamples, grouped, Inclusive);
-        UpdateRemainderRow(rest, query, appsOnly, processSort, grouped, visible);
+        // Memory ranking also covers idle processes compacted out of the sample.
+        var remainder = rest.Length == 0
+            ? null
+            : new SnapshotRemainder(
+                rest.Length + (query.Length == 0 && !appsOnly && processSort == ProcessSort.Memory && !grouped
+                    ? visible?.CompactedProcesses ?? 0
+                    : 0),
+                rest.Sum(p => p.CpuPercent),
+                rest.Any(p => p.IoBytesPerSecond is not null) ? rest.Sum(p => p.IoBytesPerSecond ?? 0) : null);
+        UpdateRemainderRow(remainder, grouped);
         UpdateViewStatus(displayed, visible, selected, latest, appsOnly, query, processSort, pinnedOnly, frame,
             ranking);
         if (selected is null || visible is null) return null;
         return CreateSnapshotReport(visible, displayed, grouped, SortHeaders.First(h => h.Sort == processSort).Text,
-            processSort, query, appsOnly, rest, pinned, top, topCount, extraTrigger);
+            query, appsOnly, remainder, pinned, top, topCount, extraTrigger);
 
         ProcessRanking Inclusive()
         {
@@ -431,19 +440,11 @@ public partial class ProcessesView
         SelectionLabel.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void UpdateRemainderRow(ProcessUsage[] rest, string query, bool appsOnly, ProcessSort processSort,
-        bool grouped, MonitorSample? visible)
+    private void UpdateRemainderRow(SnapshotRemainder? remainder, bool grouped)
     {
-        OtherRow.Visibility = rest.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (rest.Length > 0)
-            // Memory ranking also covers idle processes compacted out of the sample.
-            OtherRow.ShowRemainder(
-                rest.Length +
-                (query.Length == 0 && !appsOnly && processSort == ProcessSort.Memory && !grouped
-                    ? visible?.CompactedProcesses ?? 0
-                    : 0),
-                rest.Sum(p => p.CpuPercent),
-                rest.Any(p => p.IoBytesPerSecond is not null) ? rest.Sum(p => p.IoBytesPerSecond ?? 0) : null, grouped);
+        OtherRow.Visibility = remainder is null ? Visibility.Collapsed : Visibility.Visible;
+        if (remainder is not null)
+            OtherRow.ShowRemainder(remainder.Count, remainder.CpuPercent, remainder.IoBytesPerSecond, grouped);
     }
 
     private void UpdateViewStatus(ProcessUsage[] displayed, MonitorSample? visible, MonitorSample? selected,
@@ -482,25 +483,12 @@ public partial class ProcessesView
     }
 
     private SnapshotReport CreateSnapshotReport(MonitorSample visible, ProcessUsage[] displayed, bool grouped,
-        string sortText, ProcessSort processSort, string query, bool appsOnly, ProcessUsage[] rest,
-        PinnedProcess[] pinned,
+        string sortText, string query, bool appsOnly, SnapshotRemainder? remainder, PinnedProcess[] pinned,
         ProcessUsage[] top, int topCount, bool extraTrigger)
     {
         return new SnapshotReport(visible, displayed, grouped,
             sortText, query, appsOnly,
-            CoverageLabel.Text,
-            rest.Length == 0
-                ? null
-                : new SnapshotRemainder(
-                    rest.Length +
-                    (query.Length == 0 && !appsOnly && processSort == ProcessSort.Memory &&
-                     !grouped
-                        ? visible.CompactedProcesses
-                        : 0),
-                    rest.Sum(p => p.CpuPercent),
-                    rest.Any(p => p.IoBytesPerSecond is not null)
-                        ? rest.Sum(p => p.IoBytesPerSecond ?? 0)
-                        : null))
+            CoverageLabel.Text, remainder)
         {
             ProcessStates = [.. pinned.Select(p => ProcessRow.StateText(p.State)), .. top.Select(_ => "")],
             TopCount = topCount, TriggerIncludedOutsideTop = extraTrigger
