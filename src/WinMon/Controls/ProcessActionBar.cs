@@ -46,6 +46,9 @@ public sealed class ProcessActionBar : Border
 
     internal ProcessUsage? SelectedProcess => _snapshot?.Process;
 
+    private static readonly Brush EndBorder = CreateEndBorder();
+
+    private string? _accentKey;
     private ProcessDetailsSnapshot? _snapshot;
     private bool _canDump, _canShowConnections, _canShowUsage;
     private Func<ProcessUsage, bool>? _canSetPriority;
@@ -173,6 +176,13 @@ public sealed class ProcessActionBar : Border
             snapshot.Historical ? Strings.ProcessHistoricalView : Strings.LiveMode;
     }
 
+    private static SolidColorBrush CreateEndBorder()
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(150, 78, 78));
+        brush.Freeze();
+        return brush;
+    }
+
     private void UpdateButtons(ProcessDetailsSnapshot? snapshot, bool canEnd)
     {
         _properties.Content = Strings.Properties;
@@ -182,7 +192,7 @@ public sealed class ProcessActionBar : Border
         _end.ToolTip = Strings.AvailableForLiveProcesses;
         _end.BorderBrush = SystemParameters.HighContrast
             ? SystemColors.WindowTextBrush
-            : new SolidColorBrush(Color.FromRgb(150, 78, 78));
+            : EndBorder;
         _properties.IsEnabled = _copy.IsEnabled = _more.IsEnabled = snapshot is not null;
         _end.IsEnabled = snapshot is { Available: true, Historical: false } && canEnd;
     }
@@ -352,7 +362,7 @@ public sealed class ProcessActionBar : Border
 
     private void UpdateIdentity(ProcessDetailsSnapshot? snapshot, ProcessUsage? process)
     {
-        _accent.SetResourceReference(BackgroundProperty, process is null ? "Line" : "Accent");
+        ProcessRow.SetResourceKey(ref _accentKey, _accent, BackgroundProperty, process is null ? "Line" : "Accent");
         _icon.Visibility = process is null ? Visibility.Collapsed : Visibility.Visible;
         ((Border)_status.Parent).Visibility = process is null ? Visibility.Collapsed : Visibility.Visible;
         _name.Text = process?.Name ?? Strings.SelectProcess;

@@ -74,6 +74,7 @@ public partial class UsageView
 
     // The user's choice, kept while its app is out of the list (search, top count, a sort change) so it comes back.
     private string? _selectedKey;
+    private string? _actionAccent;
 
     internal bool ActionsHidden
     {
@@ -437,7 +438,7 @@ public partial class UsageView
         SelectionDetail.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
         SelectionIcon.Source = row?.Icon;
         SelectionIcon.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
-        ActionAccent.SetResourceReference(Border.BackgroundProperty, row is null ? "Line" : "Accent");
+        ProcessRow.SetResourceKey(ref _actionAccent, ActionAccent, Border.BackgroundProperty, row is null ? "Line" : "Accent");
         ActionsDrawer.Summarize(SelectionName.Text, SelectionDetail.Text, row is not null);
         Properties.IsEnabled = app is not null && _frame is not null;
         CopyDetails.IsEnabled = app is not null && _frame is not null;

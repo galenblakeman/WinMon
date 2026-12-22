@@ -88,6 +88,7 @@ public sealed class ProcessRow : Grid
     private string? _pinForeground;
     private string? _background;
     private string? _nameForeground = "Text";
+    private bool _remainderMuted;
 
     private readonly Border _selection = new()
         { BorderThickness = new Thickness(3, 0, 0, 0), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
@@ -716,7 +717,7 @@ public sealed class ProcessRow : Grid
     }
 
     // A new resource reference is re-resolved through the element tree, so set one only when the key changes.
-    private static void SetResourceKey(ref string? current, FrameworkElement element, DependencyProperty property,
+    internal static void SetResourceKey(ref string? current, FrameworkElement element, DependencyProperty property,
         string key)
     {
         if (current == key) return;
@@ -745,7 +746,12 @@ public sealed class ProcessRow : Grid
         _icon.Visibility = Visibility.Hidden;
         _graph.Visibility = Visibility.Hidden;
         _pid.Visibility = Visibility.Collapsed;
-        foreach (var text in new[] { _value, _io }) text.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        if (!_remainderMuted)
+        {
+            _remainderMuted = true;
+            _value.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+            _io.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        }
         SetResourceKey(ref _nameForeground, _name, TextBlock.ForegroundProperty, "Muted");
         _name.Text = grouped
             ? Strings.Format(Strings.OtherExecutables, count)

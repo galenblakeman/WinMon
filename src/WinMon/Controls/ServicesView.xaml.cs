@@ -41,6 +41,7 @@ public partial class ServicesView
     private bool? _wideActionBar;
     private ActionSelection? _actionSelection;
     private ServiceDisplayRow? _actionRow;
+    private string? _statusBrush, _actionAccent;
     internal ServiceDisplayRow? SelectedService => _actionRow;
     internal Action<ContextMenu, ServiceDisplayRow>? AddAskAiMenuItems { get; set; }
     internal Action<ServiceObservation, bool>? PopOutRequested { get; set; }
@@ -565,10 +566,14 @@ public partial class ServicesView
         SelectionStatusBadge.Visibility = SelectionStatus.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         ActionsDrawer.Summarize(Summary.Text, SelectionDetail.Text, row is not null);
         var statusBrush = row?.IsRunning == true ? "Accent" : "Muted";
-        SelectionStatus.SetResourceReference(TextBlock.ForegroundProperty, statusBrush);
-        SelectionStatusDot.SetResourceReference(Shape.FillProperty, statusBrush);
-        SelectionStatusBadge.SetResourceReference(Border.BorderBrushProperty, statusBrush);
-        ActionAccent.SetResourceReference(Border.BackgroundProperty, row is null ? "Line" : "Accent");
+        if (_statusBrush != statusBrush)
+        {
+            _statusBrush = statusBrush;
+            SelectionStatus.SetResourceReference(TextBlock.ForegroundProperty, statusBrush);
+            SelectionStatusDot.SetResourceReference(Shape.FillProperty, statusBrush);
+            SelectionStatusBadge.SetResourceReference(Border.BorderBrushProperty, statusBrush);
+        }
+        ProcessRow.SetResourceKey(ref _actionAccent, ActionAccent, Border.BackgroundProperty, row is null ? "Line" : "Accent");
     }
 
     private void OnProperties(object sender, RoutedEventArgs e)
