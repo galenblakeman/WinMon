@@ -46,8 +46,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Click(buttons[1]);
         Assert.That(window.SelectedSample, Is.SameAs(spike), "The process has ended, so Processes opens at the recorded time.");
         Assert.That(window.Processes.Selection.Contains(spike.Processes[0], grouped: false), Is.True);
+        Assert.That((window.Processes.AppsOnlyCheckBox.IsChecked, window.Processes.PinnedOnlyCheckBox.IsChecked),
+            Is.EqualTo((false, false)), "Only filters that can hide the exact historical process are relaxed in the view.");
         Assert.That((window.Preferences.AppsOnly, window.Preferences.PinnedOnly, window.Preferences.GroupProcesses),
-            Is.EqualTo((false, false, false)), "Only filters that can hide the exact process are relaxed.");
+            Is.EqualTo((true, true, false)), "The user's saved live-view preferences are not overwritten by a historical jump.");
         Assert.That(window.Processes.SearchText, Is.EqualTo("42"), "The PID distinguishes similar names and reused rankings.");
         Assert.That(provider.Payloads, Has.Count.EqualTo(2));
 
