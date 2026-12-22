@@ -581,7 +581,7 @@ public sealed class ProcessRow : Grid
         menu.Items.Add(item);
     }
 
-    private static string DisplayName(ProcessUsage usage) =>
+    internal static string DisplayName(ProcessUsage usage) =>
         !string.IsNullOrWhiteSpace(usage.AppName) ? usage.AppName
         : !string.IsNullOrWhiteSpace(usage.ProductName) ? usage.ProductName : usage.Name;
 

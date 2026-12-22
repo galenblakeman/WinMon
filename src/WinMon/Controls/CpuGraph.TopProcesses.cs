@@ -80,7 +80,7 @@ public sealed partial class CpuGraph
             }
 
             // The friendly name arrives a moment after the process starts, so the newest sample's name wins.
-            _groupNames[id] = GroupName(process);
+            _groupNames[id] = ProcessRow.DisplayName(process);
 
             var index = ids.IndexOf(id);
             if (index < 0)
@@ -97,13 +97,6 @@ public sealed partial class CpuGraph
         var groups = new SampleGroups(sort, [.. ids], [.. values]);
         _sampleGroups.AddOrUpdate(sample, groups);
         return groups;
-    }
-
-    private static string GroupName(ProcessUsage process)
-    {
-        return !string.IsNullOrWhiteSpace(process.AppName) ? process.AppName
-            : !string.IsNullOrWhiteSpace(process.ProductName) ? process.ProductName
-            : process.Name;
     }
 
     private static double? TopValue(ProcessUsage process, ProcessSort sort)

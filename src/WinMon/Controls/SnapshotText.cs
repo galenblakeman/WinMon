@@ -105,9 +105,7 @@ internal static class SnapshotText
         {
             var p = report.Processes[index];
             var state = report.ProcessStates is { } states && index < states.Count ? states[index] : "";
-            var name = !string.IsNullOrWhiteSpace(p.AppName) ? p.AppName :
-                !string.IsNullOrWhiteSpace(p.ProductName) ? p.ProductName : p.Name;
-            if (p.MemberCount > 1) name += $" ×{p.MemberCount}";
+            var name = ProcessRow.PopOutName(p);
             if (state.Length > 0)
             {
                 AppendRow(text, $"{name} · {state}", p.ProcessId.ToString(CultureInfo.CurrentCulture),
