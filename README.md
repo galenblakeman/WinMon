@@ -57,7 +57,7 @@ Stress-test your CPU and GPU, and benchmark memory, disk and internet speed from
 ## Private by design
 
 - **No analytics, no ads, no automatic diagnostic uploads.** Your readings stay on your PC.
-- **AI on your terms.** Ask AI is off until you turn it on. With a local model, your readings stay on your PC. With a cloud provider, you see a preview before anything is sent.
+- **AI on your terms.** Ask AI is off until you turn it on. With a local model, your readings stay on your PC. With a cloud provider, you can review readings before sending; Auto-approve still asks before sending follow-up readings selected after the model has seen WinMon data.
 - **Signed and open source.** Releases and in-app updates are signed. You can read every line of the code.
 
 [Privacy policy](docs/PRIVACY.md)

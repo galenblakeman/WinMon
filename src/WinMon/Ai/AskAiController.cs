@@ -301,11 +301,12 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
     }
 
     private async Task<bool> ApproveAiContextAsync(AiPreferences preferences, string context,
-        AiSkillRequest[] selections, AiMessage[] turn, CancellationTokenSource request, AiRequestBudget operation)
+        AiSkillRequest[] selections, AiMessage[] turn, CancellationTokenSource request, AiRequestBudget operation,
+        bool requireReview = false)
     {
         if (!preferences.IsCloud) return false;
         operation.Token.ThrowIfCancellationRequested();
-        if (window._preferences.DataMode == AiDataMode.AutoApprove) return true;
+        if (window._preferences.DataMode == AiDataMode.AutoApprove && !requireReview) return true;
         var sources = selections.Length == 1 ? selections[0].Sources : AiDataSources.None;
         var title = Strings.Format(sources switch
         {
@@ -616,7 +617,10 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
                         {
                             var collected = string.Join("\n\n", results.Select(result => result.Text));
                             var collectedAt = DateTimeOffset.UtcNow;
-                            autoApproved |= await ApproveAiContextAsync(preferences, collected, requests, shown, request, operation);
+                            // A prior reading can contain attacker-controlled labels that steer the next model call.
+                            // Review later rounds even in Auto-approve mode before sending their data to a cloud provider.
+                            autoApproved |= await ApproveAiContextAsync(preferences, collected, requests, shown, request,
+                                operation, requireReview: rounds.Count > 0);
                             context = context is null ? collected : $"{context}\n\n{collected}";
                             readingsAt ??= collectedAt;
                         }

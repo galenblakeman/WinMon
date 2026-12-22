@@ -121,7 +121,7 @@ To start from a specific row, right-click it and choose **Ask AI**. WinMon fills
 
 - **Off** keeps WinMon readings out of the conversation.
 - **Review every time** shows a preview before the cloud provider receives fresh readings.
-- **Auto-approve** sends fresh readings, including detailed and combined snapshots, without a preview.
+- **Auto-approve** sends the first fresh reading without a preview. If a cloud model asks for another reading after seeing WinMon data, WinMon shows that later reading for approval before sending it.
 - **On-device** enables readings for a local model.
 
 With readings enabled, Ask AI can use these skills from any tab.

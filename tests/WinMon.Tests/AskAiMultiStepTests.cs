@@ -69,9 +69,14 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var http = new HttpClient(provider);
         var trends = new ResourceTrendArchive();
         trends.Add(new MonitorSample(DateTimeOffset.UtcNow.AddMinutes(-20), 91, [], 0) { IntervalSeconds = 1 });
-        TestDispatcher.Run(() =>
-            window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
-            readBackgroundTrends: _ => Task.FromResult(trends)));
+        var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample,
+            readBackgroundTrends: _ => Task.FromResult(trends));
+        TestDispatcher.PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == Visibility.Visible);
+        Assert.That(provider.Payloads, Has.Count.EqualTo(2), "A later model-selected read needs approval before transmission.");
+        Click(panel.ApproveReadings);
+        TestDispatcher.PumpUntil(() => provider.Payloads.Count == 3 && panel.ReadingPreview.Visibility == Visibility.Visible);
+        Click(panel.ApproveReadings);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(panel.Lines[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
         var sent = provider.Payloads.Select(payload => JsonSerializer.Deserialize<JsonElement>(payload)).ToArray();
@@ -97,6 +102,27 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     [Test]
+    public void AskAiAutoApproveRequiresReviewBeforeASecondModelSelectedRead()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads(LiveRead), Reads("""{"scope":"hardware_info"}"""), Says("Unreachable."));
+        using var http = new HttpClient(provider);
+
+        var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", ApprovalSample);
+        TestDispatcher.PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == Visibility.Visible);
+        Assert.That(provider.Payloads, Has.Count.EqualTo(2));
+        Click(panel.DeclineReadings);
+        TestDispatcher.Run(() => pending);
+
+        Assert.That(provider.Payloads, Has.Count.EqualTo(2), "Declining must prevent the new snapshot reaching the provider.");
+        Assert.That(panel.ReadingPreview.Visibility, Is.Not.EqualTo(Visibility.Visible));
+    }
+
+    [Test]
     public void AskAiStopsReadingAtTheCallLimit()
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);
@@ -108,11 +134,16 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Reads(LiveRead, LiveRead), Says("Done."));
         using var http = new HttpClient(provider);
         var reads = 0;
-        TestDispatcher.Run(() => window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
+        var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", () =>
         {
             reads++;
             return ApprovalSample();
-        }));
+        });
+        TestDispatcher.PumpUntil(() => provider.Payloads.Count == 2 && panel.ReadingPreview.Visibility == Visibility.Visible);
+        Click(panel.ApproveReadings);
+        TestDispatcher.PumpUntil(() => provider.Payloads.Count == 3 && panel.ReadingPreview.Visibility == Visibility.Visible);
+        Click(panel.ApproveReadings);
+        TestDispatcher.Run(() => pending);
 
         Assert.That(panel.Lines[^1].Text, Is.EqualTo("Done."), panel.Status.Text);
         Assert.That(reads, Is.EqualTo(AiDataTool.MaxQuestionCalls));
