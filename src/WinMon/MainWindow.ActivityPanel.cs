@@ -221,7 +221,9 @@ public partial class MainWindow
         var temperature = _preferences.ResourceChartType == ResourceChartType.Temperature;
         MemoryMetric.Toggle.Visibility =
             NetworkMetric.Toggle.Visibility = temperature ? Visibility.Collapsed : Visibility.Visible;
-        var relevant = _preferences.ResourceChartType != ResourceChartType.LogicalProcessors;
+        // Logical processors is CPU only and Top processes follows the Processes sort, so neither has resource choices.
+        var relevant = _preferences.ResourceChartType is not (ResourceChartType.LogicalProcessors
+            or ResourceChartType.TopProcesses);
         ChartResourcesToggle.Visibility = relevant ? Visibility.Visible : Visibility.Collapsed;
         ChartResourcesToggle.IsEnabled = !_preferences.ChartPanelCollapsed;
         if (!relevant || _preferences.ChartPanelCollapsed || CompactMode)

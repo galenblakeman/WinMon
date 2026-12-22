@@ -33,11 +33,12 @@ internal sealed partial class WindowDiagnostics
                             Strings.ChartSmallMultiples, Strings.ChartSmallMultiplesHelp,
                             Strings.ChartHeatmap, Strings.ChartHeatmapHelp,
                             Strings.ChartLogicalProcessors, Strings.ChartLogicalProcessorsHelp,
+                            Strings.ChartTopProcesses, Strings.ChartTopProcessesHelp,
                             Strings.DetailTemperature, Strings.TemperatureChartHelp,
                             Strings.ChartFocus, Strings.ChartFocusHelp
                         }))
                         throw new InvalidOperationException(
-                            "Chart help did not contain six separate labeled descriptions.");
+                            "Chart help did not contain seven separate labeled descriptions.");
                     tooltip.PlacementTarget = target;
                     tooltip.Placement = PlacementMode.Bottom;
                     try
@@ -91,9 +92,10 @@ internal sealed partial class WindowDiagnostics
                            !window.Preferences.SensorSetupBannerDismissed;
         if (window.SensorSetupBanner.IsVisible != expectBanner)
             throw new InvalidOperationException($"The {chartType} sensor setup banner has the wrong visibility.");
-        if (window.ChartResourcesToggle.IsVisible != (chartType != ResourceChartType.LogicalProcessors))
+        var resourceChoices = chartType is not (ResourceChartType.LogicalProcessors or ResourceChartType.TopProcesses);
+        if (window.ChartResourcesToggle.IsVisible != resourceChoices)
             throw new InvalidOperationException($"The {chartType} resource disclosure has the wrong visibility.");
-        if (chartType != ResourceChartType.LogicalProcessors)
+        if (resourceChoices)
             VerifyChartResourceDisclosure();
         VerifyChartResourceControls();
     }

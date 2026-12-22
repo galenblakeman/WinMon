@@ -1704,6 +1704,9 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ChartSmallMultiplesHelp" xml:space="preserve"><value>Give each visible resource its own aligned graph.</value></data>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>Spot busy periods by color intensity; stronger color means more activity.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>See a separate CPU graph for each logical processor (0–100%).</value></data>
+  <data name="ChartTopProcesses" xml:space="preserve"><value>Top processes</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>See the five busiest apps stacked over time, ranked by the Processes sort: CPU, memory, I/O or GPU.</value></data>
+  <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>No process activity in this range</value></data>
   <data name="ChartFocusHelp" xml:space="preserve"><value>Enlarge one resource and keep the others in smaller context graphs.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>Compare running processes by CPU, memory, GPU and I/O. Search, group or pin processes to track what is busy.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Check Windows service status and resource use, including hosting and worker processes. Start, stop or restart eligible live services.</value></data>

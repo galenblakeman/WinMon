@@ -1,5 +1,26 @@
 # WinMon performance history
 
+## Top processes chart (December 21, 2026)
+
+`tools/WinMon.Performance` compared `e7ffa4a7` with the Top processes branch, alternating three Release runs of each on the same machine and taking the median of the per-run medians. The change touches existing views only through one property set and one chart-type check per refresh. Every existing scenario matched or beat the baseline within run-to-run noise, and every pixel hash matched.
+
+| Scenario | Before ms | After ms | Before KB/frame | After KB/frame |
+| --- | ---: | ---: | ---: | ---: |
+| live-frame | 4.203 | 4.134 | 535.5 | 535.5 |
+| grouped-live-frame | 5.231 | 5.058 | 507.8 | 507.9 |
+| pinned-selected-grouped-live-frame | 6.297 | 5.961 | 680.1 | 680.3 |
+| logical-processors-pinned-selected-live-frame | 4.746 | 4.560 | 1,008.8 | 1,009.0 |
+| cpu-guides-overlay-render | 2.193 | 2.112 | 24.3 | 24.6 |
+
+The new `top-processes-*-render` cases render Top processes and Overlay at 800×240 over the same synthetic history, with 120 processes from 40 executables per sample (median of three runs):
+
+| Window | Overlay ms | Top processes ms | Overlay KB | Top processes KB |
+| --- | ---: | ---: | ---: | ---: |
+| 2 minutes | 0.80 | 5.67 | 18.3 | 77.5 |
+| 60 minutes | 1.90 | 18.15 | 243.4 | 222.3 |
+
+These times include `RenderTargetBitmap`'s software rasterization. A one-off run without it measured the UI-thread work alone, ranking and drawing instructions: 0.20 ms against 0.06 ms for Overlay at 2 minutes, and 1.37 ms against 0.52 ms at 60 minutes. Most of the difference is rasterizing six translucent filled bands, which the app does on the WPF render thread. That thread was not measured, so a machine without GPU composition may spend more there.
+
 ## Fewer allocations in the trend save (December 21, 2026)
 
 After the snapshot change above, the background resource-trend save still allocated about 6 MiB per minute on the host's archive. An allocation trace put most of it in validation rather than JSON: each save re-validated every minute that carries network probes, because those minutes are published as fresh copies. That boxed a dictionary enumerator per minute, ran LINQ `Distinct` over probe targets, and parsed every probe target into an `IPAddress`. A copy now reuses the validation of the immutable values it shares with its cached minute (still checked against the minute's start time). Its probes are still validated on every save, by a loop that does not allocate: duplicate targets are compared directly, the character check uses `SearchValues`, and addresses are checked with `IPAddress.IsValid`.

@@ -198,6 +198,13 @@ public sealed partial class CpuGraph : FrameworkElement
         _end = heldEnd is not null ? Moment(heldEnd) : history.Count > 0 ? Moment(history[^1]) : 0;
         ScaleMaximum = data?.ScaleMaximum ?? 100;
         UpdateTemperatureAxis();
+        // Ranked with the data rather than on render, so the accessible name and tooltip read the same bands.
+        if (ShowGrid && identity is null && TileMetric is null && ChartType == ResourceChartType.TopProcesses)
+        {
+            _firstVisible = FirstVisible();
+            UpdateTopProcesses();
+        }
+
         InvalidateVisual();
     }
 
@@ -263,6 +270,12 @@ public sealed partial class CpuGraph : FrameworkElement
         if (ChartType == ResourceChartType.Temperature)
         {
             DrawTemperatures(drawingContext, plot, line, muted);
+            return true;
+        }
+
+        if (ChartType == ResourceChartType.TopProcesses)
+        {
+            DrawTopProcesses(drawingContext, plot, accent, line, muted);
             return true;
         }
 
@@ -1170,6 +1183,7 @@ public sealed partial class CpuGraph : FrameworkElement
             return new Rect(65, 28, Math.Max(0, ActualWidth - 72), Math.Max(0, ActualHeight - 53));
         if (ChartType == ResourceChartType.Overlay)
             return new Rect(39, 8, Math.Max(0, ActualWidth - 41), Math.Max(0, ActualHeight - 33));
+        if (ChartType == ResourceChartType.TopProcesses) return TopProcessesPlot();
         if (ChartType == ResourceChartType.LogicalProcessors)
             return new Rect(2, 8, Math.Max(0, ActualWidth - 4), Math.Max(0, ActualHeight - 33));
 

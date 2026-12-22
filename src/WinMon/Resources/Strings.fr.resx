@@ -1684,6 +1684,9 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="ChartSmallMultiplesHelp" xml:space="preserve"><value>Affichez un graphique aligné pour chaque ressource visible.</value></data>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>Repérez les périodes chargées grâce à des couleurs plus intenses.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>Affichez un graphique CPU par processeur logique (0–100 %).</value></data>
+  <data name="ChartTopProcesses" xml:space="preserve"><value>Principaux processus</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>Affichez les cinq applications les plus actives empilées dans le temps, selon le tri des processus : CPU, mémoire, E/S ou GPU.</value></data>
+  <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>Aucune activité de processus sur cette période</value></data>
   <data name="ChartFocusHelp" xml:space="preserve"><value>Agrandissez une ressource en gardant les autres dans de petits graphiques de contexte.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>Comparez les processus actifs par CPU, mémoire, GPU et E/S. Recherchez, regroupez ou épinglez des processus pour suivre leur activité.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Consultez l’état et les ressources des services Windows, avec leurs processus hôtes et de travail. Démarrez, arrêtez ou redémarrez les services actuels lorsque cela est autorisé.</value></data>

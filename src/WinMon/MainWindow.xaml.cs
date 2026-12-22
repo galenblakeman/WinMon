@@ -356,6 +356,7 @@ public partial class MainWindow
         UpdateChartControls();
         OverallGraph.FocusMetric = _preferences.FocusMetric;
         OverallGraph.TemperatureUnit = _preferences.TemperatureUnit;
+        OverallGraph.TopProcessSort = _preferences.ProcessSort;
         var metrics = Metrics;
         if (!SameLabels(OverallGraph.MetricLabels, metrics))
             OverallGraph.MetricLabels = Array.ConvertAll(metrics, metric => metric.Label);
@@ -381,6 +382,9 @@ public partial class MainWindow
                        (value is { } percent && visible?.IsGap != true
                            ? Strings.Format(Strings.PercentInteger, Math.Round(percent))
                            : Strings.MissingReading)));
+        if (_preferences.ResourceChartType == ResourceChartType.TopProcesses)
+            return Strings.ChartTopProcesses + " · " +
+                   (visible is null ? Strings.Unavailable : OverallGraph.TopProcessesSummary(visible));
         if (_preferences.ResourceChartType == ResourceChartType.Temperature)
             return Strings.DetailTemperature + " · " + (visible is null
                 ? Strings.Unavailable
@@ -662,6 +666,7 @@ public partial class MainWindow
                          (ResourceChartType.SmallMultiples, Strings.ChartSmallMultiples),
                          (ResourceChartType.Heatmap, Strings.ChartHeatmap),
                          (ResourceChartType.LogicalProcessors, Strings.ChartLogicalProcessors),
+                         (ResourceChartType.TopProcesses, Strings.ChartTopProcesses),
                          (ResourceChartType.Temperature, Strings.DetailTemperature)
                      })
             {
