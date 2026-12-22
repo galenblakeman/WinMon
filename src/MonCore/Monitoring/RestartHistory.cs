@@ -389,7 +389,7 @@ public static class RestartHistory
         var shift = checked(targetNewest - newest.MonotonicTimestamp);
         var samples = ShiftNormalSamples(contents.Samples, now, retentionSeconds, shift);
         if (samples.Length == 0 || samples[0].MonotonicTimestamp <= 0) return null;
-        return (samples, liveOffset, contents.Investigation?.Align(samples));
+        return (samples, liveOffset, contents.Investigation?.Rebase(samples));
     }
 
     private static MonitorSample[] ShiftNormalSamples(IReadOnlyList<MonitorSample> samples, DateTimeOffset now,

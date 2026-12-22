@@ -773,7 +773,7 @@ public sealed class MonitorSession(
             else
                 ProcessNetwork = _network.Unavailable(pending.ObservedAt, Stopwatch.Frequency);
             if (ProcessNetwork is { } traffic)
-                ProcessNetwork = AttachNetworkOwners(traffic, pending.Full);
+                ProcessNetwork = AttachNetworkOwners(traffic, pending.Full, _getTimestamp());
         }
         catch (Exception networkError)
         {
@@ -790,11 +790,6 @@ public sealed class MonitorSession(
         return _historyClockOffset == 0 || sample.MonotonicTimestamp <= 0
             ? sample
             : sample with { MonotonicTimestamp = checked(sample.MonotonicTimestamp + _historyClockOffset) };
-    }
-
-    private ProcessNetworkFrame AttachNetworkOwners(ProcessNetworkFrame frame, MonitorSample? full)
-    {
-        return AttachNetworkOwners(frame, full, _getTimestamp());
     }
 
     // Retention uses one timestamp in Stopwatch units; the default path captures it before touching cached state.

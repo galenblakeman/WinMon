@@ -118,7 +118,7 @@ public sealed record ConnectionTrafficTotals(
         var totals = new Dictionary<ProcessLifetimeIdentity, (long, long)>(network.Processes.Count);
         foreach (var reading in network.Processes)
         {
-            var identity = Identity(reading);
+            var identity = reading.Identity;
             baseline.TryGetValue(identity, out var first);
             if (!ValidCounters(reading) || !AtOrAfterBaseline(reading, first))
             {
@@ -140,7 +140,7 @@ public sealed record ConnectionTrafficTotals(
         if (seconds <= 0) return new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
         var baseline = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>(start!.Network!.Processes.Count);
         foreach (var reading in start.Network.Processes)
-            baseline.TryAdd(Identity(reading), reading);
+            baseline.TryAdd(reading.Identity, reading);
         return baseline;
     }
 
@@ -153,11 +153,6 @@ public sealed record ConnectionTrafficTotals(
     {
         return first is null || (ValidCounters(first) && reading.ReceivedBytes >= first.ReceivedBytes &&
                                  reading.SentBytes >= first.SentBytes);
-    }
-
-    private static ProcessLifetimeIdentity Identity(ProcessNetworkReading reading)
-    {
-        return reading.Identity;
     }
 
     public (long Received, long Sent) Sum(IEnumerable<ProcessLifetimeIdentity>? identities = null)

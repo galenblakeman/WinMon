@@ -312,7 +312,6 @@ public sealed class UsageHistory
         private double _cpu;
         private double _io;
         private double? _gpu;
-        private int _lifetimes;
         private int _running;
         private bool _isApp;
         private SampleKey? _lastActive;
@@ -321,7 +320,7 @@ public sealed class UsageHistory
         public void Add(Observation observation, SampleKey sample, bool atEnd, double fraction)
         {
             var owner = observation.Owner;
-            if (_lifetimesSeen.Add(owner.Identity)) _lifetimes++;
+            _lifetimesSeen.Add(owner.Identity);
             if (atEnd) _running++;
             UpdateMetadata(owner);
             _isApp |= owner.IsApp;
@@ -345,8 +344,8 @@ public sealed class UsageHistory
             return new AppUsage(key, key == UsageLedger.OtherAppsKey ? "" : _name,
                 key == UsageLedger.OtherAppsKey ? "" : _imagePath,
                 key == UsageLedger.OtherAppsKey ? "" : _appName,
-                key == UsageLedger.OtherAppsKey ? "" : _publisher, (long)Math.Round(_cpu), _io, _gpu, _lifetimes,
-                _running, _isApp, _lastActive);
+                key == UsageLedger.OtherAppsKey ? "" : _publisher, (long)Math.Round(_cpu), _io, _gpu,
+                _lifetimesSeen.Count, _running, _isApp, _lastActive);
         }
     }
 }

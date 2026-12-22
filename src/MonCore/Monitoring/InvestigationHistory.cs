@@ -131,8 +131,6 @@ public sealed partial class InvestigationHistory
             (capture.Connections, capture.Owners, capture.Network);
     }
 
-    internal InvestigationHistory Align(IReadOnlyList<MonitorSample> samples) => Rebase(samples);
-
     /// <summary>Align a frozen archive to restored resource keys. Ambiguous wall-time matches stay unavailable.</summary>
     public InvestigationHistory Rebase(IReadOnlyList<MonitorSample> samples,
         IReadOnlyDictionary<SampleKey, SampleKey>? originalToNew = null)
