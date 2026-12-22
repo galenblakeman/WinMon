@@ -8,6 +8,7 @@ namespace WinMon.CollectionSetup.Tests;
 public sealed class CollectionDataClearTests
 {
     [Test]
+    [Category("Integration")]
     public void ClearDeletesCommittedAndAbandonedSnapshotsButKeepsOtherFiles()
     {
         var root = Directory.CreateTempSubdirectory("WinMon.CollectionClear-");
@@ -41,6 +42,7 @@ public sealed class CollectionDataClearTests
     }
 
     [Test]
+    [Category("Integration")]
     public void ClearDoesNotDeleteAnythingWhileAWriterHoldsTheLock()
     {
         var root = Directory.CreateTempSubdirectory("WinMon.CollectionClearLock-");
@@ -57,6 +59,7 @@ public sealed class CollectionDataClearTests
     }
 
     [Test]
+    [Category("Integration")]
     public void ClearRejectsUntrustedDataBeforeOpeningTheLockOrDeletingFiles()
     {
         var root = Directory.CreateTempSubdirectory("WinMon.CollectionClearAccess-");
@@ -73,6 +76,7 @@ public sealed class CollectionDataClearTests
     }
 
     [Test]
+    [Category("Integration")]
     public void ClearAbsentDataDoesNotCreateADirectory()
     {
         var root = Directory.CreateTempSubdirectory("WinMon.CollectionClearMissing-");

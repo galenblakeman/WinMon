@@ -46,6 +46,7 @@ public sealed class CollectionInstallTransactionTests
 
     [TestCase(true)]
     [TestCase(false)]
+    [Category("Integration")]
     public async Task InitialInstallRetainsTheNewTreeOnlyAfterAcknowledgment(bool commit)
     {
         using var fixture = new Installation();
@@ -63,6 +64,7 @@ public sealed class CollectionInstallTransactionTests
 
     [TestCase(true)]
     [TestCase(false)]
+    [Category("Integration")]
     public void FailedActivationRestoresPreviouslyProvisionedDataAndService(bool newlyGranted)
     {
         using var fixture = new Installation { StartError = new IOException("startup failed"), NewlyGranted = newlyGranted };

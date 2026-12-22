@@ -89,6 +89,7 @@ public sealed class CollectionDataSecurityTests
 
     [TestCase(false)]
     [TestCase(true)]
+    [Category("Integration")]
     public void DirectoryValidationReadsArchiveFileAccessAndRejectsUnexpectedSubdirectories(bool subdirectory)
     {
         var root = Directory.CreateTempSubdirectory("WinMon.CollectionAcl-");
@@ -128,6 +129,7 @@ public sealed class CollectionDataSecurityTests
     }
 
     [Test]
+    [Category("Integration")]
     public void DirectoryValidationRefreshesMetadataCachedBeforeAclBasedCreation()
     {
         var parent = Directory.CreateTempSubdirectory("WinMon.CollectionFreshAcl-");
