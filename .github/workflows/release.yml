@@ -91,7 +91,7 @@ jobs:
           $archive = Get-ChildItem artifacts/release/*-winget.zip
           Expand-Archive $archive.FullName artifacts/winget
           $manifests = @(Get-ChildItem artifacts/winget -Filter '*.installer.yaml' -Recurse)
-          if ($manifests.Count -ne 2) { throw "Expected desktop and CLI WinGet manifests; found $($manifests.Count)." }
+          if ($manifests.Count -ne 3) { throw "Expected desktop, CLI and MCP WinGet manifests; found $($manifests.Count)." }
           foreach ($manifest in $manifests) {
             winget validate --manifest $manifest.DirectoryName
             if ($LASTEXITCODE -ne 0) { throw "WinGet manifest validation failed: $($manifest.DirectoryName)" }

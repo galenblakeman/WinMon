@@ -25,7 +25,7 @@ The release script checks the product/application manifest versions, runs the co
 - `WinMon-Cli-<version>-Setup-x64.exe`: independent per-user CLI installer targeting `%LOCALAPPDATA%\Programs\WinMon CLI`, with optional owned PATH integration and explicit legacy owned-PATH cleanup. CLI updates are manual.
 - `WinMon-Mcp-<version>-Setup-x64.exe` and `WinMon-Mcp-<version>-win-x64.zip`: independent MCP installer and portable archive. The installer targets `%LOCALAPPDATA%\Programs\WinMon MCP` and offers unchecked registration with installed Codex and Claude Code clients. MCP updates are manual; the ZIP requires manual registration.
 - Both MCP downloads include the plugin manifest, MCP configuration and performance-diagnostics skill under `claude-code-plugin` beside the server. Configure `WINMON_MCP_EXE`; see [MCP setup](../docs/MCP.md). Bundling the plugin does not enable it or register agent clients automatically.
-- `WinMon-<version>-winget.zip`: desktop and CLI WinGet schema 1.12.0 manifests under the community repository's directory structure. Installer hashes are calculated from the final signed installers. The CLI manifest selects its user PATH task for silent installs. This ZIP is retained in Actions artifacts for submission and excluded from GitHub release assets.
+- `WinMon-<version>-winget.zip`: desktop, CLI and MCP WinGet schema 1.12.0 manifests under the community repository's directory structure. Installer hashes are calculated from the final signed installers. The CLI manifest selects its user PATH task for silent installs; the MCP manifest deselects client registration tasks. This ZIP is retained in Actions artifacts for submission and excluded from GitHub release assets.
 - `desktop-update-manifest.json` and `desktop-update-manifest.sig`: emitted only when `-UpdateSigningKeyPath` is supplied. The first is a compact signed record of the desktop portable ZIP and installer name, size and SHA-256; the second is its base64 RSA SHA-256 PKCS#1 v1.5 detached signature. `update-manifest.json` and `update-manifest.sig` are exact copies for legacy desktop discovery. Publish these aliases only alongside compatible companion payloads: the desktop ZIP includes the signed CLI/MCP executables and the installer refreshes existing bundled tools. Never add aliases to an older desktop-only release without rebuilding its payloads and signing their new hashes.
 - `cli-update-manifest.json` / `.sig` and `mcp-update-manifest.json` / `.sig`: emitted with the same signing key for each tool's explicit `update check` / `update install` commands. Each manifest binds only that tool's installer and ZIP; unsigned local packages are not eligible. No tool polls for updates in the background.
 - `SHA256SUMS.txt`: checksums for public release assets, excluding the Actions-only WinGet ZIP.
@@ -92,6 +92,7 @@ Generating manifests does not publish a package to WinGet. First publish the Git
 ```powershell
 winget validate --manifest ./manifests/g/GalenBlakeman/WinMon/4.0.1
 winget validate --manifest ./manifests/g/GalenBlakeman/WinMon/Cli/4.0.1
+winget validate --manifest ./manifests/g/GalenBlakeman/WinMon/Mcp/4.0.1
 ```
 
 Copy each package directory into a fork of [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs) and submit a separate pull request per package. Follow Microsoft's [submission instructions](https://learn.microsoft.com/windows/package-manager/package/repository) and [validation requirements](https://learn.microsoft.com/windows/package-manager/package/winget-validation). Local schema validation does not prove acceptance or a working public download URL. Recheck each downloaded release asset's SHA-256 before submission.
@@ -103,6 +104,8 @@ winget install --id GalenBlakeman.WinMon --exact --source winget
 winget upgrade --id GalenBlakeman.WinMon --exact --source winget
 winget install --id GalenBlakeman.WinMon.Cli --exact --source winget
 winget upgrade --id GalenBlakeman.WinMon.Cli --exact --source winget
+winget install --id GalenBlakeman.WinMon.Mcp --exact --source winget
+winget upgrade --id GalenBlakeman.WinMon.Mcp --exact --source winget
 ```
 
 Every new version requires updated manifests and a new submission. The workflow prepares them but does not automatically submit a PR or publish a release.
