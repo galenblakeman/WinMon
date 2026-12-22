@@ -1,23 +1,58 @@
 name: Package release
 
 on:
+  release:
+    types: [published]
   push:
     tags: ['v*']
   workflow_dispatch:
 
-permissions:
-  contents: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  winget:
+    if: github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease && github.repository == 'galenblakeman/WinMon'
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Recover validated manifests from the tag build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          run=$(gh run list --workflow release.yml --event push --commit "$GITHUB_SHA" --status success --json databaseId,headBranch |
+            jq -r 'first(.[] | select(.headBranch == env.GITHUB_REF_NAME) | .databaseId) // empty')
+          test -n "$run" || { echo "::error::No successful packaging run for this tag"; exit 1; }
+          gh run download "$run" --name winmon-signed-release --dir "$RUNNER_TEMP/signed"
+          unzip -q "$RUNNER_TEMP/signed/WinMon-${GITHUB_REF_NAME#v}-winget.zip" -d "$RUNNER_TEMP/winget"
+      - name: Test WinGet submission logic offline
+        run: node --test .github/scripts/submit-winget.test.mjs
+      - name: Submit packages and check Microsoft validation
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: node .github/scripts/submit-winget.mjs
+
   package:
+    if: github.event_name != 'release'
     environment: release
     runs-on: windows-2025
     timeout-minutes: 40
+    permissions:
+      contents: write
+      id-token: write
     defaults:
       run:
         shell: pwsh

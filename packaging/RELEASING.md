@@ -87,6 +87,14 @@ For service-only native acceptance before a release, the manual `Build signed ne
 
 ## WinGet submission
 
+Before the first automated submission, keep the `galenblakeman/winget-pkgs` fork available. Create a classic personal access token for the `galenblakeman` account with only the `public_repo` scope, an expiration, and no additional scopes. That scope is required to push branches to the public fork and open pull requests against `microsoft/winget-pkgs`, but it also grants write access to the account's other public repositories. In the WinMon repository, open **Settings → Environments → release → Environment secrets**, add it as `WINGET_TOKEN`, and retain the existing trusted-branch/tag and reviewer protections. Do not add it as a repository or organization secret. The workflow checks out the trusted default branch without persisting `GITHUB_TOKEN` credentials, and only the submission step receives the PAT. The token owner must complete Microsoft's CLA if GitHub requests it on the first PR.
+
+Publish the stable draft from the GitHub UI while the successful tag build's artifact is retained. The publication run of **Package release** checks each installer URL and SHA-256 against GitHub's release metadata, then opens separate desktop, CLI and MCP PRs. Drafts, prereleases and manual builds do not submit. The Actions job summary links each PR and reports Microsoft validation for up to ten minutes. A pending result is a warning. Inspect the linked PR for later feedback and moderator approval.
+
+Rerun the publication job to recheck status or retry a partial submission. It retries transient GitHub failures and rate limits, reuses matching PRs, recovers branch or PR creation whose response was interrupted, and skips versions already in the catalog. Resolve closed or failed submissions on the linked PR. If a fork branch differs from the expected submission, inspect it manually; delete that version-specific branch only after confirming it contains no work that should be retained, then rerun the job. The workflow never updates or force-pushes an existing branch.
+
+### Manual fallback
+
 Generating manifests does not publish a package to WinGet. First publish the GitHub release so the versioned installer URL is publicly downloadable. Download the `winmon-signed-release` Actions artifact from the matching workflow run (or use local release output), extract `WinMon-<version>-winget.zip`, and validate its version directory:
 
 ```powershell
@@ -108,4 +116,4 @@ winget install --id GalenBlakeman.WinMon.Mcp --exact --source winget
 winget upgrade --id GalenBlakeman.WinMon.Mcp --exact --source winget
 ```
 
-Every new version requires updated manifests and a new submission. The workflow prepares them but does not automatically submit a PR or publish a release.
+Each new stable version goes through the same publication and submission process. Microsoft controls catalog acceptance and publication.

@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [WinGet submissions](WINGET-SUBMISSIONS.md) describes publication timing and retry behavior.
+
 - [Pop-out Monitor](POP-OUT-MONITOR.md) covers target identity, attributed readings, and the detached history chart.
 
 - [Narrow dashboard](NARROW-DASHBOARD.md) covers the 600-DIP window minimum, Search, process counts, and meter headers.
