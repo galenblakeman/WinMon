@@ -30,7 +30,7 @@ Type a question and get an answer based on your PC’s own readings:
 - *“What process is using port 8080?”*
 - *“Record the next 60 seconds”*
 
-Ask AI can chart your history, find and compare saved incidents, and take you straight to the right spot in History or Processes. Use a free local model (Ollama, LM Studio, Jan, Unsloth Desktop or llama.cpp) or connect OpenAI or Claude. [Try Ask AI](docs/example/README.md#chart-recorded-readings-with-ask-ai) · [Set up Ask AI](docs/APP.md#ask-ai)
+Ask AI can chart your history, correlate CPU, memory, GPU, disk and process identity at one exact retained sample, compare current activity for both monitored disks, identify the selected desktop row, find and compare saved incidents, and take you straight to the right spot in History or Processes. Use a free local model (Ollama, LM Studio, Jan, Unsloth Desktop or llama.cpp) or connect OpenAI or Claude. [Try Ask AI](docs/example/README.md#chart-recorded-readings-with-ask-ai) · [Set up Ask AI](docs/APP.md#ask-ai)
 
 ### See everything in one place
 CPU, memory, disk, network and GPU on one shared timeline, with temperatures where your hardware supports them. Stack the five busiest apps over time to see what caused a spike. Rank apps by what they’re using, see which ones are on the network, follow Windows services, and check what launches at sign-in.
