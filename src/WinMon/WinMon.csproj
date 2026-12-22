@@ -36,6 +36,8 @@
          86 to 52 MiB in a 60 s profile, for about 16 cheap gen0 collections a minute. GCgen0size can only be set
          from the environment; this is the runtimeconfig form, confirmed with GC.GetConfigurationVariables. -->
     <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="6291456" />
+    <!-- Compact the heap when over about 10% of it is gaps. An hour of retained history left 80 to 135 MB of them. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="$(UpdatePublicKeyPath)" LogicalName="WinMon.UpdatePublicKey" Condition="Exists('$(UpdatePublicKeyPath)')" />
