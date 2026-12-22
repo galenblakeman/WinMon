@@ -41,6 +41,7 @@
 
 - [MCP incident investigations](MCP-INCIDENT-INVESTIGATIONS.md) covers saved disk traces, incident comparisons and bounded targeted or background capture.
 - [Local MCP approval](MCP-LOCAL-APPROVAL.md) covers per-call consent for sensitive reads and recording.
+- [MCP live test fixes](MCP-LIVE-TEST-FIXES.md): GPU selection, traffic recording status, start times, UTC output, parallel calls and specific refusal reasons.
 
 - [Volume I/O incident traces](VOLUME-IO-INCIDENTS.md) covers physical disk attribution during automatic incidents.
 
