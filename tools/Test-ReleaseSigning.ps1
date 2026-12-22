@@ -267,7 +267,7 @@ foreach ($line in Get-Content (Join-Path $output 'SHA256SUMS.txt')) {
     if ((Get-FileHash (Join-Path $output $parts[1])).Hash -ine $parts[0]) { throw 'Release checksum does not match final artifact.' }
 }
 Expand-Archive (Join-Path $output 'WinMon-9.8.7-winget.zip') (Join-Path $run 'winget')
-$installerManifest = Get-ChildItem (Join-Path $run 'winget') -Recurse -Filter '*.installer.yaml'
+$installerManifest = Get-ChildItem (Join-Path $run 'winget') -Recurse -Filter 'GalenBlakeman.WinMon.installer.yaml'
 if ((Get-Content $installerManifest.FullName -Raw) -notmatch $installerHash) { throw 'WinGet hash does not match final installer.' }
 $publicKey = [Security.Cryptography.RSA]::Create()
 try {
