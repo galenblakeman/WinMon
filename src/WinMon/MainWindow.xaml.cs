@@ -38,7 +38,6 @@ public partial class MainWindow
     internal readonly bool _diagnosticMode;
     internal readonly PreferenceStore _preferenceStore;
     private readonly MonitorPreferences? _initialPreferences;
-    private readonly ProcessRow _otherRow = new() { Visibility = Visibility.Collapsed };
 
     private Func<ProcessUsage, bool>? _retainPinned;
     internal MonitorPreferences _preferences = new();
@@ -1212,7 +1211,6 @@ public partial class MainWindow
         OverallGraph.UseSeriesPatterns = _preferences.ChartPalette == "Colorblind";
         ApplicationTheme.Apply(light, finish, BackdropActive, highContrast, () => _preferences);
         foreach (var row in Processes.Rows) row.InvalidateVisual();
-        _otherRow.InvalidateVisual();
         OverallGraph.InvalidateVisual();
     }
 
