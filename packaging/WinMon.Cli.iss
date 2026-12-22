@@ -69,18 +69,6 @@ end;
 
 #include "VersionComparison.iss"
 
-function PathContains(const Value, Entry: String): Boolean;
-var Item, Remaining: String; Separator: Integer;
-begin
-  Result := False; Remaining := Value;
-  while Remaining <> '' do begin
-    Separator := Pos(';', Remaining);
-    if Separator = 0 then begin Item := Remaining; Remaining := ''; end
-    else begin Item := Copy(Remaining, 1, Separator - 1); Delete(Remaining, 1, Separator); end;
-    if CompareText(Trim(Item), Entry) = 0 then begin Result := True; Exit; end;
-  end;
-end;
-
 function HasConflictingDirectory(const Directory: String): Boolean;
 begin
   Result := HasReparsePoint(Directory) or ConflictsWithRegisteredProduct(Directory) or FileExists(AddBackslash(Directory) + 'WinMon.exe') or FileExists(AddBackslash(Directory) + 'WinMon.Mcp.exe');
@@ -94,7 +82,7 @@ procedure RemovePath(const ValueName, Directory: String);
 var Current, Owned: String;
 begin
   if not RegQueryStringValue(HKCU, 'Software\WinMon', ValueName, Owned) or (CompareText(Owned, Directory) <> 0) then Exit;
-  if RegQueryStringValue(HKCU, 'Environment', 'Path', Current) and PathContains(Current, Directory) and
+  if RegQueryStringValue(HKCU, 'Environment', 'Path', Current) and (RemovePathEntry(Current, Directory) <> Current) and
     not RegWriteExpandStringValue(HKCU, 'Environment', 'Path', RemovePathEntry(Current, Directory)) then RaiseException('{#CliPathFailed}');
   if not RegDeleteValue(HKCU, 'Software\WinMon', ValueName) then RaiseException('{#CliPathFailed}');
 end;
@@ -103,7 +91,7 @@ procedure AddCliPath;
 var Current, Original, Directory: String;
 begin
   Directory := ExpandConstant('{app}'); if not RegQueryStringValue(HKCU, 'Environment', 'Path', Current) then Current := '';
-  if PathContains(Current, Directory) then Exit;
+  if RemovePathEntry(Current, Directory) <> Current then Exit;
   Original := Current; if Current <> '' then Current := Current + ';';
   if not RegWriteExpandStringValue(HKCU, 'Environment', 'Path', Current + Directory) then RaiseException('{#CliPathFailed}');
   if not RegWriteStringValue(HKCU, 'Software\WinMon', 'CliStandalonePathDirectory', Directory) then begin
