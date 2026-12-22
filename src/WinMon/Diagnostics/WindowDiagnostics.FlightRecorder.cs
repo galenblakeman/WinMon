@@ -229,10 +229,8 @@ internal sealed partial class WindowDiagnostics
                 recorder.Show();
                 await Task.Yield();
                 if (recorder.CrashSummaryGroups.Count != 1 || recorder.Crashes.Items.Count != 1 ||
-                    !recorder.Crashes.Items.Cast<object>().Any(item => string.Equals(
-                        item.GetType().GetProperty("Failure")?.GetValue(item) as string,
-                        Strings.FlightRecorderCrashNotResponding,
-                        StringComparison.Ordinal)))
+                    !recorder.Crashes.Items.Cast<FlightRecorderWindow.CrashRow>().Any(row =>
+                        row.Failure == Strings.FlightRecorderCrashNotResponding))
                     throw new InvalidOperationException(
                         "A hang-only history must show one Not responding crash summary.");
                 await CaptureGalleryWindowAsync(recorder,

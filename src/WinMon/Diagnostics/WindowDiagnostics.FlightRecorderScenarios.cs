@@ -135,10 +135,12 @@ internal sealed partial class WindowDiagnostics
 
     private static void VerifyReopenedIncident(FlightRecorderWindow recorder, DateTimeOffset expectedTimestamp)
     {
-        var contributor = recorder.Processes.Items.Count > 0 ? recorder.Processes.Items[0] : null;
+        var contributor = recorder.Processes.Items.Count > 0
+            ? recorder.Processes.Items[0] as FlightRecorderWindow.ProcessContributor
+            : null;
         if (recorder.Selection?.Timestamp != expectedTimestamp || recorder.Metric.SelectedIndex != 4 ||
             !recorder.Source.Text.Contains("history-roundtrip.wmincident", StringComparison.Ordinal) ||
-            contributor?.GetType().GetProperty("Name")?.GetValue(contributor) as string != "incident-download" ||
+            contributor?.Name != "incident-download" ||
             recorder.ComparisonProcesses.Items.Count == 0 || !recorder.SaveButton.IsEnabled)
             throw new InvalidOperationException(
                 "Saved incidents must reopen at the selected network observation with actual traffic leaders and comparison data.");

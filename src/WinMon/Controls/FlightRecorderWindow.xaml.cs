@@ -1410,7 +1410,7 @@ internal partial class FlightRecorderWindow : Window
         };
     }
 
-    private sealed record ProcessContributor(
+    internal sealed record ProcessContributor(
         ProcessUsage Process,
         string Name,
         int Pid,
@@ -1422,7 +1422,7 @@ internal partial class FlightRecorderWindow : Window
 
     private sealed record EventRow(IncidentEventMapping? Mapping, string Summary, string Message);
 
-    private sealed record CrashRow(
+    internal sealed record CrashRow(
         CrashGroup Group,
         string Application,
         string Failure,
