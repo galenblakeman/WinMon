@@ -308,7 +308,7 @@ internal sealed partial class DiagnosticTools
             .Where(item => application.Length == 0 || item.CrashSignature is null ||
                            item.CrashSignature.Application.Contains(application, StringComparison.OrdinalIgnoreCase))
             .ToArray();
-        var projected = nearby.Select(item => new DiagnosisEvent(source, item.Timestamp.ToUniversalTime(),
+        var projected = nearby.Select(item => new DiagnosisEvent(source, item.Timestamp,
                 SystemDiagnosis.DiagnosisLabel(item.Provider), item.EventId, item.Level.ToString(),
                 item.CrashSignature is { } signature ? SystemDiagnosis.DiagnosisLabel(signature.Application) : null))
             .ToArray();
@@ -357,7 +357,7 @@ internal sealed partial class DiagnosticTools
             : await ReadIncidentContextAsync(symptom, lead.LastTime.ToUniversalTime(), application, null, token);
         var failureCoverage = new CrashCoverageObservation(result.ApplicationCoverage.Status.ToString(),
             result.LimitReached,
-            result.OldestRetainedApplicationEvent?.ToUniversalTime());
+            result.OldestRetainedApplicationEvent);
         diagnosis = diagnosis with
         {
             FailureWindowStartUtc = start, FailureWindowEndUtc = now,

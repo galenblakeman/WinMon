@@ -33,7 +33,7 @@ internal sealed partial class DiagnosticTools
             var entries = groups.Take(limit).Select(CrashGroupObservation.From).ToArray();
             var data = new CrashListResult(days, new CrashCoverageObservation(
                 result.ApplicationCoverage.Status.ToString(), result.LimitReached,
-                result.OldestRetainedApplicationEvent?.ToUniversalTime()), entries);
+                result.OldestRetainedApplicationEvent), entries);
             var status = result.ApplicationCoverage.Status == IncidentEventCoverageStatus.Complete ? "ok" : "partial";
             return Responses.Result(Responses.Envelope(owner, null, data, status, entries.Length, groups.Length > limit,
                     true) with
@@ -81,7 +81,7 @@ internal sealed record CrashGroupObservation(
             CrashGroups.Hex(group.Key.ExceptionCode), CrashGroups.ExceptionName(group.Key.ExceptionCode),
             CrashGroups.Hex(group.Key.Offset),
             group.Count,
-            group.FirstTime.ToUniversalTime(), group.LastTime.ToUniversalTime(), group.Versions.Select(version =>
+            group.FirstTime, group.LastTime, group.Versions.Select(version =>
                     new CrashVersionObservation(
                         Responses.Text(version.ApplicationVersion),
                         version.ModuleVersion is null ? null : Responses.Text(version.ModuleVersion), version.Count))

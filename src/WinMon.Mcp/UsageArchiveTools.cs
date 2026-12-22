@@ -45,10 +45,10 @@ internal sealed partial class DiagnosticTools
             var (apps, truncated) = HeadlessQueries.GetUsage(period.Apps, metric, filter, limit);
             var entries = apps.Select(a => new ArchivedUsageEntry(Responses.Text(a.Name), Responses.Text(a.AppName),
                 a.Name.Length > 512 || a.AppName.Length > 512, a.CpuTicks, a.IoBytes, a.GpuSeconds,
-                a.Lifetimes, a.LastActive?.Timestamp.ToUniversalTime())).ToArray();
+                a.Lifetimes, a.LastActive?.Timestamp)).ToArray();
             var (retainedFirst, retainedLast) = archive.RetainedDates;
-            var data = new ArchivedUsageResult(archive.TimeZoneId, first, last, period.Since.ToUniversalTime(),
-                period.Latest.ToUniversalTime(), retainedFirst, retainedLast, observedSeconds, period.MachineBusyTicks,
+            var data = new ArchivedUsageResult(archive.TimeZoneId, first, last, period.Since,
+                period.Latest, retainedFirst, retainedLast, observedSeconds, period.MachineBusyTicks,
                 period.NotAttributedTicks, false, entries);
             return Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
                 observedSeconds > 0 ? "ok" : "notObserved", "historical", 0, observedSeconds == 0, 0, null,

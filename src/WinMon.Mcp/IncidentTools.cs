@@ -81,7 +81,7 @@ internal sealed partial class DiagnosticTools
                 observations.SelectMany(observation => observation.Owners));
             token.ThrowIfCancellationRequested();
             var events = mapped.Select(row =>
-                new SavedIncidentEvent(row.Event.Timestamp.ToUniversalTime(), Responses.Text(row.Event.Provider),
+                new SavedIncidentEvent(row.Event.Timestamp, Responses.Text(row.Event.Provider),
                     row.Event.EventId,
                     row.Event.Level.ToString(), row.ObservationIndex, row.Approximate,
                     row.LinkedProcess is { } process ? IncidentProcess.From(process) : null)).ToArray();
@@ -165,7 +165,7 @@ internal sealed partial class DiagnosticTools
             .Where(row => row.Value.HasValue).Take(top + 1).ToArray();
         var network = observation.Network;
         var traffic = network is null ? null : ProjectIncidentTraffic(observation, network, top);
-        return new(index, sample.Timestamp.ToUniversalTime(), sample.IntervalSeconds, sample.IsGap,
+        return new(index, sample.Timestamp, sample.IntervalSeconds, sample.IsGap,
             sample.UnavailableProcesses, sample.CompactedProcesses,
             sample.IsGap ? null : CaptureRules.Value(metric, sample),
             SystemMetrics.From(sample), CaptureRules.Value(CaptureMetric.PrimaryDiskLatency, sample),

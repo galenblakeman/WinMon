@@ -243,7 +243,7 @@ internal sealed record SystemDiagnosis(
             return this with { Coverage = [.. Coverage, new(source, "notObserved", 0, 0)] };
 
         const double threshold = DiskLatencyThreshold;
-        var measurement = new DiagnosisMeasurement(source, "diskLatency", "milliseconds", value, time.ToUniversalTime(),
+        var measurement = new DiagnosisMeasurement(source, "diskLatency", "milliseconds", value, time,
             1, value >= threshold ? 1 : 0, threshold, null, Target: DiagnosisLabel(volume));
         var updated = this with
         {
@@ -318,7 +318,7 @@ internal sealed record SystemDiagnosis(
         var timeline = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
         return LimitTimeline(timeline)
-            .Select(sample => new DiagnosisTimelinePoint(source, sample.Timestamp.ToUniversalTime(), sample.IsGap,
+            .Select(sample => new DiagnosisTimelinePoint(source, sample.Timestamp, sample.IsGap,
                 ValidTimelineValue(sample, sample.TotalCpuPercent),
                 ValidTimelineValue(sample, sample.Resources.GetCommitUtilizationPercent()),
                 ValidTimelineValue(sample, sample.Resources.DiskResponseSeconds * 1000),
@@ -339,7 +339,7 @@ internal sealed record SystemDiagnosis(
                 .Where(row => row.Value is { } reading && double.IsFinite(reading) && reading > 0)
                 .OrderByDescending(row => row.Value).FirstOrDefault()
             : default;
-        return new(source, metric, unit, peak.Value, peak.Sample?.Timestamp.ToUniversalTime(), matches.Length,
+        return new(source, metric, unit, peak.Value, peak.Sample?.Timestamp, matches.Length,
             threshold is { } limit ? matches.Count(row => row.Value >= limit) : null, threshold,
             contributor is { Name: { } name, Value: { } amount }
                 ? new(DiagnosisLabel(name), amount, metric == CommitMetric ? "bytes" : unit)

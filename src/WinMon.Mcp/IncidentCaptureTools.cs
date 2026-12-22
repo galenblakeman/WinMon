@@ -115,8 +115,8 @@ internal sealed partial class DiagnosticTools
         incident.Save(filePath, false);
         var observations = incident.Observations;
         return Historical("ok", new RecordedIncidentResult(Path.GetFileName(filePath), incident.Metric.ToString(),
-            observations[0].Sample.Timestamp.ToUniversalTime(), observations[^1].Sample.Timestamp.ToUniversalTime(),
-            observations.Length, observations[incident.SelectedIndex].Sample.Timestamp.ToUniversalTime(),
+            observations[0].Sample.Timestamp, observations[^1].Sample.Timestamp,
+            observations.Length, observations[incident.SelectedIndex].Sample.Timestamp,
             incident.Trigger is not null));
     }
 

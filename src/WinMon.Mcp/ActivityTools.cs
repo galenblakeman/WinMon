@@ -66,7 +66,7 @@ internal sealed partial class DiagnosticTools
         var entries = selected.Apps
             .Select(a => new UsageEntry(Responses.Text(a.Name), Responses.Text(a.AppName),
                 a.Name.Length > 512 || a.AppName.Length > 512,
-                a.CpuTicks, a.IoBytes, a.GpuSeconds, a.Lifetimes, a.Running, a.LastActive?.Timestamp.ToUniversalTime()))
+                a.CpuTicks, a.IoBytes, a.GpuSeconds, a.Lifetimes, a.Running, a.LastActive?.Timestamp))
             .ToArray();
         return Responses.Result(Responses.Envelope(owner, current,
             new UsageResult(selected.SinceUtc, selected.MachineBusyTicks, entries),
@@ -93,7 +93,7 @@ internal sealed partial class DiagnosticTools
         var selected = HeadlessQueries.ReadPerformanceHistory(all, end, seconds, metric, top,
             ProcessIdentityPolicy.Windows, target);
         var points = selected.Points.Select(point => new HistoryPoint(
-            point.Publication.Frame.Full.Timestamp.ToUniversalTime(),
+            point.Publication.Frame.Full.Timestamp,
             point.Publication.Frame.Full.IntervalSeconds, point.Publication.Frame.Full.IsGap,
             point.Publication.Frame.Error?.ToString(), SystemMetrics.From(point.Publication.Frame.Full),
             point.Processes.Select(ProcessMetrics.From).ToArray())).ToArray();

@@ -39,6 +39,55 @@ public sealed class ResponseBudgetCharacterizationTests
         Assert.That(JsonSerializer.Serialize(response, Responses.Json), Is.EqualTo(before));
     }
 
+    [Test]
+    public void EveryNestedTimestampIsWrittenInUtc()
+    {
+        var local = Timestamp.ToOffset(new TimeSpan(5, 30, 0));
+        foreach (var (actual, expected) in Records(local).Zip(Records(Timestamp)))
+        {
+            var text = Responses.Result(Envelope(actual)).StructuredContent!.Value.GetRawText();
+            Assert.That(text, Is.EqualTo(JsonSerializer.Serialize(Envelope(expected), Responses.Json)));
+            Assert.That(text, Does.Contain("2026-11-22T01:02:03").And.Not.Contain("06:32:03"));
+        }
+
+        static object[] Records(DateTimeOffset time)
+        {
+            var sample = new MonitorSample(time, 10, [], 0)
+                { IntervalSeconds = 1, Resources = new ResourceSample { GpuPercent = 5 } };
+            var failure = new IncidentEvent(time, "provider", 1000, IncidentEventLevel.Error, "message",
+                CrashSignature: new CrashSignature(CrashKind.Crash, "app.exe", "1.0", "module.dll", "2.0", 1, 2));
+            var crash = CrashGroupObservation.From(CrashGroups.Build([failure]).Single());
+            var coverage = new CrashCoverageObservation("Complete", false, time);
+            var diagnosis = DiagnosticTools.AddEventContext(
+                    SystemDiagnosis.Analyze("slow", time.AddSeconds(-1), time, [sample], "source", true),
+                    new IncidentEventResult([failure], [], false), "events", "")
+                .WithLiveVolumeProbe("C:", 1, time) with
+                {
+                    CrashCoverage = coverage,
+                    Failures = [new DiagnosisFailure("Crash", null, null, null, null, 1, crash.FirstUtc, crash.LastUtc, [])]
+                };
+            Assert.That(diagnosis.Timeline, Is.Not.Empty);
+            Assert.That(diagnosis.Events, Is.Not.Empty);
+            Assert.That(diagnosis.Measurements.Count(row => row.PeakUtc.HasValue), Is.EqualTo(3));
+            return
+            [
+                new UsageResult(time, 1, [new UsageEntry("app", "app", false, 1, 1, null, 1, 1, time)]),
+                new ArchivedUsageResult("UTC", default, default, time, time, null, null, 1, 1, 0, false,
+                    [new ArchivedUsageEntry("app", "app", false, 1, 1, null, 1, time)]),
+                new HistoryResult(time, time, time, time,
+                    [new HistoryPoint(time, 1, false, null, SystemMetrics.From(sample), [])]),
+                new CrashListResult(1, coverage, [crash]),
+                new RecordedIncidentResult("file", "Cpu", time, time, 1, time, false),
+                new IncidentBundleResult(1, "Cpu", 1, time, time, 0, time, 0,
+                [
+                    new IncidentPoint(0, time, 1, false, 0, 0, 1, SystemMetrics.From(sample), null, null, null, null, [],
+                        false, null, null, null, null, null, null, null)
+                ], [], false, 1, 0, [new SavedIncidentEvent(time, "provider", 1, "Error", 0, false, null)]),
+                diagnosis
+            ];
+        }
+    }
+
     private static IEnumerable<TestCaseData> LargeCases()
     {
         foreach (var shape in Shapes)
