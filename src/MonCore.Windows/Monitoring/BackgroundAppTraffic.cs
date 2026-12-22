@@ -107,13 +107,11 @@ public static class BackgroundAppTraffic
             apps[app.Key] = apps.TryGetValue(app.Key, out var total)
                 ? total with
                 {
-                    ReceivedBytes = Saturating(total.ReceivedBytes, app.ReceivedBytes),
-                    SentBytes = Saturating(total.SentBytes, app.SentBytes)
+                    ReceivedBytes = ConnectionQuery.SaturatingAdd(total.ReceivedBytes, app.ReceivedBytes),
+                    SentBytes = ConnectionQuery.SaturatingAdd(total.SentBytes, app.SentBytes)
                 }
                 : app;
-        return apps.Values.OrderByDescending(app => Saturating(app.ReceivedBytes, app.SentBytes))
+        return apps.Values.OrderByDescending(app => ConnectionQuery.SaturatingAdd(app.ReceivedBytes, app.SentBytes))
             .ThenBy(app => app.Key, StringComparer.Ordinal).ToArray();
     }
-
-    private static long Saturating(long left, long right) => left > long.MaxValue - right ? long.MaxValue : left + right;
 }

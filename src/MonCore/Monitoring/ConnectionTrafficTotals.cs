@@ -167,15 +167,10 @@ public sealed record ConnectionTrafficTotals(
         foreach (var identity in identities?.Distinct() ?? Processes.Keys)
             if (Processes.TryGetValue(identity, out var total))
             {
-                received = Add(received, total.Received);
-                sent = Add(sent, total.Sent);
+                received = ConnectionQuery.SaturatingAdd(received, total.Received);
+                sent = ConnectionQuery.SaturatingAdd(sent, total.Sent);
             }
 
         return (received, sent);
-    }
-
-    private static long Add(long total, long value)
-    {
-        return value > long.MaxValue - total ? long.MaxValue : total + value;
     }
 }

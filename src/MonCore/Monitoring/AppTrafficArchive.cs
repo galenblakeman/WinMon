@@ -88,12 +88,15 @@ public sealed class AppTrafficArchive
             foreach (var app in frozen.Apps)
             {
                 if (!totals.TryGetValue(app.Key, out var total)) total = (app.Name, 0, 0);
-                totals[app.Key] = (app.Name, Add(total.Received, app.ReceivedBytes), Add(total.Sent, app.SentBytes));
+                totals[app.Key] = (app.Name,
+                    ConnectionQuery.SaturatingAdd(total.Received, app.ReceivedBytes),
+                    ConnectionQuery.SaturatingAdd(total.Sent, app.SentBytes));
             }
         }
 
         var apps = totals.Select(pair => new AppTrafficApp(pair.Key, pair.Value.Name, pair.Value.Received, pair.Value.Sent))
-            .OrderByDescending(app => Add(app.ReceivedBytes, app.SentBytes)).ThenBy(app => app.Key, StringComparer.Ordinal)
+            .OrderByDescending(app => ConnectionQuery.SaturatingAdd(app.ReceivedBytes, app.SentBytes))
+            .ThenBy(app => app.Key, StringComparer.Ordinal)
             .ToArray();
         return new AppTrafficPeriod(apps, observed, timeline.Count, incomplete, first, last) { Timeline = timeline };
     }
@@ -156,8 +159,6 @@ public sealed class AppTrafficArchive
     private static string Truncate(string? value, int length) =>
         value is null ? "" : value.Length <= length ? value : value[..length];
 
-    private static long Add(long left, long right) => left > long.MaxValue - right ? long.MaxValue : left + right;
-
     private sealed class OpenHour(IEqualityComparer<string> keys)
     {
         private readonly Dictionary<string, (string Name, long Received, long Sent)> _apps = new(keys);
@@ -170,14 +171,14 @@ public sealed class AppTrafficArchive
         {
             if (!_apps.ContainsKey(key) && _apps.Count >= MaximumOpenApps) (key, name) = (OtherAppsKey, "");
             if (!_apps.TryGetValue(key, out var total)) total = (name, 0, 0);
-            _apps[key] = (total.Name.Length > 0 ? total.Name : name, AppTrafficArchive.Add(total.Received, received),
-                AppTrafficArchive.Add(total.Sent, sent));
+            _apps[key] = (total.Name.Length > 0 ? total.Name : name, ConnectionQuery.SaturatingAdd(total.Received, received),
+                ConnectionQuery.SaturatingAdd(total.Sent, sent));
         }
 
         internal AppTrafficHour Freeze(DateTimeOffset start)
         {
             var ranked = _apps.Where(pair => pair.Key != OtherAppsKey)
-                .OrderByDescending(pair => AppTrafficArchive.Add(pair.Value.Received, pair.Value.Sent))
+                .OrderByDescending(pair => ConnectionQuery.SaturatingAdd(pair.Value.Received, pair.Value.Sent))
                 .ThenBy(pair => pair.Key, StringComparer.Ordinal).ToArray();
             var kept = ranked.Take(AppsPerHour)
                 .Select(pair => new AppTrafficApp(pair.Key, pair.Value.Name, pair.Value.Received, pair.Value.Sent));
@@ -185,8 +186,8 @@ public sealed class AppTrafficArchive
             if (_apps.TryGetValue(OtherAppsKey, out var other)) (otherReceived, otherSent) = (other.Received, other.Sent);
             foreach (var pair in ranked.Skip(AppsPerHour))
             {
-                otherReceived = AppTrafficArchive.Add(otherReceived, pair.Value.Received);
-                otherSent = AppTrafficArchive.Add(otherSent, pair.Value.Sent);
+                otherReceived = ConnectionQuery.SaturatingAdd(otherReceived, pair.Value.Received);
+                otherSent = ConnectionQuery.SaturatingAdd(otherSent, pair.Value.Sent);
             }
 
             var apps = (otherReceived | otherSent) == 0

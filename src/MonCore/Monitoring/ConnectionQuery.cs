@@ -429,7 +429,7 @@ public static class ConnectionQuery
         return rate is null || (double.IsFinite(rate.Value) && rate.Value >= 0);
     }
 
-    private static long SaturatingAdd(long total, long value)
+    internal static long SaturatingAdd(long total, long value)
     {
         return value > long.MaxValue - total ? long.MaxValue : total + value;
     }
