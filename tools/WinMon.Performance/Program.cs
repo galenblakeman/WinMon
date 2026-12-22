@@ -41,6 +41,7 @@ internal static partial class Program
         SkipStartup();
         var performanceEnabled = args.Contains("--with-performance-recording");
         var nativeOption = Array.IndexOf(args, "--native-sampling-seconds");
+        var warmupOption = Array.IndexOf(args, "--native-warmup-seconds");
         if (performanceEnabled && !args.Contains("--live-only") && nativeOption < 0)
             throw new ArgumentException("--with-performance-recording requires --live-only or --native-sampling-seconds.");
         var anchor = DateTimeOffset.Parse("2026-10-19T12:00:00Z");
@@ -109,6 +110,7 @@ internal static partial class Program
             try
             {
                 MeasureNativeSampling(window, recorder, args[0], int.Parse(args[nativeOption + 1], CultureInfo.InvariantCulture),
+                    warmupOption < 0 ? 0 : int.Parse(args[warmupOption + 1], CultureInfo.InvariantCulture),
                     performanceEnabled, args.Contains("--native-ui-stall"), args.Contains("--native-minimized"));
             }
             finally

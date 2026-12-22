@@ -1,5 +1,16 @@
 # WinMon performance history
 
+## Native benchmark without polling (December 21, 2026)
+
+`--native-sampling-seconds` used to flush the dispatcher every 15 ms, which cost about 12 ms/s that no user pays. It now runs a normal message loop, accepts `--native-warmup-seconds`, and reports CPU per second, allocation, collections and private bytes. Medians of four 120-second runs, after 70 seconds of warm-up:
+
+| Scenario | CPU ms/s | Allocated KiB/s | Gen0 per 120 s | Private MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Minimized | 13.4 | 131 | 1 | 81 |
+| Visible, default tab | 21.4 | 454 | 1 | 109 |
+
+Native results from before this change include the polling and are not comparable. The process and thread snapshot, the floor for 1 Hz sampling, is 6–7 ms/s of these figures on this machine.
+
 ## Top processes chart (December 21, 2026)
 
 `tools/WinMon.Performance` compared `e7ffa4a7` with the Top processes branch, alternating three Release runs of each on the same machine and taking the median of the per-run medians. The change touches existing views only through one property set and one chart-type check per refresh. Every existing scenario matched or beat the baseline within run-to-run noise, and every pixel hash matched.
