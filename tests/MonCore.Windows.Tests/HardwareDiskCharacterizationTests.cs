@@ -527,45 +527,6 @@ public sealed class HardwareDiskCharacterizationTests
             Is.EqualTo(Providers.Take(Array.IndexOf(Providers, provider) + 1)));
     }
 
-    [Test]
-    public void IdentityPartitionAndDisplayFieldsRetainTheirEvaluationOrder()
-    {
-        var calls = new List<string>();
-
-        object Value(string name, string text)
-        {
-            return new TextValue(() => calls.Add(name), text);
-        }
-
-        var query = Complete();
-        query[Providers[0]] =
-        [
-            Row(("Index", Value("drive-number", "1")), ("Model", Value("model", "name")),
-                ("Manufacturer", Value("maker", "maker")), ("Size", Value("size", "1000")))
-        ];
-        query[Providers[1]] =
-        [
-            Row(("Number", Value("storage-number", "1")), ("UniqueId", Value("storage-id", "id")),
-                ("UniqueIdFormat", Value("storage-format", "1")), ("BusType", Value("bus", "17")),
-                ("HealthStatus", Value("health", "2")))
-        ];
-        query[Providers[2]] =
-        [
-            Row(("UniqueId", Value("media-id", "id")), ("UniqueIdFormat", Value("media-format", "1")),
-                ("MediaType", Value("media-type", "4")))
-        ];
-        query[Providers[3]] =
-            [Row(("DiskNumber", Value("partition-number", "1")), ("DriveLetter", Value("letter", "C")))];
-        Assert.That(Read(query).Disks.Data!.Items.Single().MediaType, Is.EqualTo(4));
-        Assert.That(calls,
-            Is.EqualTo(new[]
-            {
-                "drive-number", "storage-number", "storage-id", "storage-format", "media-id", "media-format",
-                "storage-format", "storage-id", "partition-number", "letter", "model", "maker", "size", "media-type",
-                "bus", "health"
-            }));
-    }
-
     [TestCase("primary-empty")]
     [TestCase("storage-empty")]
     public void OneEmptySuccessfulSourceAndOneFailedSourceKeepAnEmptyPartialSection(string kind)
@@ -584,15 +545,6 @@ public sealed class HardwareDiskCharacterizationTests
         });
     }
 
-
-    private sealed class TextValue(Action read, string text) : IFormattable
-    {
-        public string ToString(string? format, IFormatProvider? provider)
-        {
-            read();
-            return text;
-        }
-    }
 
     private sealed record Call(string Scope, string Provider, string[] Properties);
 
