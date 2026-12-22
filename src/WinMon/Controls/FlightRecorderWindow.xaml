@@ -288,7 +288,7 @@
                       AutomationProperties.Name="{Binding [FlightRecorderCrashes], Source={x:Static r:Strings.Text}}">
                 <ListView.ItemContainerStyle>
                     <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
-                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Summary}"/>
                     </Style>
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>

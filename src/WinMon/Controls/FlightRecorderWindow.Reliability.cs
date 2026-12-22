@@ -130,11 +130,7 @@ internal partial class FlightRecorderWindow
             return new ReliabilityRow(entry.Kind, kind + " · " + Strings.ReliabilityUnknownApp, time, "");
         var detail = signature.ApplicationVersion;
         if (signature.Module is { } module)
-        {
-            var named = CrashExceptionText.Name(signature.ExceptionCode);
-            var code = CrashGroups.Hex(signature.ExceptionCode) + (named is null ? "" : $" ({named})");
-            detail = string.Join(" · ", detail, module, code);
-        }
+            detail = string.Join(" · ", detail, module, ExceptionText(signature.ExceptionCode));
 
         return new ReliabilityRow(entry.Kind, kind + " · " + signature.Application, time, detail);
     }

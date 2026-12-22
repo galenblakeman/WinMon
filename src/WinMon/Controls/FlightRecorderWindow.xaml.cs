@@ -1260,7 +1260,7 @@ internal partial class FlightRecorderWindow : Window
                 ? Strings.Format(Strings.FlightRecorderCrashDetail, group.LastTime.ToLocalTime())
                 : Strings.Format(Strings.FlightRecorderCrashDetails, group.Count, group.LastTime.ToLocalTime());
             var summary = string.Join(" · ", group.Key.Application, failure, details);
-            return new CrashRow(group, group.Key.Application, failure, details, summary, summary,
+            return new CrashRow(group, group.Key.Application, failure, details, summary,
                 Strings.Format(Strings.FlightRecorderCrashCompactDetails, group.Count, group.LastTime.ToLocalTime()));
         }).ToArray();
         _updatingCrashes = true;
@@ -1282,12 +1282,14 @@ internal partial class FlightRecorderWindow : Window
     private static string CrashFailure(CrashGroup group)
     {
         if (group.Key.Kind == CrashKind.Hang) return Strings.FlightRecorderCrashNotResponding;
-        var code = group.Key.ExceptionCode is { } exception
-            ? "0x" + exception.ToString("X8", CultureInfo.InvariantCulture)
-            : "";
-        var named = CrashExceptionText.Name(group.Key.ExceptionCode);
-        var exceptionText = named is null ? code : code + " (" + named + ")";
-        return string.Join(" · ", new[] { group.Key.Module, exceptionText }.Where(text => !string.IsNullOrEmpty(text)));
+        return string.Join(" · ", new[] { group.Key.Module, ExceptionText(group.Key.ExceptionCode) }
+            .Where(text => !string.IsNullOrEmpty(text)));
+    }
+
+    private static string ExceptionText(uint? code)
+    {
+        var named = CrashExceptionText.Name(code);
+        return CrashGroups.Hex(code) + (named is null ? "" : $" ({named})");
     }
 
     private void OnCrashSelected(object sender, SelectionChangedEventArgs e)
@@ -1426,6 +1428,5 @@ internal partial class FlightRecorderWindow : Window
         string Failure,
         string Details,
         string Summary,
-        string AccessibleName,
         string CountText);
 }
