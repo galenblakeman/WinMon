@@ -308,4 +308,31 @@ public sealed class PreferencesApplyCharacterizationTests
         });
     }
 
+    [Test]
+    public void NullDiagnosticResultRetainsTheStoreArgumentExceptionAndCurrentState()
+    {
+        TestDispatcher.Run(async () =>
+        {
+            var window = Window();
+            var before = window.Preferences;
+            ArgumentNullException? observed = null;
+            try
+            {
+                await window.ApplyPreferencesAsync(null!);
+            }
+            catch (ArgumentNullException ex)
+            {
+                observed = ex;
+            }
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(observed, Is.Not.Null);
+                Assert.That(observed!.ParamName, Is.EqualTo("preferences"));
+                Assert.That(window.Preferences, Is.SameAs(before));
+                Assert.That(Directory.GetFileSystemEntries(_directory), Is.Empty);
+            });
+        });
+    }
+
 }
