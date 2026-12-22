@@ -8,7 +8,7 @@ The full-view chart can show *that* CPU spiked but not *which app* caused it. **
 - **What it ranks:** the Processes sort, as the process sparklines do: CPU, memory, I/O or GPU. Thread and handle counts do not stack meaningfully, so those sorts use CPU. The chart has no resource choices, so the resource gear is hidden, as it is for Logical processors.
 - **Grouping:** processes are always grouped by executable (`ProcessRanking.GroupKey`) with the Processes rules: CPU and I/O add up, GPU takes the busiest member, and memory sums private bytes, because shared pages make working sets overlap. A chart of individual browser processes would be unreadable.
 - **Ranking and colors:** the five groups with the largest totals across the visible window get bands, colored with the first five chart palette resource colors so custom palettes and colorblind line patterns apply. A group keeps its color slot while it stays in the top five, and a newcomer takes the slot that was freed, so colors follow the app rather than its rank. Every other active group stacks into one **Other processes (N)** band.
-- **Scale:** the stacked peak rounds up to 1, 2, 2.5 or 5 × 10ⁿ, capped at 100% for CPU.
+- **Scale:** the tallest drawn column in the visible window rounds up to 1, 1.2, 1.6, 2, 2.4, 3.2, 4, 6 or 8 × 10ⁿ, capped at 100% for CPU. It first used the raw one-second peak with 1, 2, 2.5 and 5 steps, which left much of the plot empty on long ranges.
 - **Data:** no new collection. Each in-memory `MonitorSample` already holds its compacted process list. Compaction drops processes with no CPU, I/O or GPU activity, which count as zero, but keeps only the 50 largest working sets, so memory's Other band can read low.
 
 ## Requirements and verification

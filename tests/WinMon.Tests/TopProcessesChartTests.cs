@@ -121,18 +121,38 @@ public sealed class TopProcessesChartTests
         });
     }
 
-    [TestCase(0.3, ProcessSort.Cpu, 0.5)]
-    [TestCase(37, ProcessSort.Cpu, 50)]
+    [TestCase(0.3, ProcessSort.Cpu, 0.32)]
+    [TestCase(37, ProcessSort.Cpu, 40)]
     [TestCase(100, ProcessSort.Cpu, 100)]
     [TestCase(180, ProcessSort.Cpu, 100)]
     [TestCase(180, ProcessSort.Gpu, 200)]
-    [TestCase(22, ProcessSort.Gpu, 25)]
-    [TestCase(3_200_000_000d, ProcessSort.Memory, 5_000_000_000d)]
+    [TestCase(22, ProcessSort.Gpu, 24)]
+    [TestCase(3_300_000_000d, ProcessSort.Memory, 4_000_000_000d)]
     [TestCase(0, ProcessSort.Io, 1_000_000)]
     [TestCase(0, ProcessSort.Cpu, 1)]
     public void ScaleRoundsTheStackedPeakUp(double peak, ProcessSort sort, double expected)
     {
         Assert.That(CpuGraph.TopScale(peak, sort), Is.EqualTo(expected).Within(1e-9));
+    }
+
+    [Test]
+    public void ScaleFollowsTheDrawnHeightsInTheVisibleWindow()
+    {
+        var graph = Graph();
+        var samples = Steady(1, 3600, Process(4, "steady.exe", 2));
+        samples[1800] = Sample(1801, Process(4, "steady.exe", 90));
+
+        Render(graph, samples, 3600);
+        var hour = graph.TopProcessScale;
+        var plot = graph.PlotBounds;
+        Render(graph, samples);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hour, Is.GreaterThan(2).And.LessThanOrEqualTo(20), "The spike is averaged into its column.");
+            Assert.That(graph.TopProcessScale, Is.EqualTo(2), "The spike is outside the last minute.");
+            Assert.That(graph.PlotBounds, Is.EqualTo(plot), "The plot does not move when the scale changes.");
+        });
     }
 
     [Test]

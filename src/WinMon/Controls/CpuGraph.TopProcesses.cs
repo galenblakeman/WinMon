@@ -128,7 +128,6 @@ public sealed partial class CpuGraph
     {
         if (_groupTotals.Length < _groupNames.Count) Array.Resize(ref _groupTotals, _groupNames.Count * 2);
         Array.Clear(_groupTotals);
-        var peak = 0d;
         for (var index = _firstVisible; index < _samples.Count; index++)
         {
             var sample = _samples[index];
@@ -136,14 +135,7 @@ public sealed partial class CpuGraph
             var groups = Groups(sample);
             // Groups() may add names, so grow before indexing.
             if (_groupTotals.Length < _groupNames.Count) Array.Resize(ref _groupTotals, _groupNames.Count * 2);
-            var stacked = 0d;
-            for (var i = 0; i < groups.Ids.Length; i++)
-            {
-                _groupTotals[groups.Ids[i]] += groups.Values[i];
-                stacked += groups.Values[i];
-            }
-
-            peak = Math.Max(peak, stacked);
+            for (var i = 0; i < groups.Ids.Length; i++) _groupTotals[groups.Ids[i]] += groups.Values[i];
         }
 
         Span<int> top = stackalloc int[TopProcessCount];
@@ -174,15 +166,20 @@ public sealed partial class CpuGraph
         foreach (var id in _topSlots)
             if (id >= 0)
                 _otherGroups--;
-        _topScale = TopScale(peak, TopSort);
     }
 
-    /// <summary>A round upper bound: 1, 2, 2.5 or 5 times a power of ten, at most 100% for CPU.</summary>
+    /// <summary>The axis maximum of the last render.</summary>
+    internal double TopProcessScale => _topScale;
+
+    // Close steps keep the plot filled, and each divides into four short tick labels.
+    private static readonly double[] TopScaleSteps = [1, 1.2, 1.6, 2, 2.4, 3.2, 4, 6, 8, 10];
+
+    /// <summary>The next <see cref="TopScaleSteps" /> multiple of a power of ten, at most 100% for CPU.</summary>
     internal static double TopScale(double peak, ProcessSort sort)
     {
         if (peak <= 0 || !double.IsFinite(peak)) return sort is ProcessSort.Memory or ProcessSort.Io ? 1_000_000 : 1;
         var magnitude = Math.Pow(10, Math.Floor(Math.Log10(peak)));
-        var scale = new[] { 1, 2, 2.5, 5, 10 }.Select(step => step * magnitude).First(value => value >= peak);
+        var scale = TopScaleSteps.Select(step => step * magnitude).First(value => value >= peak);
         return sort == ProcessSort.Cpu ? Math.Min(scale, 100) : scale;
     }
 
@@ -219,7 +216,9 @@ public sealed partial class CpuGraph
 
     private Rect TopProcessesPlot()
     {
-        var left = Math.Ceiling(Math.Max(LabelWidth(TopAxisText(_topScale)), LabelWidth(TopAxisText(0))) + 12);
+        // Sized for the widest tick, not the current scale: the scale comes from columns laid out in this plot.
+        var widest = TopSort is ProcessSort.Memory or ProcessSort.Io ? 1000.5 * 1024 * 1024 : 99.5;
+        var left = Math.Ceiling(LabelWidth(TopAxisText(widest)) + 12);
         var top = TopLegend(null, Brushes.Transparent, Brushes.Transparent) == 2 ? 46 : 28;
         return new Rect(left, top, Math.Max(0, ActualWidth - left - 6), Math.Max(0, ActualHeight - top - 25));
     }
@@ -260,6 +259,13 @@ public sealed partial class CpuGraph
 
     private void DrawTopProcesses(DrawingContext dc, Rect plot, Brush accent, Brush line, Brush muted)
     {
+        BuildTopColumns(plot);
+        // Scale to the averaged heights drawn; a one-second peak would leave long ranges mostly empty.
+        var peak = 0d;
+        for (var top = TopProcessCount + 1; top < _topStacks.Count; top += TopProcessCount + 2)
+            peak = Math.Max(peak, _topStacks[top]);
+        _topScale = TopScale(peak, TopSort);
+
         dc.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
         for (var i = 0; i <= 4; i++)
         {
@@ -279,7 +285,6 @@ public sealed partial class CpuGraph
         else
         {
             dc.PushClip(new RectangleGeometry(plot));
-            BuildTopColumns(plot);
             for (var layer = 0; layer <= TopProcessCount; layer++)
             {
                 if (layer < TopProcessCount && _topSlots[layer] < 0) continue;
