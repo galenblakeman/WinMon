@@ -66,7 +66,7 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     private bool _hasCollectedAllProcesses;
 
     internal EtwNetworkCollector(IReadOnlyCollection<string> allowedSids) : this(allowedSids,
-        NativeProcessOwners.Instance)
+        ProcessOwnerProbe.Instance)
     {
     }
 
@@ -672,21 +672,6 @@ internal sealed class EtwNetworkCollector : INetworkCollector
     {
         ProcessCreationStatus ReadCreation(int processId, out long creationTicks);
         bool TryRead(int processId, out ProcessOwner owner);
-    }
-
-    private sealed class NativeProcessOwners : IProcessOwnerProbe
-    {
-        internal static NativeProcessOwners Instance { get; } = new();
-
-        public ProcessCreationStatus ReadCreation(int processId, out long creationTicks)
-        {
-            return ProcessOwnerProbe.ReadCreation(processId, out creationTicks);
-        }
-
-        public bool TryRead(int processId, out ProcessOwner owner)
-        {
-            return ProcessOwnerProbe.TryRead(processId, out owner);
-        }
     }
 
     internal enum CollectorEventKind

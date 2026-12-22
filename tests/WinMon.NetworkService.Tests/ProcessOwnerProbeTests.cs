@@ -12,7 +12,7 @@ public sealed class ProcessOwnerProbeTests
     {
         using var process = Process.GetCurrentProcess();
 
-        var read = ProcessOwnerProbe.TryRead(process.Id, out var owner);
+        var read = ProcessOwnerProbe.Instance.TryRead(process.Id, out var owner);
 
         Assert.Multiple(() =>
         {
@@ -20,7 +20,7 @@ public sealed class ProcessOwnerProbeTests
             Assert.That(owner.ProcessId, Is.EqualTo(process.Id));
             Assert.That(owner.CreationTicks, Is.EqualTo(process.StartTime.ToUniversalTime().ToFileTimeUtc()));
             Assert.That(owner.Sid, Is.Not.Empty);
-            Assert.That(ProcessOwnerProbe.ReadCreation(process.Id, out var created),
+            Assert.That(ProcessOwnerProbe.Instance.ReadCreation(process.Id, out var created),
                 Is.EqualTo(ProcessCreationStatus.Running));
             Assert.That(created, Is.EqualTo(owner.CreationTicks));
         });
@@ -29,7 +29,7 @@ public sealed class ProcessOwnerProbeTests
     [Test]
     public void TryRead_RejectsInvalidPid()
     {
-        Assert.That(ProcessOwnerProbe.TryRead(-1, out _), Is.False);
+        Assert.That(ProcessOwnerProbe.Instance.TryRead(-1, out _), Is.False);
     }
 
     [Test]

@@ -7,13 +7,15 @@ using Microsoft.Win32.SafeHandles;
 namespace WinMon.NetworkService;
 
 /// <summary>Reads the process token and lifetime together, so a reused PID cannot inherit another owner's traffic.</summary>
-internal static class ProcessOwnerProbe
+internal sealed class ProcessOwnerProbe : EtwNetworkCollector.IProcessOwnerProbe
 {
+    internal static ProcessOwnerProbe Instance { get; } = new();
+
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private const uint TokenQuery = 0x0008;
     private const int ErrorInvalidParameter = 87;
 
-    internal static ProcessCreationStatus ReadCreation(int processId, out long creationTicks)
+    public ProcessCreationStatus ReadCreation(int processId, out long creationTicks)
     {
         creationTicks = 0;
         if (processId <= 0) return ProcessCreationStatus.Gone;
@@ -27,7 +29,7 @@ internal static class ProcessOwnerProbe
         return exit == 0 ? ProcessCreationStatus.Running : ProcessCreationStatus.Gone;
     }
 
-    internal static bool TryRead(int processId, out ProcessOwner owner)
+    public bool TryRead(int processId, out ProcessOwner owner)
     {
         owner = default!;
         if (processId <= 0) return false;
