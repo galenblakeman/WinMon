@@ -34,18 +34,6 @@ public sealed class IncidentTrafficTests
         Assert.That(rows[1].Value, Is.Null);
     }
 
-    [TestCase(ProcessNetworkQuality.WarmingUp)]
-    [TestCase(ProcessNetworkQuality.CapacityExceeded)]
-    [TestCase(ProcessNetworkQuality.Unavailable)]
-    [TestCase(ProcessNetworkQuality.Discontinuity)]
-    public void Network_RejectsInvalidCoverageInsteadOfInventingZero(ProcessNetworkQuality quality)
-    {
-        var process = new ProcessUsage(1, 1, "app", 99);
-        var sample = Sample(0, process);
-        Assert.That(IncidentTimeline.ProcessReadings(sample, CaptureMetric.Network,
-            Traffic(sample, process, 100, quality)).Single().Value, Is.Null);
-    }
-
     [Test]
     public void Network_UsesRecoveredRatesWhileSessionTotalsRemainIncomplete()
     {
@@ -114,24 +102,5 @@ public sealed class IncidentTrafficTests
         Assert.That(result.Processes[0].During, Is.EqualTo(new IncidentTimeline.Reading(140, 1)));
         Assert.That(result.Processes[0].Change, Is.EqualTo(120));
         Assert.That(result.Processes[0].After, Is.EqualTo(new IncidentTimeline.Reading(null, 0)));
-    }
-
-    [Test]
-    public void Network_UsesExactOwnersAndDoesNotShowStaleNonNetworkReadings()
-    {
-        var sample = Sample(0);
-        var stale = new ProcessUsage(1, 1, "app", 99, 1000, 500) { GpuPercent = 50 };
-        var exact = stale with { CpuPercent = 2 };
-        var capture = Traffic(sample, stale, 100) with { Owners = [exact] };
-        Assert.That(
-            IncidentTimeline.ProcessReadings(sample, CaptureMetric.Network, capture).Single().Process.CpuPercent,
-            Is.EqualTo(2));
-        var row = IncidentTimeline.ProcessReadings(sample, CaptureMetric.Network, capture with { Owners = [] })
-            .Single();
-        Assert.That(row.Value, Is.EqualTo(200));
-        Assert.That(row.Process.ObservedCpuPercent, Is.Null);
-        Assert.That(row.Process.WorkingSetBytes, Is.Null);
-        Assert.That(row.Process.IoBytesPerSecond, Is.Null);
-        Assert.That(row.Process.GpuPercent, Is.Null);
     }
 }

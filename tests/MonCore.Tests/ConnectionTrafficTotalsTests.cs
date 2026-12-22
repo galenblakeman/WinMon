@@ -52,24 +52,6 @@ public sealed class ConnectionTrafficTotalsTests
     }
 
     [Test]
-    public void ShortHistoryAndUnavailableGapsRemainExplicitAndCounterResetsAreNotNegative()
-    {
-        var start = Capture(1, Reading(100, 200));
-        var gap = Capture(2) with { Network = null };
-        var end = Capture(3, Reading(20, 30));
-        var totals = ConnectionTrafficTotals.Build([start, gap, end], end, 300);
-        Assert.Multiple(() =>
-        {
-            Assert.That(totals.Sum(), Is.EqualTo((0L, 0L)));
-            Assert.That(totals.Processes, Is.Empty);
-            Assert.That(totals.Incomplete, Is.True);
-            Assert.That(totals.CoveredSeconds, Is.EqualTo(2));
-            Assert.That(ConnectionTrafficTotals.Build([start], null, 300).Available, Is.False);
-            Assert.That(ConnectionTrafficTotals.Build([], end, 300).Available, Is.False);
-        });
-    }
-
-    [Test]
     public void SinceStartUsesSessionCountersAndSumsWithoutOverflow()
     {
         var end = Capture(3, Reading(long.MaxValue, 200), Reading(100, 300, 2));

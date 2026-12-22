@@ -154,6 +154,7 @@ public sealed class ConnectionCsvCharacterizationTests
     [TestCase(1, "false,false")]
     [TestCase(2, "true,false")]
     [TestCase(3, "false,true")]
+    [TestCase(4, "true,true")]
     public void EmptyOrUnavailableFramesWriteOnePlaceholderWithoutReadingOwners(int kind, string availability)
     {
         NetworkConnectionsFrame? frame = kind switch
@@ -161,7 +162,8 @@ public sealed class ConnectionCsvCharacterizationTests
             0 => null,
             1 => new(null!, new(false, 5), new(false, 50)),
             2 => new([], new(true), new(false, 5)),
-            _ => new([], new(false, 5), new(true))
+            3 => new([], new(false, 5), new(true)),
+            _ => new([], new(true), new(true))
         };
         Write(new ConnectionCapture(Sample, frame, null!, null));
 
