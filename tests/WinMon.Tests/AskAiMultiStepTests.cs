@@ -181,7 +181,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         var window = ui.Window;
         var panel = OpenApprovalPanel(window);
         window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
-        // The second read has no supported period, so its clarification goes to the model.
+        // The second read asks for the last hour's traffic from background collection, which the diagnostic window skips.
         using var provider = new ScriptedProvider(AiProvider.OpenAi,
             Reads(LiveRead), Reads("""{"scope":"network_traffic","metric":"network_total"}"""), Says(""))
             { FinalStatus = rateLimited ? HttpStatusCode.TooManyRequests : HttpStatusCode.OK };
@@ -191,7 +191,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         Assert.That(provider.Payloads, Has.Count.EqualTo(3));
         var last = JsonSerializer.Deserialize<JsonElement>(provider.Payloads[^1]).GetProperty("messages").EnumerateArray().Last();
-        Assert.That(last.GetProperty("content").GetString(), Is.EqualTo(Strings.AiClarifyNetworkRange));
+        Assert.That(last.GetProperty("content").GetString(), Is.EqualTo(Strings.AiBackgroundTrafficNone));
         var reply = panel.Lines[^1];
         Assert.That(reply.Text, Is.EqualTo(Strings.Format(Strings.AiReadingsWithoutAnalysis, Strings.AiDataUsed)));
         Assert.That(reply.WinMonData, Does.Contain("47.3%"));
