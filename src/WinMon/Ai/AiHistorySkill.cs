@@ -62,12 +62,7 @@ internal static class AiHistorySkill
         var start = center - Radius;
         var requestedEnd = center + Radius;
         var end = requestedEnd <= now ? requestedEnd : now;
-        if (peakMetric is AiSkillMetric.CpuTemperature or AiSkillMetric.GpuTemperature or
-            AiSkillMetric.DiskLatency or AiSkillMetric.SecondaryDiskLatency or AiSkillMetric.Paging or
-            AiSkillMetric.Commit or AiSkillMetric.Gpu or AiSkillMetric.PrimaryDiskTemperature or
-            AiSkillMetric.SecondaryDiskTemperature or AiSkillMetric.CpuPerformanceLimited or AiSkillMetric.GpuThermalLimited or
-            AiSkillMetric.NetworkReceive or AiSkillMetric.NetworkSend or AiSkillMetric.DiskRead or AiSkillMetric.DiskWrite or
-            AiSkillMetric.SecondaryDiskRead or AiSkillMetric.SecondaryDiskWrite)
+        if (peakMetric is not (AiSkillMetric.Cpu or AiSkillMetric.Memory or AiSkillMetric.Io or AiSkillMetric.SecondaryIo))
             return await CaptureRollingPeaksAsync(start, end, zone, samples, trends, peakMetric,
                 token, readBackgroundSamples, readBackgroundTrends, addChart: addChart, addLead: addLead).ConfigureAwait(false);
 
@@ -75,16 +70,16 @@ internal static class AiHistorySkill
 
         var heading = Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(requestedEnd, zone));
         var recent = DescribeRecent(samples, start, center, end, metrics, zone, chart: addChart is not null);
-        if (recent is { CoversTime: true }) return FormatContext(recent);
+        if (recent is { CoversTime: true }) return FormatContext(recent, heading, addChart, addLead);
         var desktopTrends = DescribeTrends(trends, start, center, end, metrics, zone, chart: addChart is not null);
-        if (desktopTrends is { CoversTime: true }) return FormatContext(desktopTrends);
+        if (desktopTrends is { CoversTime: true }) return FormatContext(desktopTrends, heading, addChart, addLead);
 
         var recorded = recent ?? desktopTrends;
         var status = Strings.AiHistoryNoReadings;
         recorded = await ReadBackgroundHistoryAsync().ConfigureAwait(false);
-        if (recorded is { CoversTime: true }) return FormatContext(recorded);
+        if (recorded is { CoversTime: true }) return FormatContext(recorded, heading, addChart, addLead);
         token.ThrowIfCancellationRequested();
-        return recorded is null ? (null, status) : FormatContext(recorded);
+        return recorded is null ? (null, status) : FormatContext(recorded, heading, addChart, addLead);
 
         async Task<HistoryEvidence?> ReadBackgroundHistoryAsync()
         {
@@ -117,14 +112,15 @@ internal static class AiHistorySkill
             }
             return recorded;
         }
+    }
 
-        (string, string) FormatContext(HistoryEvidence evidence)
-        {
-            if (evidence.Chart is { } chart) addChart?.Invoke(chart);
-            if (evidence.Lead is { } lead) addLead?.Invoke(lead);
-            var title = evidence.Background ? $"{Strings.History} · {Strings.BackgroundCollectionTitle}" : Strings.History;
-            return ($"{title}\n{heading}\n{evidence.Text}", "");
-        }
+    private static (string, string) FormatContext(HistoryEvidence evidence, string heading,
+        Action<AiReplyChart>? addChart, Action<AiLead>? addLead)
+    {
+        if (evidence.Chart is { } chart) addChart?.Invoke(chart);
+        if (evidence.Lead is { } lead) addLead?.Invoke(lead);
+        var title = evidence.Background ? $"{Strings.History} · {Strings.BackgroundCollectionTitle}" : Strings.History;
+        return ($"{title}\n{heading}\n{evidence.Text}", "");
     }
 
     private static async Task<(string? Context, string Status)> CaptureRollingPeaksAsync(
@@ -477,11 +473,8 @@ internal static class AiHistorySkill
                            chart: addChart is not null, mixed: usedBackground && hasDesktopTrends) ??
                        DescribeRecent(samples, start, end, end, metrics, zone, chart: addChart is not null);
         if (evidence is null) return (null, status);
-        if (evidence.Chart is { } chart) addChart?.Invoke(chart);
-        if (evidence.Lead is { } lead) addLead?.Invoke(lead);
-        var title = evidence.Background ? $"{Strings.History} · {Strings.BackgroundCollectionTitle}" : Strings.History;
-        var heading = Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone));
-        return ($"{title}\n{heading}\n{evidence.Text}", "");
+        return FormatContext(evidence, Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone)),
+            addChart, addLead);
     }
 
     private static IReadOnlyList<ResourceTrendBucket> SupplementTrendBuckets(IReadOnlyList<ResourceTrendBucket> buckets,
