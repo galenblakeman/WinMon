@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -95,8 +94,7 @@ internal sealed partial class DiagnosticTools
             return Historical(query.MatchingObservations > 0 ? "ok" : "notObserved", data, page.Length,
                 data.NextOffset.HasValue);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
-                                       JsonException or ArgumentException or OverflowException)
+        catch (Exception ex) when (IsArchiveFailure(ex))
         {
             return Historical("unavailable");
         }

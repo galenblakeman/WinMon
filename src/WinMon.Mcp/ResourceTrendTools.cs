@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -50,8 +49,7 @@ internal sealed partial class DiagnosticTools
             return Historical(archive.Status(result.ObservedSeconds > 0), result,
                 result.Points.Length, result.NextBeforeUtc.HasValue);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
-                                       JsonException or ArgumentException or OverflowException)
+        catch (Exception ex) when (IsArchiveFailure(ex))
         {
             return Historical("unavailable");
         }

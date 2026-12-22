@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -138,8 +137,7 @@ internal sealed partial class DiagnosticTools
                 token.ThrowIfCancellationRequested();
                 return read(token);
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
-                                           JsonException or ArgumentException or OverflowException)
+            catch (Exception ex) when (IsArchiveFailure(ex))
             {
                 return Historical("unavailable");
             }

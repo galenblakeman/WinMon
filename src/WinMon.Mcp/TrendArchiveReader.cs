@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Text.Json;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -77,8 +76,7 @@ internal sealed partial class DiagnosticTools
         {
             return ([], new(label, "missing", null));
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
-                                       JsonException or ArgumentException or OverflowException)
+        catch (Exception ex) when (IsArchiveFailure(ex))
         {
             return ([], new(label, "unavailable", null));
         }

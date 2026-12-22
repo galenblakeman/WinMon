@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -41,8 +40,7 @@ internal sealed partial class DiagnosticTools
                 ageSeconds is <= 120) { Sources = archive.Sources };
             return Historical(archive.Status(lastObserved is not null), data);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
-                                       JsonException or ArgumentException or OverflowException)
+        catch (Exception ex) when (IsArchiveFailure(ex))
         {
             return Historical("unavailable");
         }
@@ -80,8 +78,7 @@ internal sealed partial class DiagnosticTools
             return Historical(archive.Status(rows.Any(row => row.ObservedSeconds > 0)),
                 new ResourceTrendSummaryResult(start, end, rows) { Sources = archive.Sources }, rows.Length);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
-                                       JsonException or ArgumentException or OverflowException)
+        catch (Exception ex) when (IsArchiveFailure(ex))
         {
             return Historical("unavailable");
         }
