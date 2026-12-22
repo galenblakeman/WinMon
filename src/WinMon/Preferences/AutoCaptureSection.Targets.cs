@@ -56,6 +56,7 @@ internal sealed partial class AutoCaptureSection
                 var value = (rule.Threshold / (rule.IsNetwork ? 8 : 1)).ToString("G", CultureInfo.CurrentCulture);
                 var summary = rule.IsProbe ? CaptureReportText.ProbeRule(rule, includeTarget: false) :
                     Strings.Format(Strings.AutoCaptureRuleText, metric, value + " " + ThresholdSuffix(rule), rule.Seconds);
+                if (rule.AlertOnly) summary += " · " + Strings.AlertOnly;
                 return new TargetRow(index, name, kind + " · " + summary) { Enabled = rule.Enabled };
             }).ToArray();
         TargetRulesList.ItemsSource = rows;
@@ -112,6 +113,7 @@ internal sealed partial class AutoCaptureSection
         TargetMetric.SelectedIndex = rule?.Metric == CaptureMetric.NetworkProbeTimeout || rule?.IsMemory == true
             ? 1 : rule?.IsNetwork == true ? 2 : 0;
         TargetName.Text = rule?.Target ?? seed?.Target ?? "";
+        TargetAlertOnly.IsChecked = rule?.AlertOnly == true;
         SetTargetCondition(rule ?? DefaultForNewRule());
     }
 
@@ -200,7 +202,11 @@ internal sealed partial class AutoCaptureSection
         }
 
         var enabled = _editingIndex is not { } existing || _orderedSettings[existing].Enabled;
-        var rule = defaults with { Target = target, Enabled = enabled, Threshold = threshold, Seconds = duration };
+        var rule = defaults with
+        {
+            Target = target, Enabled = enabled, Threshold = threshold, Seconds = duration,
+            AlertOnly = TargetAlertOnly.IsChecked == true
+        };
         if (target.Length == 0 && enabled)
         {
             ShowEditorError(Strings.CaptureTargetRequired, TargetName);

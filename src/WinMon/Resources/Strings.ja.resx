@@ -1455,7 +1455,7 @@ Windows の正常性状態: {2}</value>
   <data name="UsageReportBusy" xml:space="preserve"><value>マシンのビジー CPU 時間: {0}、論理プロセッサ {1} 個</value></data>
   <data name="UsageReportView" xml:space="preserve"><value>上位 {0} 件のアプリ ({1} 順)</value></data>
   <data name="AutoCaptureHeading" xml:space="preserve"><value>自動キャプチャ</value></data>
-  <data name="AutoCaptureEnable" xml:space="preserve"><value>リソースが高い状態を続けたらキャプチャを保存する</value></data>
+  <data name="AutoCaptureEnable" xml:space="preserve"><value>自動キャプチャとアラートを有効にする</value></data>
   <data name="AutoCaptureHelp" xml:space="preserve"><value>WinMon はグラフ上にその時点をマークし、キャプチャのコピーと同じレポートをテキスト ファイルとして保存します。レポートにはプロセス名とパスが含まれます。何もアップロードされません。</value></data>
   <data name="AutoCaptureAnyProcess" xml:space="preserve"><value>いずれかのプロセス</value></data>
   <data name="AutoCaptureThresholdFor" xml:space="preserve"><value>{0} のしきい値</value></data>
@@ -1466,7 +1466,7 @@ Windows の正常性状態: {2}</value>
   <data name="AutoCaptureProcessHelp" xml:space="preserve"><value>「いずれかのプロセス」は暴走した単一のプロセスを検出します。100% は論理プロセッサ 1 個が完全にビジーな状態なので、4 コアでも 32 コアでも同じように機能します。</value></data>
   <data name="AutoCaptureCooldown" xml:space="preserve"><value>同じルールのキャプチャ間隔 (分)</value></data>
   <data name="AutoCaptureWaitBefore" xml:space="preserve"><value>同じルールで再度キャプチャするまで少なくとも</value></data>
-  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>分待つ</value></data>
+  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>分待ってから同じルールまたはアラートを繰り返す</value></data>
   <data name="AutoCaptureFolder" xml:space="preserve"><value>レポートの保存先</value></data>
   <data name="AutoCaptureChangeFolder" xml:space="preserve"><value>変更…</value></data>
   <data name="AutoCaptureOpenFolder" xml:space="preserve"><value>開く</value></data>
@@ -2179,7 +2179,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>削除</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>指標ごとに最大 {0} 件の対象を設定できます。</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>この指標には同じ対象のルールがすでにあります。</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>ルールが発動すると、レポートを保存し、グラフに印を付けます。</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>ルールが発動すると、レポートを保存してグラフに印を付けるか、通知だけを表示します。</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>組み込みトリガー</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>アプリ、サービス、プローブ</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>レポートの設定</value></data>
@@ -3158,4 +3158,24 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ProcessStartedBy" xml:space="preserve"><value>起動元: {0} (PID {1})</value></data>
   <data name="ProcessTreeChip" xml:space="preserve"><value>ツリー</value></data>
   <data name="ProcessTreeDescription" xml:space="preserve"><value>すべてのプロセスを起動元のプロセスの下に表示</value></data>
+  <data name="AlertAdd" xml:space="preserve"><value>アラートを追加</value></data>
+  <data name="AlertApplicationExited" xml:space="preserve"><value>{0} が終了しました</value></data>
+  <data name="AlertDetected" xml:space="preserve"><value>{0:T} に検出</value></data>
+  <data name="AlertDiskSpace" xml:space="preserve"><value>{0} · 空き容量の下限</value></data>
+  <data name="AlertDiskSpaceRule" xml:space="preserve"><value>{0} の空き容量が {2} 秒間 {1} 未満</value></data>
+  <data name="AlertDuplicate" xml:space="preserve"><value>このアラートは既に一覧にあります。</value></data>
+  <data name="AlertFreeNow" xml:space="preserve"><value>{1:T} の空き容量 {0}</value></data>
+  <data name="AlertLimit" xml:space="preserve"><value>種類ごとに最大 {0} 件です。</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>アプリやサービスのアラートはまだありません。</value></data>
+  <data name="AlertOnly" xml:space="preserve"><value>アラートのみ</value></data>
+  <data name="AlertOnlyFor" xml:space="preserve"><value>{0}、アラートのみ</value></data>
+  <data name="AlertOnlyHelp" xml:space="preserve"><value>通知を表示し、何も保存しません。レポート、インシデント、グラフの印は作成されません。</value></data>
+  <data name="AlertServiceStopped" xml:space="preserve"><value>サービス {0} が停止しました</value></data>
+  <data name="AlertsIntro" xml:space="preserve"><value>ドライブの空き容量が少なくなったとき、アプリが終了したとき、サービスが停止したときに通知します。アラートは何も保存しません。アプリやサービスは、先に実行中であることが確認されている必要があります。</value></data>
+  <data name="AlertsRecent" xml:space="preserve"><value>WinMon の起動後のアラート</value></data>
+  <data name="AlertsTab" xml:space="preserve"><value>アラート</value></data>
+  <data name="AlertTargetRequired" xml:space="preserve"><value>監視するアプリまたはサービスを入力してください。</value></data>
+  <data name="AlertWhen" xml:space="preserve"><value>アラートの条件</value></data>
+  <data name="AlertWhenApplicationExits" xml:space="preserve"><value>アプリの終了</value></data>
+  <data name="AlertWhenServiceStops" xml:space="preserve"><value>サービスの停止</value></data>
 </root>

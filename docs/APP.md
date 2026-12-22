@@ -203,7 +203,7 @@ Ask **“What ports is Codex listening on?”** to list a running app's listenin
 
 Ask **“Is Codex signed?”** to check the digital signature of a running app's processes, the same check as the **Signature** line in Properties. Only the result and publisher are sent, never the file path.
 
-Ask **“What capture rules do I have?”** to list whether automatic captures are on, the wait between captures, and each enabled rule. The reports folder and network probe addresses are not sent.
+Ask **“What capture rules do I have?”** to list whether automatic captures are on, the wait between captures, and each enabled rule and alert. The reports folder and network probe addresses are not sent.
 
 Ask **“Did my PC shut down unexpectedly this week?”** or **“Any disk errors yesterday?”** to count Windows System log events by category: unexpected shutdowns, hardware (WHEA) errors, disk and file system errors, display driver resets, firmware CPU speed limits, services that stopped unexpectedly, low virtual memory, and Windows update installs and failures. Ask AI sends counts and times only, never event messages. The model chooses this read.
 
@@ -389,6 +389,7 @@ WinMon records each exactly matched app's CPU time and process I/O during its fi
 | Compare activity before and after a moment | Select it in History and open **Compare periods**. |
 | Keep the evidence | Select a moment in History and choose **Save incident…**. |
 | Capture a future spike automatically | [Set an automatic capture rule](#automatic-captures). |
+| Know when a drive runs low, an app exits or a service stops | [Set an alert](#get-an-alert-without-a-capture). |
 | See recent crashes, shutdowns and disk errors | **History → Reliability**; choose **Last 7 days** or **Last 30 days**. |
 
 ### Check reliability
@@ -491,6 +492,14 @@ Open **Preferences → Automatic captures** or choose **Auto Captures → Automa
 - **Capture sustained memory pressure.** In **Built-in triggers**, enable **Commit utilization** (percentage of the commit limit) or **Paging reads / sec** (disk read operations that resolve hard page faults). Set the threshold and how many consecutive seconds the reading must exceed it. Missing readings interrupt the run.
 - **Capture network lag for one target.** Enable **Record network latency** and add the target under **Monitored devices → Network**. In **Automatic captures → Apps, services and probes**, add a **Network probe** rule for that hostname or IP address. Choose **Latency** and set a threshold in milliseconds, or choose **Probe timeout**. Set how many consecutive probes for that target must qualify. Other targets and the samples between probes do not contribute. An unavailable result breaks either run, and a timeout breaks a latency run. The matching trigger and its target are saved in the incident.
 - **Capture sustained heat or a performance limit.** In **Built-in triggers**, enable a temperature rule for CPU, GPU or a configured drive. Set its threshold in Celsius, regardless of the display unit, and set how long the reading must stay at or above it. CPU temperature needs a usable reading from the hardware sensor service. CPU performance-limit and GPU thermal-limit rules use the time the limit stays active. Missing readings and sensor changes reset the duration.
+
+#### Get an alert without a capture
+
+- **Make a rule notify only.** Select **Alert only** beside a built-in trigger, or in the rule editor for an app, service or probe. When the rule fires, WinMon shows a notification and saves no report, incident or chart marker.
+- **Watch for low disk space.** In **Alerts**, enable the primary or second drive and set the free space in GiB and a duration. The alert appears once and can repeat only after free space has risen at least 10% above that limit.
+- **Watch for an app exiting or a service stopping.** In **Alerts**, choose the type, enter the executable name or path or the Windows service name, set how long it must stay closed or stopped, and select **Add alert**. WinMon must see it running first, so something that was already closed does not alert. A restart within the duration does not alert either. Each type supports up to eight entries.
+
+The wait in **Report options** also applies to alerts. If an app exits again during that wait and stays closed, the alert appears when the wait ends. Gaps in sampling and unreadable process or service lists never count as an exit or a stop. Alerts always notify, even when **Show a notification when a capture is saved** is off. Windows can hide notifications, for example during Do not disturb, so **Auto Captures** in the chart toolbar lists the last ten alerts since WinMon started. Alerts are checked only while WinMon is running and **Turn on automatic captures and alerts** is selected.
 
 #### Find saved captures
 

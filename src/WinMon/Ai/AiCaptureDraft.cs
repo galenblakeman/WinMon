@@ -120,7 +120,8 @@ internal sealed partial record AiCaptureDraft(CaptureMetric Metric, double Thres
             string.Equals(Target, rule.Target, StringComparison.OrdinalIgnoreCase));
 
     internal static bool SameSettings(AutoCapturePreferences current, AutoCapturePreferences reviewed) =>
-        current == (reviewed with { Rules = current.Rules }) && current.Rules.SequenceEqual(reviewed.Rules);
+        current == (reviewed with { Rules = current.Rules, Alerts = current.Alerts }) &&
+        current.Rules.SequenceEqual(reviewed.Rules) && current.Alerts.SequenceEqual(reviewed.Alerts);
 
     internal AutoCapturePreferences Apply(AutoCapturePreferences settings) =>
         settings with { Enabled = true, Rules = AutoCapturePreferences.WithRule(settings.Rules, EnabledRule) };

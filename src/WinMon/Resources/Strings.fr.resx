@@ -1455,7 +1455,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="UsageReportBusy" xml:space="preserve"><value>Temps CPU occupé de la machine : {0} sur {1} processeurs logiques</value></data>
   <data name="UsageReportView" xml:space="preserve"><value>Top {0} des applications par {1}</value></data>
   <data name="AutoCaptureHeading" xml:space="preserve"><value>Captures automatiques</value></data>
-  <data name="AutoCaptureEnable" xml:space="preserve"><value>Enregistrer une capture quand une ressource reste élevée</value></data>
+  <data name="AutoCaptureEnable" xml:space="preserve"><value>Activer les captures automatiques et les alertes</value></data>
   <data name="AutoCaptureHelp" xml:space="preserve"><value>WinMon marque le moment sur le graphique et enregistre le rapport de Copier la capture dans un fichier texte. Les rapports contiennent des noms et chemins de processus. Rien n’est envoyé.</value></data>
   <data name="AutoCaptureAnyProcess" xml:space="preserve"><value>Un seul processus</value></data>
   <data name="AutoCaptureThresholdFor" xml:space="preserve"><value>Seuil pour {0}</value></data>
@@ -1466,7 +1466,7 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="AutoCaptureProcessHelp" xml:space="preserve"><value>Un seul processus repère un processus qui s’emballe : 100 % correspond à un processeur logique entièrement occupé, ce qui fonctionne de la même façon avec 4 ou 32 cœurs.</value></data>
   <data name="AutoCaptureCooldown" xml:space="preserve"><value>Minutes entre deux captures de la même règle</value></data>
   <data name="AutoCaptureWaitBefore" xml:space="preserve"><value>Attendre au moins</value></data>
-  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>minutes avant que la même règle capture à nouveau</value></data>
+  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>minutes avant que la même règle ou alerte se répète</value></data>
   <data name="AutoCaptureFolder" xml:space="preserve"><value>Enregistrer les rapports dans</value></data>
   <data name="AutoCaptureChangeFolder" xml:space="preserve"><value>Modifier…</value></data>
   <data name="AutoCaptureOpenFolder" xml:space="preserve"><value>Ouvrir</value></data>
@@ -2191,7 +2191,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Supprimer</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Jusqu’à {0} cibles par mesure.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Une règle existe déjà pour cette cible et cette mesure.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Enregistre un rapport et ajoute un repère au graphique lorsqu’une règle se déclenche.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Lorsqu’une règle se déclenche, enregistre un rapport et ajoute un repère au graphique, ou affiche seulement une notification.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Déclencheurs intégrés</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Applications, services et sondes</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Options des rapports</value></data>
@@ -3170,4 +3170,24 @@ Le travail non enregistré peut être perdu. Tous les processus de la liste ci-d
   <data name="ProcessStartedBy" xml:space="preserve"><value>Lancé par {0} (PID {1})</value></data>
   <data name="ProcessTreeChip" xml:space="preserve"><value>Arborescence</value></data>
   <data name="ProcessTreeDescription" xml:space="preserve"><value>Tous les processus sous celui qui les a lancés</value></data>
+  <data name="AlertAdd" xml:space="preserve"><value>Ajouter une alerte</value></data>
+  <data name="AlertApplicationExited" xml:space="preserve"><value>{0} s’est fermé</value></data>
+  <data name="AlertDetected" xml:space="preserve"><value>Détecté à {0:T}</value></data>
+  <data name="AlertDiskSpace" xml:space="preserve"><value>{0} · espace libre inférieur à</value></data>
+  <data name="AlertDiskSpaceRule" xml:space="preserve"><value>{0} : espace libre inférieur à {1} pendant {2} s</value></data>
+  <data name="AlertDuplicate" xml:space="preserve"><value>Cette alerte figure déjà dans la liste.</value></data>
+  <data name="AlertFreeNow" xml:space="preserve"><value>{0} libres à {1:T}</value></data>
+  <data name="AlertLimit" xml:space="preserve"><value>Jusqu’à {0} alertes de chaque type.</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>Aucune alerte d’application ou de service pour l’instant.</value></data>
+  <data name="AlertOnly" xml:space="preserve"><value>Alerte seule</value></data>
+  <data name="AlertOnlyFor" xml:space="preserve"><value>{0}, alerte seule</value></data>
+  <data name="AlertOnlyHelp" xml:space="preserve"><value>Affiche une notification et n’enregistre rien : ni rapport, ni incident, ni repère sur le graphique.</value></data>
+  <data name="AlertServiceStopped" xml:space="preserve"><value>Le service {0} s’est arrêté</value></data>
+  <data name="AlertsIntro" xml:space="preserve"><value>Recevez une notification lorsqu’un lecteur manque d’espace, qu’une application se ferme ou qu’un service s’arrête. Les alertes n’enregistrent rien. L’application ou le service doit d’abord avoir été vu en cours d’exécution.</value></data>
+  <data name="AlertsRecent" xml:space="preserve"><value>Alertes depuis le démarrage de WinMon</value></data>
+  <data name="AlertsTab" xml:space="preserve"><value>Alertes</value></data>
+  <data name="AlertTargetRequired" xml:space="preserve"><value>Saisissez l’application ou le service à surveiller.</value></data>
+  <data name="AlertWhen" xml:space="preserve"><value>Alerter quand</value></data>
+  <data name="AlertWhenApplicationExits" xml:space="preserve"><value>Une application se ferme</value></data>
+  <data name="AlertWhenServiceStops" xml:space="preserve"><value>Un service s’arrête</value></data>
 </root>

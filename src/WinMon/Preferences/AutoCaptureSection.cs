@@ -32,6 +32,8 @@ internal sealed partial class AutoCaptureSection : UserControl
         TextBlock Label,
         TextBox Threshold,
         TextBox Seconds,
+        CheckBox AlertOnly,
+        UIElement[] Values,
         CaptureRuleSetting Setting);
 
     internal AutoCaptureSection(AutoCapturePreferences preferences, string defaultFolder, string primaryDrive,
@@ -39,6 +41,7 @@ internal sealed partial class AutoCaptureSection : UserControl
     {
         InitializeComponent();
         InitializeTargetRules(preferences.Rules);
+        InitializeAlerts(preferences.Alerts);
         _defaultFolder = defaultFolder;
         EnabledCheckBox.IsChecked = preferences.Enabled;
         EnabledCheckBox.Checked += (_, _) => EnabledChanged?.Invoke(true);
@@ -46,26 +49,38 @@ internal sealed partial class AutoCaptureSection : UserControl
 
         var table = new Grid();
         table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        for (var column = 1; column < 5; column++)
+        for (var column = 1; column < 6; column++)
             table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Place(Header(Strings.AutoCaptureRuleHeader), 0, 0);
+        var ruleHeader = Header(Strings.AutoCaptureRuleHeader);
+        Place(ruleHeader, 0, 0);
         Place(Header(Strings.AutoCaptureAboveHeader), 0, 1, 2);
         Place(Header(Strings.AutoCaptureForHeader), 0, 3, 2);
+        Place(Header(Strings.AlertOnly), 0, 5);
         foreach (var setting in preferences.Rules.Where(rule => !rule.IsTargeted)) AddRule(setting);
+        // The narrow layout uses two rows for each rule; unused rows take no height.
+        foreach (var _ in _rules) table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        table.SizeChanged += (_, e) =>
+        {
+            if (!e.WidthChanged) return;
+            ArrangeRules(e.NewSize.Width < NarrowTableWidth);
+            // Each name has its own row in the narrow layout, where this column is too narrow for a heading.
+            ruleHeader.Visibility = _narrowTable ? Visibility.Collapsed : Visibility.Visible;
+        };
 
         void AddRule(CaptureRuleSetting setting)
         {
             var row = table.RowDefinitions.Count;
             table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock
+                { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
             var swatch = new Rectangle
             {
                 Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center
             };
             swatch.SetResourceReference(Shape.FillProperty,
                 setting.Metric == CaptureMetric.Process ? "Muted" : CaptureReportText.BrushKey(setting.Metric));
-            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            var content = new DockPanel();
             content.Children.Add(swatch);
             content.Children.Add(label);
             var enabled = new CheckBox
@@ -88,11 +103,16 @@ internal sealed partial class AutoCaptureSection : UserControl
             seconds.ToolTip = Strings.CaptureDurationHelp;
             AutomationProperties.SetHelpText(seconds, Strings.CaptureDurationHelp);
             Place(enabled, row, 0);
-            Place(threshold, row, 1);
-            Place(Muted(unit), row, 2);
-            Place(seconds, row, 3);
-            Place(Muted(Strings.AutoCaptureSecondsUnit), row, 4);
-            _rules.Add(new Rule(setting.Metric, enabled, label, threshold, seconds, setting));
+
+            var alertOnly = new CheckBox
+            {
+                IsChecked = setting.AlertOnly, ToolTip = Strings.AlertOnlyHelp, VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            AutomationProperties.SetHelpText(alertOnly, Strings.AlertOnlyHelp);
+            UIElement[] values = [threshold, Muted(unit), seconds, Muted(Strings.AutoCaptureSecondsUnit), alertOnly];
+            for (var column = 0; column < values.Length; column++) Place(values[column], row, column + 1);
+            _rules.Add(new Rule(setting.Metric, enabled, label, threshold, seconds, alertOnly, values, setting));
         }
 
         UpdateDrives(primaryDrive, secondaryDrive);
@@ -166,6 +186,23 @@ internal sealed partial class AutoCaptureSection : UserControl
         }
     }
 
+    private const double NarrowTableWidth = 420;
+    private bool _narrowTable;
+
+    /// <summary>In a narrow window, put each rule's name on a row above its values so it is not cut off.</summary>
+    private void ArrangeRules(bool narrow)
+    {
+        if (_narrowTable == narrow) return;
+        _narrowTable = narrow;
+        for (var i = 0; i < _rules.Count; i++)
+        {
+            var name = _rules[i].Enabled;
+            Grid.SetRow(name, narrow ? 2 * i + 1 : i + 1);
+            Grid.SetColumnSpan(name, narrow ? 6 : 1);
+            foreach (var value in _rules[i].Values) Grid.SetRow(value, narrow ? 2 * i + 2 : i + 1);
+        }
+    }
+
     /// <summary>Raised when the checkbox changes, so the sidebar can show On or Off.</summary>
     internal event Action<bool>? EnabledChanged;
 
@@ -209,14 +246,18 @@ internal sealed partial class AutoCaptureSection : UserControl
             if (rule.Metric is not (CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency)) continue;
             // The values are kept, so choosing a second drive again restores the rule as it was.
             var available = secondaryDrive is not null;
-            rule.Enabled.IsEnabled = rule.Threshold.IsEnabled = rule.Seconds.IsEnabled = available;
+            rule.Enabled.IsEnabled = rule.Threshold.IsEnabled = rule.Seconds.IsEnabled =
+                rule.AlertOnly.IsEnabled = available;
         }
+
+        UpdateAlertDrives(primaryDrive, secondaryDrive);
     }
 
     private static void LabelFields(Rule rule)
     {
         AutomationProperties.SetName(rule.Threshold, Strings.Format(Strings.AutoCaptureThresholdFor, rule.Label.Text));
         AutomationProperties.SetName(rule.Seconds, Strings.Format(Strings.AutoCaptureSecondsFor, rule.Label.Text));
+        AutomationProperties.SetName(rule.AlertOnly, Strings.Format(Strings.AlertOnlyFor, rule.Label.Text));
     }
 
     /// <summary>The page's settings, or null with a message and the field to fix when a number is out of range.</summary>
@@ -233,10 +274,12 @@ internal sealed partial class AutoCaptureSection : UserControl
             }
 
             builtInRules.Enqueue(
-                new CaptureRuleSetting(rule.Metric, rule.Enabled.IsChecked == true, threshold, seconds));
+                new CaptureRuleSetting(rule.Metric, rule.Enabled.IsChecked == true, threshold, seconds)
+                    { AlertOnly = rule.AlertOnly.IsChecked == true });
         }
 
         if (!TryReadTargetRules(out error, out invalid)) return null;
+        if (!TryReadAlerts(out var alerts, out error, out invalid)) return null;
 
         if (!int.TryParse(_cooldown.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var cooldown) ||
             cooldown is < 1 or > 1440)
@@ -265,6 +308,7 @@ internal sealed partial class AutoCaptureSection : UserControl
         {
             Enabled = IsOn,
             Rules = _orderedSettings.Select(rule => rule.IsTargeted ? rule : builtInRules.Dequeue()).ToArray(),
+            Alerts = alerts,
             CooldownMinutes = cooldown,
             Folder = string.Equals(folder, _defaultFolder, StringComparison.OrdinalIgnoreCase) ? null : folder,
             Notify = _notify.IsChecked == true,
@@ -317,6 +361,7 @@ internal sealed partial class AutoCaptureSection : UserControl
             row.Enabled.IsChecked = true;
             SetThresholdText(row.Threshold, draft);
             row.Seconds.Text = draft.Seconds.ToString(CultureInfo.CurrentCulture);
+            row.AlertOnly.IsChecked = draft.AlertOnly;
             CaptureTabs.SelectedItem = BuiltInTab;
         }
         Loaded += (_, _) => EnabledCheckBox.Focus();

@@ -1455,7 +1455,7 @@ GPU {11} · {12}
   <data name="UsageReportBusy" xml:space="preserve"><value>Время занятости ЦП компьютера: {0} на {1} логических процессорах</value></data>
   <data name="UsageReportView" xml:space="preserve"><value>Топ {0} приложений по {1}</value></data>
   <data name="AutoCaptureHeading" xml:space="preserve"><value>Автоматические захваты</value></data>
-  <data name="AutoCaptureEnable" xml:space="preserve"><value>Сохранять захват, когда нагрузка остаётся высокой</value></data>
+  <data name="AutoCaptureEnable" xml:space="preserve"><value>Включить автоматические захваты и оповещения</value></data>
   <data name="AutoCaptureHelp" xml:space="preserve"><value>WinMon отмечает момент на графике и сохраняет отчёт «Копировать захват» в текстовый файл. Отчёты содержат имена и пути процессов. Ничего не отправляется.</value></data>
   <data name="AutoCaptureAnyProcess" xml:space="preserve"><value>Любой процесс</value></data>
   <data name="AutoCaptureThresholdFor" xml:space="preserve"><value>Порог для {0}</value></data>
@@ -1466,7 +1466,7 @@ GPU {11} · {12}
   <data name="AutoCaptureProcessHelp" xml:space="preserve"><value>«Любой процесс» отслеживает один зависший процесс: 100 % — это полностью занятый логический процессор, поэтому правило работает одинаково на 4 и на 32 ядрах.</value></data>
   <data name="AutoCaptureCooldown" xml:space="preserve"><value>Минут между захватами по одному правилу</value></data>
   <data name="AutoCaptureWaitBefore" xml:space="preserve"><value>Ждать не менее</value></data>
-  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>мин, прежде чем правило сработает снова</value></data>
+  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>мин, прежде чем то же правило или оповещение повторится</value></data>
   <data name="AutoCaptureFolder" xml:space="preserve"><value>Сохранять отчёты в</value></data>
   <data name="AutoCaptureChangeFolder" xml:space="preserve"><value>Изменить…</value></data>
   <data name="AutoCaptureOpenFolder" xml:space="preserve"><value>Открыть</value></data>
@@ -2179,7 +2179,7 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Удалить</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>До {0} целей на показатель.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Для этой цели и показателя уже есть правило.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>При срабатывании правила сохраняется отчёт и добавляется отметка на графике.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>При срабатывании правила сохраняется отчёт и добавляется отметка на графике либо только показывается уведомление.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Встроенные триггеры</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Приложения, службы и проверки</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Параметры отчётов</value></data>
@@ -3158,4 +3158,24 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ProcessStartedBy" xml:space="preserve"><value>Запущен процессом {0} (PID {1})</value></data>
   <data name="ProcessTreeChip" xml:space="preserve"><value>Дерево</value></data>
   <data name="ProcessTreeDescription" xml:space="preserve"><value>Все процессы под запустившим их процессом</value></data>
+  <data name="AlertAdd" xml:space="preserve"><value>Добавить оповещение</value></data>
+  <data name="AlertApplicationExited" xml:space="preserve"><value>{0}: завершено</value></data>
+  <data name="AlertDetected" xml:space="preserve"><value>Обнаружено в {0:T}</value></data>
+  <data name="AlertDiskSpace" xml:space="preserve"><value>{0} · свободно меньше</value></data>
+  <data name="AlertDiskSpaceRule" xml:space="preserve"><value>{0}: свободно меньше {1} в течение {2} с</value></data>
+  <data name="AlertDuplicate" xml:space="preserve"><value>Это оповещение уже есть в списке.</value></data>
+  <data name="AlertFreeNow" xml:space="preserve"><value>Свободно {0} в {1:T}</value></data>
+  <data name="AlertLimit" xml:space="preserve"><value>Не более {0} оповещений каждого типа.</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>Оповещений для приложений и служб пока нет.</value></data>
+  <data name="AlertOnly" xml:space="preserve"><value>Только оповещение</value></data>
+  <data name="AlertOnlyFor" xml:space="preserve"><value>{0}, только оповещение</value></data>
+  <data name="AlertOnlyHelp" xml:space="preserve"><value>Показать уведомление и ничего не сохранять: ни отчёта, ни инцидента, ни отметки на графике.</value></data>
+  <data name="AlertServiceStopped" xml:space="preserve"><value>Служба {0} остановлена</value></data>
+  <data name="AlertsIntro" xml:space="preserve"><value>Получайте уведомление, когда на диске заканчивается место, приложение завершается или служба останавливается. Оповещения ничего не сохраняют. Сначала приложение или служба должны быть замечены работающими.</value></data>
+  <data name="AlertsRecent" xml:space="preserve"><value>Оповещения с запуска WinMon</value></data>
+  <data name="AlertsTab" xml:space="preserve"><value>Оповещения</value></data>
+  <data name="AlertTargetRequired" xml:space="preserve"><value>Укажите приложение или службу для наблюдения.</value></data>
+  <data name="AlertWhen" xml:space="preserve"><value>Оповещать, когда</value></data>
+  <data name="AlertWhenApplicationExits" xml:space="preserve"><value>Приложение завершается</value></data>
+  <data name="AlertWhenServiceStops" xml:space="preserve"><value>Служба останавливается</value></data>
 </root>

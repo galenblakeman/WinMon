@@ -46,6 +46,9 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
 
     public string Target { get; init; } = "";
 
+    /// <summary>Gets a value indicating whether the rule only notifies, saving no report, incident or marker.</summary>
+    public bool AlertOnly { get; init; }
+
     [JsonIgnore]
     public bool IsTargeted => Metric is CaptureMetric.ApplicationCpu or CaptureMetric.ApplicationMemory
         or CaptureMetric.ApplicationNetwork or
@@ -307,34 +310,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             return group.Processes;
         }
 
-        var windows = _identityPolicy.Id == ProcessIdentityPolicy.Windows.Id;
-        var qualified = Path.IsPathFullyQualified(rule.Target) ||
-            (windows ? rule.Target.Contains('\\') || rule.Target.Contains(':') : rule.Target.StartsWith('/'));
-        return full.Processes.Where(p => qualified
-            ? _identityPolicy.Comparer.Equals(p.ImagePath, rule.Target)
-            : windows
-                ? string.Equals(p.Name, rule.Target, StringComparison.OrdinalIgnoreCase) ||
-                  MemoryExtensions.Equals(WindowsFileName(p.ImagePath), rule.Target.AsSpan(),
-                      StringComparison.OrdinalIgnoreCase) ||
-                  MemoryExtensions.Equals(Path.GetFileNameWithoutExtension(WindowsFileName(p.ImagePath)), rule.Target.AsSpan(),
-                      StringComparison.OrdinalIgnoreCase)
-                : MatchesPortableName(p, rule.Target)).ToArray();
-    }
-
-    // Windows identities must interpret backslashes even on Unix test/archive hosts.
-    private static ReadOnlySpan<char> WindowsFileName(string path)
-    {
-        return OperatingSystem.IsWindows()
-            ? Path.GetFileName(path.AsSpan())
-            : Path.GetFileName(path.AsSpan()[(path.LastIndexOf('\\') + 1)..]);
-    }
-
-    private bool MatchesPortableName(ProcessUsage process, string target)
-    {
-        var path = process.ImagePath;
-        var name = path[(path.LastIndexOf('/') + 1)..];
-        return _identityPolicy.Comparer.Equals(process.Name, target) ||
-               _identityPolicy.Comparer.Equals(name, target);
+        var application = new ApplicationTarget(rule.Target, _identityPolicy);
+        return full.Processes.Where(p => application.Matches(p)).ToArray();
     }
 
     private static double? NetworkValue(IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)

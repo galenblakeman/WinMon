@@ -35,6 +35,17 @@ public partial class MainWindow
         internal bool WriteFailed { get; set; }
     }
 
+    /// <summary>An alert shown since WinMon started; kept only so a hidden notification can still be found.</summary>
+    internal sealed record AlertNotice(DateTimeOffset Time, string Rule, string Detail);
+
+    private const int RecentAlertLimit = 10;
+    private readonly List<AlertNotice> _recentAlerts = [];
+    private AlertRules? _alertRules;
+    private AutoCapturePreferences? _alertRulesSource;
+
+    /// <summary>The latest alerts, oldest first.</summary>
+    internal IReadOnlyList<AlertNotice> RecentAlerts => _recentAlerts;
+
     private readonly List<CaptureMarker> _captureMarkers = [];
     private CaptureRules? _captureRules;
     private AutoCapturePreferences? _captureRulesSource;
@@ -88,6 +99,8 @@ public partial class MainWindow
         {
             _captureRules = null;
             _captureRulesSource = null;
+            _alertRules = null;
+            _alertRulesSource = null;
             return;
         }
 
@@ -99,10 +112,35 @@ public partial class MainWindow
                 WindowsCpuClock.LogicalProcessorCount);
         _captureRulesSource = settings;
 
+        if (_alertRulesSource is not { } alertSource || alertSource.CooldownMinutes != settings.CooldownMinutes ||
+            !alertSource.Alerts.SequenceEqual(settings.Alerts))
+            _alertRules = new AlertRules(settings.Alerts, TimeSpan.FromMinutes(settings.CooldownMinutes));
+        _alertRulesSource = settings;
+
         ArgumentNullException.ThrowIfNull(full);
         var network = Session.ProcessNetwork is { AllProcesses: false } scoped ? scoped : null;
-        foreach (var fired in _captureRules!.Observe(full, Session.Services.Frames.LastOrDefault(), network))
-            RecordCapture(fired, settings);
+        var services = Session.Services.Frames.LastOrDefault();
+        List<AlertNotice>? alerts = null;
+        foreach (var fired in _captureRules!.Observe(full, services, network))
+            if (fired.Rule.AlertOnly)
+                (alerts ??= []).Add(new AlertNotice(full.Timestamp, CaptureReportText.Rule(fired),
+                    CaptureReportText.Notification(fired, CaptureReportText.Snapshot(fired, Session.History.Samples,
+                        CaptureReportText.AppLimit, true))));
+            else RecordCapture(fired, settings);
+        foreach (var fired in _alertRules!.Observe(full, services))
+            (alerts ??= []).Add(new AlertNotice(full.Timestamp,
+                CaptureReportText.Alert(fired.Alert, full.Resources), CaptureReportText.AlertDetail(fired)));
+        if (alerts is not null) ShowAlerts(alerts);
+    }
+
+    /// <summary>Notify about every alert from one sample together, without the capture notifications' limit.</summary>
+    private void ShowAlerts(List<AlertNotice> alerts)
+    {
+        _recentAlerts.AddRange(alerts);
+        if (_recentAlerts.Count > RecentAlertLimit)
+            _recentAlerts.RemoveRange(0, _recentAlerts.Count - RecentAlertLimit);
+        if (alerts is [var only]) ShowBalloon(null, only.Rule, only.Detail);
+        else ShowBalloon(null, Strings.AlertsTab, string.Join("\n", alerts.Select(alert => alert.Rule)));
     }
 
     private void RecordCapture(CaptureFired fired, AutoCapturePreferences settings)
@@ -158,6 +196,13 @@ public partial class MainWindow
     {
         if (_tray is null || DateTime.UtcNow - _lastCaptureNotification < TimeSpan.FromMinutes(1)) return;
         _lastCaptureNotification = DateTime.UtcNow;
+        ShowBalloon(marker, marker.Rule, body);
+    }
+
+    /// <summary>Show a notification; clicking it opens the capture, or only the window for an alert.</summary>
+    private void ShowBalloon(CaptureMarker? marker, string title, string body)
+    {
+        if (_tray is null) return;
         _notifiedMarker = marker;
         if (!_balloonHooked)
         {
@@ -169,7 +214,7 @@ public partial class MainWindow
             });
         }
 
-        _tray.ShowBalloonTip(5000, marker.Rule, body, Forms.ToolTipIcon.Info);
+        _tray.ShowBalloonTip(5000, title, body, Forms.ToolTipIcon.Info);
     }
 
     /// <summary>Show a capture: its peak in Capture mode, else its report, else say neither remains.</summary>
@@ -321,9 +366,13 @@ public partial class MainWindow
         menu.SetResourceReference(BackgroundProperty, "Raised");
         menu.SetResourceReference(ForegroundProperty, "Text");
         var settings = _preferences.AutoCapture;
+        var resources = Session.History.Latest?.Resources ?? new ResourceSample();
         var watching = settings.Enabled
             ? string.Join(", ", settings.Rules.Where(r => r.Enabled).Select(r =>
-                CaptureReportText.MetricName(r.Metric, Session.History.Latest?.Resources ?? new ResourceSample())))
+                    CaptureReportText.MetricName(r.Metric, resources))
+                .Concat(settings.Alerts.Where(alert => alert.Enabled).Select(alert => alert.IsDiskSpace
+                    ? Strings.DetailFreeSpace
+                    : alert.Target)).Distinct())
             : Strings.AutoCaptureOff;
         menu.Items.Add(new MenuItem
         {
@@ -352,6 +401,22 @@ public partial class MainWindow
             AutomationProperties.SetName(item, $"{marker.Rule}, {detail}");
             item.Click += (_, _) => OpenCapture(marker);
             menu.Items.Add(item);
+        }
+
+        if (_recentAlerts.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(new MenuItem
+                { Header = Strings.AlertsRecent, IsEnabled = false, FontWeight = FontWeights.SemiBold });
+            foreach (var alert in Enumerable.Reverse(_recentAlerts))
+            {
+                var header = new StackPanel();
+                header.Children.Add(new TextBlock { Text = alert.Rule });
+                header.Children.Add(new TextBlock { Text = alert.Detail, FontSize = 11 });
+                var item = new MenuItem { Header = header, IsEnabled = false };
+                AutomationProperties.SetName(item, $"{alert.Rule}, {alert.Detail}");
+                menu.Items.Add(item);
+            }
         }
 
         menu.Items.Add(new Separator());

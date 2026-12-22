@@ -1455,7 +1455,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="UsageReportBusy" xml:space="preserve"><value>Tiempo de CPU ocupado del equipo: {0} en {1} procesadores lógicos</value></data>
   <data name="UsageReportView" xml:space="preserve"><value>Las {0} principales aplicaciones por {1}</value></data>
   <data name="AutoCaptureHeading" xml:space="preserve"><value>Capturas automáticas</value></data>
-  <data name="AutoCaptureEnable" xml:space="preserve"><value>Guardar una captura cuando un recurso se mantiene alto</value></data>
+  <data name="AutoCaptureEnable" xml:space="preserve"><value>Activar capturas automáticas y alertas</value></data>
   <data name="AutoCaptureHelp" xml:space="preserve"><value>WinMon marca el momento en el gráfico y guarda el informe de Copiar captura como archivo de texto. Los informes incluyen nombres y rutas de procesos. No se sube nada.</value></data>
   <data name="AutoCaptureAnyProcess" xml:space="preserve"><value>Cualquier proceso</value></data>
   <data name="AutoCaptureThresholdFor" xml:space="preserve"><value>Umbral de {0}</value></data>
@@ -1466,7 +1466,7 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="AutoCaptureProcessHelp" xml:space="preserve"><value>Cualquier proceso detecta un proceso descontrolado: 100 % es un procesador lógico totalmente ocupado, así que funciona igual con 4 o 32 núcleos.</value></data>
   <data name="AutoCaptureCooldown" xml:space="preserve"><value>Minutos entre capturas de la misma regla</value></data>
   <data name="AutoCaptureWaitBefore" xml:space="preserve"><value>Esperar al menos</value></data>
-  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>minutos antes de que la misma regla vuelva a capturar</value></data>
+  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>minutos antes de que se repita la misma regla o alerta</value></data>
   <data name="AutoCaptureFolder" xml:space="preserve"><value>Guardar informes en</value></data>
   <data name="AutoCaptureChangeFolder" xml:space="preserve"><value>Cambiar…</value></data>
   <data name="AutoCaptureOpenFolder" xml:space="preserve"><value>Abrir</value></data>
@@ -2191,7 +2191,7 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Quitar</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Hasta {0} objetivos por métrica.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Ya existe una regla para ese objetivo y esa métrica.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Guarda un informe y marca el gráfico cuando se activa una regla.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Cuando se activa una regla, guarda un informe y marca el gráfico, o solo muestra una notificación.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Disparadores integrados</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Aplicaciones, servicios y sondas</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Opciones de informes</value></data>
@@ -3170,4 +3170,24 @@ Puede perderse el trabajo sin guardar. Se finalizarán todos los procesos de la 
   <data name="ProcessStartedBy" xml:space="preserve"><value>Iniciado por {0} (PID {1})</value></data>
   <data name="ProcessTreeChip" xml:space="preserve"><value>Árbol</value></data>
   <data name="ProcessTreeDescription" xml:space="preserve"><value>Todos los procesos bajo el que los inició</value></data>
+  <data name="AlertAdd" xml:space="preserve"><value>Añadir alerta</value></data>
+  <data name="AlertApplicationExited" xml:space="preserve"><value>{0} se cerró</value></data>
+  <data name="AlertDetected" xml:space="preserve"><value>Detectado a las {0:T}</value></data>
+  <data name="AlertDiskSpace" xml:space="preserve"><value>{0} · espacio libre inferior a</value></data>
+  <data name="AlertDiskSpaceRule" xml:space="preserve"><value>{0}: espacio libre inferior a {1} durante {2} s</value></data>
+  <data name="AlertDuplicate" xml:space="preserve"><value>Esta alerta ya está en la lista.</value></data>
+  <data name="AlertFreeNow" xml:space="preserve"><value>{0} libres a las {1:T}</value></data>
+  <data name="AlertLimit" xml:space="preserve"><value>Hasta {0} alertas de cada tipo.</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>Aún no hay alertas de aplicaciones o servicios.</value></data>
+  <data name="AlertOnly" xml:space="preserve"><value>Solo alerta</value></data>
+  <data name="AlertOnlyFor" xml:space="preserve"><value>{0}, solo alerta</value></data>
+  <data name="AlertOnlyHelp" xml:space="preserve"><value>Muestra una notificación y no guarda nada: ni informe, ni incidente, ni marca en el gráfico.</value></data>
+  <data name="AlertServiceStopped" xml:space="preserve"><value>El servicio {0} se detuvo</value></data>
+  <data name="AlertsIntro" xml:space="preserve"><value>Recibe una notificación cuando quede poco espacio en una unidad, se cierre una aplicación o se detenga un servicio. Las alertas no guardan nada. Antes debe haberse visto la aplicación o el servicio en ejecución.</value></data>
+  <data name="AlertsRecent" xml:space="preserve"><value>Alertas desde que se inició WinMon</value></data>
+  <data name="AlertsTab" xml:space="preserve"><value>Alertas</value></data>
+  <data name="AlertTargetRequired" xml:space="preserve"><value>Introduce la aplicación o el servicio que quieres vigilar.</value></data>
+  <data name="AlertWhen" xml:space="preserve"><value>Avisar cuando</value></data>
+  <data name="AlertWhenApplicationExits" xml:space="preserve"><value>Se cierra una aplicación</value></data>
+  <data name="AlertWhenServiceStops" xml:space="preserve"><value>Se detiene un servicio</value></data>
 </root>

@@ -374,6 +374,8 @@ public sealed record AutoCapturePreferences
     /// <summary>Gets resource and scoped rules in display order.</summary>
     public CaptureRuleSetting[] Rules { get; init; } = CaptureRuleSetting.Defaults;
 
+    /// <summary>Gets the conditions that notify without saving a capture; active only while the feature is on.</summary>
+    public AlertSetting[] Alerts { get; init; } = AlertSetting.Defaults;
 
     /// <summary>Gets the minutes a rule waits after firing before it may fire again.</summary>
     public int CooldownMinutes { get; init; } = 5;
@@ -410,7 +412,7 @@ public sealed record AutoCapturePreferences
         return this with
         {
             Rules = CaptureRuleSetting.NormalizeRules(rules),
-
+            Alerts = AlertSetting.NormalizeAlerts(Alerts),
             CooldownMinutes = Math.Clamp(CooldownMinutes, 1, 1440),
             Folder = string.IsNullOrWhiteSpace(Folder) ? null : Folder.Trim()
         };

@@ -1455,7 +1455,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="UsageReportBusy" xml:space="preserve"><value>Machine busy CPU time: {0} on {1} logical processors</value></data>
   <data name="UsageReportView" xml:space="preserve"><value>Top {0} apps by {1}</value></data>
   <data name="AutoCaptureHeading" xml:space="preserve"><value>Automatic captures</value></data>
-  <data name="AutoCaptureEnable" xml:space="preserve"><value>Save a capture when a resource stays high</value></data>
+  <data name="AutoCaptureEnable" xml:space="preserve"><value>Turn on automatic captures and alerts</value></data>
   <data name="AutoCaptureHelp" xml:space="preserve"><value>WinMon marks the moment on the chart and saves the Copy capture report as a text file. Reports include process names and paths. Nothing is uploaded.</value></data>
   <data name="AutoCaptureAnyProcess" xml:space="preserve"><value>Any one process</value></data>
   <data name="AutoCaptureThresholdFor" xml:space="preserve"><value>{0} threshold</value></data>
@@ -1466,7 +1466,7 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AutoCaptureProcessHelp" xml:space="preserve"><value>Any one process catches a single runaway process: 100% is one fully busy logical processor, so it works the same on 4 or 32 cores.</value></data>
   <data name="AutoCaptureCooldown" xml:space="preserve"><value>Minutes between captures of the same rule</value></data>
   <data name="AutoCaptureWaitBefore" xml:space="preserve"><value>Wait at least</value></data>
-  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>minutes before the same rule captures again</value></data>
+  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>minutes before the same rule or alert repeats</value></data>
   <data name="AutoCaptureFolder" xml:space="preserve"><value>Save reports to</value></data>
   <data name="AutoCaptureChangeFolder" xml:space="preserve"><value>Change…</value></data>
   <data name="AutoCaptureOpenFolder" xml:space="preserve"><value>Open</value></data>
@@ -2215,7 +2215,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Remove</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Up to {0} targets per metric.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>This metric already has a rule for that target.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Save a report and mark the chart when a rule triggers.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>When a rule triggers, save a report and mark the chart, or only show a notification.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Built-in triggers</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps, services and probes</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Report options</value></data>
@@ -3194,4 +3194,24 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ProcessStartedBy" xml:space="preserve"><value>Started by {0} (PID {1})</value></data>
   <data name="ProcessTreeChip" xml:space="preserve"><value>Tree</value></data>
   <data name="ProcessTreeDescription" xml:space="preserve"><value>Every process under the one that started it</value></data>
+  <data name="AlertAdd" xml:space="preserve"><value>Add alert</value></data>
+  <data name="AlertApplicationExited" xml:space="preserve"><value>{0} exited</value></data>
+  <data name="AlertDetected" xml:space="preserve"><value>Detected at {0:T}</value></data>
+  <data name="AlertDiskSpace" xml:space="preserve"><value>{0} · free space below</value></data>
+  <data name="AlertDiskSpaceRule" xml:space="preserve"><value>{0} free space below {1} for {2} s</value></data>
+  <data name="AlertDuplicate" xml:space="preserve"><value>This alert is already in the list.</value></data>
+  <data name="AlertFreeNow" xml:space="preserve"><value>{0} free at {1:T}</value></data>
+  <data name="AlertLimit" xml:space="preserve"><value>Up to {0} alerts of each type.</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>No app or service alerts yet.</value></data>
+  <data name="AlertOnly" xml:space="preserve"><value>Alert only</value></data>
+  <data name="AlertOnlyFor" xml:space="preserve"><value>{0}, alert only</value></data>
+  <data name="AlertOnlyHelp" xml:space="preserve"><value>Show a notification and save nothing: no report, incident or chart marker.</value></data>
+  <data name="AlertServiceStopped" xml:space="preserve"><value>{0} service stopped</value></data>
+  <data name="AlertsIntro" xml:space="preserve"><value>Get a notification when a drive runs low on space, an app exits or a service stops. Alerts save nothing. An app or service must be seen running first.</value></data>
+  <data name="AlertsRecent" xml:space="preserve"><value>Alerts since WinMon started</value></data>
+  <data name="AlertsTab" xml:space="preserve"><value>Alerts</value></data>
+  <data name="AlertTargetRequired" xml:space="preserve"><value>Enter the app or service to watch.</value></data>
+  <data name="AlertWhen" xml:space="preserve"><value>Alert when</value></data>
+  <data name="AlertWhenApplicationExits" xml:space="preserve"><value>App exits</value></data>
+  <data name="AlertWhenServiceStops" xml:space="preserve"><value>Service stops</value></data>
 </root>

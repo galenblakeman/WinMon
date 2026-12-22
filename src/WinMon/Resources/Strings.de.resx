@@ -1455,7 +1455,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="UsageReportBusy" xml:space="preserve"><value>Ausgelastete CPU-Zeit des Rechners: {0} auf {1} logischen Prozessoren</value></data>
   <data name="UsageReportView" xml:space="preserve"><value>Top {0} Apps nach {1}</value></data>
   <data name="AutoCaptureHeading" xml:space="preserve"><value>Automatische Aufnahmen</value></data>
-  <data name="AutoCaptureEnable" xml:space="preserve"><value>Aufnahme speichern, wenn eine Ressource hoch bleibt</value></data>
+  <data name="AutoCaptureEnable" xml:space="preserve"><value>Automatische Aufnahmen und Hinweise einschalten</value></data>
   <data name="AutoCaptureHelp" xml:space="preserve"><value>WinMon markiert den Zeitpunkt im Diagramm und speichert den Bericht von „Aufnahme kopieren“ als Textdatei. Berichte enthalten Prozessnamen und Pfade. Es wird nichts hochgeladen.</value></data>
   <data name="AutoCaptureAnyProcess" xml:space="preserve"><value>Ein einzelner Prozess</value></data>
   <data name="AutoCaptureThresholdFor" xml:space="preserve"><value>Schwellenwert für {0}</value></data>
@@ -1466,7 +1466,7 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="AutoCaptureProcessHelp" xml:space="preserve"><value>„Ein einzelner Prozess“ erkennt einen außer Kontrolle geratenen Prozess: 100 % entsprechen einem voll ausgelasteten logischen Prozessor, unabhängig davon, ob der Rechner 4 oder 32 Kerne hat.</value></data>
   <data name="AutoCaptureCooldown" xml:space="preserve"><value>Minuten zwischen Aufnahmen derselben Regel</value></data>
   <data name="AutoCaptureWaitBefore" xml:space="preserve"><value>Mindestens</value></data>
-  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>Minuten warten, bevor dieselbe Regel erneut aufnimmt</value></data>
+  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>Minuten warten, bevor sich dieselbe Regel oder derselbe Hinweis wiederholt</value></data>
   <data name="AutoCaptureFolder" xml:space="preserve"><value>Berichte speichern in</value></data>
   <data name="AutoCaptureChangeFolder" xml:space="preserve"><value>Ändern…</value></data>
   <data name="AutoCaptureOpenFolder" xml:space="preserve"><value>Öffnen</value></data>
@@ -2191,7 +2191,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>Entfernen</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>Bis zu {0} Ziele pro Messgröße.</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>Für dieses Ziel gibt es bereits eine Regel für diese Messgröße.</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Wenn eine Regel auslöst, wird ein Bericht gespeichert und das Diagramm markiert.</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>Wenn eine Regel auslöst, wird ein Bericht gespeichert und das Diagramm markiert oder nur eine Benachrichtigung angezeigt.</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>Integrierte Auslöser</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>Apps, Dienste und Proben</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>Berichtsoptionen</value></data>
@@ -3170,4 +3170,24 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="ProcessStartedBy" xml:space="preserve"><value>Gestartet von {0} (PID {1})</value></data>
   <data name="ProcessTreeChip" xml:space="preserve"><value>Baum</value></data>
   <data name="ProcessTreeDescription" xml:space="preserve"><value>Alle Prozesse unter dem Prozess, der sie gestartet hat</value></data>
+  <data name="AlertAdd" xml:space="preserve"><value>Hinweis hinzufügen</value></data>
+  <data name="AlertApplicationExited" xml:space="preserve"><value>{0} wurde beendet</value></data>
+  <data name="AlertDetected" xml:space="preserve"><value>Erkannt um {0:T}</value></data>
+  <data name="AlertDiskSpace" xml:space="preserve"><value>{0} · freier Speicherplatz unter</value></data>
+  <data name="AlertDiskSpaceRule" xml:space="preserve"><value>{0}: freier Speicherplatz {2} s lang unter {1}</value></data>
+  <data name="AlertDuplicate" xml:space="preserve"><value>Dieser Hinweis ist bereits in der Liste.</value></data>
+  <data name="AlertFreeNow" xml:space="preserve"><value>{0} frei um {1:T}</value></data>
+  <data name="AlertLimit" xml:space="preserve"><value>Bis zu {0} Hinweise pro Typ.</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>Noch keine Hinweise für Apps oder Dienste.</value></data>
+  <data name="AlertOnly" xml:space="preserve"><value>Nur Hinweis</value></data>
+  <data name="AlertOnlyFor" xml:space="preserve"><value>{0}, nur Hinweis</value></data>
+  <data name="AlertOnlyHelp" xml:space="preserve"><value>Eine Benachrichtigung anzeigen und nichts speichern: keinen Bericht, keinen Vorfall und keine Diagrammmarkierung.</value></data>
+  <data name="AlertServiceStopped" xml:space="preserve"><value>Dienst {0} wurde angehalten</value></data>
+  <data name="AlertsIntro" xml:space="preserve"><value>Benachrichtigung erhalten, wenn auf einem Laufwerk der Speicherplatz knapp wird, eine App beendet wird oder ein Dienst anhält. Hinweise speichern nichts. Eine App oder ein Dienst muss zuerst als laufend erkannt werden.</value></data>
+  <data name="AlertsRecent" xml:space="preserve"><value>Hinweise seit dem Start von WinMon</value></data>
+  <data name="AlertsTab" xml:space="preserve"><value>Hinweise</value></data>
+  <data name="AlertTargetRequired" xml:space="preserve"><value>Geben Sie die zu überwachende App oder den Dienst ein.</value></data>
+  <data name="AlertWhen" xml:space="preserve"><value>Hinweis, wenn</value></data>
+  <data name="AlertWhenApplicationExits" xml:space="preserve"><value>App wird beendet</value></data>
+  <data name="AlertWhenServiceStops" xml:space="preserve"><value>Dienst hält an</value></data>
 </root>

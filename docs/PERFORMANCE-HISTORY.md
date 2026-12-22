@@ -1,5 +1,18 @@
 # WinMon performance history
 
+## Alert rules (December 22, 2026)
+
+Alerts are checked on each live sample. `CaptureRules.Observe` and the new `AlertRules.Observe` were timed directly with 850 processes and 300 services, before (`f44c3dec`) and after. Three alternating runs of each, median of eight batches of 2,000 samples:
+
+| Rules | Before µs | After µs | Allocated |
+| --- | ---: | ---: | ---: |
+| Default capture rules | 0.01 | 0.01 | none |
+| One app rule that matches one process | 16.9 | 11.5 | 192 → 200 bytes |
+| Alerts, none enabled | | 0.01 | none |
+| 18 alerts, the most Preferences allows | | 63 | none |
+
+Capture rules and alerts share one app matcher. Its first version took 23–27 µs for the app rule. It now compares lengths and the position of the extension before comparing text, which made it faster than the original.
+
 ## Process tree and service startup types (December 22, 2026)
 
 `tools/WinMon.Performance` compared `f44c3dec` with the process tree branch, which also shows each service's startup type and exports longer trends. Release builds, alternating order: four full runs of each, then six more of each covering the scenarios up to the open grouped tooltip. The new modes do nothing when they are off, so existing scenarios should not change.

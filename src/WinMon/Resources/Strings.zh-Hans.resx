@@ -1455,7 +1455,7 @@ Windows 健康状态：{2}</value>
   <data name="UsageReportBusy" xml:space="preserve"><value>计算机繁忙 CPU 时间：{0}，{1} 个逻辑处理器</value></data>
   <data name="UsageReportView" xml:space="preserve"><value>按{1}排序的前 {0} 个应用</value></data>
   <data name="AutoCaptureHeading" xml:space="preserve"><value>自动捕获</value></data>
-  <data name="AutoCaptureEnable" xml:space="preserve"><value>资源持续偏高时保存捕获</value></data>
+  <data name="AutoCaptureEnable" xml:space="preserve"><value>启用自动捕获和提醒</value></data>
   <data name="AutoCaptureHelp" xml:space="preserve"><value>WinMon 会在图表上标记该时刻，并将“复制捕获”报告保存为文本文件。报告包含进程名称和路径。不会上传任何内容。</value></data>
   <data name="AutoCaptureAnyProcess" xml:space="preserve"><value>任一进程</value></data>
   <data name="AutoCaptureThresholdFor" xml:space="preserve"><value>{0} 阈值</value></data>
@@ -1466,7 +1466,7 @@ Windows 健康状态：{2}</value>
   <data name="AutoCaptureProcessHelp" xml:space="preserve"><value>“任一进程”用于发现单个失控进程：100% 表示一个逻辑处理器完全繁忙，因此在 4 核或 32 核计算机上效果相同。</value></data>
   <data name="AutoCaptureCooldown" xml:space="preserve"><value>同一规则两次捕获之间的分钟数</value></data>
   <data name="AutoCaptureWaitBefore" xml:space="preserve"><value>同一规则再次捕获前至少等待</value></data>
-  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>分钟</value></data>
+  <data name="AutoCaptureWaitAfter" xml:space="preserve"><value>分钟后才重复同一规则或提醒</value></data>
   <data name="AutoCaptureFolder" xml:space="preserve"><value>报告保存位置</value></data>
   <data name="AutoCaptureChangeFolder" xml:space="preserve"><value>更改…</value></data>
   <data name="AutoCaptureOpenFolder" xml:space="preserve"><value>打开</value></data>
@@ -2179,7 +2179,7 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="CaptureRemoveScopedRule" xml:space="preserve"><value>移除</value></data>
   <data name="CaptureScopedRuleLimit" xml:space="preserve"><value>每项指标最多可设 {0} 个目标。</value></data>
   <data name="CaptureDuplicateScopedTarget" xml:space="preserve"><value>此指标已为该目标设置规则。</value></data>
-  <data name="CaptureSettingsIntro" xml:space="preserve"><value>触发规则时保存报告，并在图表上添加标记。</value></data>
+  <data name="CaptureSettingsIntro" xml:space="preserve"><value>触发规则时，保存报告并在图表上添加标记，或仅显示通知。</value></data>
   <data name="CaptureBuiltInTab" xml:space="preserve"><value>内置触发条件</value></data>
   <data name="CaptureTargetsTab" xml:space="preserve"><value>应用、服务和探测</value></data>
   <data name="CaptureReportOptionsTab" xml:space="preserve"><value>报告选项</value></data>
@@ -3158,4 +3158,24 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ProcessStartedBy" xml:space="preserve"><value>启动者：{0} (PID {1})</value></data>
   <data name="ProcessTreeChip" xml:space="preserve"><value>树形</value></data>
   <data name="ProcessTreeDescription" xml:space="preserve"><value>所有进程列在启动它们的进程之下</value></data>
+  <data name="AlertAdd" xml:space="preserve"><value>添加提醒</value></data>
+  <data name="AlertApplicationExited" xml:space="preserve"><value>{0} 已退出</value></data>
+  <data name="AlertDetected" xml:space="preserve"><value>检测时间 {0:T}</value></data>
+  <data name="AlertDiskSpace" xml:space="preserve"><value>{0} · 可用空间低于</value></data>
+  <data name="AlertDiskSpaceRule" xml:space="preserve"><value>{0} 可用空间低于 {1} 持续 {2} 秒</value></data>
+  <data name="AlertDuplicate" xml:space="preserve"><value>此提醒已在列表中。</value></data>
+  <data name="AlertFreeNow" xml:space="preserve"><value>{1:T} 可用 {0}</value></data>
+  <data name="AlertLimit" xml:space="preserve"><value>每种类型最多 {0} 个提醒。</value></data>
+  <data name="AlertNone" xml:space="preserve"><value>尚无应用或服务提醒。</value></data>
+  <data name="AlertOnly" xml:space="preserve"><value>仅提醒</value></data>
+  <data name="AlertOnlyFor" xml:space="preserve"><value>{0}，仅提醒</value></data>
+  <data name="AlertOnlyHelp" xml:space="preserve"><value>显示通知但不保存任何内容：不保存报告、事件记录或图表标记。</value></data>
+  <data name="AlertServiceStopped" xml:space="preserve"><value>服务 {0} 已停止</value></data>
+  <data name="AlertsIntro" xml:space="preserve"><value>当驱动器空间不足、应用退出或服务停止时显示通知。提醒不保存任何内容。必须先检测到应用或服务正在运行。</value></data>
+  <data name="AlertsRecent" xml:space="preserve"><value>WinMon 启动以来的提醒</value></data>
+  <data name="AlertsTab" xml:space="preserve"><value>提醒</value></data>
+  <data name="AlertTargetRequired" xml:space="preserve"><value>输入要监视的应用或服务。</value></data>
+  <data name="AlertWhen" xml:space="preserve"><value>提醒条件</value></data>
+  <data name="AlertWhenApplicationExits" xml:space="preserve"><value>应用退出</value></data>
+  <data name="AlertWhenServiceStops" xml:space="preserve"><value>服务停止</value></data>
 </root>

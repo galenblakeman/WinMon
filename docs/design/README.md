@@ -320,6 +320,7 @@ Implemented on 2026-10-24; each note ends with what landed and where it departed
 - [Keep history across normal restarts](NORMAL-RESTART-HISTORY.md)
 - [Resource detail tooltips](HOVER-DETAILS.md)
 - [Automatic captures](AUTO-CAPTURE.md)
+- [Alert-only rules](ALERT-ONLY-RULES.md), which notify without saving a capture and add free space, app exit and service stop conditions
 - [Usage tab](USAGE-TAB.md)
 - [Settings sidebar](SETTINGS-LAYOUT.md)
 - [CSV export](CSV-EXPORT.md)

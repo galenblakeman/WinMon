@@ -26,7 +26,9 @@ public sealed class AutoCaptureReadCharacterizationTests
         var section = new AutoCaptureSection(new AutoCapturePreferences { Rules = [first] }, DefaultFolder, "C:", null);
         Assert.That(section.CaptureTabs.Items.Cast<TabItem>().Select(tab => tab.Header),
             Is.EqualTo(new[]
-                { Strings.CaptureBuiltInTab, Strings.CaptureTargetsTab, Strings.CaptureReportOptionsTab }));
+            {
+                Strings.CaptureBuiltInTab, Strings.CaptureTargetsTab, Strings.AlertsTab, Strings.CaptureReportOptionsTab
+            }));
         section.CaptureTabs.SelectedItem = section.TargetsTab;
         Click(section.AddRuleButton);
         section.TargetName.Text = "WORKER.EXE";
@@ -479,7 +481,7 @@ public sealed class AutoCaptureReadCharacterizationTests
     private static CheckBox RuleSwitch(AutoCaptureSection section, int row)
     {
         return RuleTable(section).Children
-            .OfType<CheckBox>().Single(box => Grid.GetRow(box) == row);
+            .OfType<CheckBox>().Single(box => Grid.GetRow(box) == row && Grid.GetColumn(box) == 0);
     }
 
     private static TextBox Cooldown(AutoCaptureSection section)

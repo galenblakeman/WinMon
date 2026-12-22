@@ -141,6 +141,24 @@ internal static class CaptureReportText
         return Strings.Format(Strings.AutoCaptureRuleText, name, Value(rule.Metric, rule.Threshold), rule.Seconds);
     }
 
+    /// <summary>What an alert reports, such as "editor.exe exited"; used as set and when it fires.</summary>
+    internal static string Alert(AlertSetting alert, ResourceSample resources) => alert.Condition switch
+    {
+        AlertCondition.ApplicationExited => Strings.Format(Strings.AlertApplicationExited, alert.Target),
+        AlertCondition.ServiceStopped => Strings.Format(Strings.AlertServiceStopped, alert.Target),
+        _ => Strings.Format(Strings.AlertDiskSpaceRule, alert.Condition == AlertCondition.PrimaryDiskSpace
+                ? DiskName(resources.DiskName, Strings.Disk)
+                : DiskName(resources.SecondaryDiskName, Strings.SecondDrive),
+            FreeSpace(alert.FreeGiB), alert.Seconds)
+    };
+
+    internal static string AlertDetail(AlertFired fired) => fired.FreeBytes is { } free
+        ? Strings.Format(Strings.AlertFreeNow, FreeSpace(free / (double)(1L << 30)), fired.Sample.Timestamp)
+        : Strings.Format(Strings.AlertDetected, fired.Sample.Timestamp);
+
+    // The setting is in GiB, so the alert uses the same unit.
+    private static string FreeSpace(double gib) => gib.ToString("0.##", CultureInfo.CurrentCulture) + " GiB";
+
     internal static string ProbeRule(CaptureRuleSetting rule, bool includeTarget)
     {
         var condition = rule.Metric == CaptureMetric.NetworkProbeTimeout

@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using WinMon.Controls;
@@ -163,7 +164,121 @@ internal sealed partial class WindowDiagnostics
         VerifyProcessCaptureRuleShortcut(fixture);
         foreach (var theme in new[] { "Dark", "Light" })
             await CaptureAutoCaptureSettingsThemeAsync(fixture, reports, output, theme, overflow, cancellationToken);
+        await CaptureNarrowGermanAlertSettingsAsync(fixture, reports, output, cancellationToken);
+        await CaptureAlertsMenuAsync(output, cancellationToken);
         return overflow;
+    }
+
+    private static AutoCapturePreferences ExampleAlerts(AutoCapturePreferences preferences)
+    {
+        return preferences with
+        {
+            Rules = [.. preferences.Rules.Select(rule =>
+                rule.Metric == CaptureMetric.Memory ? rule with { Enabled = true, AlertOnly = true } : rule)],
+            Alerts =
+            [
+                new AlertSetting(AlertCondition.PrimaryDiskSpace, true, 5) { FreeGiB = 20 },
+                new AlertSetting(AlertCondition.SecondaryDiskSpace, false, 30),
+                new AlertSetting(AlertCondition.ApplicationExited, true, 5) { Target = "renderer.exe" },
+                new AlertSetting(AlertCondition.ServiceStopped, true, 10) { Target = "Spooler" }
+            ]
+        };
+    }
+
+    private async Task CaptureNarrowGermanAlertSettingsAsync(MainWindow fixture, string reports, string output,
+        CancellationToken cancellationToken)
+    {
+        var previousCulture = Strings.Culture;
+        SettingsWindow? settings = null;
+        try
+        {
+            Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
+            settings = new SettingsWindow(fixture.Preferences with
+                { AutoCapture = ExampleAlerts(fixture.Preferences.AutoCapture).Normalized() }, captureFolder: reports)
+            {
+                Owner = fixture, GetGpuSample = () => new ResourceSample { GpuName = "Example GPU" }
+            };
+            settings.Show();
+            settings.Width = settings.MinWidth;
+            settings.ShowSection(SettingsSection.AutomaticCaptures);
+            var captures = settings.AutoCapture;
+            foreach (var (tab, name) in new[]
+                         { (captures.BuiltInTab, "built-in"), (captures.TargetsTab, "targets"), (captures.AlertsTab, "alerts") })
+            {
+                captures.CaptureTabs.SelectedItem = tab;
+                settings.UpdateLayout();
+                await CaptureGalleryWindowAsync(settings,
+                    Path.Combine(output, $"settings-capture-{name}-german-narrow.png"), cancellationToken);
+            }
+        }
+        finally
+        {
+            settings?.Close();
+            Strings.SetCulture(previousCulture);
+            fixture.RefreshVisiblePresentation();
+        }
+    }
+
+    /// <summary>Raise real alerts in their own window, check that nothing is saved, and render the menu that lists them.</summary>
+    private static async Task CaptureAlertsMenuAsync(string output, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(output, "alert-reports");
+        var window = new MainWindow(true) { Width = 1000, Height = 840 };
+        window.Loaded -= window.OnLoaded;
+        window.Preferences = window.Preferences with
+        {
+            AutoCapture = ExampleAlerts(new AutoCapturePreferences { Enabled = true, Folder = folder }).Normalized()
+        };
+        try
+        {
+            var anchor = DateTimeOffset.Now.AddSeconds(-40);
+            for (var i = 0; i < 40; i++)
+            {
+                ProcessUsage[] processes = i < 20
+                    ? [new(4120, 3, "renderer", 2, 280_000_000, 0), new(4, 1, "System", 1, 1_000_000, 0)]
+                    : [new(4, 1, "System", 1, 1_000_000, 0)];
+                var full = new MonitorSample(anchor.AddSeconds(i), 12, processes, 0,
+                    MonotonicTimestamp: Stopwatch.Frequency * (i + 1))
+                {
+                    IntervalSeconds = 1, IntervalCpuTicks = Environment.ProcessorCount * TimeSpan.TicksPerSecond,
+                    Resources = new ResourceSample
+                    {
+                        UsedMemoryBytes = 21_000_000_000, TotalMemoryBytes = 32UL * 1_073_741_824, DiskName = "C:",
+                        DiskFreeBytes = (i < 10 ? 30UL : 18UL) * 1_073_741_824, DiskTotalBytes = 512UL * 1_073_741_824
+                    }
+                };
+                window.Session.Record(full, full);
+                window.ObserveForCaptures(full);
+            }
+
+            if (window.RecentAlerts.Count != 2 || window.CaptureMarkers.Count != 0 || Directory.Exists(folder))
+                throw new InvalidOperationException("Low space and an app exit must alert once each and save nothing.");
+            window.Show();
+            var gallery = new WindowDiagnostics(window);
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                window.Preferences = window.Preferences with { Theme = theme };
+                window.ApplyTheme();
+                window.RefreshVisiblePresentation();
+                var menu = window.CreateCapturesMenu();
+                menu.PlacementTarget = window.CapturesButton;
+                menu.Placement = PlacementMode.Bottom;
+                try
+                {
+                    menu.IsOpen = true;
+                    await gallery.CaptureGalleryVisualAsync(menu,
+                        Path.Combine(output, $"alerts-menu-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
+                }
+                finally
+                {
+                    menu.IsOpen = false;
+                }
+            }
+        }
+        finally
+        {
+            window.CloseForFixture();
+        }
     }
 
     private static void VerifyProcessCaptureRuleShortcut(MainWindow fixture)
@@ -211,6 +326,7 @@ internal sealed partial class WindowDiagnostics
                 new(CaptureMetric.ServiceMemory, false, 512, 30) { Target = "Spooler" }
             ]
         };
+        scoped = ExampleAlerts(scoped);
         var settings = new SettingsWindow(fixture.Preferences with { AutoCapture = scoped.Normalized() },
             captureFolder: reports,
             checkForUpdates: () => Task.FromResult(Strings.UpToDate),
@@ -299,6 +415,11 @@ internal sealed partial class WindowDiagnostics
         await CaptureGalleryWindowAsync(settings,
             Path.Combine(output, "settings-probe-timeout-editor-" + theme + ".png"), cancellationToken);
         captures.DiscardRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        captures.CaptureTabs.SelectedItem = captures.AlertsTab;
+        settings.ScrollSettingsPageToTop();
+        settings.UpdateLayout();
+        await CaptureGalleryWindowAsync(settings,
+            Path.Combine(output, "settings-alerts-" + theme + ".png"), cancellationToken);
         captures.CaptureTabs.SelectedItem = captures.ReportTab;
         settings.ScrollSettingsPageToTop();
         settings.UpdateLayout();

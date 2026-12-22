@@ -1170,7 +1170,7 @@ public sealed class SettingsLayoutTests
         try
         {
             var rows = TestTree.Logical<CheckBox>(window.AutoCapture)
-                .Where(box => box.Content is StackPanel).ToArray();
+                .Where(box => box.Content is DockPanel).ToArray();
             var second =
                 rows[CaptureRuleSetting.Defaults.ToList().FindIndex(r => r.Metric == CaptureMetric.SecondaryDisk)];
             var disabled = second.IsEnabled;

@@ -12,7 +12,7 @@ internal sealed partial class DiagnosticTools
 
     [McpServerTool(Name = "get_capture_rules", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
-    [Description("Read saved desktop automatic capture configuration, including enabled rules, thresholds and cooldown. Does not change settings or establish that a desktop is running. Probe addresses, capture folders, and private paths are excluded.")]
+    [Description("Read saved desktop automatic capture configuration, including enabled rules, alerts that only notify, thresholds and cooldown. Does not change settings or establish that a desktop is running. Probe addresses, capture folders, and private paths are excluded.")]
     public async Task<CallToolResult> GetCaptureRules(CancellationToken cancellationToken = default)
     {
         using var slotLease = await TryEnterAsync(_captureRulesSlot, cancellationToken);
@@ -36,9 +36,14 @@ internal sealed partial class DiagnosticTools
             var rows = rules.Where(rule => rule.Enabled).Select(rule => new CaptureRuleObservation(
                 rule.Metric.ToString(), rule.Threshold, rule.Seconds, rule.IsProbe,
                 !rule.IsTargeted || rule.IsProbe || rule.Target.IndexOfAny(['/', '\\', ':']) >= 0
-                    ? null : Responses.Text(rule.Target))).ToArray();
+                    ? null : Responses.Text(rule.Target), rule.AlertOnly)).ToArray();
+            var alerts = AlertSetting.NormalizeAlerts(settings.Alerts).Where(alert => alert.Enabled)
+                .Select(alert => new AlertObservation(alert.Condition.ToString(), alert.Seconds,
+                    alert.IsDiskSpace ? alert.FreeGiB : null,
+                    alert.IsDiskSpace || alert.Target.IndexOfAny(['/', '\\', ':']) >= 0
+                        ? null : Responses.Text(alert.Target))).ToArray();
             return Historical("ok", new { settings.Enabled, cooldownMinutes = Math.Clamp(settings.CooldownMinutes, 1, 1440),
-                disabledRuleCount = rules.Length - rows.Length, enabledRules = rows }, rows.Length);
+                disabledRuleCount = rules.Length - rows.Length, enabledRules = rows, enabledAlerts = alerts }, rows.Length);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -52,5 +57,7 @@ internal sealed partial class DiagnosticTools
 }
 
 internal sealed record CaptureRuleReadSettings(bool Enabled = false, int CooldownMinutes = 5,
-    CaptureRuleSetting[]? Rules = null);
-internal sealed record CaptureRuleObservation(string Metric, double Threshold, int Seconds, bool ProbeRule, string? Target);
+    CaptureRuleSetting[]? Rules = null, AlertSetting[]? Alerts = null);
+internal sealed record CaptureRuleObservation(string Metric, double Threshold, int Seconds, bool ProbeRule, string? Target,
+    bool AlertOnly);
+internal sealed record AlertObservation(string Condition, int Seconds, double? FreeGiB, string? Target);

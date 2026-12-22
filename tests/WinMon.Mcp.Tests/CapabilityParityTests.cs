@@ -225,7 +225,10 @@ public sealed class CapabilityParityTests
         await File.WriteAllTextAsync(Path.Combine(folder.Path, "settings.json"), """
             {"AutoCapture":{"Enabled":true,"CooldownMinutes":7,"Folder":"private-folder","Rules":[
             {"Metric":"Cpu","Enabled":true,"Threshold":95,"Seconds":5},
-            {"Metric":"NetworkProbeLatency","Enabled":true,"Threshold":200,"Seconds":3,"Target":"private.example"}]},
+            {"Metric":"NetworkProbeLatency","Enabled":true,"Threshold":200,"Seconds":3,"Target":"private.example","AlertOnly":true}],
+            "Alerts":[{"Condition":"PrimaryDiskSpace","Enabled":true,"Seconds":30,"FreeGiB":20},
+            {"Condition":"ApplicationExited","Enabled":true,"Seconds":5,"Target":"C:\\private\\editor.exe"},
+            {"Condition":"ServiceStopped","Enabled":false,"Seconds":5,"Target":"private-service"}]},
             "Ai":{"CredentialId":"private-credential"}}
             """);
         await using var owner = OfflineOwner();
@@ -236,6 +239,9 @@ public sealed class CapabilityParityTests
             Assert.That(data.GetProperty("enabled").GetBoolean(), Is.True);
             Assert.That(data.GetProperty("cooldownMinutes").GetInt32(), Is.EqualTo(7));
             Assert.That(data.GetProperty("enabledRules").GetArrayLength(), Is.EqualTo(2));
+            Assert.That(data.GetProperty("enabledRules")[1].GetProperty("alertOnly").GetBoolean(), Is.True);
+            Assert.That(data.GetProperty("enabledAlerts").GetArrayLength(), Is.EqualTo(2));
+            Assert.That(data.GetProperty("enabledAlerts")[0].GetProperty("freeGiB").GetDouble(), Is.EqualTo(20));
             Assert.That(result.GetRawText(), Does.Not.Contain("private"));
         });
     }

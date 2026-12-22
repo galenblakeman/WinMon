@@ -22,8 +22,11 @@ internal static class AiCaptureRules
             $"{Strings.AutoCaptureHeading} · {(settings.Enabled ? Strings.SettingsOn : Strings.SettingsOff)}",
             Strings.Format(Strings.AiCaptureRulesCooldown, normalized.CooldownMinutes)
         };
-        lines.Add(enabled.Length == 0 ? Strings.AiCaptureRulesNone : Strings.AiCaptureRulesEnabled);
-        lines.AddRange(enabled.Select(rule => CaptureReportText.Rule(rule, resources)));
+        var alerts = normalized.Alerts.Where(alert => alert.Enabled).ToArray();
+        lines.Add(enabled.Length + alerts.Length == 0 ? Strings.AiCaptureRulesNone : Strings.AiCaptureRulesEnabled);
+        lines.AddRange(enabled.Select(rule => CaptureReportText.Rule(rule, resources) +
+                                              (rule.AlertOnly ? " · " + Strings.AlertOnly : "")));
+        lines.AddRange(alerts.Select(alert => CaptureReportText.Alert(alert, resources) + " · " + Strings.AlertOnly));
         if (rules.Length > enabled.Length)
             lines.Add(Strings.Format(Strings.AiCaptureRulesOff, rules.Length - enabled.Length));
         return string.Join("\n", lines);

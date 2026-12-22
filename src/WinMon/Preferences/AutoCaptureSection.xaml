@@ -114,6 +114,10 @@
                                     </StackPanel>
                                 </StackPanel>
                             </WrapPanel>
+                            <CheckBox x:Name="TargetAlertOnly" Content="{x:Static r:Strings.AlertOnly}"
+                                      ToolTip="{x:Static r:Strings.AlertOnlyHelp}"
+                                      AutomationProperties.HelpText="{x:Static r:Strings.AlertOnlyHelp}"
+                                      Foreground="{DynamicResource Text}" Margin="0,0,0,8" />
                             <TextBlock x:Name="FeatureNote" Foreground="{DynamicResource Muted}"
                                        TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" />
                             <TextBlock x:Name="EditorError" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
@@ -128,6 +132,105 @@
                             </WrapPanel>
                         </StackPanel>
                     </Border>
+                </StackPanel>
+            </TabItem>
+            <TabItem x:Name="AlertsTab" Header="{x:Static r:Strings.AlertsTab}">
+                <StackPanel>
+                    <TextBlock Text="{x:Static r:Strings.AlertsIntro}" Foreground="{DynamicResource Muted}"
+                               TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6"
+                            Padding="12,6" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox x:Name="PrimaryFreeCheckBox" Foreground="{DynamicResource Text}"
+                                      VerticalAlignment="Center" Margin="0,3" />
+                            <ContentControl x:Name="PrimaryFreeHost" Grid.Column="1" Focusable="False" Margin="6,3,0,3" />
+                            <TextBlock Grid.Column="2" Text="GiB" Foreground="{DynamicResource Muted}"
+                                       VerticalAlignment="Center" Margin="6,3,0,3" />
+                            <ContentControl x:Name="PrimaryFreeSecondsHost" Grid.Column="3" Focusable="False"
+                                            Margin="6,3,0,3" />
+                            <TextBlock Grid.Column="4" Text="{x:Static r:Strings.AutoCaptureSecondsUnit}"
+                                       Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="6,3,0,3" />
+                            <CheckBox x:Name="SecondaryFreeCheckBox" Grid.Row="1" Foreground="{DynamicResource Text}"
+                                      VerticalAlignment="Center" Margin="0,3" />
+                            <ContentControl x:Name="SecondaryFreeHost" Grid.Row="1" Grid.Column="1" Focusable="False"
+                                            Margin="6,3,0,3" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="GiB" Foreground="{DynamicResource Muted}"
+                                       VerticalAlignment="Center" Margin="6,3,0,3" />
+                            <ContentControl x:Name="SecondaryFreeSecondsHost" Grid.Row="1" Grid.Column="3"
+                                            Focusable="False" Margin="6,3,0,3" />
+                            <TextBlock Grid.Row="1" Grid.Column="4" Text="{x:Static r:Strings.AutoCaptureSecondsUnit}"
+                                       Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="6,3,0,3" />
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="NoAlerts" Text="{x:Static r:Strings.AlertNone}"
+                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ItemsControl x:Name="AlertList" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource Text}"
+                                                  AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Summary}"
+                                                  Checked="AlertEnabled_Changed" Unchecked="AlertEnabled_Changed"
+                                                  Margin="2,0,8,0" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}"
+                                                       FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="{x:Static r:Strings.CaptureRemoveScopedRule}"
+                                                AutomationProperties.HelpText="{Binding Name}" Click="RemoveAlert_Click"
+                                                VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <WrapPanel Margin="0,4,0,0">
+                        <StackPanel Width="170" Margin="0,0,10,8">
+                            <TextBlock x:Name="AlertTypeLabel" Style="{StaticResource EditorLabel}"
+                                       Text="{x:Static r:Strings.AlertWhen}" />
+                            <ComboBox x:Name="AlertType" MinHeight="26"
+                                      AutomationProperties.LabeledBy="{Binding ElementName=AlertTypeLabel}" />
+                        </StackPanel>
+                        <StackPanel Width="200" Margin="0,0,10,8">
+                            <TextBlock x:Name="AlertTargetLabel" Style="{StaticResource EditorLabel}" />
+                            <TextBox x:Name="AlertTarget" MaxLength="512" MinHeight="26"
+                                     VerticalContentAlignment="Center" Background="{DynamicResource Raised}"
+                                     Foreground="{DynamicResource Text}"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=AlertTargetLabel}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock x:Name="AlertSecondsLabel" Style="{StaticResource EditorLabel}"
+                                       Text="{x:Static r:Strings.AutoCaptureForHeader}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ContentControl x:Name="AlertSecondsHost" Focusable="False" />
+                                <TextBlock Text="{x:Static r:Strings.AutoCaptureSecondsUnit}" Margin="6,0,0,0"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource Muted}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Button x:Name="AddAlertButton" Content="{x:Static r:Strings.AlertAdd}" MinWidth="74"
+                                VerticalAlignment="Bottom" Margin="0,0,0,8" Click="AddAlert_Click" />
+                    </WrapPanel>
+                    <TextBlock x:Name="AlertError" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Assertive" Visibility="Collapsed" />
                 </StackPanel>
             </TabItem>
             <TabItem x:Name="ReportTab" Header="{x:Static r:Strings.CaptureReportOptionsTab}">
