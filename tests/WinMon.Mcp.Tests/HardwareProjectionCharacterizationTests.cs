@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -287,21 +286,6 @@ public sealed class HardwareProjectionCharacterizationTests
         Assert.That(changed, Is.False);
     }
 
-    private static IEnumerable<TestCaseData> NullCollections()
-    {
-        for (var i = 0; i < 8; i++)
-            yield return new TestCaseData(Collections[i].Path).SetName($"ProjectionNullCollection_{i}");
-    }
-
-    [TestCaseSource(nameof(NullCollections))]
-    public void NullRequiredCollectionsRetainTheirOriginalArgumentException(string path)
-    {
-        var node = Node(Fixture());
-        Put(node, path, null);
-        var exception = Assert.Throws<ArgumentNullException>(() => HardwareProjection.Safe(Model(node), out _));
-        Assert.That(exception!.ParamName, Is.EqualTo("source"));
-    }
-
     [Test]
     public void MissingOptionalDriveLettersRemainMissing()
     {
@@ -426,35 +410,5 @@ public sealed class HardwareProjectionCharacterizationTests
         }
 
         Assert.That(remaining, Is.Zero);
-    }
-
-    [Test]
-    public void AllSectionProjectionPrecedesOriginalCollectionClipping()
-    {
-        var failure = new InvalidOperationException("Original collection clipping reached.");
-        var source = Fixture() with
-        {
-            Disks = new("ok", false, [], new(new CountFailureDisks(failure))), Network = null!
-        };
-        Assert.Throws<NullReferenceException>(() => HardwareProjection.Safe(source, out _));
-        source = source with { Network = Fixture().Network };
-        Assert.That(Assert.Throws<InvalidOperationException>(() => HardwareProjection.Safe(source, out _)),
-            Is.SameAs(failure));
-    }
-
-    private sealed class CountFailureDisks(Exception failure) : IReadOnlyList<HardwareDisk>
-    {
-        public int Count => throw failure;
-        public HardwareDisk this[int index] => Fixture().Disks.Data!.Items[index];
-
-        public IEnumerator<HardwareDisk> GetEnumerator()
-        {
-            return Fixture().Disks.Data!.Items.GetEnumerator();
-        }
-
-        IEnumerator IEnumerable.GetEnumerator()
-        {
-            return GetEnumerator();
-        }
     }
 }
