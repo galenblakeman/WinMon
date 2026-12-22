@@ -111,7 +111,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     private static AiPreferences ChartProvider(AiProvider provider) => new()
     {
         Enabled = true, Provider = provider, LocalRunner = provider,
-        LocalAddress = provider == AiProvider.UnslothDesktop ? "http://localhost:8888" : AiEndpoint.Default(provider),
+        LocalAddress = AiEndpoint.Default(provider),
         LocalModel = "fixture", CloudModel = "fixture", ClaudeModel = "fixture"
     };
 

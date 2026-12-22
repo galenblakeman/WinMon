@@ -367,7 +367,7 @@ public sealed class AiClientTests
         using var cloudHttp = new HttpClient(cloud);
         var preferences = new AiPreferences().SelectProvider(provider) with
         {
-            LocalAddress = provider == AiProvider.UnslothDesktop ? "http://localhost:8888" : AiEndpoint.Default(provider),
+            LocalAddress = AiEndpoint.Default(provider),
             LocalModel = "local-model"
         };
         var endpoint = AiEndpoint.Local(preferences.LocalAddress, provider)!;
@@ -425,10 +425,7 @@ public sealed class AiClientTests
     {
         using var handler = new Reply("");
         using var http = new HttpClient(handler);
-        var preferences = new AiPreferences().SelectProvider(AiProvider.UnslothDesktop) with
-        {
-            LocalAddress = "http://localhost:8888"
-        };
+        var preferences = new AiPreferences().SelectProvider(AiProvider.UnslothDesktop);
         Assert.That(async () => await new AiClient(http, http).ListModelsAsync(preferences, null, CancellationToken.None),
             Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Authentication));
         Assert.That(handler.Uri, Is.Null);

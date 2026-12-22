@@ -143,8 +143,9 @@ public sealed class SettingsLayoutTests
     {
         var section = new AiSettingsSection(new AiPreferences());
         section.Provider.SelectedValue = AiProvider.UnslothDesktop;
+        Assert.That(section.Address.Text, Is.EqualTo(AiEndpoint.UnslothDesktop));
         section.EnabledCheck.IsChecked = true;
-        section.Address.Text = "http://localhost:8888";
+        section.Address.Text = "http://localhost:8000";
         ToggleManualModel(section);
         section.Model.Text = "unsloth-model";
         Assert.That(section.Validate(out var invalid, out _), Is.False);
@@ -161,7 +162,7 @@ public sealed class SettingsLayoutTests
         Assert.That(section.Validate(out _, out _), Is.True);
         await section.LoadModelsAsync((preferences, key, _) =>
         {
-            Assert.That(preferences.LocalAddress, Is.EqualTo("http://localhost:8888"));
+            Assert.That(preferences.LocalAddress, Is.EqualTo("http://localhost:8000"));
             Assert.That(key, Is.EqualTo("unsloth-test-key"));
             return Task.FromResult(new[] { "unsloth-model" });
         });

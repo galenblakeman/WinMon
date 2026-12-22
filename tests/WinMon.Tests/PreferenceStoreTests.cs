@@ -50,13 +50,13 @@ public sealed class PreferenceStoreTests
         jan = jan.WithCredential(AiProvider.Jan, keyId);
         var unsloth = jan.SelectProvider(AiProvider.UnslothDesktop) with
         {
-            LocalAddress = "http://localhost:8888", LocalModel = "unsloth-model"
+            LocalAddress = "http://localhost:8000", LocalModel = "unsloth-model"
         };
         await store.SaveAsync((initial with { Ai = unsloth }).WithAiDataMode(AiDataMode.Review));
         var saved = await store.LoadAsync();
 
         Assert.That(saved.Ai.Provider, Is.EqualTo(AiProvider.UnslothDesktop));
-        Assert.That(saved.Ai.LocalAddress, Is.EqualTo("http://127.0.0.1:8888/v1/"));
+        Assert.That(saved.Ai.LocalAddress, Is.EqualTo("http://127.0.0.1:8000/v1/"));
         Assert.That(saved.DataMode, Is.EqualTo(AiDataMode.Review));
         var restoredJan = saved.Ai.SelectProvider(AiProvider.Jan);
         Assert.That(restoredJan.Model, Is.EqualTo("jan-model"));
@@ -65,6 +65,23 @@ public sealed class PreferenceStoreTests
         var restoredLmStudio = saved.Ai.SelectProvider(AiProvider.LmStudio);
         Assert.That(restoredLmStudio.LocalAddress, Is.EqualTo("http://127.0.0.1:4321/v1/"));
         Assert.That(restoredLmStudio.Model, Is.EqualTo("old-model"));
+    }
+
+    [TestCase(AiProvider.UnslothDesktop)]
+    [TestCase(AiProvider.Jan)]
+    public async Task BlankSavedUnslothAddressUsesTheDefault(AiProvider activeProvider)
+    {
+        Directory.CreateDirectory(testDirectory);
+        var store = new PreferenceStore(settingsPath);
+        var blank = new AiPreferences().SelectProvider(AiProvider.UnslothDesktop) with
+        {
+            LocalAddress = "", LocalModel = "unsloth-model"
+        };
+        await store.SaveAsync((await store.LoadAsync()) with { Ai = blank.SelectProvider(activeProvider) });
+
+        var restored = (await store.LoadAsync()).Ai.SelectProvider(AiProvider.UnslothDesktop);
+        Assert.That(restored.LocalAddress, Is.EqualTo(AiEndpoint.UnslothDesktop));
+        Assert.That(restored.Model, Is.EqualTo("unsloth-model"));
     }
 
     [Test]

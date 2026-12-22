@@ -136,7 +136,9 @@ public sealed record AiPreferences
         // The last local runner uses the original settings fields, including files saved by older versions.
         if (provider == LocalRunner)
             return new(LocalAddress, LocalModel, saved?.CredentialId, saved?.CredentialAddress);
-        return saved ?? new(AiEndpoint.Default(provider), "");
+        if (saved is null) return new(AiEndpoint.Default(provider), "");
+        // Older versions saved a blank address for runners that had no default.
+        return string.IsNullOrWhiteSpace(saved.Address) ? saved with { Address = AiEndpoint.Default(provider) } : saved;
     }
 
     private AiPreferences WithLocalConnection(AiProvider provider, AiLocalConnection connection) => provider switch
@@ -189,6 +191,7 @@ public static class AiEndpoint
     public const string Ollama = "http://127.0.0.1:11434/v1/";
     public const string LmStudio = "http://127.0.0.1:1234/v1/";
     public const string Jan = "http://127.0.0.1:1337/v1/";
+    public const string UnslothDesktop = "http://127.0.0.1:8888/v1/";
     public const string LlamaCpp = "http://127.0.0.1:9931/v1/";
     public static readonly Uri OpenAi = new("https://api.openai.com/v1/");
     public static readonly Uri Claude = new("https://api.anthropic.com/v1/");
@@ -197,7 +200,7 @@ public static class AiEndpoint
     {
         AiProvider.LmStudio => LmStudio,
         AiProvider.Jan => Jan,
-        AiProvider.UnslothDesktop => "",
+        AiProvider.UnslothDesktop => UnslothDesktop,
         AiProvider.LlamaCpp => LlamaCpp,
         _ => OllamaDefault(Environment.GetEnvironmentVariable("OLLAMA_HOST"))
     };

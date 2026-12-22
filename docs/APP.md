@@ -95,8 +95,8 @@ WinMon remembers the model for each provider and the API address for each local 
 
 ### Set up Unsloth Desktop
 
-1. Load a local model in Unsloth Desktop. In **Settings → API**, copy the local base URL and create an API key. [Unsloth API setup](https://unsloth.ai/docs/basics/api)
-2. Select **Unsloth Desktop** in WinMon and paste the address and key. WinMon accepts the loopback base URL with or without `/v1`. Click **Load models**, select the local model, and save.
+1. Load a local model in Unsloth Desktop. In **Settings → API**, note the local base URL and create an API key. [Unsloth API setup](https://unsloth.ai/docs/basics/api)
+2. Select **Unsloth Desktop** in WinMon. Keep the prefilled `http://127.0.0.1:8888/v1/` if it matches the address in Unsloth, or update it, then paste the key. WinMon accepts the loopback base URL with or without `/v1`. Click **Load models**, select the local model, and save.
 
 ### Set up llama.cpp
 
