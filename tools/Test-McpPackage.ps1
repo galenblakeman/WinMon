@@ -14,7 +14,6 @@ SDK/runtime.
 param(
     [string]$Executable,
     [string]$PublishDirectory,
-    [string]$TestProject = 'tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj',
     [string]$PluginArchive,
     [switch]$ValidatePlugin,
     [switch]$SkipSdkIntegration
@@ -30,7 +29,7 @@ $Executable = (Resolve-Path -LiteralPath $Executable -ErrorAction Stop).Path
 if ((Split-Path $Executable -Leaf) -cne 'WinMon.Mcp.exe' -or (Get-Item -LiteralPath $Executable).Length -lt 1kb) {
     throw "Expected a published WinMon.Mcp.exe: $Executable"
 }
-$TestProject = (Resolve-Path -LiteralPath (Join-Path $root $TestProject) -ErrorAction Stop).Path
+$testProject = (Resolve-Path -LiteralPath (Join-Path $root 'tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj') -ErrorAction Stop).Path
 $runId = [guid]::NewGuid().ToString('N')
 $evidence = Join-Path $root "artifacts/mcp-package-validation/$runId"
 $run = Join-Path ([IO.Path]::GetTempPath()) "WinMon MCP Package $runId"
@@ -97,7 +96,7 @@ try {
         [Environment]::SetEnvironmentVariable('WINMON_MCP_TEST_EXE', $server, 'Process')
         Push-Location $root
         try {
-            dotnet test $TestProject -c Release -m:1 -p:UseSharedCompilation=false --no-build --filter 'FullyQualifiedName~StdioTests.RealServerInitializesDiscoversToolsAndInvokesSnapshotOverStdio' --logger 'trx;LogFileName=package-stdio.trx' --results-directory $evidence -- NUnit.ExplicitMode=None
+            dotnet test $testProject -c Release -m:1 -p:UseSharedCompilation=false --no-build --filter 'FullyQualifiedName~StdioTests.RealServerInitializesDiscoversToolsAndInvokesSnapshotOverStdio' --logger 'trx;LogFileName=package-stdio.trx' --results-directory $evidence -- NUnit.ExplicitMode=None
             if ($LASTEXITCODE -ne 0) { throw 'Published MCP stdio validation failed.' }
             [xml]$report = Get-Content -LiteralPath (Join-Path $evidence 'package-stdio.trx') -Raw
             $counters = $report.TestRun.ResultSummary.Counters
