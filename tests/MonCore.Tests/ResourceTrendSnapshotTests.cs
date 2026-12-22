@@ -98,6 +98,10 @@ public sealed class ResourceTrendSnapshotTests
     [TestCase("bad target", false)]
     [TestCase("under_score.example", false)]
     [TestCase("1.2.3.4/24", false)]
+    [TestCase("https://example.com/", false)]
+    [TestCase("first.example second.example", false)]
+    [TestCase("192.0.2.1:443", false)]
+    [TestCase("example.com\n", false)]
     public void ProbeTargetsAcceptAddressesAndHostNamesOnly(string target, bool valid) =>
         Assert.That(NetworkProbeReading.IsValidTarget(target), Is.EqualTo(valid));
 

@@ -67,18 +67,6 @@ public sealed class NetworkProbeSamplerTests
         Assert.That(sent, Has.Count.EqualTo(2));
     }
 
-    [TestCase("router.local", true)]
-    [TestCase("2001:db8::1", true)]
-    [TestCase("192.0.2.1", true)]
-    [TestCase("https://example.com/", false)]
-    [TestCase("first.example second.example", false)]
-    [TestCase("192.0.2.1:443", false)]
-    [TestCase("example.com\n", false)]
-    public void AcceptsOnlyIndividualHostnamesOrAddresses(string target, bool valid)
-    {
-        Assert.That(NetworkProbeReading.IsValidTarget(target), Is.EqualTo(valid));
-    }
-
     private sealed class ProbeClock : TimeProvider
     {
         private long _ticks;

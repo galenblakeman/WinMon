@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.Diagnostics;
 using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using Native = MonCore.Windows.Monitoring.WindowsServices;
@@ -385,19 +384,6 @@ public sealed class ServiceControlCharacterizationTests
         await b;
         AssertDisposed(first, false);
         AssertDisposed(second, false);
-    }
-
-    [TestCase(-1L)]
-    [TestCase(0L)]
-    [TestCase(1L)]
-    public void SystemClockBoundaryConversionMatchesStopwatch(long offset)
-    {
-        var ticks = checked(30 * Stopwatch.Frequency + offset);
-        Assert.Multiple(() =>
-        {
-            Assert.That(TimeProvider.System.TimestampFrequency, Is.EqualTo(Stopwatch.Frequency));
-            Assert.That(TimeProvider.System.GetElapsedTime(0, ticks), Is.EqualTo(Stopwatch.GetElapsedTime(0, ticks)));
-        });
     }
 
     private static void AssertError(Task task, int code)

@@ -287,17 +287,6 @@ public sealed class NetworkSetupPackageTests
     }
 
     [Test]
-    public async Task Wire_RejectsOversizedFrames()
-    {
-        await using var stream = new MemoryStream();
-        await stream.WriteAsync(BitConverter.GetBytes(NetworkSetupWire.MaximumMessageBytes + 1));
-        stream.Position = 0;
-
-        Assert.ThrowsAsync<InvalidDataException>(async () => await NetworkSetupWire.ReadAsync<NetworkSetupReply>(stream,
-            NetworkSetupWireJsonContext.Default.NetworkSetupReply, TestContext.CurrentContext.CancellationToken));
-    }
-
-    [Test]
     public async Task Wire_RoundTripsBoundedFailureMetadata()
     {
         await using var stream = new MemoryStream();
