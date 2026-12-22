@@ -388,7 +388,7 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
 
     private bool CanAskAi(AiPreferences preferences, string prompt) =>
         _aiRequest is null && _captureDraft is null && preferences.Enabled && !window.CompactMode && !window.IsClosing &&
-        prompt.Length is > 0 and <= AiClient.PromptLimit;
+        prompt.Length is > 0 and <= AiProviderClient.PromptLimit;
 
     internal async Task AskAiAsync(string prompt, AiClient? client = null, Func<AiPreferences, string?>? readKey = null,
         Func<MonitorSample?>? readLiveSample = null,

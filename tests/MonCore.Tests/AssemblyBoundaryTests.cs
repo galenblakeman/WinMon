@@ -8,10 +8,11 @@ namespace MonCore.Tests;
 [TestFixture]
 public sealed class AssemblyBoundaryTests
 {
-    [Test]
-    public void MonCore_HasNoPlatformOrUiAssemblyReferencesAndNoNativeImports()
+    [TestCase(typeof(MonitorSession))]
+    [TestCase(typeof(MonCore.Ai.AiProviderClient))]
+    public void PortableAssembly_HasNoPlatformOrUiAssemblyReferencesAndNoNativeImports(Type portableType)
     {
-        var assembly = typeof(MonitorSession).Assembly;
+        var assembly = portableType.Assembly;
         var references = assembly.GetReferencedAssemblies().Select(reference => reference.Name).ToArray();
         Assert.That(references, Has.None.Matches<string>(name =>
             name is not null && (name.StartsWith("Presentation", StringComparison.Ordinal) ||

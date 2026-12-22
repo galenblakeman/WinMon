@@ -23,7 +23,7 @@ try {
         throw "Version $version already has canonical archives. Retrieve $publishedManifest and its archives, or assign a new version."
     }
 
-    $ids = @('MonCore', 'MonCore.Headless', 'MonCore.Terminal', 'MonCore.Mcp')
+    $ids = @('MonCore', 'MonCore.Headless', 'MonCore.Terminal', 'MonCore.Mcp', 'MonCore.Ai')
 
     $scratch = Join-Path (Join-Path $PWD 'artifacts') "shared-pack-$([Guid]::NewGuid())"
     $feed = Join-Path $scratch 'feed'
@@ -77,6 +77,7 @@ try {
             'MonCore.Headless' { 'MonCore' }
             'MonCore.Terminal' { 'MonCore' }
             'MonCore.Mcp' { 'MonCore.Headless' }
+            'MonCore.Ai' { 'MonCore' }
         }
         $shared = @($dependencies.Keys | Where-Object { $_ -in $ids })
         if ($shared.Count -ne @($expected | Where-Object { $_ }).Count -or

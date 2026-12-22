@@ -19,4 +19,26 @@ internal sealed record AiSnapshotLink(int MessageIndex, string Text, string? Obs
 {
     internal static AiSnapshotLink Create(int messageIndex, AiSnapshotLabel label) =>
         new(messageIndex, Strings.Format(Strings.AiEarlierSnapshot, label.Source), label.Observation);
+
+    /// <summary>Links to the earlier snapshots a reply reused.</summary>
+    internal static AiSnapshotLink[] ForReply(IReadOnlyList<AiMessage> conversation, int replyIndex)
+    {
+        if (conversation[replyIndex].ReusedSnapshotIndices is not { Length: > 0 } indices) return [];
+
+        var links = new List<AiSnapshotLink>();
+        foreach (var index in indices.Distinct())
+        {
+            if (index < 0 || index >= replyIndex || conversation[index] is not { Role: "assistant", WinMonData: { } context } source)
+                continue;
+            var labels = source.SnapshotLabels is { Length: > 0 } recorded
+                ? recorded
+                : context.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(part => part.Contains('\n') || part.Length == context.Length)
+                    .Select(part => AiSnapshotLabel.FromContext(part)).ToArray();
+            foreach (var label in labels)
+                if (label is not null && !string.IsNullOrWhiteSpace(label.Source))
+                    links.Add(Create(index, label));
+        }
+        return links.ToArray();
+    }
 }

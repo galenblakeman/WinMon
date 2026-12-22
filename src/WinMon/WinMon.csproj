@@ -68,6 +68,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../MonCore/MonCore.csproj" />
+    <ProjectReference Include="../MonCore.Ai/MonCore.Ai.csproj" />
     <ProjectReference Include="../MonCore.Windows/MonCore.Windows.csproj" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
   </ItemGroup>

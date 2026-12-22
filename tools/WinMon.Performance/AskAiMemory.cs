@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using MonCore.Ai;
 using WinMon;
 using WinMon.Ai;
 using WinMon.Controls;

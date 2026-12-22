@@ -1,23 +1,23 @@
-namespace WinMon.Ai;
+namespace MonCore.Ai;
 
 /// <summary>Owns the work timeout between human approval steps in an Ask AI turn.</summary>
-internal sealed class AiRequestBudget(CancellationToken request, TimeProvider clock) : IDisposable
+public sealed class AiRequestBudget(CancellationToken request, TimeProvider clock) : IDisposable
 {
     private static readonly TimeSpan WorkTimeout = TimeSpan.FromMinutes(2);
     private CancellationTokenSource? _timeout;
     private CancellationTokenSource? _operation;
 
-    internal CancellationToken Token => _operation?.Token ?? request;
-    internal TimeProvider Clock => clock;
+    public CancellationToken Token => _operation?.Token ?? request;
+    public TimeProvider Clock => clock;
 
-    internal void Start()
+    public void Start()
     {
         request.ThrowIfCancellationRequested();
         _timeout = new CancellationTokenSource(WorkTimeout, clock);
         _operation = CancellationTokenSource.CreateLinkedTokenSource(request, _timeout.Token);
     }
 
-    internal void Pause()
+    public void Pause()
     {
         Token.ThrowIfCancellationRequested();
         StopTimer();

@@ -1,4 +1,4 @@
-namespace WinMon.Ai;
+namespace MonCore.Ai;
 
 public enum AiProvider { Ollama, LmStudio, OpenAi, Claude, Jan, UnslothDesktop, LlamaCpp }
 
@@ -10,7 +10,7 @@ public sealed record AiDataSharingPreferences(AiDataMode Ollama, AiDataMode LmSt
     public AiDataMode UnslothDesktop { get; init; }
     public AiDataMode LlamaCpp { get; init; }
 
-    internal AiDataMode For(AiProvider provider)
+    public AiDataMode For(AiProvider provider)
     {
         var mode = provider switch
         {
@@ -32,7 +32,7 @@ public sealed record AiDataSharingPreferences(AiDataMode Ollama, AiDataMode LmSt
         };
     }
 
-    internal AiDataSharingPreferences With(AiProvider provider, AiDataMode mode) => provider switch
+    public AiDataSharingPreferences With(AiProvider provider, AiDataMode mode) => provider switch
     {
         AiProvider.Ollama => this with { Ollama = mode },
         AiProvider.LmStudio => this with { LmStudio = mode },
@@ -66,17 +66,17 @@ public sealed record AiPreferences
     public AiLocalConnection? UnslothConnection { get; init; }
     public AiLocalConnection? LlamaCppConnection { get; init; }
 
-    internal bool IsCloud => IsCloudProvider(Provider);
+    public bool IsCloud => IsCloudProvider(Provider);
     private static bool IsCloudProvider(AiProvider provider) => provider is AiProvider.OpenAi or AiProvider.Claude;
-    internal bool RequiresKey => IsCloud || Provider == AiProvider.UnslothDesktop;
-    internal bool SupportsKey => RequiresKey || Provider is AiProvider.Jan or AiProvider.LlamaCpp;
-    internal string Model => Provider switch
+    public bool RequiresKey => IsCloud || Provider == AiProvider.UnslothDesktop;
+    public bool SupportsKey => RequiresKey || Provider is AiProvider.Jan or AiProvider.LlamaCpp;
+    public string Model => Provider switch
     {
         AiProvider.OpenAi => CloudModel,
         AiProvider.Claude => ClaudeModel,
         _ => LocalModel
     };
-    internal Guid? ActiveCredentialId
+    public Guid? ActiveCredentialId
     {
         get
         {
@@ -88,14 +88,14 @@ public sealed record AiPreferences
         }
     }
 
-    internal Guid? SavedCredentialId(AiProvider provider) => provider switch
+    public Guid? SavedCredentialId(AiProvider provider) => provider switch
     {
         AiProvider.OpenAi => CredentialId,
         AiProvider.Claude => ClaudeCredentialId,
         _ => LocalConnection(provider).CredentialId
     };
 
-    internal AiPreferences WithCredential(AiProvider provider, Guid? id)
+    public AiPreferences WithCredential(AiProvider provider, Guid? id)
     {
         if (provider == AiProvider.OpenAi) return this with { CredentialId = id };
         if (provider == AiProvider.Claude) return this with { ClaudeCredentialId = id };
@@ -107,11 +107,11 @@ public sealed record AiPreferences
         });
     }
 
-    internal string CloudProviderName => CloudName(Provider);
-    internal static string CloudName(AiProvider provider) => provider == AiProvider.Claude ? "Anthropic" : "OpenAI";
-    internal string ProviderName => DisplayName(Provider);
+    public string CloudProviderName => CloudName(Provider);
+    public static string CloudName(AiProvider provider) => provider == AiProvider.Claude ? "Anthropic" : "OpenAI";
+    public string ProviderName => DisplayName(Provider);
 
-    internal static string DisplayName(AiProvider provider) => provider switch
+    public static string DisplayName(AiProvider provider) => provider switch
     {
         AiProvider.LmStudio => "LM Studio",
         AiProvider.OpenAi => "OpenAI",
@@ -122,7 +122,7 @@ public sealed record AiPreferences
         _ => "Ollama"
     };
 
-    internal AiLocalConnection LocalConnection(AiProvider provider)
+    public AiLocalConnection LocalConnection(AiProvider provider)
     {
         var saved = provider switch
         {
@@ -149,7 +149,7 @@ public sealed record AiPreferences
         _ => this
     };
 
-    internal AiPreferences SelectProvider(AiProvider provider)
+    public AiPreferences SelectProvider(AiProvider provider)
     {
         if (IsCloudProvider(provider) || provider == LocalRunner) return this with { Provider = provider };
         var next = LocalConnection(provider);
@@ -159,7 +159,7 @@ public sealed record AiPreferences
         };
     }
 
-    internal AiPreferences Normalize()
+    public AiPreferences Normalize()
     {
         var provider = Enum.IsDefined(Provider) ? Provider : AiProvider.Ollama;
         var runner = Enum.IsDefined(LocalRunner) && !IsCloudProvider(LocalRunner) ? LocalRunner : AiProvider.Ollama;
@@ -180,20 +180,20 @@ public sealed record AiPreferences
         };
     }
 
-    internal static string CleanModel(string? model) =>
+    public static string CleanModel(string? model) =>
         model?.Trim() is { Length: <= 256 } value && !value.Any(char.IsControl) ? value : "";
 }
 
-internal static class AiEndpoint
+public static class AiEndpoint
 {
-    internal const string Ollama = "http://127.0.0.1:11434/v1/";
-    internal const string LmStudio = "http://127.0.0.1:1234/v1/";
-    internal const string Jan = "http://127.0.0.1:1337/v1/";
-    internal const string LlamaCpp = "http://127.0.0.1:9931/v1/";
-    internal static readonly Uri OpenAi = new("https://api.openai.com/v1/");
-    internal static readonly Uri Claude = new("https://api.anthropic.com/v1/");
+    public const string Ollama = "http://127.0.0.1:11434/v1/";
+    public const string LmStudio = "http://127.0.0.1:1234/v1/";
+    public const string Jan = "http://127.0.0.1:1337/v1/";
+    public const string LlamaCpp = "http://127.0.0.1:9931/v1/";
+    public static readonly Uri OpenAi = new("https://api.openai.com/v1/");
+    public static readonly Uri Claude = new("https://api.anthropic.com/v1/");
 
-    internal static string Default(AiProvider runner) => runner switch
+    public static string Default(AiProvider runner) => runner switch
     {
         AiProvider.LmStudio => LmStudio,
         AiProvider.Jan => Jan,
@@ -202,7 +202,7 @@ internal static class AiEndpoint
         _ => OllamaDefault(Environment.GetEnvironmentVariable("OLLAMA_HOST"))
     };
 
-    internal static string OllamaDefault(string? host)
+    public static string OllamaDefault(string? host)
     {
         if (string.IsNullOrWhiteSpace(host)) return Ollama;
         var address = host.Trim();
@@ -235,7 +235,7 @@ internal static class AiEndpoint
         uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0 &&
         uri.AbsolutePath is "/" or "/v1" or "/v1/" && uri.Port > 0;
 
-    internal static Uri? Local(string? address, AiProvider runner = AiProvider.Ollama)
+    public static Uri? Local(string? address, AiProvider runner = AiProvider.Ollama)
     {
         if (!Uri.TryCreate(address?.Trim(), UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttp || uri.UserInfo.Length != 0 ||

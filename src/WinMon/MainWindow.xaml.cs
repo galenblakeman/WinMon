@@ -1095,12 +1095,12 @@ public partial class MainWindow
         await ApplySavedPreferencesAsync(saved, oldAi, resetChartPreferences);
     }
 
-    private async Task<MonitorPreferences> SavePreferencesAsync(MonitorPreferences result, Ai.AiPreferences oldAi,
+    private async Task<MonitorPreferences> SavePreferencesAsync(MonitorPreferences result, AiPreferences oldAi,
         Ai.AiCredentialChanges? aiCredentialChanges)
     {
         var wasEnabled = !_diagnosticMode && StartupRegistration.IsEnabled;
         var startupChanged = !_diagnosticMode && wasEnabled != result.StartWithWindows;
-        var credentials = new List<(Ai.AiProvider Provider, Guid? Id)>();
+        var credentials = new List<(AiProvider Provider, Guid? Id)>();
         try
         {
             foreach (var (provider, key) in aiCredentialChanges?.Entries ?? [])
@@ -1135,7 +1135,7 @@ public partial class MainWindow
         return result;
     }
 
-    private async Task ApplySavedPreferencesAsync(MonitorPreferences result, Ai.AiPreferences oldAi,
+    private async Task ApplySavedPreferencesAsync(MonitorPreferences result, AiPreferences oldAi,
         bool resetChartPreferences)
     {
         // Choices made in the window while the file was written, such as grouping or a new pin, stay in effect.

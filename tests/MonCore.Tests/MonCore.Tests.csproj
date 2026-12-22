@@ -11,6 +11,7 @@
     <PackageReference Include="NUnit" Version="4.6.1" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.2.0" />
     <ProjectReference Include="../../src/MonCore/MonCore.csproj" />
+    <ProjectReference Include="../../src/MonCore.Ai/MonCore.Ai.csproj" />
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

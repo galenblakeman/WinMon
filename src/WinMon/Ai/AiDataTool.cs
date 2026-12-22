@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MonCore.Monitoring;
@@ -167,29 +166,28 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     internal const string RoundLimitReached = "Not read. WinMon reads at most four items at a time. Request it again if you still need it.";
     // Models can ask for more reads at once than a round takes; the extras are answered, so only bound the parse.
     private const int MaxStreamedCalls = 16;
-    // Thinking counts toward this limit, so leave room for an answer after it.
-    private const int ClaudeMaxTokens = 16_000;
-    private readonly SortedDictionary<int, PendingCall> _pending = new();
-    private readonly SortedDictionary<int, JsonObject> _claudeBlocks = new();
+    private readonly AiToolCallReader _reader = new(draftMetric is null ? MaxStreamedCalls : 1);
 
     internal static object RequestBody(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
         AiDataSources available, IReadOnlyList<AiDataRound>? rounds, CaptureMetric? draftMetric = null,
-        bool stream = true, bool includeUsage = true, string? chartGuidance = null)
+        bool stream = true, bool includeUsage = true, string? chartGuidance = null) =>
+        Request(preferences, messages, available, rounds, draftMetric, chartGuidance).Body(preferences, stream, includeUsage);
+
+    internal static AiChatRequest Request(AiPreferences preferences, IReadOnlyList<AiMessage> messages,
+        AiDataSources available, IReadOnlyList<AiDataRound>? rounds, CaptureMetric? draftMetric = null,
+        string? chartGuidance = null)
     {
         var claude = preferences.Provider == AiProvider.Claude;
         var draftGuidance = DescribeDraftMetric(draftMetric);
         var answering = available == AiDataSources.None;
-        var answeringOnce = answering && rounds is null;
         var includeGuidance = !answering || rounds is not null || draftGuidance is not null || chartGuidance is not null;
-        var wireMessages = new List<object>();
+        var offered = available;
         string system;
         if (claude && rounds is not null)
         {
             // Changing the system text, tools or an earlier message would invalidate the thinking in Claude's turns.
-            available = ClaudeTurn(rounds[0]).Offered;
-            system = SystemGuidance(available, null, null, explicitRanges: true);
-            wireMessages.AddRange(messages);
-            foreach (var round in rounds) AddClaudeRound(wireMessages, round);
+            offered = ClaudeTurn(rounds[0]).Offered;
+            system = SystemGuidance(offered, null, null, explicitRanges: true);
         }
         else
         {
@@ -197,26 +195,20 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 draftGuidance, explicitRanges: preferences.IsCloud && available != AiDataSources.None);
             foreach (var charts in (rounds ?? []).Select(round => round.ChartGuidance).Append(chartGuidance).OfType<string>())
                 system += "\n\n" + charts;
-            if (includeGuidance && !claude) wireMessages.Add(new AiMessage("system", system));
-            wireMessages.AddRange(messages);
-            foreach (var round in rounds ?? []) AddRound(wireMessages, round.Exchanges);
         }
 
-        var body = new Dictionary<string, object>
+        return new AiChatRequest(messages.Select(message => new AiChatMessage(message.Role, message.Content)).ToArray())
         {
-            ["model"] = preferences.Model, ["messages"] = wireMessages, ["stream"] = stream
+            System = includeGuidance ? system : null,
+            // The question and readings come after the cached text. A request without tools has no later round to save on.
+            CacheSystem = !(answering && rounds is null),
+            Tools = ToolDefinitions(offered, draftMetric, draftGuidance, system, preferences.IsCloud),
+            Rounds = (rounds ?? []).Select(WireRound).ToArray(),
+            ForbidToolCalls = claude && rounds is not null && answering,
+            MaxToolCalls = draftMetric is null ? MaxStreamedCalls : 1,
+            WithoutTools = answering || preferences.IsCloud ? null
+                : Request(preferences, messages, AiDataSources.None, rounds, draftMetric, chartGuidance)
         };
-        if (claude) body["max_tokens"] = ClaudeMaxTokens;
-        // Every round of a question repeats the tools and system text, so Claude caches them up to this mark.
-        // The question and readings come after it. A request without tools has no later round to save on.
-        if (claude && includeGuidance)
-            body["system"] = answeringOnce ? system
-                : new[] { new { type = "text", text = system, cache_control = new { type = "ephemeral" } } };
-        if (preferences.Provider == AiProvider.OpenAi) body["store"] = false;
-        if (!claude && stream && includeUsage) body["stream_options"] = new { include_usage = true };
-        AddToolDefinitions(body, available, draftMetric, draftGuidance, system, claude, preferences.IsCloud);
-        if (claude && rounds is not null && answering) body["tool_choice"] = new { type = "none" };
-        return body;
     }
 
     private static string? DescribeDraftMetric(CaptureMetric? draftMetric) => draftMetric switch
@@ -250,33 +242,14 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private static string AnswerGuidance(IEnumerable<AiDataExchange> exchanges) =>
         string.Join(" ", exchanges.Select(exchange => AnswerGuidance(exchange.Call.Request.Sources)).Distinct());
 
-    private static void AddClaudeRound(List<object> wireMessages, AiDataRound round)
+    private static AiToolRound WireRound(AiDataRound round)
     {
         // Built only from its own round, so later requests repeat this text unchanged.
         var guidance = AnswerGuidance(round.Exchanges);
         if (round.ChartGuidance is not null) guidance += "\n\n" + round.ChartGuidance;
-        wireMessages.Add(new { role = "assistant", content = ClaudeTurn(round).Content });
-        wireMessages.Add(new
-        {
-            role = "user", content = round.Exchanges.Select(object (exchange) => new
-                { type = "tool_result", tool_use_id = exchange.Call.Id, content = exchange.Text })
-                .Append(new { type = "text", text = guidance }).ToArray()
-        });
-    }
-
-    private static void AddRound(List<object> wireMessages, AiDataExchange[] exchanges)
-    {
-        wireMessages.Add(new
-        {
-            role = "assistant", content = "",
-            tool_calls = exchanges.Select(exchange => new
-            {
-                id = exchange.Call.Id, type = "function",
-                function = new { name = Name, arguments = exchange.Call.RawArguments ?? Arguments(exchange.Call.Request) }
-            }).ToArray()
-        });
-        wireMessages.AddRange(exchanges.Select(exchange =>
-            new { role = "tool", tool_call_id = exchange.Call.Id, content = exchange.Text }));
+        return new AiToolRound(round.Exchanges.Select(exchange => new AiToolExchange(exchange.Call.Id, Name,
+                exchange.Call.RawArguments ?? Arguments(exchange.Call.Request), exchange.Text)).ToArray(),
+            guidance, round.Exchanges[0].Call.ClaudeTurn?.Content);
     }
 
     private static string Arguments(AiSkillRequest request)
@@ -290,8 +263,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         return input.ToJsonString();
     }
 
-    private static void AddToolDefinitions(Dictionary<string, object> body, AiDataSources available,
-        CaptureMetric? draftMetric, string? draftGuidance, string system, bool claude, bool explicitRanges)
+    private static AiToolDefinition[] ToolDefinitions(AiDataSources available, CaptureMetric? draftMetric,
+        string? draftGuidance, string system, bool explicitRanges)
     {
         if (draftMetric is { } metric && draftGuidance is not null)
         {
@@ -307,12 +280,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 required = new[] { "threshold", "duration_seconds" },
                 additionalProperties = false
             };
-            body["tools"] = claude
-                ? new object[] { new { name = DraftName, description = system, input_schema = schema } }
-                : new object[] { new { type = "function",
-                    function = new { name = DraftName, description = system, parameters = schema } } };
+            return [new AiToolDefinition(DraftName, system, schema)];
         }
-        else if (available != AiDataSources.None)
+        if (available != AiDataSources.None)
         {
             var properties = new Dictionary<string, object>
             {
@@ -339,11 +309,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             }
             var schema = new { type = "object", properties, required = new[] { "scope" }, additionalProperties = false };
             var description = available.HasFlag(AiDataSources.CurrentReadings) ? Description + CurrentReadingsGuidance : Description;
-            body["tools"] = claude
-                ? new object[] { new { name = Name, description, input_schema = schema } }
-                : new object[] { new { type = "function",
-                    function = new { name = Name, description, parameters = schema } } };
+            return [new AiToolDefinition(Name, description, schema)];
         }
+        return [];
     }
 
     private static readonly IReadOnlyDictionary<AiDataSources, Func<string>> GuidanceBySource =
@@ -422,94 +390,38 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         };
     }
 
-    internal void ObserveCompletion(JsonElement delta)
+    internal void ObserveCompletion(JsonElement delta) => _reader.ObserveCompletion(delta);
+
+    internal void ObserveClaude(JsonElement root, string? type) => _reader.ObserveClaude(root, type);
+
+    internal AiDataCall[] Complete() => Read(_reader.Complete());
+
+    internal AiDataCall[] Read(AiToolCall[] calls)
     {
-        if (delta.ValueKind != JsonValueKind.Object || !delta.TryGetProperty("tool_calls", out var calls) ||
-            calls.ValueKind != JsonValueKind.Array) return;
-        foreach (var call in calls.EnumerateArray())
-        {
-            var index = Index(call);
-            var pending = AiClient.ReadString(call, "id") is { } id ? Start(id, index) : Find(index);
-            if (!call.TryGetProperty("function", out var function)) continue;
-            Append(pending.Name, AiClient.ReadString(function, "name"));
-            Append(pending.Arguments, AiClient.ReadString(function, "arguments"));
-        }
+        var read = calls.Select(Read).ToArray();
+        if (calls.FirstOrDefault()?.ClaudeTurn is not { } content) return read;
+        var turn = new AiClaudeTurn(content, available);
+        return read.Select(call => call with { ClaudeTurn = turn }).ToArray();
     }
 
-    internal void ObserveClaude(JsonElement root, string? type)
+    private AiDataCall Read(AiToolCall call)
     {
-        RecordClaudeBlock(root, type);
-        if (type == "content_block_start" && root.TryGetProperty("content_block", out var block) &&
-            AiClient.ReadString(block, "type") == "tool_use")
-        {
-            var pending = Start(AiClient.ReadString(block, "id"), Index(root));
-            Append(pending.Name, AiClient.ReadString(block, "name"));
-            if (block.TryGetProperty("input", out var input))
-            {
-                if (input.ValueKind != JsonValueKind.Object) throw new AiException(AiFailure.Response);
-                if (input.EnumerateObject().Any()) Append(pending.Arguments, input.GetRawText());
-            }
-        }
-
-        if (type == "content_block_delta" && root.TryGetProperty("delta", out var delta) &&
-            AiClient.ReadString(delta, "type") == "input_json_delta")
-        {
-            Append(Find(Index(root)).Arguments, AiClient.ReadString(delta, "partial_json"));
-        }
-    }
-
-    private void RecordClaudeBlock(JsonElement root, string? type)
-    {
-        if (type == "content_block_start" && root.TryGetProperty("content_block", out var block) &&
-            block.ValueKind == JsonValueKind.Object)
-        {
-            _claudeBlocks[Index(root)] = JsonObject.Create(block.Clone())!;
-            return;
-        }
-        if (type != "content_block_delta" || !root.TryGetProperty("delta", out var delta)) return;
-        var field = AiClient.ReadString(delta, "type") switch
-        {
-            "text_delta" => "text", "thinking_delta" => "thinking", "signature_delta" => "signature", _ => null
-        };
-        if (field is not null && _claudeBlocks.TryGetValue(Index(root), out var recorded))
-            recorded[field] = (string?)recorded[field] + AiClient.ReadString(delta, field);
-    }
-
-    internal AiDataCall[] Complete()
-    {
-        var calls = _pending.Values.Select(Complete).ToArray();
-        if (_claudeBlocks.Count == 0) return calls;
-        foreach (var (index, pending) in _pending)
-            _claudeBlocks[index]["input"] = JsonNode.Parse(pending.Arguments.ToString());
-        // The API rejects empty text blocks. Thinking with no visible text still carries its signature.
-        var turn = new AiClaudeTurn(_claudeBlocks.Values
-            .Where(block => (string?)block["type"] != "text" || (string?)block["text"] is { Length: > 0 }).ToArray(), available);
-        return calls.Select(call => call with { ClaudeTurn = turn }).ToArray();
-    }
-
-    private AiDataCall Complete(PendingCall pending)
-    {
-        var name = draftMetric is not null ? DraftName : Name;
-        if (!pending.Name.Equals(name.AsSpan()) || pending.Arguments.Length == 0) throw new AiException(AiFailure.Response);
-        using var args = JsonDocument.Parse(pending.Arguments.ToString());
+        if (call.Name != (draftMetric is not null ? DraftName : Name)) throw new AiException(AiFailure.Response);
+        using var args = JsonDocument.Parse(call.Arguments);
         var root = args.RootElement;
-        if (root.ValueKind != JsonValueKind.Object) throw new AiException(AiFailure.Response);
         if (draftMetric is { } captureMetric)
-            return new AiDataCall(pending.Id, default, AiCaptureDraft.Read(root, captureMetric));
+            return new AiDataCall(call.Id, default, AiCaptureDraft.Read(root, captureMetric));
         // A call after the last round has no later round to correct it in.
         if (available == AiDataSources.None) throw new AiException(AiFailure.Response);
         try
         {
-            return new AiDataCall(pending.Id, ReadRequest(root));
+            return new AiDataCall(call.Id, ReadRequest(root));
         }
         catch (AiException error) when (error.Failure == AiFailure.Response)
         {
-            var scope = AiClient.ReadString(root, "scope") is { } named && SourcesByScope.ContainsKey(named) ? named : null;
+            var scope = AiProviderClient.ReadString(root, "scope") is { } named && SourcesByScope.ContainsKey(named) ? named : null;
             Trace.TraceWarning("Ask AI refused a {0} call with arguments for scope {1}.", Name, scope ?? "(unknown)");
-            return new AiDataCall(pending.Id, default)
-            {
-                Rejection = Rejected(scope), RawArguments = pending.Arguments.ToString()
-            };
+            return new AiDataCall(call.Id, default) { Rejection = Rejected(scope), RawArguments = call.Arguments };
         }
     }
 
@@ -530,7 +442,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     private AiSkillRequest ReadRequest(JsonElement root)
     {
-        var scope = AiClient.ReadString(root, "scope");
+        var scope = AiProviderClient.ReadString(root, "scope");
         if (scope is null || !SourcesByScope.TryGetValue(scope, out var sources) || !available.HasFlag(sources))
             throw new AiException(AiFailure.Response);
         var propertyCount = ValidateReadProperties(root);
@@ -558,8 +470,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
     private static (string? Start, string? End) ReadExplicitRange(JsonElement root, AiDataSources sources)
     {
         if (!root.TryGetProperty("start", out _) && !root.TryGetProperty("end", out _)) return default;
-        var start = AiClient.ReadString(root, "start");
-        var end = AiClient.ReadString(root, "end");
+        var start = AiProviderClient.ReadString(root, "start");
+        var end = AiProviderClient.ReadString(root, "end");
         return sources is AiDataSources.History or AiDataSources.ProcessHistory or AiDataSources.AppCrashes or
                    AiDataSources.SystemEvents or
                    AiDataSources.Slowdown or AiDataSources.NetworkReliability or AiDataSources.NetworkTraffic &&
@@ -641,7 +553,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             return new AiSkillRequest(AiDataSources.History, ReadHistoryMetric(root), HistoryMinutes: minutes);
         }
 
-        var time = AiClient.ReadString(root, "local_time");
+        var time = AiProviderClient.ReadString(root, "local_time");
         if (propertyCount != expected || !AiHistorySkill.TryReadTime(time, out _, out _, out _))
             throw new AiException(AiFailure.Response);
         return new AiSkillRequest(AiDataSources.History, ReadHistoryMetric(root), HistoryTime: time);
@@ -679,7 +591,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     private static string? ReadApplication(JsonElement root, AiDataSources sources)
     {
-        var application = AiClient.ReadString(root, "application")?.Trim();
+        var application = AiProviderClient.ReadString(root, "application")?.Trim();
         if (root.TryGetProperty("application", out _) &&
             (sources is not (AiDataSources.AppUsage or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage
                  or AiDataSources.AppPorts or AiDataSources.ProcessDetails or AiDataSources.ProcessSignature
@@ -698,7 +610,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (root.TryGetProperty("usage_date", out _))
         {
             if (!sources.HasFlag(AiDataSources.AppUsage) || root.TryGetProperty("usage_period", out _) ||
-                !DateOnly.TryParseExact(AiClient.ReadString(root, "usage_date"), "yyyy-MM-dd",
+                !DateOnly.TryParseExact(AiProviderClient.ReadString(root, "usage_date"), "yyyy-MM-dd",
                     CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
                 throw new AiException(AiFailure.Response);
             period = AiUsagePeriod.CalendarDate;
@@ -759,37 +671,4 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     private static string Scope(AiDataSources sources) => ScopeBySource.TryGetValue(sources, out var scope)
         ? scope : throw new ArgumentOutOfRangeException(nameof(sources));
-
-    private PendingCall Start(string? id, int index)
-    {
-        if (id is not { Length: > 0 and <= 128 } || id.Any(char.IsControl) || index < 0)
-            throw new AiException(AiFailure.Response);
-        if (_pending.TryGetValue(index, out var existing))
-            return existing.Id == id ? existing : throw new AiException(AiFailure.Response);
-        if (_pending.Count == (draftMetric is null ? MaxStreamedCalls : 1) || _pending.Values.Any(call => call.Id == id))
-            throw new AiException(AiFailure.Response);
-        var pending = new PendingCall(id);
-        _pending.Add(index, pending);
-        return pending;
-    }
-
-    private PendingCall Find(int index) => _pending.TryGetValue(index, out var call)
-        ? call : throw new AiException(AiFailure.Response);
-
-    private sealed record PendingCall(string Id)
-    {
-        internal StringBuilder Name { get; } = new();
-        internal StringBuilder Arguments { get; } = new();
-    }
-
-    private static int Index(JsonElement element) =>
-        element.TryGetProperty("index", out var index) && index.ValueKind == JsonValueKind.Number &&
-        index.TryGetInt32(out var value) ? value : 0;
-
-    private static void Append(StringBuilder builder, string? value)
-    {
-        if (value is null) return;
-        if (builder.Length + value.Length > 1024) throw new AiException(AiFailure.Response);
-        builder.Append(value);
-    }
 }

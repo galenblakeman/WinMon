@@ -229,8 +229,8 @@ public sealed class AiClientTests
         Assert.That(await IsCutOffAsync(http, provider), Is.EqualTo(cutOff));
     }
 
-    [TestCase(AiClient.ReplyLimit, false)]
-    [TestCase(AiClient.ReplyLimit + 1, true)]
+    [TestCase(AiProviderClient.ReplyLimit, false)]
+    [TestCase(AiProviderClient.ReplyLimit + 1, true)]
     public async Task ReportsRepliesCutAtTheLocalLimit(int length, bool cutOff)
     {
         using var http = new HttpClient(new Reply($$$"""
@@ -244,7 +244,7 @@ public sealed class AiClientTests
     [TestCase(true)]
     public void RejectsAnOversizedEventBeforeParsing(bool terminated)
     {
-        using var http = new HttpClient(new Reply("data: " + new string('x', AiClient.MaximumEventBytes) +
+        using var http = new HttpClient(new Reply("data: " + new string('x', AiProviderClient.MaximumEventBytes) +
                                                   (terminated ? "\r\n" : "")));
         Assert.That(async () => await IsCutOffAsync(http, AiProvider.OpenAi),
             Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
@@ -253,7 +253,7 @@ public sealed class AiClientTests
     [Test]
     public void CountsIgnoredEventsAgainstTheWireBudget()
     {
-        var comment = ":" + new string('x', AiClient.MaximumEventBytes / 2) + "\n";
+        var comment = ":" + new string('x', AiProviderClient.MaximumEventBytes / 2) + "\n";
         using var http = new HttpClient(new Reply(string.Concat(Enumerable.Repeat(comment, 17)) + "data: [DONE]"));
         Assert.That(async () => await IsCutOffAsync(http, AiProvider.OpenAi),
             Throws.TypeOf<AiException>().With.Property("Failure").EqualTo(AiFailure.Response));
@@ -395,6 +395,32 @@ public sealed class AiClientTests
     }
 
     [Test]
+    public async Task LocalServerThatRejectsToolsGetsThePlainQuestion()
+    {
+        using var local = new RejectsTools("""
+            data: {"choices":[{"delta":{"content":"Plain reply"}}]}
+
+            data: [DONE]
+            """);
+        using var localHttp = new HttpClient(local);
+        using var cloudHttp = new HttpClient(new Reply(""));
+        var preferences = new AiPreferences { LocalModel = "local-model" };
+
+        var text = new List<string>();
+        await foreach (var update in new AiClient(localHttp, cloudHttp).ChatAsync(preferences, null,
+                           [new AiMessage("user", "Hello")], AiDataSources.LivePerformance, null, CancellationToken.None))
+        {
+            Assert.That(update.DataCall, Is.Null);
+            if (update.Text is { } part) text.Add(part);
+        }
+
+        Assert.That(text, Is.EqualTo(new[] { "Plain reply" }));
+        Assert.That(local.Bodies, Has.Count.EqualTo(3), "With usage, without usage, then without tools.");
+        Assert.That(local.Bodies[1], Does.Not.Contain("stream_options"));
+        Assert.That(local.Bodies[2], Does.Not.Contain("\"tools\"").And.Not.Contain("\"role\":\"system\""));
+    }
+
+    [Test]
     public void UnslothRequiresAKeyBeforeMakingARequest()
     {
         using var handler = new Reply("");
@@ -420,6 +446,21 @@ public sealed class AiClientTests
 
         Assert.That(AiCredentials.Read(preferences), Is.Null);
         Assert.That(AiCredentials.HasSavedKey(preferences), Is.False);
+    }
+
+    private sealed class RejectsTools(string content) : HttpMessageHandler
+    {
+        internal List<string> Bodies { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var body = await request.Content!.ReadAsStringAsync(cancellationToken);
+            Bodies.Add(body);
+            return body.Contains("\"tools\"", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.BadRequest)
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content) };
+        }
     }
 
     private sealed class Reply(string content, string? retryContent = null, HttpStatusCode status = HttpStatusCode.OK)

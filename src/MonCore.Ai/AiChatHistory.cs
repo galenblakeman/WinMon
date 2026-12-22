@@ -1,65 +1,51 @@
 using System.Buffers;
 using System.Diagnostics;
-using System.IO;
 using System.Text.Json;
 using MonCore.Monitoring;
 
-namespace WinMon.Ai;
+namespace MonCore.Ai;
 
-internal sealed record AiSavedMessage(string Role, string Content, string? WinMonData, AiReplyOrigin? Origin,
-    AiProvider? SnapshotApproval = null, bool UsesWinMonContext = false,
-    AiSnapshotLabel[]? SnapshotLabels = null, int[]? ReusedSnapshotIndices = null, AiPortOwnerReference? PortOwner = null,
-    AiProvider? SnapshotAutoApproval = null, AiTokenUsage? Usage = null, AiReplyChart[]? Charts = null,
-    AiIncidentPair? IncidentMetricChoice = null, string? RecordedIncidentId = null,
-    bool Incomplete = false, DateTimeOffset? ReadingsAt = null, AiLead? Lead = null)
+/// <summary>A saved message as the history needs to see it. Hosts keep their own annotations alongside.</summary>
+public interface IAiSavedMessage
 {
-    internal AiMessage Restore() => new(Role, Content)
-    {
-        WinMonData = WinMonData, Origin = Origin, SnapshotApproval = SnapshotApproval, UsesWinMonContext = UsesWinMonContext,
-        SnapshotLabels = SnapshotLabels, ReusedSnapshotIndices = ReusedSnapshotIndices, PortOwner = PortOwner,
-        SnapshotAutoApproval = SnapshotAutoApproval, Usage = Usage,
-        Incomplete = Role == "assistant" && Incomplete, ReadingsAt = ReadingsAt,
-        Lead = Role == "assistant" && Lead?.IsValid() == true ? Lead : null,
-        IncidentMetricChoice = Role == "assistant" && IncidentMetricChoice is { IsValid: true } ? IncidentMetricChoice : null,
-        RecordedIncidentId = Role == "assistant" && AiSavedIncidents.IsIncidentId(RecordedIncidentId) ? RecordedIncidentId : null,
-        Charts = Role == "assistant" ? Charts?.Where(chart => chart is not null && chart.IsValid())
-            .Take(AiReplyChart.MaxCharts).ToArray() : null
-    };
-    internal static AiSavedMessage From(AiMessage message) =>
-        new(message.Role, message.Content, message.WinMonData, message.Origin, message.SnapshotApproval,
-            message.UsesWinMonContext, message.SnapshotLabels, message.ReusedSnapshotIndices, message.PortOwner,
-            message.SnapshotAutoApproval, message.Usage, message.Charts, message.IncidentMetricChoice, message.RecordedIncidentId,
-            message.Incomplete, message.ReadingsAt, message.Lead);
+    string Role { get; }
+    string Content { get; }
+    AiReplyOrigin? Origin { get; }
+    /// <summary>Whether the host attached readings to the message. Only replies carry them.</summary>
+    bool HasReadings { get; }
 }
 
-internal sealed record AiSavedChat(Guid Id, DateTimeOffset Updated, AiProvider? Provider, AiSavedMessage[] Messages);
+public sealed record AiSavedChat<TMessage>(Guid Id, DateTimeOffset Updated, AiProvider? Provider, TMessage[] Messages)
+    where TMessage : class, IAiSavedMessage;
 
-internal sealed record AiSavedChatSummary(Guid Id, DateTimeOffset Updated, AiProvider? Provider, string Question,
+public sealed record AiSavedChatSummary(Guid Id, DateTimeOffset Updated, AiProvider? Provider, string Question,
     string? OriginProvider)
 {
-    internal static AiSavedChatSummary From(AiSavedChat chat) => new(chat.Id, chat.Updated, chat.Provider,
-        Limit(chat.Messages[0].Content, AiClient.PromptLimit),
+    public static AiSavedChatSummary From<TMessage>(AiSavedChat<TMessage> chat) where TMessage : class, IAiSavedMessage =>
+        new(chat.Id, chat.Updated, chat.Provider, Limit(chat.Messages[0].Content, AiProviderClient.PromptLimit),
         chat.Messages[^1].Origin?.Provider is { } provider ? Limit(provider, 256) : null);
 
     private static string Limit(string value, int length) => value.Length <= length ? value : value[..length];
 }
 
-internal sealed record AiChatListing(AiSavedChatSummary[] Chats, bool HasUnreadable, bool HasPreservedLegacy)
+public sealed record AiChatListing(AiSavedChatSummary[] Chats, bool HasUnreadable, bool HasPreservedLegacy)
 {
-    internal bool CanClear => Chats.Length > 0 || HasUnreadable || HasPreservedLegacy;
+    public bool CanClear => Chats.Length > 0 || HasUnreadable || HasPreservedLegacy;
 }
 
-internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHistory.MaxSavedChats)
+/// <summary>Saves each chat in its own bounded file beside <c>path</c>, keeping the most recent chats.</summary>
+public sealed class AiChatHistory<TMessage>(string path, int maxSavedChats = AiChatHistory<TMessage>.MaxSavedChats)
+    where TMessage : class, IAiSavedMessage
 {
-    internal const int MaxSavedChats = 100;
-    internal const long MaximumChatBytes = 8 * 1024 * 1024;
+    public const int MaxSavedChats = 100;
+    public const long MaximumChatBytes = 8 * 1024 * 1024;
     private const long MaximumLegacyBytes = 64 * 1024 * 1024;
     private const int SummaryPrefixBytes = 32 * 1024;
 
     private readonly object _gate = new();
     private readonly string _folder = Path.ChangeExtension(path, null);
 
-    internal Task<AiChatListing> ReadSummariesAsync() => Task.Run(() =>
+    public Task<AiChatListing> ReadSummariesAsync() => Task.Run(() =>
     {
         lock (_gate)
         {
@@ -68,12 +54,12 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
         }
     });
 
-    internal Task<AiSavedChat?> ReadChatAsync(Guid id) => Task.Run(() =>
+    public Task<AiSavedChat<TMessage>?> ReadChatAsync(Guid id) => Task.Run(() =>
     {
         lock (_gate) return TryReadChat(new FileInfo(ChatPath(id)));
     });
 
-    internal Task SaveAsync(AiSavedChat chat) => Task.Run(() =>
+    public Task SaveAsync(AiSavedChat<TMessage> chat) => Task.Run(() =>
     {
         lock (_gate)
         {
@@ -83,7 +69,7 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
         }
     });
 
-    internal Task<AiChatListing> DeleteAsync(Guid chatId) => Task.Run(() =>
+    public Task<AiChatListing> DeleteAsync(Guid chatId) => Task.Run(() =>
     {
         lock (_gate)
         {
@@ -94,7 +80,7 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
         }
     });
 
-    internal Task ClearAsync() => Task.Run(() =>
+    public Task ClearAsync() => Task.Run(() =>
     {
         lock (_gate)
         {
@@ -145,7 +131,7 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
         return new([.. summaries], unreadable, PreservedLegacyFiles().Any());
     }
 
-    private void Write(AiSavedChat chat)
+    private void Write(AiSavedChat<TMessage> chat)
     {
         var destination = ChatPath(chat.Id);
         var temporary = destination + ".tmp";
@@ -175,7 +161,7 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
     {
         try
         {
-            AiSavedChat? previous;
+            AiSavedChat<TMessage>? previous;
             using (var stream = OpenBounded(file))
             {
                 var buffer = ArrayPool<byte>.Shared.Rent(SummaryPrefixBytes);
@@ -194,7 +180,7 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
 
                 // Upgrade the old one-chat format one file at a time, never holding all transcripts.
                 stream.Position = 0;
-                previous = JsonSerializer.Deserialize<AiSavedChat>(stream);
+                previous = JsonSerializer.Deserialize<AiSavedChat<TMessage>>(stream);
                 if (!Valid(previous) || file.Name != FileName(previous.Id)) return null;
             }
             try { Write(previous); }
@@ -212,7 +198,7 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
     }
 
     private static bool ValidSummary(AiSavedChatSummary? summary, FileInfo file) =>
-        summary is { Id: var id, Question.Length: <= AiClient.PromptLimit } && id != Guid.Empty &&
+        summary is { Id: var id, Question.Length: <= AiProviderClient.PromptLimit } && id != Guid.Empty &&
         file.Name == FileName(id) && (summary.Provider is null || Enum.IsDefined(summary.Provider.Value)) &&
         (summary.OriginProvider is null || summary.OriginProvider.Length <= 256);
 
@@ -225,13 +211,13 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
     }
 
     // Leave a damaged or inaccessible chat on disk and keep the others available.
-    private static AiSavedChat? TryReadChat(FileInfo file)
+    private static AiSavedChat<TMessage>? TryReadChat(FileInfo file)
     {
-        AiSavedChat? chat = null;
+        AiSavedChat<TMessage>? chat = null;
         try
         {
             using var stream = OpenBounded(file);
-            chat = JsonSerializer.Deserialize<AiSavedChat>(stream);
+            chat = JsonSerializer.Deserialize<AiSavedChat<TMessage>>(stream);
         }
         catch (Exception error) when (IsStorageError(error)) { }
         if (Valid(chat) && file.Name == FileName(chat.Id)) return chat;
@@ -241,12 +227,12 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
 
     private bool MigrateLegacyHistory()
     {
-        AiSavedChat[]? chats;
+        AiSavedChat<TMessage>[]? chats;
         try
         {
             using var stream = File.OpenRead(path);
             if (stream.Length > MaximumLegacyBytes) throw new InvalidDataException("Legacy chat history exceeds its size limit.");
-            chats = JsonSerializer.Deserialize<AiSavedChat[]>(stream);
+            chats = JsonSerializer.Deserialize<AiSavedChat<TMessage>[]>(stream);
             if (chats is null || chats.Any(chat => !Valid(chat))) throw new JsonException();
         }
         catch (IOException error) when (error is FileNotFoundException or DirectoryNotFoundException)
@@ -307,14 +293,14 @@ internal sealed class AiChatHistory(string path, int maxSavedChats = AiChatHisto
             Guid.TryParseExact(file.Name.AsSpan(prefix.Length), "N", out _));
     }
 
-    private static bool Valid([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] AiSavedChat? chat) =>
+    private static bool Valid([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] AiSavedChat<TMessage>? chat) =>
         chat is { Id: var id, Messages.Length: >= 2 } && id != Guid.Empty &&
         (chat.Provider is null || Enum.IsDefined(chat.Provider.Value)) && chat.Messages.Length % 2 == 0 &&
         !chat.Messages.Where((message, index) => message is null || message.Content is null ||
-            (index % 2 == 0 && message.WinMonData is not null) ||
+            (index % 2 == 0 && message.HasReadings) ||
             message.Role != (index % 2 == 0 ? "user" : "assistant")).Any();
 
-    internal static bool IsStorageError(Exception error) =>
+    public static bool IsStorageError(Exception error) =>
         error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException;
 
     private static void DeleteIfPresent(string file)

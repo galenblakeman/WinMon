@@ -165,7 +165,7 @@ public partial class AskAiPanel : UserControl
             ? Strings.Format(Strings.AiAutoSendEvidence, AiPreferences.CloudName(provider))
             : null;
         var line = new AiChatLine(label ?? Strings.AskAi, message.Content, message.WinMonData,
-            Strings.AiCopyResponse, label, AiConversationContext.SnapshotLinks(messages, index), autoApproval,
+            Strings.AiCopyResponse, label, AiSnapshotLink.ForReply(messages, index), autoApproval,
             IsReply: true)
         {
             Charts = message.Charts?.Select(chart => new AiChartView(chart)).ToArray(),

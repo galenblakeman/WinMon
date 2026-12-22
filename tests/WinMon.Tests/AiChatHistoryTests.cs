@@ -70,7 +70,7 @@ public sealed class AiChatHistoryTests
             Assert.That(continued[0].Messages[1].Restore().SnapshotApproval, Is.EqualTo(AiProvider.Claude));
             Assert.That(continued[0].Messages[3].Restore().UsesWinMonContext, Is.True);
             var restored = continued[0].Messages.Select(message => message.Restore()).ToArray();
-            Assert.That(AiConversationContext.SnapshotLinks(restored, 3), Is.EqualTo(new[]
+            Assert.That(AiSnapshotLink.ForReply(restored, 3), Is.EqualTo(new[]
             {
                 new AiSnapshotLink(1, Strings.Format(Strings.AiEarlierSnapshot, label.Source), label.Observation)
             }));
@@ -274,7 +274,7 @@ public sealed class AiChatHistoryTests
         };
         var reply = new AiMessage("assistant", "Follow-up") { ReusedSnapshotIndices = [1, 3, 1, 5, 99] };
         AiMessage[] conversation = [new("user", "Hardware?"), earlier, new("user", "History?"), latest, new("user", "More?"), reply];
-        Assert.That(AiConversationContext.SnapshotLinks(conversation, 5), Is.EqualTo(new[]
+        Assert.That(AiSnapshotLink.ForReply(conversation, 5), Is.EqualTo(new[]
         {
             new AiSnapshotLink(1, Strings.Format(Strings.AiEarlierSnapshot, "Hardware Info"), "Collected at 09:15"),
             new AiSnapshotLink(3, Strings.Format(Strings.AiEarlierSnapshot, source), observed)
