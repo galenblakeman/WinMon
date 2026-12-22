@@ -700,7 +700,7 @@ internal static partial class Program
         void RequireNetworkColumnVisible()
         {
             var view = window.ConnectionView;
-            var header = view.NetworkHeader;
+            var header = view.ReceiveHeader;
             var bounds = header.TransformToAncestor(view.HeaderScroller)
                 .TransformBounds(new Rect(new Point(), header.RenderSize));
             if (!header.IsVisible || bounds.Left < -0.1 || bounds.Right > view.HeaderScroller.ViewportWidth + 0.1)

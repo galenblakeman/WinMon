@@ -96,9 +96,6 @@ public partial class ConnectionsView
 
     internal IReadOnlyList<ConnectionDisplayRow> DisplayedRows => _rows;
 
-    // Compatibility diagnostic alias: the former combined network column is now Receive.
-    internal ColumnDefinition NetworkHeaderColumn => ReceiveHeaderColumn;
-    internal TextBlock NetworkHeader => ReceiveHeader;
     internal ConnectionListSettings Settings => _settings;
 
     internal ConnectionDisplayRow? SelectedConnection =>
@@ -999,7 +996,6 @@ internal sealed class ConnectionDisplayRow(string key) : INotifyPropertyChanged
 
     public GridLength TotalColumnWidth => NetworkVisibility == Visibility.Visible ? new(82) : new(0);
     public string NetworkToolTip { get; private set; } = "";
-    public GridLength NetworkColumnWidth { get; private set; }
     public GridLength ReceiveColumnWidth { get; private set; }
     public GridLength SendColumnWidth { get; private set; }
     public Visibility NetworkVisibility { get; private set; } = Visibility.Collapsed;
@@ -1066,10 +1062,9 @@ internal sealed class ConnectionDisplayRow(string key) : INotifyPropertyChanged
 
     private void SetNetwork(ConnectionNetworkSummary network)
     {
-        NetworkColumnWidth = network.Enabled ? new GridLength(172) : new GridLength(0);
         ReceiveColumnWidth = network.Enabled ? new GridLength(80) : new GridLength(0);
         SendColumnWidth = network.Enabled ? new GridLength(80) : new GridLength(0);
-        NetworkVisibility = NetworkColumnWidth.Value == 0 ? Visibility.Collapsed : Visibility.Visible;
+        NetworkVisibility = network.Enabled ? Visibility.Visible : Visibility.Collapsed;
         Receive = network.Enabled
             ? ConnectionsView.NetworkRate(network.RatesAvailable ? network.ReceiveBytesPerSecond : null)
             : "";
@@ -1099,10 +1094,10 @@ internal sealed class ConnectionDisplayRow(string key) : INotifyPropertyChanged
     }
 
     private (string, string, string, string, string, string, string, string, string, string, GridLength, GridLength,
-        GridLength, Visibility) Shown()
+        Visibility) Shown()
     {
         return (Name, Detail, AccessibleName, Tcp, Udp, PinLabel, Network, NetworkToolTip, Receive, Send,
-            NetworkColumnWidth, ReceiveColumnWidth, SendColumnWidth, NetworkVisibility);
+            ReceiveColumnWidth, SendColumnWidth, NetworkVisibility);
     }
 
     private void UpdateLabels(string? status, bool historical)

@@ -174,7 +174,6 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         {
             Assert.That(row.NetworkSummary, Is.EqualTo(network));
             Assert.That(row.NetworkVisibility, Is.EqualTo(network.Enabled ? Visibility.Visible : Visibility.Collapsed));
-            Assert.That(row.NetworkColumnWidth.Value, Is.EqualTo(network.Enabled ? 172 : 0));
             Assert.That(row.ReceiveColumnWidth.Value, Is.EqualTo(network.Enabled ? 80 : 0));
             Assert.That(row.SendColumnWidth.Value, Is.EqualTo(network.Enabled ? 80 : 0));
             Assert.That(row.Receive, Is.EqualTo(network.Enabled ? receive : ""));
@@ -246,8 +245,7 @@ public sealed class ConnectionRowLabelsCharacterizationTests
         {
             Assert.That((row.Network, row.Receive, row.Send, row.NetworkToolTip), Is.EqualTo(("", "", "", "")));
             Assert.That(row.NetworkVisibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That((row.NetworkColumnWidth.Value, row.ReceiveColumnWidth.Value, row.SendColumnWidth.Value),
-                Is.EqualTo((0d, 0d, 0d)));
+            Assert.That((row.ReceiveColumnWidth.Value, row.SendColumnWidth.Value), Is.EqualTo((0d, 0d)));
             Assert.That(row.AccessibleName, Is.EqualTo($"fixture, PID {owner.ProcessId}, 0 TCP, 0 UDP"));
             Assert.That((row.Received, row.Sent, row.TrafficToolTip), Is.EqualTo(traffic));
             Assert.That(row.RankedLabel, Is.EqualTo("rank fixture"));

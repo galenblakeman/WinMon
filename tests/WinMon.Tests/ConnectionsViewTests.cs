@@ -390,7 +390,7 @@ public sealed class ConnectionsViewTests
             Assert.That(receive.IsEnabled, Is.False);
             Assert.That(((ComboBoxItem)view.Rank.Items[1]).IsEnabled, Is.False);
             Assert.That(receive.ToolTip, Is.Not.Null);
-            Assert.That(view.NetworkHeader.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(view.ReceiveHeader.Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(view.DisplayedRows, Has.Count.EqualTo(1));
         });
         view.Update(Frame(Tcp), [Owner], false,
@@ -583,7 +583,7 @@ public sealed class ConnectionsViewTests
         {
             Assert.That(group.Network, Does.Contain("40 B/s").And.Contain("60 B/s"));
             Assert.That(group.NetworkToolTip, Does.Contain("400 B / 600 B"));
-            Assert.That(group.NetworkColumnWidth.Value, Is.EqualTo(172));
+            Assert.That(group.NetworkVisibility, Is.EqualTo(Visibility.Visible));
         });
     }
 
@@ -594,9 +594,9 @@ public sealed class ConnectionsViewTests
         view.Update(Frame(Tcp), [Owner], false);
         Assert.Multiple(() =>
         {
-            Assert.That(view.NetworkHeaderColumn.Width.Value, Is.Zero);
-            Assert.That(view.NetworkHeader.Visibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That(view.DisplayedRows.Single().NetworkColumnWidth.Value, Is.Zero);
+            Assert.That(view.ReceiveHeaderColumn.Width.Value, Is.Zero);
+            Assert.That(view.ReceiveHeader.Visibility, Is.EqualTo(Visibility.Collapsed));
+            Assert.That(view.DisplayedRows.Single().ReceiveColumnWidth.Value, Is.Zero);
         });
     }
 
