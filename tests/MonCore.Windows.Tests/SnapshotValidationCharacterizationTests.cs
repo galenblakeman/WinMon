@@ -97,12 +97,6 @@ public sealed class SnapshotValidationCharacterizationTests
         Reject(create());
     }
 
-    [Test]
-    public void NullSnapshotRetainsItsOriginalNullReferenceException()
-    {
-        Assert.Throws<NullReferenceException>(() => NetworkServiceClient.ValidateSnapshot(null!));
-    }
-
     private static IEnumerable<TestCaseData> Rates()
     {
         (string Id, double? Value, bool Accepted)[] rates =

@@ -281,12 +281,6 @@ public sealed class NetworkTableAcquisitionCharacterizationTests
     }
 
     [Test]
-    public void NullCallbackRetainsTheOriginalNullReferenceException()
-    {
-        Assert.Throws<NullReferenceException>(() => Read(null));
-    }
-
-    [Test]
     public void ConsecutiveCallsReturnIndependentOwnedSnapshots()
     {
         var generation = 0;

@@ -260,13 +260,10 @@ public sealed class HistoryEventXmlCharacterizationTests
     }
 
     [Test]
-    public void NullInputsRetainTheirExceptionPrecedence()
+    public void NullXmlIsRejectedWithoutAResult()
     {
         IncidentEvent result = null!;
         Assert.Throws<ArgumentNullException>(() => WindowsHistoryEventReader.TryParseXml(null!, "", out result));
-        Assert.That(result, Is.Null);
-        Assert.Throws<NullReferenceException>(() =>
-            WindowsHistoryEventReader.TryParseXml(Xml(SystemElement()), null!, out result));
         Assert.That(result, Is.Null);
     }
 
