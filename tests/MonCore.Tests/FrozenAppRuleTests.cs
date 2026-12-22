@@ -112,6 +112,7 @@ public sealed class FrozenAppRuleTests
     }
 
     [Test]
+    [Category("Integration")]
     public void ACollectorSavesTheTriggerWithTheCpuTimeline()
     {
         var collector = new IncidentCollector(Rule(2), true, 60);

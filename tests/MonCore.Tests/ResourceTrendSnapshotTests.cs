@@ -63,6 +63,7 @@ public sealed class ResourceTrendSnapshotTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task SavingStillChecksTheProbesOfAMinuteWhoseValuesWereAlreadyChecked()
     {
         var archive = new ResourceTrendArchive();
