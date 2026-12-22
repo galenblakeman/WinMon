@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $repository = 'https://github.com/galenblakeman/WinMon'
 foreach ($package in @(
     @{ Name = 'WinMon'; Id = 'GalenBlakeman.WinMon'; Installer = $InstallerPath; FilePrefix = 'WinMon'; ProductCode = '{D736D24F-6A1E-4FD4-AC66-790F93DC61B4}_is1'; PackageName = 'WinMon'; DisplayName = "WinMon version $Version"; Description = 'A Windows resource monitor for CPU, memory, disk, network and GPU activity.'; Tags = @('monitoring', 'resource-monitor', 'wpf'); Tasks = '' },
-    @{ Name = 'WinMon.Cli'; Id = 'GalenBlakeman.WinMon.Cli'; Installer = $CliInstallerPath; FilePrefix = 'WinMon-Cli'; ProductCode = '{8C69DAA2-DA6F-4952-BBE8-8AD1FDC6E2B9}_is1'; PackageName = 'WinMon CLI'; DisplayName = "WinMon CLI version $Version"; Description = 'An interactive Windows resource monitor and command-line reports.'; Tags = @('monitoring', 'resource-monitor', 'cli'); Tasks = ' /TASKS=clipath' }
+    @{ Name = 'WinMon/Cli'; Id = 'GalenBlakeman.WinMon.Cli'; Installer = $CliInstallerPath; FilePrefix = 'WinMon-Cli'; ProductCode = '{8C69DAA2-DA6F-4952-BBE8-8AD1FDC6E2B9}_is1'; PackageName = 'WinMon CLI'; DisplayName = "WinMon CLI version $Version"; Description = 'An interactive Windows resource monitor and command-line reports.'; Tags = @('monitoring', 'resource-monitor', 'cli'); Tasks = ' /TASKS=clipath' }
 )) {
 $expectedName = "$($package.FilePrefix)-$Version-Setup-x64.exe"
 if ((Split-Path $package.Installer -Leaf) -cne $expectedName) { throw "Expected installer named $expectedName" }
