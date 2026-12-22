@@ -15,7 +15,6 @@ public sealed class McpCommandLineTests
         var actions = new List<ToolUpdateAction>();
 
         var exit = await McpCommandLine.RunAsync(["update", argument],
-            _ => throw new AssertionException("Must not register"),
             output, error, (action, _) =>
             {
                 actions.Add(action);
@@ -40,8 +39,7 @@ public sealed class McpCommandLineTests
         using var error = new StringWriter();
 
         var exit = await McpCommandLine.RunAsync(arguments.Split(' '),
-            _ => throw new AssertionException("Must not register"), output,
-            error, (_, _) => throw new AssertionException("Must not update"));
+            output, error, (_, _) => throw new AssertionException("Must not update"));
 
         Assert.Multiple(() =>
         {
@@ -59,8 +57,7 @@ public sealed class McpCommandLineTests
         using var error = new StringWriter();
 
         var exit = await McpCommandLine.RunAsync(arguments.Split(' '),
-            _ => throw new AssertionException("Must not register"), output,
-            error, (_, _) => throw new AssertionException("Must not update"));
+            output, error, (_, _) => throw new AssertionException("Must not update"));
 
         Assert.Multiple(() =>
         {

@@ -6,14 +6,10 @@ namespace WinMon.Mcp;
 internal static class McpCommandLine
 {
     internal static async Task<int> RunAsync(string[] args,
-        Func<string[], InstallerRegistrationExitCode> runRegistration,
         TextWriter output, TextWriter error,
         Func<ToolUpdateAction, CancellationToken, Task<int>>? runUpdate = null,
         CancellationToken cancellationToken = default)
     {
-        if (args.Length > 0 && args[0] == "--installer-registration")
-            return (int)runRegistration(args);
-
         if (IsHelp(args))
         {
             output.WriteLine(Strings.ToolUpdateUsage, "WinMon.Mcp.exe");

@@ -13,38 +13,19 @@ if (args.Length > 0)
         if (!Console.IsOutputRedirected) Console.OutputEncoding = new UTF8Encoding(false);
         if (args[0] == "--installer-registration")
         {
-            Environment.ExitCode =
-                await McpCommandLine.RunAsync(args, RunInstallerRegistration, Console.Out, Console.Error);
+            Environment.ExitCode = (int)RunInstallerRegistration(args);
         }
         else
         {
-            using var cancellation = new CancellationTokenSource();
-            var handlerLock = new Lock();
-            var commandFinished = false;
-            ConsoleCancelEventHandler handler = (_, eventArgs) =>
+            // Never disposed: a console signal can arrive until the process exits.
+            var cancellation = new CancellationTokenSource();
+            Console.CancelKeyPress += (_, eventArgs) =>
             {
                 eventArgs.Cancel = true;
-                lock (handlerLock)
-                {
-                    if (!commandFinished) cancellation.Cancel();
-                }
+                cancellation.Cancel();
             };
-            Console.CancelKeyPress += handler;
-            try
-            {
-                Environment.ExitCode = await McpCommandLine.RunAsync(args, RunInstallerRegistration, Console.Out,
-                    Console.Error,
-                    cancellationToken: cancellation.Token);
-            }
-            finally
-            {
-                Console.CancelKeyPress -= handler;
-                // A console signal may have already captured the handler.
-                lock (handlerLock)
-                {
-                    commandFinished = true;
-                }
-            }
+            Environment.ExitCode = await McpCommandLine.RunAsync(args, Console.Out, Console.Error,
+                cancellationToken: cancellation.Token);
         }
     }
     finally
