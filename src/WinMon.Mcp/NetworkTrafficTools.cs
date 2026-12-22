@@ -47,6 +47,9 @@ internal sealed record BackgroundTrafficResult(
 
 internal sealed partial class DiagnosticTools
 {
+    // Connecting plus the first complete five-second rate window.
+    private const int TrafficWarmUpSeconds = 10;
+
     [McpServerTool(Name = "get_background_app_traffic", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
     [Description(
@@ -97,7 +100,7 @@ internal sealed partial class DiagnosticTools
     [McpServerTool(Name = "get_process_network_traffic", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
     [Description(
-        "Read per-process receive/send rates and observed session bytes across all adapters. Connects only to the already-installed optional service; never installs or repairs it. No endpoints or paths. Rates use the delayed five-second service window; totals start with this server's subscription. First calls may be warming up; retry after a few seconds.")]
+        "Read per-process receive/send rates and observed session bytes across all adapters. Connects only to the already-installed optional service; never installs or repairs it. No endpoints or paths. Rates use the delayed five-second service window; totals start with this server's subscription. While the service connection warms up, retryAfterSeconds is set and collectionError is warmingUp if no counters exist yet. serviceState Incomplete means some traffic was missed since the service began collecting: treat byte totals as minimums and a missing process as inconclusive; it can persist until the service restarts. Non-null rates still come from complete windows for that process.")]
     public async Task<CallToolResult> GetProcessNetworkTraffic(
         [Description("receive, send, received or sent")]
         string sort = "receive",
@@ -145,10 +148,20 @@ internal sealed partial class DiagnosticTools
                 unavailable ? null : reading.SendBytesPerSecond);
         }).ToArray();
         var status = unavailable ? "unavailable" : pid is not null && entries.Length == 0 ? "notObserved" : "ok";
-        return Responses.Result(Responses.Envelope(owner, frame,
-            new TrafficResult(frame.TrafficState.ToString(), quality, frame.TrafficSessionId,
+        // The published state predates this call's subscription, so NotStarted here means it is only now connecting.
+        var warmingUp = frame.TrafficState is nameof(NetworkTrafficState.NotStarted)
+            or nameof(NetworkTrafficState.Connecting) or nameof(NetworkTrafficState.WarmingUp);
+        var response = Responses.Envelope(owner, frame,
+            new TrafficResult(frame.TrafficState, quality, frame.TrafficSessionId,
                 "All adapters; observed bytes since this server subscribed; delayed five-second rates",
-                entries.Take(limit).ToArray()), status, Math.Min(entries.Length, limit), entries.Length > limit));
+                entries.Take(limit).ToArray()), status, Math.Min(entries.Length, limit), entries.Length > limit);
+        return Responses.Result(warmingUp
+            ? response with
+            {
+                RetryAfterSeconds = TrafficWarmUpSeconds,
+                CollectionError = response.CollectionError ?? (unavailable ? "warmingUp" : null)
+            }
+            : response);
 
         static bool InvalidRequest(string sort, int limit, int? pid, string? expectedStartToken, string? expectedDomain)
         {

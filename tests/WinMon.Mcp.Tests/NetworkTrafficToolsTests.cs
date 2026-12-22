@@ -36,6 +36,7 @@ public sealed class NetworkTrafficToolsTests
             Assert.That(response.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
             Assert.That(response.GetProperty("data").GetProperty("serviceState").GetString(),
                 Is.EqualTo("Unavailable"));
+            Assert.That(response.TryGetProperty("retryAfterSeconds", out _), Is.False);
             Assert.That(response.GetProperty("data").GetProperty("processes").GetArrayLength(), Is.Zero);
         });
     }
@@ -91,6 +92,9 @@ public sealed class NetworkTrafficToolsTests
             }), TimeSpan.FromMilliseconds(40));
         var tools = new DiagnosticTools(owner.Runtime);
         var first = (await tools.GetProcessNetworkTraffic()).StructuredContent!.Value;
+        Assert.That(first.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(first.GetProperty("collectionError").GetString(), Is.EqualTo("warmingUp"));
+        Assert.That(first.GetProperty("retryAfterSeconds").GetInt32(), Is.EqualTo(10));
         await connections[0].Disposed.Task.WaitAsync(TimeSpan.FromSeconds(3));
         await tools.GetSystemSnapshot(default);
         Assert.That(connections, Has.Count.EqualTo(1));
