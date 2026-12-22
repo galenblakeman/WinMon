@@ -664,9 +664,7 @@ public partial class ProcessesView
             OnProcessAction, ShowSuspendedStatus);
         row.ProcessSelected += SelectProcess;
         row.EnableInspectionActions(
-            snapshot => new ProcessPropertiesWindow(snapshot, Copy, popOut: PopOutFromProperties)
-                { Owner = Window.GetWindow(this) }.ShowDialog(),
-            CopyDetailsAsync, OpenProcessLocation,
+            ShowProperties, CopyDetailsAsync, OpenProcessLocation,
             process => new ProcessDumpDialog(process, () => CanDumpProcess(process)) { Owner = Window.GetWindow(this) }
                 .ShowDialog(),
             CanDumpProcess, () => _frame?.Selected is not null,
@@ -811,12 +809,25 @@ public partial class ProcessesView
     {
         switch (action)
         {
-            case "properties":
-                new ProcessPropertiesWindow(snapshot, Copy, popOut: PopOutFromProperties)
-                    { Owner = Window.GetWindow(this) }.ShowDialog(); break;
+            case "properties": ShowProperties(snapshot); break;
             case "copy": CopyDetailsAsync(snapshot); break;
             case "location": OpenProcessLocation(snapshot.Process); break;
         }
+    }
+
+    private void ShowProperties(ProcessDetailsSnapshot snapshot)
+    {
+        new ProcessPropertiesWindow(WithParent(snapshot), Copy, popOut: PopOutFromProperties)
+            { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    /// <summary>Adds the parent from the moment the row shows: the selected sample, or the newest full one when live.</summary>
+    internal ProcessDetailsSnapshot WithParent(ProcessDetailsSnapshot snapshot)
+    {
+        var sample = snapshot.Historical ? _frame?.Selected : _frame?.LatestFull;
+        if (snapshot.Grouped || sample is null ||
+            snapshot.Historical && snapshot.Sample?.Matches(sample) != true) return snapshot;
+        return snapshot with { Parent = ProcessParent.Find(snapshot.Process, sample) };
     }
 
     private void PopOutFromProperties(ProcessDetailsSnapshot snapshot) =>
@@ -895,6 +906,7 @@ public partial class ProcessesView
 
     private async void CopyDetailsAsync(ProcessDetailsSnapshot snapshot)
     {
+        snapshot = WithParent(snapshot);
         if (snapshot is not { Grouped: false, Historical: false, Available: true } ||
             snapshot.Process.CreationTicks <= 0)
         {

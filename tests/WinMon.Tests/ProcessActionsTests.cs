@@ -198,6 +198,25 @@ public sealed class ProcessActionsTests
             Does.Contain("12, 24").And.Not.Contain("PID:").And.Not.Contain(Strings.ProcessStartedLabel + ":"));
     }
 
+    [TestCase(20, 5, 0, "devenv.exe · PID 20", TestName = "Details_NameTheRunningParent")]
+    [TestCase(20, 15, 0, "PID 20 · no longer running", TestName = "Details_RejectAReusedParentPid")]
+    [TestCase(20, 10, 0, "PID 20 · no longer running", TestName = "Details_RejectAParentCreatedWithTheChild")]
+    [TestCase(99, 5, 0, "PID 20 · no longer running", TestName = "Details_ReportAnExitedParent")]
+    [TestCase(99, 5, 1, null, TestName = "Details_DoNotGuessFromACompactedSample")]
+    [TestCase(20, 0, 0, null, TestName = "Details_DoNotGuessWithoutACreationTime")]
+    public void Details_ShowTheParentProcess(int parentPid, long parentCreated, int compacted, string? expected)
+    {
+        var child = Example with { CreationTicks = 10, ParentProcessId = 20 };
+        var sample = new MonitorSample(DateTimeOffset.Now, 1,
+            [child, new ProcessUsage(parentPid, parentCreated, "devenv.exe", 1)], 0)
+            { CompactedProcesses = compacted };
+        var snapshot = new ProcessDetailsSnapshot(child, false, sample.Timestamp, false, true, "",
+            Parent: ProcessParent.Find(child, sample));
+        Assert.That(snapshot.Format(),
+            Does.Contain($"{Strings.AiParentProcess}: {expected ?? Strings.MissingReading}"));
+        Assert.That((snapshot with { Grouped = true }).Format(), Does.Not.Contain(Strings.AiParentProcess));
+    }
+
     [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, false)]

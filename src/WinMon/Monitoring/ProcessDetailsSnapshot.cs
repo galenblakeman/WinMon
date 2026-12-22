@@ -12,7 +12,8 @@ internal sealed record ProcessDetailsSnapshot(
     bool Available,
     string State,
     SampleKey? Sample = null,
-    ProcessInspection? Inspection = null)
+    ProcessInspection? Inspection = null,
+    ProcessParent Parent = default)
 {
     internal string Format(bool reading = false)
     {
@@ -60,7 +61,17 @@ internal sealed record ProcessDetailsSnapshot(
             }
 
             Add(text, Strings.ProcessStartedLabel, started);
+            Add(text, Strings.AiParentProcess, ParentText());
         }
+    }
+
+    private string? ParentText()
+    {
+        return Parent.Process is { } running
+            ? $"{running.Name} · {Strings.Format(Strings.PID, running.ProcessId)}"
+            : Parent.Exited
+                ? $"{Strings.Format(Strings.PID, Process.ParentProcessId)} · {Strings.AiParentProcessNotRunning}"
+                : null;
     }
 
     private void AppendInspection(StringBuilder text, bool reading, bool exited)

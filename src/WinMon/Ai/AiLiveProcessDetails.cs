@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using MonCore.Monitoring;
 using WinMon.Controls;
+using WinMon.Monitoring;
 
 namespace WinMon.Ai;
 
@@ -107,16 +108,13 @@ internal static partial class AiLiveProcessDetails
         return $"{name} · {Strings.Format(Strings.PID, process.ProcessId)}";
     }
 
-    // A full sample lists every process, so a parent PID that is missing, or reused by a process that started later, has exited.
     private static string Parent(ProcessUsage process, MonitorSample sample)
     {
-        var pid = Strings.Format(Strings.PID, process.ParentProcessId);
-        var parent = sample.Processes.FirstOrDefault(candidate => candidate.ProcessId == process.ParentProcessId);
-        if (process.ParentProcessId <= 0 || parent is null && sample.CompactedProcesses > 0) return Strings.Unavailable;
-        return parent is null || parent.LifetimeDomain == process.LifetimeDomain && process.CreationTicks > 0 &&
-               parent.CreationTicks >= process.CreationTicks
-            ? $"{pid} · {Strings.AiParentProcessNotRunning}"
-            : ProcessTitle(parent);
+        var parent = ProcessParent.Find(process, sample);
+        return parent.Process is { } running ? ProcessTitle(running)
+            : parent.Exited
+                ? $"{Strings.Format(Strings.PID, process.ParentProcessId)} · {Strings.AiParentProcessNotRunning}"
+                : Strings.Unavailable;
     }
 
     private static string Percent(double? value) => value is >= 0 and <= 100

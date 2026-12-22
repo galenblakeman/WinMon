@@ -510,11 +510,19 @@ internal sealed partial class WindowDiagnostics
                 {
                     Inspection = new ProcessInspection(false, "example.exe --mode smoke",
                         new ProcessOwner("EXAMPLE\\user", 1, true),
-                        new ProcessSignature(ProcessSignatureStatus.Verified, "Example publisher"))
+                        new ProcessSignature(ProcessSignatureStatus.Verified, "Example publisher")),
+                    Parent = new ProcessParent(new ProcessUsage(4321, 1, "launcher.exe", 0), false)
                 };
+                var culture = Strings.Culture;
+                Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
+                var german = new ProcessPropertiesWindow(
+                        snapshot with { Parent = new ProcessParent(null, true), Process = example with { ParentProcessId = 4321 } },
+                        _ => { }) { Width = 380 };
+                Strings.SetCulture(culture);
                 foreach (var dialog in new Window[]
                          {
                              new ProcessPropertiesWindow(snapshot, _ => { }),
+                             german,
                              new ProcessAffinityDialog(0b0011, 0b1111, false),
                              new SuspendedProcessCloseDialog(),
                              new ProcessDumpDialog(example, () => false)
@@ -527,7 +535,8 @@ internal sealed partial class WindowDiagnostics
                         dialog.UpdateLayout();
                         var dialogName = dialog switch
                         {
-                            ProcessPropertiesWindow => "process-properties",
+                            ProcessPropertiesWindow => dialog.Width < 500
+                                ? "process-properties-narrow-de" : "process-properties",
                             ProcessAffinityDialog => "process-affinity",
                             SuspendedProcessCloseDialog => "process-suspension-close",
                             _ => "process-dump"
