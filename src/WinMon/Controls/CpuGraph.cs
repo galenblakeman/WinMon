@@ -1022,40 +1022,31 @@ public sealed partial class CpuGraph : FrameworkElement
 
         if (_selected is not null)
         {
-            var selectedProcessor = ChartType == ResourceChartType.LogicalProcessors
-                ? LogicalProcessorAt(e.GetPosition(this))
-                : null;
-            ToolTip = selectedProcessor is { } selectedIndex
-                ? DescribeLogicalProcessorSample(_selected, selectedIndex)
+            ToolTip = ChartType == ResourceChartType.LogicalProcessors &&
+                      LogicalProcessorAt(e.GetPosition(this)) is { } selected
+                ? DescribeLogicalProcessorSample(_selected, selected.Index)
                 : null;
             return;
         }
 
-        var point = e.GetPosition(this);
-        var sample = Nearest(point);
-        var processor = ChartType == ResourceChartType.LogicalProcessors ? LogicalProcessorAt(point) : null;
-        ToolTip = sample is null
-            ? Strings.NoSampleInThisInterval
-            : processor is { } index
-                ? DescribeLogicalProcessorSample(sample, index)
-                : DescribeResourceSample(sample);
+        ToolTip = HoverText(e.GetPosition(this));
+    }
+
+    private string HoverText(Point point)
+    {
+        if (ChartType != ResourceChartType.LogicalProcessors)
+            return Nearest(point.X) is { } sample
+                ? DescribeResourceSample(sample)
+                : Strings.NoSampleInThisInterval;
+        return (VisibleMetrics & 1) != 0 && LogicalProcessorAt(point) is { } processor &&
+               Nearest(point.X, processor.Graph) is { } reading
+            ? DescribeLogicalProcessorSample(reading, processor.Index)
+            : Strings.NoSampleInThisInterval;
     }
 
     internal void RefreshLanguage()
     {
-        if (ShowGrid)
-        {
-            var point = Mouse.GetPosition(this);
-            var sample = IsMouseOver && _selected is null ? Nearest(point) : null;
-            var processor = ChartType == ResourceChartType.LogicalProcessors ? LogicalProcessorAt(point) : null;
-            ToolTip = !IsMouseOver || _selected is not null
-                ? null
-                : sample is null
-                    ? Strings.NoSampleInThisInterval
-                    : processor is { } index
-                        ? DescribeLogicalProcessorSample(sample, index)
-                        : DescribeResourceSample(sample);
-        }
+        if (ShowGrid) ToolTip = IsMouseOver && _selected is null ? HoverText(Mouse.GetPosition(this)) : null;
 
         _labels.Clear();
         InvalidateVisual();
@@ -1148,26 +1139,17 @@ public sealed partial class CpuGraph : FrameworkElement
     private MonitorSample? Nearest(Point point)
     {
         if (ChartType != ResourceChartType.LogicalProcessors) return Nearest(point.X);
-        if ((VisibleMetrics & 1) == 0 || LogicalProcessorGraphAt(point) is not { } graph) return null;
-        return Nearest(point.X, graph);
+        if ((VisibleMetrics & 1) == 0 || LogicalProcessorAt(point) is not { } processor) return null;
+        return Nearest(point.X, processor.Graph);
     }
 
-    private int? LogicalProcessorAt(Point point)
+    private (int Index, Rect Graph)? LogicalProcessorAt(Point point)
     {
         var plot = Plot();
         foreach (var (index, cell) in LogicalProcessorCells(plot, LogicalProcessorCount()))
-            if (LogicalProcessorGraph(cell).Contains(point))
-                return index;
-        return null;
-    }
-
-    private Rect? LogicalProcessorGraphAt(Point point)
-    {
-        var plot = Plot();
-        foreach (var (_, cell) in LogicalProcessorCells(plot, LogicalProcessorCount()))
         {
             var graph = LogicalProcessorGraph(cell);
-            if (graph.Contains(point)) return graph;
+            if (graph.Contains(point)) return (index, graph);
         }
 
         return null;
