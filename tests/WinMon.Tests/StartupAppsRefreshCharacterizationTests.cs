@@ -182,6 +182,35 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     [Test]
+    public void SourcesAreLabelledWindowsTasksAreOptionalAndUnreadableSourcesAreNamed()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var view = ui.Window.StartupAppsView;
+        view.Update(
+        [
+            new StartupEntry("Alpha", WindowsStartupSource.ScheduledTask, "alpha.exe", @"\Alpha"),
+            new StartupEntry("Beta", WindowsStartupSource.PackagedApp, "beta.exe", "Beta"),
+            new StartupEntry("Gamma", WindowsStartupSource.UserRunOnce, "gamma.exe", "RunOnce"),
+            new StartupEntry("Shell", WindowsStartupSource.WindowsTask, "", @"\Microsoft\Windows\Shell")
+        ], false, [WindowsStartupSource.PackagedApp]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Rows.Items.Cast<StartupAppsView.DisplayEntry>().Select(row => row.Source), Is.EqualTo(new[]
+                { Strings.StartupScheduledTask, Strings.StartupPackagedApp, Strings.StartupRunOnceUser }));
+            Assert.That(view.WindowsTasks.Content, Is.EqualTo(Strings.Format(Strings.StartupWindowsTasksFormat, 1)));
+            Assert.That(view.UnreadableSources.Text, Does.Contain(Strings.StartupPackagedApp));
+            Assert.That(view.UnreadableSources.Visibility, Is.EqualTo(Visibility.Visible));
+        });
+
+        view.WindowsTasks.IsChecked = true;
+        Assert.That(view.Rows.Items.Cast<StartupAppsView.DisplayEntry>().Last().Source,
+            Is.EqualTo(Strings.StartupWindowsTask));
+        view.Update([], true);
+        Assert.That(view.UnreadableSources.Visibility, Is.EqualTo(Visibility.Collapsed));
+    }
+
+    [Test]
     public void StartupInventoryReadFailureClearsStaleRowsAndMarksTheInventoryPartial()
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);

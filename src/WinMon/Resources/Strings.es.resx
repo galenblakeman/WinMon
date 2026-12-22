@@ -2598,7 +2598,7 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="StartupAppsHelp" xml:space="preserve"><value>Mostrar las aplicaciones de inicio registradas y su estado.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Buscar aplicaciones de inicio por nombre o comando</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Actualizar aplicaciones de inicio</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Muestra entradas Run y carpetas de inicio. No incluye tareas de inicio empaquetadas ni tareas programadas.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Muestra entradas Run y RunOnce, carpetas de Inicio, aplicaciones empaquetadas y tareas programadas que se ejecutan al iniciar sesión o el sistema. Sin derechos de administrador, Windows puede ocultar algunas tareas.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Registrada</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Se inicia desde</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Comando: {0} · Ubicación: {1}</value></data>
@@ -2606,7 +2606,7 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>Clave Run de todos los usuarios</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Carpeta de inicio del usuario actual</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Carpeta de inicio de todos los usuarios</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>No se pudieron leer algunas ubicaciones de inicio. La lista es parcial; tampoco incluye tareas empaquetadas ni tareas programadas.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>No se pudieron leer algunas ubicaciones de inicio, por lo que esta lista es parcial.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Carga observada</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Se recopilan los primeros 2 minutos tras abrir WinMon. La actividad de inicio de sesión anterior queda fuera de la observación.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s observados tras abrir WinMon · cobertura parcial; la CPU y la E/S del proceso (archivos, red y dispositivos) no son demora de arranque.</value></data>
@@ -3154,4 +3154,12 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="ReliabilityTab" xml:space="preserve"><value>Fiabilidad</value></data>
   <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon no pudo leer los registros de eventos de Windows.</value></data>
   <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Aplicación desconocida</value></data>
+  <data name="StartupPackagedApp" xml:space="preserve"><value>Aplicación empaquetada</value></data>
+  <data name="StartupRunOnceMachine" xml:space="preserve"><value>Clave RunOnce de todos los usuarios</value></data>
+  <data name="StartupRunOnceUser" xml:space="preserve"><value>Clave RunOnce del usuario actual</value></data>
+  <data name="StartupScheduledTask" xml:space="preserve"><value>Tarea programada</value></data>
+  <data name="StartupUnreadableFormat" xml:space="preserve"><value>No se pudo leer por completo: {0}. Pueden faltar aplicaciones de inicio.</value></data>
+  <data name="StartupWindowsTask" xml:space="preserve"><value>Tarea de Windows</value></data>
+  <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Tareas de Windows ({0})</value></data>
+  <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Mostrar también las tareas programadas que Windows ejecuta por su cuenta al iniciar sesión o el sistema.</value></data>
 </root>

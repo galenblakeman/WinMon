@@ -2598,7 +2598,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="StartupAppsHelp" xml:space="preserve"><value>Afficher les applications de démarrage enregistrées et leur état.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Rechercher par nom ou commande</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Actualiser les applications au démarrage</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Affiche les entrées Run et les dossiers de démarrage. Les tâches des applications empaquetées et les tâches planifiées ne sont pas incluses.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Affiche les entrées Run et RunOnce, les dossiers Démarrage, les applications empaquetées et les tâches planifiées exécutées à la connexion ou au démarrage. Sans droits d’administrateur, Windows peut masquer certaines tâches.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Inscrite</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Lancée depuis</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Commande : {0} · Emplacement : {1}</value></data>
@@ -2606,7 +2606,7 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>Clé Run de tous les utilisateurs</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Dossier de démarrage de l’utilisateur actuel</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Dossier de démarrage de tous les utilisateurs</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>Certains emplacements de démarrage sont illisibles. La liste est partielle ; les tâches empaquetées et planifiées sont également absentes.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Certains emplacements de démarrage n’ont pas pu être lus. Cette liste est donc partielle.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Charge observée</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Collecte des 2 premières minutes après l’ouverture de WinMon. L’activité antérieure à l’ouverture n’est pas observée.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s observées après l’ouverture de WinMon · couverture partielle ; CPU et E/S du processus (fichiers, réseau, appareils) ne sont pas un délai de démarrage.</value></data>
@@ -3154,4 +3154,12 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="ReliabilityTab" xml:space="preserve"><value>Fiabilité</value></data>
   <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon n’a pas pu lire les journaux d’événements Windows.</value></data>
   <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Application inconnue</value></data>
+  <data name="StartupPackagedApp" xml:space="preserve"><value>Application empaquetée</value></data>
+  <data name="StartupRunOnceMachine" xml:space="preserve"><value>Clé RunOnce de tous les utilisateurs</value></data>
+  <data name="StartupRunOnceUser" xml:space="preserve"><value>Clé RunOnce de l’utilisateur actuel</value></data>
+  <data name="StartupScheduledTask" xml:space="preserve"><value>Tâche planifiée</value></data>
+  <data name="StartupUnreadableFormat" xml:space="preserve"><value>Lecture incomplète : {0}. Des applications de démarrage peuvent manquer.</value></data>
+  <data name="StartupWindowsTask" xml:space="preserve"><value>Tâche Windows</value></data>
+  <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Tâches Windows ({0})</value></data>
+  <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Afficher aussi les tâches planifiées que Windows exécute pour son propre compte à la connexion ou au démarrage.</value></data>
 </root>

@@ -2622,7 +2622,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="StartupAppsHelp" xml:space="preserve"><value>Show registered startup apps and their status.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Search startup apps by name or command</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Refresh startup apps</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Shows Run entries and Startup folders. Packaged startup tasks and scheduled tasks are not included.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Shows Run and RunOnce entries, Startup folders, packaged startup apps, and scheduled tasks that run at sign-in or startup. Without administrator rights, Windows may hide some tasks.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Registered</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Starts from</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Command: {0} · Location: {1}</value></data>
@@ -2630,7 +2630,7 @@ Restoring throttling also failed: {1}</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>All users Run key</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Current user Startup folder</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>All users Startup folder</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>Some startup locations could not be read. The list is partial; packaged and scheduled tasks are also not included.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Some startup locations could not be read, so this list is partial.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Observed load</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Collecting the first 2 minutes after WinMon opens. Earlier sign-in activity is outside this observation.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>Observed {0:N0} s after WinMon opened · partial sign-in coverage; CPU and process I/O (file, network, device) are not boot delay.</value></data>
@@ -3178,4 +3178,12 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="ReliabilityTab" xml:space="preserve"><value>Reliability</value></data>
   <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon could not read the Windows event logs.</value></data>
   <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Unknown app</value></data>
+  <data name="StartupPackagedApp" xml:space="preserve"><value>Packaged app</value></data>
+  <data name="StartupRunOnceMachine" xml:space="preserve"><value>All users RunOnce key</value></data>
+  <data name="StartupRunOnceUser" xml:space="preserve"><value>Current user RunOnce key</value></data>
+  <data name="StartupScheduledTask" xml:space="preserve"><value>Scheduled task</value></data>
+  <data name="StartupUnreadableFormat" xml:space="preserve"><value>Could not fully read: {0}. Some startup apps may be missing.</value></data>
+  <data name="StartupWindowsTask" xml:space="preserve"><value>Windows task</value></data>
+  <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows tasks ({0})</value></data>
+  <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Also list the scheduled tasks that Windows runs for itself at sign-in or startup.</value></data>
 </root>

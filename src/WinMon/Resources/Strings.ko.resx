@@ -2586,7 +2586,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StartupAppsHelp" xml:space="preserve"><value>등록된 시작 앱과 상태를 표시합니다.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>이름 또는 명령으로 시작 앱 검색</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>시작 앱 새로 고침</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Run 항목과 시작 폴더를 표시합니다. 패키지 시작 작업과 예약 작업은 포함되지 않습니다.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Run 및 RunOnce 항목, 시작프로그램 폴더, 패키지 시작 앱, 로그인 또는 시작 시 실행되는 예약 작업을 표시합니다. 관리자 권한이 없으면 Windows에서 일부 작업을 숨길 수 있습니다.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>등록됨</value></data>
   <data name="StartupSource" xml:space="preserve"><value>시작 위치</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>명령: {0} · 위치: {1}</value></data>
@@ -2594,7 +2594,7 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StartupRegistryMachine" xml:space="preserve"><value>모든 사용자 Run 키</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>현재 사용자 시작 폴더</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>모든 사용자 시작 폴더</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>일부 시작 위치를 읽을 수 없습니다. 목록이 일부만 표시되며 패키지 작업과 예약 작업도 포함되지 않습니다.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>일부 시작 위치를 읽을 수 없어 이 목록은 불완전합니다.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>관측된 부하</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>WinMon을 연 후 처음 2분을 수집합니다. 그 이전의 로그인 활동은 관측되지 않습니다.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>WinMon을 연 후 {0:N0}초 관측 · 로그인 범위 일부만 포함. CPU와 프로세스 I/O(파일, 네트워크, 장치)는 부팅 지연 시간이 아닙니다.</value></data>
@@ -3142,4 +3142,12 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="ReliabilityTab" xml:space="preserve"><value>안정성</value></data>
   <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon에서 Windows 이벤트 로그를 읽을 수 없습니다.</value></data>
   <data name="ReliabilityUnknownApp" xml:space="preserve"><value>알 수 없는 앱</value></data>
+  <data name="StartupPackagedApp" xml:space="preserve"><value>패키지 앱</value></data>
+  <data name="StartupRunOnceMachine" xml:space="preserve"><value>모든 사용자 RunOnce 키</value></data>
+  <data name="StartupRunOnceUser" xml:space="preserve"><value>현재 사용자 RunOnce 키</value></data>
+  <data name="StartupScheduledTask" xml:space="preserve"><value>예약된 작업</value></data>
+  <data name="StartupUnreadableFormat" xml:space="preserve"><value>완전히 읽지 못함: {0}. 일부 시작 앱이 누락될 수 있습니다.</value></data>
+  <data name="StartupWindowsTask" xml:space="preserve"><value>Windows 작업</value></data>
+  <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows 작업({0})</value></data>
+  <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>로그인 또는 시작 시 Windows가 자체적으로 실행하는 예약 작업도 표시합니다.</value></data>
 </root>

@@ -12,7 +12,7 @@ internal sealed partial class DiagnosticTools
 
     [McpServerTool(Name = "get_startup_apps", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(DiagnosticResponse))]
-    [Description("Read Windows Run/Run32 and Startup folder registrations and enabled, disabled or unknown approval states. Registration is not evidence of startup duration. Commands, file paths and registry locations are excluded.")]
+    [Description("Read Windows Run, Run32, RunOnce, Startup folder, packaged app and sign-in or startup scheduled task registrations and enabled, disabled or unknown states. WindowsTask entries belong to Windows and are listed last. Registration is not evidence of startup duration. Commands, file paths and registry locations are excluded.")]
     public async Task<CallToolResult> GetStartupApps(int limit = 50, CancellationToken cancellationToken = default)
     {
         if (limit is < 1 or > 100) return Invalid();
@@ -22,7 +22,8 @@ internal sealed partial class DiagnosticTools
             try
             {
                 var inventory = _readStartup();
-                var rows = inventory.Entries.OrderBy(entry => entry.State).ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                var rows = inventory.Entries.OrderBy(entry => entry.Source == WindowsStartupSource.WindowsTask)
+                    .ThenBy(entry => entry.State).ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
                     .Take(limit).Select(entry => new StartupRegistrationObservation(
                         entry.Name.IndexOfAny(['/', '\\', ':']) < 0 ? Responses.Text(entry.Name) : null,
                         entry.Source.ToString(), entry.State.ToString())).ToArray();

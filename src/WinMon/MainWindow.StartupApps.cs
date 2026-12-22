@@ -83,7 +83,7 @@ public partial class MainWindow
         {
             var inventory = await Task.Run(StartupInventoryReaderForFixture ?? StartupInventory.Read,
                 Lifetime.Token);
-            if (!IsClosing) StartupAppsView.Update(inventory.Entries, inventory.Complete);
+            if (!IsClosing) StartupAppsView.Update(inventory.Entries, inventory.Complete, inventory.Unreadable);
         }
         catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
         {

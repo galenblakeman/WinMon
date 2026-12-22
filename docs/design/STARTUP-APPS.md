@@ -15,7 +15,7 @@ If any readable source fails, the count bar visibly marks the inventory partial 
 
 The follow-on observation freezes Usage totals two minutes after WinMon opens, whether the Startup tab has been visited or not. It matches only a registration command that resolves to the exact observed executable path. CPU time and process I/O are displayed for matched rows; I/O includes file, network and device counters. Unmatched rows show missing data. The window is explicitly partial: WinMon may have opened after sign-in, its initial counter baseline may miss activity, and Usage counters can be unavailable. A resource total is not a causal boot delay.
 
-The inventory does not enumerate packaged startup tasks or scheduled logon tasks. It retains disabled Run and Startup folder entries when their registrations remain present. Boot trace analysis or controlled before-and-after boots would be required for an attributable delay estimate.
+[More startup sources](STARTUP-SOURCES.md) later added RunOnce entries, packaged startup tasks and scheduled tasks. It retains disabled Run and Startup folder entries when their registrations remain present. Boot trace analysis or controlled before-and-after boots would be required for an attributable delay estimate.
 
 ## Verification and landed result
 

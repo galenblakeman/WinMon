@@ -12,7 +12,10 @@ namespace WinMon.Monitoring;
 
 internal sealed record StartupEntry(string Name, WindowsStartupSource Source, string Command, string Location,
     string DisplayName = "", string Publisher = "", WindowsStartupState State = WindowsStartupState.Unknown);
-internal sealed record StartupInventoryResult(IReadOnlyList<StartupEntry> Entries, bool Complete);
+internal sealed record StartupInventoryResult(IReadOnlyList<StartupEntry> Entries, bool Complete)
+{
+    internal IReadOnlyList<WindowsStartupSource> Unreadable { get; init; } = [];
+}
 
 internal static class StartupInventory
 {
@@ -21,7 +24,7 @@ internal static class StartupInventory
         var inventory = WindowsStartupInventory.Read();
         return new StartupInventoryResult(
             inventory.Entries.Select(Convert).Select(WithMetadata).OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray(),
-            inventory.Complete);
+            inventory.Complete) { Unreadable = inventory.Unreadable };
     }
 
     internal static StartupEntry WithMetadata(StartupEntry entry)

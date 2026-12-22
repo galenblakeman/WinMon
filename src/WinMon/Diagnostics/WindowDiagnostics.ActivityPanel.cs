@@ -1,3 +1,4 @@
+using System.Globalization;
 // Exact stored layout values and channels returned by Max require exact comparison.
 // ReSharper disable CompareOfFloatsByEqualityOperator
 
@@ -102,7 +103,15 @@ internal sealed partial class WindowDiagnostics
             {
                 new StartupEntry("Example sync application", WindowsStartupSource.UserRun,
                     @"C:\Program Files\Example\sync.exe", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
-                    State: WindowsStartupState.Enabled)
+                    State: WindowsStartupState.Enabled),
+                new StartupEntry("Example cleanup", WindowsStartupSource.MachineRunOnce, @"C:\Example\cleanup.exe",
+                    @"HKLM\Software\Microsoft\Windows\CurrentVersion\RunOnce", State: WindowsStartupState.Enabled),
+                new StartupEntry("Example updater", WindowsStartupSource.ScheduledTask, @"C:\Example\update.exe",
+                    @"\Example updater", State: WindowsStartupState.Disabled),
+                new StartupEntry("Example chat", WindowsStartupSource.PackagedApp, @"C:\Example\chat.exe",
+                    @"Example.Chat_1.0.0.0_x64__example\Start", State: WindowsStartupState.Unknown),
+                new StartupEntry("Example Windows task", WindowsStartupSource.WindowsTask, "",
+                    @"\Microsoft\Windows\Example\Task", State: WindowsStartupState.Enabled)
             };
             window.StartupAppsView.Update(startupEntries, true);
             window.StartupAppsView.UpdateLoad(new StartupLoad(
@@ -114,10 +123,28 @@ internal sealed partial class WindowDiagnostics
             await CaptureAsync(Path.Combine(output, "startup-apps-dark.png"), 1, cancellationToken);
             window.Preferences = window.Preferences with { Theme = "Light" };
             window.ApplyTheme();
-            window.StartupAppsView.Update(startupEntries, false);
+            window.StartupAppsView.Update(startupEntries, false,
+                [WindowsStartupSource.ScheduledTask, WindowsStartupSource.PackagedApp]);
             window.Width = window.MinWidth;
             window.UpdateLayout();
             await CaptureAsync(Path.Combine(output, "startup-apps-light-minimum.png"), 1, cancellationToken);
+            if (window.StartupAppsView.Rows.Items.Count != 4)
+                throw new InvalidOperationException("Startup Apps must leave out Windows tasks until they are requested.");
+            var culture = Strings.Culture;
+            try
+            {
+                Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
+                window.StartupAppsView.WindowsTasks.IsChecked = true;
+                window.UpdateLayout();
+                if (window.StartupAppsView.Rows.Items.Count != 5)
+                    throw new InvalidOperationException("Startup Apps must list Windows tasks on request.");
+                await CaptureAsync(Path.Combine(output, "startup-apps-light-minimum-de.png"), 1, cancellationToken);
+            }
+            finally
+            {
+                window.StartupAppsView.WindowsTasks.IsChecked = false;
+                Strings.SetCulture(culture);
+            }
             window.Preferences = window.Preferences with { Theme = original.Theme };
             window.ApplyTheme();
             window.StartupAppsView.Update(startupEntries, true);

@@ -37,7 +37,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Is.EqualTo(
                 "Collapse, restore, resized split, all tabs, focus, Compact view and persisted restart checks passed."));
         var images = Directory.GetFiles(_directory, "*.png");
-        Assert.That(images, Has.Length.EqualTo(18));
+        Assert.That(images, Has.Length.EqualTo(19));
         Assert.That(Directory.GetFiles(_directory, "*.json"), Has.Length.EqualTo(3));
         foreach (var path in images)
         {

@@ -2,32 +2,59 @@ using Microsoft.Win32;
 
 namespace MonCore.Windows.Monitoring;
 
-public enum WindowsStartupSource { UserRun, MachineRun, UserFolder, MachineFolder }
+public enum WindowsStartupSource
+{
+    UserRun, MachineRun, UserFolder, MachineFolder, UserRunOnce, MachineRunOnce, ScheduledTask,
+    /// <summary>A task that Windows registers for itself.</summary>
+    WindowsTask,
+    PackagedApp
+}
 public enum WindowsStartupState { Enabled, Disabled, Unknown }
 
 /// <summary>Local registration only. Command and location are private and must not be sent to diagnostic clients.</summary>
 public sealed record WindowsStartupRegistration(string Name, WindowsStartupSource Source, string Command,
     string Location, WindowsStartupState State);
 
-public sealed record WindowsStartupInventoryResult(WindowsStartupRegistration[] Entries, bool Complete);
+public sealed record WindowsStartupInventoryResult(WindowsStartupRegistration[] Entries, bool Complete)
+{
+    /// <summary>The sources that could not be read, or only in part.</summary>
+    public IReadOnlyList<WindowsStartupSource> Unreadable { get; init; } = [];
+}
 
 public static class WindowsStartupInventory
 {
     public const string RunPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Run32Path = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunOncePath = @"Software\Microsoft\Windows\CurrentVersion\RunOnce";
+    private const string RunOnce32Path = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce";
     private const string ApprovalPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
 
     public static WindowsStartupInventoryResult Read()
     {
         var entries = new List<WindowsStartupRegistration>();
-        var complete = ReadRun(Registry.CurrentUser, WindowsStartupSource.UserRun, entries);
-        complete &= ReadRun(Registry.LocalMachine, WindowsStartupSource.MachineRun, entries);
-        complete &= ReadRun(Registry.LocalMachine, WindowsStartupSource.MachineRun, entries, Run32Path);
-        complete &= ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-            Registry.CurrentUser, WindowsStartupSource.UserFolder, entries);
-        complete &= ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup),
-            Registry.LocalMachine, WindowsStartupSource.MachineFolder, entries);
-        return new(entries.ToArray(), complete);
+        var unreadable = new List<WindowsStartupSource>();
+        Add(WindowsStartupSource.UserRun, ReadRun(Registry.CurrentUser, WindowsStartupSource.UserRun, entries));
+        Add(WindowsStartupSource.MachineRun,
+            ReadRun(Registry.LocalMachine, WindowsStartupSource.MachineRun, entries) &
+            ReadRun(Registry.LocalMachine, WindowsStartupSource.MachineRun, entries, Run32Path));
+        Add(WindowsStartupSource.UserRunOnce,
+            ReadRun(Registry.CurrentUser, WindowsStartupSource.UserRunOnce, entries, RunOncePath));
+        Add(WindowsStartupSource.MachineRunOnce,
+            ReadRun(Registry.LocalMachine, WindowsStartupSource.MachineRunOnce, entries, RunOncePath) &
+            ReadRun(Registry.LocalMachine, WindowsStartupSource.MachineRunOnce, entries, RunOnce32Path));
+        Add(WindowsStartupSource.UserFolder, ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.Startup),
+            Registry.CurrentUser, WindowsStartupSource.UserFolder, entries));
+        Add(WindowsStartupSource.MachineFolder,
+            ReadFolder(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup),
+                Registry.LocalMachine, WindowsStartupSource.MachineFolder, entries));
+        Add(WindowsStartupSource.ScheduledTask, WindowsStartupTasks.Read(entries));
+        Add(WindowsStartupSource.PackagedApp, WindowsPackagedStartup.Read(entries));
+        return new(entries.ToArray(), unreadable.Count == 0) { Unreadable = unreadable };
+
+        void Add(WindowsStartupSource source, bool complete)
+        {
+            if (!complete) unreadable.Add(source);
+        }
     }
 
     public static bool ReadRun(RegistryKey hive, WindowsStartupSource source, List<WindowsStartupRegistration> entries,
@@ -40,8 +67,10 @@ public static class WindowsStartupInventory
             foreach (var name in key.GetValueNames())
             {
                 if (key.GetValue(name) is not string command || string.IsNullOrWhiteSpace(command)) continue;
+                // Windows keeps approval records for Run entries only.
                 entries.Add(new(name, source, command, $"{hive.Name}\\{path}",
-                    ReadApprovalState(hive, path == Run32Path ? "Run32" : "Run", name)));
+                    source is WindowsStartupSource.UserRunOnce or WindowsStartupSource.MachineRunOnce
+                        ? WindowsStartupState.Enabled : ReadApprovalState(hive, path == Run32Path ? "Run32" : "Run", name)));
             }
             return true;
         }

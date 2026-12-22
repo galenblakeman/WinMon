@@ -17,6 +17,8 @@
         <Border x:Name="ToolbarHeader" Margin="0,0,0,8" Padding="8,5"
                 Background="{DynamicResource SectionHeaderSurface}">
             <DockPanel>
+                <TextBlock x:Name="UnreadableSources" DockPanel.Dock="Bottom" Margin="0,5,0,0" FontSize="12"
+                           TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                     <TextBlock VerticalAlignment="Center" Margin="0,0,6,0"
                                Text="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}" />
@@ -28,6 +30,9 @@
                             Content="{Binding [StartupRefresh], Source={x:Static r:Strings.Text}}"
                             AutomationProperties.Name="{Binding [StartupRefresh], Source={x:Static r:Strings.Text}}"
                             Click="OnRefresh" />
+                    <CheckBox x:Name="WindowsTasks" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"
+                              ToolTip="{Binding [StartupWindowsTasksHelp], Source={x:Static r:Strings.Text}}"
+                              Checked="OnWindowsTasksChanged" Unchecked="OnWindowsTasksChanged" />
                 </StackPanel>
                 <TextBlock x:Name="StartupCounts" Margin="12,0,0,0" VerticalAlignment="Center"
                            FontSize="12" TextAlignment="Right" TextTrimming="CharacterEllipsis"
@@ -44,7 +49,8 @@
             <TextBlock Text="{Binding [ProcessApplicationLabel], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
             <TextBlock Grid.Column="1" Text="{Binding [ServiceStatus], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
             <TextBlock Grid.Column="2" Text="{Binding [StartupObservedLoad], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
-            <TextBlock Grid.Column="3" Text="{Binding [StartupSource], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}" />
+            <TextBlock Grid.Column="3" Text="{Binding [StartupSource], Source={x:Static r:Strings.Text}}" Foreground="{DynamicResource Muted}"
+                       ToolTip="{Binding [StartupInventoryCoverage], Source={x:Static r:Strings.Text}}" />
         </Grid>
         <ListBox x:Name="Rows" Grid.Row="2" Margin="8,0,8,0" BorderThickness="0" Background="Transparent"
                  Template="{StaticResource ActivityTableTemplate}"

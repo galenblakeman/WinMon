@@ -2598,7 +2598,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StartupAppsHelp" xml:space="preserve"><value>Registrierte Autostart-Apps und ihren Status anzeigen.</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>Autostart-Apps nach Name oder Befehl suchen</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>Autostart-Apps aktualisieren</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Zeigt Run-Einträge und Autostartordner. Paketierte Autostartaufgaben und geplante Aufgaben fehlen.</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Zeigt Run- und RunOnce-Einträge, Autostartordner, paketierte Autostart-Apps und geplante Aufgaben, die bei Anmeldung oder Systemstart laufen. Ohne Administratorrechte blendet Windows einige Aufgaben möglicherweise aus.</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>Registriert</value></data>
   <data name="StartupSource" xml:space="preserve"><value>Startet über</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>Befehl: {0} · Ort: {1}</value></data>
@@ -2606,7 +2606,7 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="StartupRegistryMachine" xml:space="preserve"><value>Run-Schlüssel aller Benutzer</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>Autostartordner des aktuellen Benutzers</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>Autostartordner aller Benutzer</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>Einige Autostartorte konnten nicht gelesen werden. Die Liste ist unvollständig; paketierte und geplante Aufgaben fehlen ebenfalls.</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>Einige Autostartorte konnten nicht gelesen werden, daher ist diese Liste unvollständig.</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>Beobachtete Last</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>Die ersten 2 Minuten nach dem Öffnen von WinMon werden erfasst. Frühere Anmeldeaktivität liegt außerhalb dieser Messung.</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>{0:N0} s nach dem Öffnen von WinMon beobachtet · unvollständige Anmeldedaten; CPU-Zeit und Prozess-E/A (Datei, Netzwerk, Gerät) sind keine Startverzögerung.</value></data>
@@ -3154,4 +3154,12 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="ReliabilityTab" xml:space="preserve"><value>Zuverlässigkeit</value></data>
   <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon konnte die Windows-Ereignisprotokolle nicht lesen.</value></data>
   <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Unbekannte App</value></data>
+  <data name="StartupPackagedApp" xml:space="preserve"><value>Paketierte App</value></data>
+  <data name="StartupRunOnceMachine" xml:space="preserve"><value>RunOnce-Schlüssel aller Benutzer</value></data>
+  <data name="StartupRunOnceUser" xml:space="preserve"><value>RunOnce-Schlüssel des aktuellen Benutzers</value></data>
+  <data name="StartupScheduledTask" xml:space="preserve"><value>Geplante Aufgabe</value></data>
+  <data name="StartupUnreadableFormat" xml:space="preserve"><value>Nicht vollständig lesbar: {0}. Einige Autostart-Apps fehlen möglicherweise.</value></data>
+  <data name="StartupWindowsTask" xml:space="preserve"><value>Windows-Aufgabe</value></data>
+  <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows-Aufgaben ({0})</value></data>
+  <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Auch die geplanten Aufgaben anzeigen, die Windows bei Anmeldung oder Systemstart selbst ausführt.</value></data>
 </root>

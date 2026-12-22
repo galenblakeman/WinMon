@@ -20,6 +20,7 @@ public partial class StartupAppsView : UserControl
     private IReadOnlyList<StartupEntry> _entries = [];
     private string _search = "";
     private bool _inventoryComplete = true;
+    private IReadOnlyList<WindowsStartupSource> _unreadable = [];
     private StartupLoad? _load;
     private DisplayEntry? _contextRow;
     private bool _restoringFilter;
@@ -84,9 +85,13 @@ public partial class StartupAppsView : UserControl
         StatusFilterChanged?.Invoke(StatusFilter.SelectedIndex);
     }
 
-    internal void Update(IReadOnlyList<StartupEntry> entries, bool inventoryComplete)
+    private void OnWindowsTasksChanged(object sender, RoutedEventArgs e) => RenderRows(selectFirst: false);
+
+    internal void Update(IReadOnlyList<StartupEntry> entries, bool inventoryComplete,
+        IReadOnlyList<WindowsStartupSource>? unreadable = null)
     {
         _entries = entries;
+        _unreadable = unreadable ?? [];
         _inventoryComplete = inventoryComplete;
         Render();
     }
@@ -120,7 +125,11 @@ public partial class StartupAppsView : UserControl
     private void RenderRows(bool selectFirst = true)
     {
         var selected = (Rows.SelectedItem as DisplayEntry)?.Entry;
-        var entries = _entries.Where(entry => (StatusFilter.SelectedIndex switch
+        var windowsTasks = _entries.Count(entry => entry.Source == WindowsStartupSource.WindowsTask);
+        WindowsTasks.Content = Strings.Format(Strings.StartupWindowsTasksFormat, windowsTasks);
+        WindowsTasks.Visibility = windowsTasks > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var entries = _entries.Where(entry => (entry.Source != WindowsStartupSource.WindowsTask ||
+                                               WindowsTasks.IsChecked == true) && (StatusFilter.SelectedIndex switch
             {
                 1 => entry.State == WindowsStartupState.Enabled,
                 2 => entry.State == WindowsStartupState.Disabled,
@@ -132,13 +141,7 @@ public partial class StartupAppsView : UserControl
                                                   entry.Command.Contains(_search, StringComparison.CurrentCultureIgnoreCase)))
             .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         Rows.ItemsSource = entries
-            .Select(entry => new DisplayEntry(entry, StateText(entry.State), LoadText(entry), entry.Source switch
-            {
-                WindowsStartupSource.UserRun => Strings.StartupRegistryUser,
-                WindowsStartupSource.MachineRun => Strings.StartupRegistryMachine,
-                WindowsStartupSource.UserFolder => Strings.StartupFolderUser,
-                _ => Strings.StartupFolderMachine
-            })).ToArray();
+            .Select(entry => new DisplayEntry(entry, StateText(entry.State), LoadText(entry), SourceText(entry.Source))).ToArray();
         var retainedSelection = Rows.Items.Cast<DisplayEntry>().FirstOrDefault(item => selected is not null &&
             item.Entry.Source == selected.Source && item.Entry.Name == selected.Name &&
             item.Entry.Location == selected.Location);
@@ -151,6 +154,9 @@ public partial class StartupAppsView : UserControl
         AutomationProperties.SetHelpText(Rows, $"{observationSummary} {coverage}");
         StartupPartialValue.Text = _inventoryComplete ? "" : $"{Strings.StartupPartialLabel}  ·  ";
         StartupCounts.ToolTip = _inventoryComplete ? null : Strings.StartupInventoryPartial;
+        UnreadableSources.Visibility = _unreadable.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        UnreadableSources.Text = Strings.Format(Strings.StartupUnreadableFormat,
+            string.Join(", ", _unreadable.Select(SourceText)));
         StartupTotalValue.Text = entries.Length.ToString("N0");
         StartupEnabledValue.Text = entries.Count(entry => entry.State == WindowsStartupState.Enabled).ToString("N0");
         StartupDisabledValue.Text = entries.Count(entry => entry.State == WindowsStartupState.Disabled).ToString("N0");
@@ -164,6 +170,20 @@ public partial class StartupAppsView : UserControl
         return app is null ? Strings.MissingReading :
             Strings.Format(Strings.StartupLoadFormat, app.CpuTicks / 10_000_000d, app.IoBytes / 1_000_000d);
     }
+
+    private static string SourceText(WindowsStartupSource source) => source switch
+    {
+        WindowsStartupSource.UserRun => Strings.StartupRegistryUser,
+        WindowsStartupSource.MachineRun => Strings.StartupRegistryMachine,
+        WindowsStartupSource.UserRunOnce => Strings.StartupRunOnceUser,
+        WindowsStartupSource.MachineRunOnce => Strings.StartupRunOnceMachine,
+        WindowsStartupSource.UserFolder => Strings.StartupFolderUser,
+        WindowsStartupSource.MachineFolder => Strings.StartupFolderMachine,
+        WindowsStartupSource.ScheduledTask => Strings.StartupScheduledTask,
+        WindowsStartupSource.WindowsTask => Strings.StartupWindowsTask,
+        WindowsStartupSource.PackagedApp => Strings.StartupPackagedApp,
+        _ => Strings.Unknown
+    };
 
     private static string StateText(WindowsStartupState state) => state switch
     {

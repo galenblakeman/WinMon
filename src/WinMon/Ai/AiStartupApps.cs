@@ -42,7 +42,9 @@ internal static class AiStartupApps
     internal static string Format(StartupInventoryResult inventory, StartupLoad? load, DateTimeOffset observedAt,
         string? application = null)
     {
-        var matching = application is null ? inventory.Entries : inventory.Entries
+        IReadOnlyList<StartupEntry> matching = application is null
+            ? inventory.Entries.Where(entry => entry.Source != WindowsStartupSource.WindowsTask).ToArray()
+            : inventory.Entries
             .Where(entry => ProcessSearch.MatchesApplication(application, entry.Name, entry.DisplayName)).ToArray();
         var lines = new List<string>
         {

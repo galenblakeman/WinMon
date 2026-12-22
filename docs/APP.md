@@ -368,9 +368,11 @@ CSV columns use stable English identifiers, UTC timestamps, invariant numbers an
 
 ## Review startup apps
 
-The **Startup Apps** tab lists Run entries and Startup folders (excluding desktop.ini), with executable description and publisher metadata when available. Search (names and publishers) and the **Status** filter (All, Enabled, Disabled, Unknown) narrow the list together; the filter choice is restored when WinMon reopens. Every matching entry is shown in alphabetical order. The subheader counts matching entries by state and marks the count partial if a Startup location could not be read.
+The **Startup Apps** tab lists Run and RunOnce entries, Startup folders (excluding desktop.ini), scheduled tasks that run at sign-in or startup, and packaged startup apps, with executable description and publisher metadata when available. Search (names and publishers) and the **Status** filter (All, Enabled, Disabled, Unknown) narrow the list together; the filter choice is restored when WinMon reopens. Every matching entry is shown in alphabetical order. The subheader counts matching entries by state and marks the count partial if a Startup location could not be read. **Starts from** names each entry's source, and a line under the subheader names any source that could not be fully read.
 
-The Status column shows Enabled or Disabled when WinMon recognizes Windows' startup approval record; unfamiliar records show Unknown. **Refresh** is in the subheader; **Properties** and **Copy details** are in the action bar and row menu. **More → Change in Windows** opens Windows Startup settings, even without a selection, where you can change the state; return to WinMon to refresh it.
+Windows runs many scheduled tasks for itself. Select **Windows tasks** to list them too. Without administrator rights, Windows may leave out some scheduled tasks. RunOnce entries run once at the next sign-in and then disappear.
+
+The Status column shows Enabled or Disabled when WinMon recognizes Windows' startup approval record; unfamiliar records show Unknown. **Refresh** is in the subheader; **Properties** and **Copy details** are in the action bar and row menu. **More → Change in Windows** opens Windows Startup settings, even without a selection, where you can change the state; return to WinMon to refresh it. Use Task Scheduler to change a scheduled task.
 
 WinMon records each exactly matched app's CPU time and process I/O during its first two minutes. Earlier sign-in activity and per-app boot delay are not measured. Packaged startup tasks and scheduled tasks are not yet covered.
 

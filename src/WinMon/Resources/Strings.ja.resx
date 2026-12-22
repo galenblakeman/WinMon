@@ -2586,7 +2586,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StartupAppsHelp" xml:space="preserve"><value>登録されたスタートアップ アプリとその状態を表示します。</value></data>
   <data name="StartupSearch" xml:space="preserve"><value>名前またはコマンドで検索</value></data>
   <data name="StartupRefresh" xml:space="preserve"><value>スタートアップ アプリを更新</value></data>
-  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Run エントリとスタートアップ フォルダーを表示します。パッケージ アプリのタスクとスケジュールされたタスクは含みません。</value></data>
+  <data name="StartupInventoryCoverage" xml:space="preserve"><value>Run と RunOnce の項目、スタートアップ フォルダー、パッケージ アプリ、サインイン時または起動時に実行されるスケジュール タスクを表示します。管理者権限がない場合、Windows が一部のタスクを表示しないことがあります。</value></data>
   <data name="StartupRegistered" xml:space="preserve"><value>登録済み</value></data>
   <data name="StartupSource" xml:space="preserve"><value>起動元</value></data>
   <data name="StartupCommandFormat" xml:space="preserve"><value>コマンド: {0} · 場所: {1}</value></data>
@@ -2594,7 +2594,7 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StartupRegistryMachine" xml:space="preserve"><value>すべてのユーザーの Run キー</value></data>
   <data name="StartupFolderUser" xml:space="preserve"><value>現在のユーザーのスタートアップ フォルダー</value></data>
   <data name="StartupFolderMachine" xml:space="preserve"><value>すべてのユーザーのスタートアップ フォルダー</value></data>
-  <data name="StartupInventoryPartial" xml:space="preserve"><value>一部のスタートアップ場所を読み取れませんでした。一覧は一部のみです。パッケージ タスクとスケジュールされたタスクも含みません。</value></data>
+  <data name="StartupInventoryPartial" xml:space="preserve"><value>一部のスタートアップの場所を読み取れなかったため、この一覧は完全ではありません。</value></data>
   <data name="StartupObservedLoad" xml:space="preserve"><value>観測された負荷</value></data>
   <data name="StartupObserving" xml:space="preserve"><value>WinMon 起動後の最初の 2 分間を収集中です。それ以前のサインイン動作は観測できません。</value></data>
   <data name="StartupObservedWindowFormat" xml:space="preserve"><value>WinMon 起動後 {0:N0} 秒を観測 · サインインの一部のみ。CPU とプロセス I/O（ファイル、ネットワーク、デバイス）は起動遅延ではありません。</value></data>
@@ -3142,4 +3142,12 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ReliabilityTab" xml:space="preserve"><value>信頼性</value></data>
   <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon は Windows イベント ログを読み取れませんでした。</value></data>
   <data name="ReliabilityUnknownApp" xml:space="preserve"><value>不明なアプリ</value></data>
+  <data name="StartupPackagedApp" xml:space="preserve"><value>パッケージ アプリ</value></data>
+  <data name="StartupRunOnceMachine" xml:space="preserve"><value>すべてのユーザーの RunOnce キー</value></data>
+  <data name="StartupRunOnceUser" xml:space="preserve"><value>現在のユーザーの RunOnce キー</value></data>
+  <data name="StartupScheduledTask" xml:space="preserve"><value>スケジュール タスク</value></data>
+  <data name="StartupUnreadableFormat" xml:space="preserve"><value>完全に読み取れませんでした: {0}。一部のスタートアップ アプリが不足している可能性があります。</value></data>
+  <data name="StartupWindowsTask" xml:space="preserve"><value>Windows のタスク</value></data>
+  <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows のタスク ({0})</value></data>
+  <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>サインイン時または起動時に Windows 自体が実行するスケジュール タスクも表示します。</value></data>
 </root>
