@@ -83,8 +83,7 @@ internal sealed partial class AskAiController
             }
             if (intent.PortProcessDetails || intent.Application is not null)
             {
-                var sample = window._samplingError == SamplingError.ReadingsUnavailable
-                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var sample = LiveSample();
                 var now = DateTimeOffset.UtcNow;
                 if (intent.Application is { } application)
                 {
@@ -99,6 +98,10 @@ internal sealed partial class AskAiController
             operation.Start();
             return (await ReadDiskCapacityAsync(), Strings.AiDiskCapacityUnavailable, null);
         }
+
+        /// <summary>The current sample, or null when the last sampling attempt failed.</summary>
+        private MonitorSample? LiveSample() => window._samplingError == SamplingError.ReadingsUnavailable
+            ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
 
         private async Task<AiPortReadout?> ReadLocalPortAsync(AiPortLookup lookup)
         {
@@ -258,14 +261,12 @@ internal sealed partial class AskAiController
                     window.StartupInventoryReaderForFixture, selection.Application));
             if (selection.Sources is AiDataSources.MemoryPressure or AiDataSources.GpuMemory)
             {
-                var sample = window._samplingError == SamplingError.ReadingsUnavailable
-                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var sample = LiveSample();
                 return RecordSnapshot(AiMemoryReadings.Capture(selection.Sources, sample, DateTimeOffset.UtcNow, window._viewPaused));
             }
             if (selection.Sources == AiDataSources.ProcessSignature)
             {
-                var sample = window._samplingError == SamplingError.ReadingsUnavailable
-                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var sample = LiveSample();
                 NoteNamedProcess(selection.Application, selection.ProcessId, sample);
                 return RecordSnapshot(await AiProcessSignatures.ReadAsync(selection.Application, selection.ProcessId, sample,
                     DateTimeOffset.UtcNow, operation.Token));
@@ -282,8 +283,7 @@ internal sealed partial class AskAiController
             }
             if (selection.Sources == AiDataSources.ProcessDetails)
             {
-                var sample = window._samplingError == SamplingError.ReadingsUnavailable
-                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var sample = LiveSample();
                 var (details, status) = selection.ProcessId is { } pid
                     ? AiLiveProcessDetails.ReadProcess(pid, sample, DateTimeOffset.UtcNow)
                     : AiLiveProcessDetails.ReadApplication(selection.Application ?? "", sample, DateTimeOffset.UtcNow);
@@ -293,8 +293,7 @@ internal sealed partial class AskAiController
             }
             if (selection.Sources == AiDataSources.AppPorts)
             {
-                var sample = window._samplingError == SamplingError.ReadingsUnavailable
-                    ? null : overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+                var sample = LiveSample();
                 var token = operation.Token;
                 var frame = await Task.Run(ReadConnections, token).WaitAsync(token);
                 NoteNamedProcess(selection.Application, selection.ProcessId, sample);
@@ -331,7 +330,7 @@ internal sealed partial class AskAiController
 
         private string? ReadSystemHealth()
         {
-            var sample = overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+            var sample = LiveSample();
             // The chart may hold a previous reading through a brief sensor miss.
             var temperature = window._diagnosticMode ? sample?.Resources.CpuTemperature : window._cpuTemperature?.Reading;
             var enabled = window._preferences.CpuTemperatureMonitoringEnabled || window._diagnosticMode && temperature is not null;
@@ -505,7 +504,7 @@ internal sealed partial class AskAiController
 
         private string? ReadCurrentReadings(DateTimeOffset now)
         {
-            var sample = overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample();
+            var sample = LiveSample();
             var readings = AiCurrentReadings.Capture(sample, now, window._viewPaused);
             return readings is null ? null :
                 RecordSnapshot($"{Strings.AiLivePerformance}\n{readings.ToDisplayText()}");
@@ -514,8 +513,7 @@ internal sealed partial class AskAiController
         private string? ReadPerformanceAndUsage(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
         {
             var live = selection.Sources.HasFlag(AiDataSources.LivePerformance)
-                ? AiSkillData.LivePerformance(overrides.LiveSample is null ? window.Session.LatestFull : overrides.LiveSample(),
-                    now, window._viewPaused, selection.Metric, NoteLead)
+                ? AiSkillData.LivePerformance(LiveSample(), now, window._viewPaused, selection.Metric, NoteLead)
                 : null;
             var usage = selection.Sources.HasFlag(AiDataSources.AppUsage)
                 ? AiQuestionRange.RollingUsageMinutes(selection.Period) is { } minutes
