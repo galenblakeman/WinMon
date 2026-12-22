@@ -19,8 +19,13 @@ public sealed class ProtectedPipeListener(
     string name)
 {
     public const int MaximumClients = 8;
+    private const int MaximumClientsPerSid = 2;
+    private const int MaximumNonCollectorClients = MaximumClients - MaximumClientsPerSid;
     private const int MaximumRequestsPerSecond = 16;
     private readonly SemaphoreSlim _clients = new(MaximumClients, MaximumClients);
+    private readonly Lock _clientGate = new();
+    private readonly Dictionary<string, int> _clientsBySid = new(StringComparer.Ordinal);
+    private int _nonCollectorClients;
     private readonly ConcurrentDictionary<Task, byte> _handlers = new();
     private int _firstInstance = 1;
 
@@ -119,9 +124,12 @@ public sealed class ProtectedPipeListener(
 
     private async Task HandleAsync(NamedPipeServerStream pipe, CancellationToken stopping)
     {
+        string? admittedSid = null;
         try
         {
             var sid = ProtectedServicePipe.AuthenticateClient(pipe, allowedSids);
+            if (!TryAdmit(sid)) throw new UnauthorizedAccessException("Pipe client capacity exceeded.");
+            admittedSid = sid;
             await serve(pipe, sid, stopping).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
@@ -141,10 +149,38 @@ public sealed class ProtectedPipeListener(
         }
         finally
         {
+            if (admittedSid is not null) Release(admittedSid);
             pipe.Dispose();
             _clients.Release();
         }
     }
+
+    private bool TryAdmit(string sid)
+    {
+        lock (_clientGate)
+        {
+            _clientsBySid.TryGetValue(sid, out var count);
+            if (count >= MaximumClientsPerSid ||
+                !IsCollector(sid) && _nonCollectorClients >= MaximumNonCollectorClients) return false;
+            _clientsBySid[sid] = count + 1;
+            if (!IsCollector(sid)) _nonCollectorClients++;
+            return true;
+        }
+    }
+
+    private void Release(string sid)
+    {
+        lock (_clientGate)
+        {
+            var count = _clientsBySid[sid];
+            if (count == 1) _clientsBySid.Remove(sid);
+            else _clientsBySid[sid] = count - 1;
+            if (!IsCollector(sid)) _nonCollectorClients--;
+        }
+    }
+
+    private static bool IsCollector(string sid) =>
+        string.Equals(sid, BackgroundCollection.ServiceSid, StringComparison.Ordinal);
 
     private NamedPipeServerStream CreatePipe()
     {

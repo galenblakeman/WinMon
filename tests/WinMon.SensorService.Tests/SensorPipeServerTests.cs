@@ -12,6 +12,20 @@ public sealed class SensorPipeServerTests
 {
     [Test]
     [Category("Integration")]
+    public async Task OneUserCannotExhaustSharedConnectionSlots()
+    {
+        await using var server = new ServerScope([CurrentSid()]);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await using var first = await server.ConnectAsync();
+        await using var second = await server.ConnectAsync();
+        Assert.That((await ExchangeAsync(first, "status", timeout.Token)).Status, Is.EqualTo("ok"));
+        Assert.That((await ExchangeAsync(second, "status", timeout.Token)).Status, Is.EqualTo("ok"));
+        await using var excess = await server.ConnectAsync();
+        Assert.That(await excess.ReadAsync(new byte[1], timeout.Token), Is.Zero);
+    }
+
+    [Test]
+    [Category("Integration")]
     public async Task AllowedSid_CanSubscribeReadAndUnsubscribeWithOneLease()
     {
         var released = 0;

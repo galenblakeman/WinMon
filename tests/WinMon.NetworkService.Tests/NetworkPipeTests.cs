@@ -178,7 +178,7 @@ public sealed partial class NetworkPipeTests
 
     [Test]
     [Category("Integration")]
-    public async Task ExcessConnectionsClosePromptlyWhileExistingClientsKeepTheirSlots()
+    public async Task OneUserCannotExhaustSharedConnectionSlots()
     {
         using var identity = WindowsIdentity.GetCurrent();
         var pipeName = $"WinMon-NetworkCapacity-{Guid.NewGuid():N}";
@@ -191,7 +191,7 @@ public sealed partial class NetworkPipeTests
         var clients = new List<NamedPipeClientStream>();
         try
         {
-            for (var index = 0; index < 8; index++)
+            for (var index = 0; index < 2; index++)
             {
                 var client = await NetworkServiceClient.ConnectProtectedPipeAsync(pipeName, timeout.Token);
                 clients.Add(client);
