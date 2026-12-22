@@ -288,7 +288,7 @@ public sealed class TemperatureChartTests
             Assert.That(window.Recording().Observations[1].Sample.Resources.CpuTemperature!.Celsius, Is.EqualTo(90));
             window.ConfigureTemperatureCharts(true);
             Assert.That(metric.Items.Count, Is.EqualTo(14));
-            Assert.That(trendMetric.Items.Count, Is.EqualTo(16));
+            Assert.That(trendMetric.Items.Count, Is.EqualTo(17));
         }
         finally
         {
