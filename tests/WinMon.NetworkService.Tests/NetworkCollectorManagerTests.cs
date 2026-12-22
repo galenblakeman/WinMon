@@ -14,18 +14,18 @@ public sealed class NetworkCollectorManagerTests
         var collector = new FakeCollector();
         await using var manager = new NetworkCollectorManager([User], () => collector);
         var token = CancellationToken.None;
-        await using var scoped = await manager.SubscribeAsync(User, token);
+        await using var scoped = await manager.SubscribeAsync(User, false, token);
         await using var first = await manager.SubscribeAsync(User, true, token);
         await using var second = await manager.SubscribeAsync(User, true, token);
 
         Assert.That(manager.Snapshot(User, true).Processes.Select(row => row.ProcessId), Is.EqualTo(new[] { 42 }));
-        Assert.That(manager.Snapshot(User).Processes, Is.Empty);
+        Assert.That(manager.Snapshot(User, false).Processes, Is.Empty);
         await first.DisposeAsync();
         Assert.That(collector.ScopeChanges, Is.EqualTo(new[] { true }));
         await second.DisposeAsync();
         Assert.That(collector.ScopeChanges, Is.EqualTo(new[] { true, false }));
         Assert.That(collector.Starts, Is.EqualTo(1));
-        Assert.That(manager.Snapshot(User).Processes, Is.Empty);
+        Assert.That(manager.Snapshot(User, false).Processes, Is.Empty);
         Assert.Throws<InvalidOperationException>(() => manager.Snapshot(User, true));
     }
 
@@ -34,8 +34,8 @@ public sealed class NetworkCollectorManagerTests
     {
         var collector = new FakeCollector();
         await using var manager = new NetworkCollectorManager([User], () => collector, TimeSpan.Zero);
-        var first = await manager.SubscribeAsync(User, CancellationToken.None);
-        var second = await manager.SubscribeAsync(User, CancellationToken.None);
+        var first = await manager.SubscribeAsync(User, false, CancellationToken.None);
+        var second = await manager.SubscribeAsync(User, false, CancellationToken.None);
         await first.DisposeAsync();
         await first.DisposeAsync();
         Assert.That(collector.Starts, Is.EqualTo(1));
@@ -52,9 +52,9 @@ public sealed class NetworkCollectorManagerTests
     {
         var collector = new FakeCollector();
         await using var manager = new NetworkCollectorManager([User], () => collector, TimeSpan.FromSeconds(10));
-        var first = await manager.SubscribeAsync(User, CancellationToken.None);
+        var first = await manager.SubscribeAsync(User, false, CancellationToken.None);
         await first.DisposeAsync();
-        await using var second = await manager.SubscribeAsync(User, CancellationToken.None);
+        await using var second = await manager.SubscribeAsync(User, false, CancellationToken.None);
         Assert.That(collector.Starts, Is.EqualTo(1));
         Assert.That(collector.Disposed, Is.False);
     }
@@ -65,8 +65,8 @@ public sealed class NetworkCollectorManagerTests
         var collector = new FakeCollector();
         await using var manager = new NetworkCollectorManager([User], () => collector);
         Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
-            await manager.SubscribeAsync("S-1-5-21-1-2-3-1002", CancellationToken.None));
-        Assert.Throws<UnauthorizedAccessException>(() => manager.Snapshot("S-1-5-21-1-2-3-1002"));
+            await manager.SubscribeAsync("S-1-5-21-1-2-3-1002", false, CancellationToken.None));
+        Assert.Throws<UnauthorizedAccessException>(() => manager.Snapshot("S-1-5-21-1-2-3-1002", false));
         Assert.That(collector.Starts, Is.Zero);
     }
 
@@ -75,7 +75,7 @@ public sealed class NetworkCollectorManagerTests
     {
         var collector = new FakeCollector { FailStart = true };
         await using var manager = new NetworkCollectorManager([User], () => collector);
-        Assert.ThrowsAsync<IOException>(async () => await manager.SubscribeAsync(User, CancellationToken.None));
+        Assert.ThrowsAsync<IOException>(async () => await manager.SubscribeAsync(User, false, CancellationToken.None));
         Assert.That(collector.Disposed, Is.True);
         Assert.That(manager.HasSubscriptions, Is.False);
     }
@@ -90,14 +90,14 @@ public sealed class NetworkCollectorManagerTests
             created.Add(collector);
             return collector;
         });
-        await using var lease = await manager.SubscribeAsync(User, CancellationToken.None);
-        var generation = manager.Snapshot(User).Generation;
+        await using var lease = await manager.SubscribeAsync(User, false, CancellationToken.None);
+        var generation = manager.Snapshot(User, false).Generation;
         await manager.SetSuspendedAsync(true, CancellationToken.None);
         Assert.That(created.Single().Disposed, Is.True);
-        Assert.That(manager.Snapshot(User).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.True);
+        Assert.That(manager.Snapshot(User, false).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.True);
         await manager.SetSuspendedAsync(false, CancellationToken.None);
         Assert.That(created, Has.Count.EqualTo(2));
-        Assert.That(manager.Snapshot(User).Generation, Is.Not.EqualTo(generation));
+        Assert.That(manager.Snapshot(User, false).Generation, Is.Not.EqualTo(generation));
     }
 
     [Test]
@@ -105,12 +105,12 @@ public sealed class NetworkCollectorManagerTests
     {
         var collector = new FakeCollector();
         await using var manager = new NetworkCollectorManager([User], () => collector);
-        await using var lease = await manager.SubscribeAsync(User, CancellationToken.None);
+        await using var lease = await manager.SubscribeAsync(User, false, CancellationToken.None);
         collector.Failed = true;
         collector.Failure = ProcessNetworkFailure.ClockDiscontinuity;
-        Assert.That(manager.Snapshot(User).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.True);
-        Assert.That(manager.Snapshot(User).Processes, Is.Empty);
-        Assert.That(manager.Snapshot(User).Failure, Is.EqualTo(ProcessNetworkFailure.ClockDiscontinuity));
+        Assert.That(manager.Snapshot(User, false).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.True);
+        Assert.That(manager.Snapshot(User, false).Processes, Is.Empty);
+        Assert.That(manager.Snapshot(User, false).Failure, Is.EqualTo(ProcessNetworkFailure.ClockDiscontinuity));
     }
 
     [Test]
@@ -123,13 +123,13 @@ public sealed class NetworkCollectorManagerTests
             sources.Add(next);
             return next;
         });
-        await using var first = await manager.SubscribeAsync(User, CancellationToken.None);
-        var before = manager.Snapshot(User).Generation;
+        await using var first = await manager.SubscribeAsync(User, false, CancellationToken.None);
+        var before = manager.Snapshot(User, false).Generation;
         sources.Single().Failed = true;
-        await using var second = await manager.SubscribeAsync(User, CancellationToken.None);
+        await using var second = await manager.SubscribeAsync(User, false, CancellationToken.None);
         Assert.That(sources, Has.Count.EqualTo(2));
         Assert.That(sources[0].Disposed, Is.True);
-        Assert.That(manager.Snapshot(User).Generation, Is.Not.EqualTo(before));
+        Assert.That(manager.Snapshot(User, false).Generation, Is.Not.EqualTo(before));
     }
 
     [Test]
@@ -145,7 +145,7 @@ public sealed class NetworkCollectorManagerTests
         var collector = new FakeCollector();
         await using var manager = new NetworkCollectorManager([User], () => collector);
         Assert.CatchAsync<OperationCanceledException>(async () =>
-            await manager.SubscribeAsync(User, new CancellationToken(true)));
+            await manager.SubscribeAsync(User, false, new CancellationToken(true)));
         Assert.That(collector.Starts, Is.Zero);
         Assert.That(manager.HasSubscriptions, Is.False);
     }
@@ -157,17 +157,17 @@ public sealed class NetworkCollectorManagerTests
         await using var manager = new NetworkCollectorManager([User], () => collector);
         await manager.SetSuspendedAsync(true, CancellationToken.None);
         await manager.SetSuspendedAsync(true, CancellationToken.None);
-        await using var lease = await manager.SubscribeAsync(User, CancellationToken.None);
+        await using var lease = await manager.SubscribeAsync(User, false, CancellationToken.None);
         Assert.Multiple(() =>
         {
             Assert.That(collector.Starts, Is.Zero);
             Assert.That(manager.HasSubscriptions, Is.True);
-            Assert.That(manager.Snapshot(User).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.True);
+            Assert.That(manager.Snapshot(User, false).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.True);
         });
         await manager.SetSuspendedAsync(false, CancellationToken.None);
         await manager.SetSuspendedAsync(false, CancellationToken.None);
         Assert.That(collector.Starts, Is.EqualTo(1));
-        Assert.That(manager.Snapshot(User).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.False);
+        Assert.That(manager.Snapshot(User, false).Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.False);
     }
 
     [Test]
@@ -186,7 +186,7 @@ public sealed class NetworkCollectorManagerTests
     {
         var collector = new FakeCollector();
         var manager = new NetworkCollectorManager([User], () => collector);
-        var lease = await manager.SubscribeAsync(User, CancellationToken.None);
+        var lease = await manager.SubscribeAsync(User, false, CancellationToken.None);
         await manager.DisposeAsync();
         await manager.DisposeAsync();
         await lease.DisposeAsync();
@@ -194,9 +194,9 @@ public sealed class NetworkCollectorManagerTests
         {
             Assert.That(collector.Disposed, Is.True);
             Assert.That(collector.Stops, Is.EqualTo(1));
-            Assert.Throws<ObjectDisposedException>(() => manager.Snapshot(User));
+            Assert.Throws<ObjectDisposedException>(() => manager.Snapshot(User, false));
             Assert.ThrowsAsync<ObjectDisposedException>(async () =>
-                await manager.SubscribeAsync(User, CancellationToken.None));
+                await manager.SubscribeAsync(User, false, CancellationToken.None));
             Assert.ThrowsAsync<ObjectDisposedException>(async () =>
                 await manager.SetSuspendedAsync(true, CancellationToken.None));
         });
@@ -211,10 +211,10 @@ public sealed class NetworkCollectorManagerTests
         var sources = new Queue<FakeCollector>([failed, replacement]);
         await using var manager = new NetworkCollectorManager([User], sources.Dequeue);
         Assert.CatchAsync<OperationCanceledException>(async () =>
-            await manager.SubscribeAsync(User, cancellation.Token));
+            await manager.SubscribeAsync(User, false, cancellation.Token));
         Assert.That(failed.Disposed, Is.True);
         Assert.That(manager.HasSubscriptions, Is.False);
-        await using var lease = await manager.SubscribeAsync(User, CancellationToken.None);
+        await using var lease = await manager.SubscribeAsync(User, false, CancellationToken.None);
         Assert.That(replacement.Starts, Is.EqualTo(1));
         Assert.That(manager.HasSubscriptions, Is.True);
     }

@@ -16,10 +16,10 @@ public sealed class ServicePowerCharacterizationTests
     {
         await using var f = new Host(started: false);
         await f.Subscribe();
-        var generation = f.Manager.Snapshot(Host.Sid).Generation;
+        var generation = f.Manager.Snapshot(Host.Sid, false).Generation;
         Assert.That(f.Power(PowerBroadcastStatus.Suspend), Is.True);
         Assert.That(f.Created.Single().Stops, Is.Zero);
-        Assert.That(f.Manager.Snapshot(Host.Sid).Generation, Is.EqualTo(generation));
+        Assert.That(f.Manager.Snapshot(Host.Sid, false).Generation, Is.EqualTo(generation));
         Assert.That(f.Manager.HasSubscriptions, Is.True);
     }
 
@@ -29,13 +29,13 @@ public sealed class ServicePowerCharacterizationTests
     {
         await using var f = new Host();
         await f.Subscribe();
-        var generation = f.Manager.Snapshot(Host.Sid).Generation;
+        var generation = f.Manager.Snapshot(Host.Sid, false).Generation;
         Assert.That(f.Power(PowerBroadcastStatus.Suspend), Is.True);
         Assert.That(f.Power(PowerBroadcastStatus.Suspend), Is.True);
         await f.DrainPower();
         Assert.That(f.Created.Single().Stops, Is.EqualTo(1));
         Assert.That(f.Manager.HasSubscriptions, Is.True);
-        Assert.That(f.Manager.Snapshot(Host.Sid).Quality,
+        Assert.That(f.Manager.Snapshot(Host.Sid, false).Quality,
             Is.EqualTo(ProcessNetworkQuality.Unavailable | ProcessNetworkQuality.Discontinuity));
         await f.Subscribe();
         Assert.That(f.Created, Has.Count.EqualTo(1));
@@ -49,7 +49,7 @@ public sealed class ServicePowerCharacterizationTests
             Assert.That(f.Created[1].Starts, Is.EqualTo(1));
             Assert.That(f.Created[1].Stops, Is.Zero);
             Assert.That(f.Created[1].StartToken, Is.EqualTo(f.Token));
-            Assert.That(f.Manager.Snapshot(Host.Sid).Generation, Is.Not.EqualTo(generation));
+            Assert.That(f.Manager.Snapshot(Host.Sid, false).Generation, Is.Not.EqualTo(generation));
             Assert.That(f.Manager.HasSubscriptions, Is.True);
         });
     }
@@ -70,9 +70,9 @@ public sealed class ServicePowerCharacterizationTests
         await using var f = new Host();
         await f.Subscribe();
         if (suspended) await f.Manager.SetSuspendedAsync(true, CancellationToken.None);
-        var before = f.Manager.Snapshot(Host.Sid);
+        var before = f.Manager.Snapshot(Host.Sid, false);
         Assert.That(f.Power(status), Is.True);
-        var after = f.Manager.Snapshot(Host.Sid);
+        var after = f.Manager.Snapshot(Host.Sid, false);
         Assert.Multiple(() =>
         {
             Assert.That(f.Created, Has.Count.EqualTo(1));
@@ -119,7 +119,7 @@ public sealed class ServicePowerCharacterizationTests
         }
 
         await f.DrainPower();
-        Assert.That(f.Manager.Snapshot(Host.Sid).Quality & ProcessNetworkQuality.Unavailable,
+        Assert.That(f.Manager.Snapshot(Host.Sid, false).Quality & ProcessNetworkQuality.Unavailable,
             Is.EqualTo(ProcessNetworkQuality.Unavailable));
         Assert.That(f.Manager.HasSubscriptions, Is.True);
     }
@@ -130,7 +130,7 @@ public sealed class ServicePowerCharacterizationTests
     {
         await using var f = new Host();
         await f.Subscribe();
-        var generation = f.Manager.Snapshot(Host.Sid).Generation;
+        var generation = f.Manager.Snapshot(Host.Sid, false).Generation;
         await f.Manager.SetSuspendedAsync(true, CancellationToken.None);
         using var release = new ManualResetEventSlim();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -151,7 +151,7 @@ public sealed class ServicePowerCharacterizationTests
         }
 
         await f.DrainPower();
-        Assert.That(f.Manager.Snapshot(Host.Sid).Generation, Is.Not.EqualTo(generation));
+        Assert.That(f.Manager.Snapshot(Host.Sid, false).Generation, Is.Not.EqualTo(generation));
         Assert.That(f.Created[1].StartToken, Is.EqualTo(f.Token));
     }
 
@@ -160,12 +160,12 @@ public sealed class ServicePowerCharacterizationTests
     {
         await using var f = new Host();
         await f.Subscribe();
-        var generation = f.Manager.Snapshot(Host.Sid).Generation;
+        var generation = f.Manager.Snapshot(Host.Sid, false).Generation;
         f.Lifetime.Cancel();
         Assert.That(f.Power(PowerBroadcastStatus.Suspend), Is.True);
         await f.DrainPower();
         Assert.That(f.Created.Single().Stops, Is.Zero);
-        Assert.That(f.Manager.Snapshot(Host.Sid).Generation, Is.EqualTo(generation));
+        Assert.That(f.Manager.Snapshot(Host.Sid, false).Generation, Is.EqualTo(generation));
         Assert.That(f.Service.ExitCode, Is.Zero);
     }
 
@@ -204,7 +204,7 @@ public sealed class ServicePowerCharacterizationTests
             Assert.That(f.Created, Has.Count.EqualTo(2));
             Assert.That(f.Created[1].Stops, Is.EqualTo(1));
             Assert.That(f.Manager.HasSubscriptions, Is.True);
-            Assert.That(f.Manager.Snapshot(Host.Sid).Quality & ProcessNetworkQuality.Unavailable,
+            Assert.That(f.Manager.Snapshot(Host.Sid, false).Quality & ProcessNetworkQuality.Unavailable,
                 Is.EqualTo(ProcessNetworkQuality.Unavailable));
             Assert.That(f.Service.ExitCode, Is.Zero);
         }
@@ -226,7 +226,7 @@ public sealed class ServicePowerCharacterizationTests
         Assert.That(f.Created, Has.Count.EqualTo(1));
         Assert.That(f.Created[0].Stops, Is.EqualTo(1));
         Assert.That(f.Service.ExitCode, Is.Zero);
-        Assert.Throws<ObjectDisposedException>(() => f.Manager.Snapshot(Host.Sid));
+        Assert.Throws<ObjectDisposedException>(() => f.Manager.Snapshot(Host.Sid, false));
     }
 
     private sealed class Host : IAsyncDisposable
@@ -262,7 +262,7 @@ public sealed class ServicePowerCharacterizationTests
 
         internal async Task Subscribe()
         {
-            _leases.Add(await Manager.SubscribeAsync(Sid, CancellationToken.None));
+            _leases.Add(await Manager.SubscribeAsync(Sid, false, CancellationToken.None));
         }
 
         internal Task DrainPower()

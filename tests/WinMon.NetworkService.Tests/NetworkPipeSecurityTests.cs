@@ -131,8 +131,8 @@ public sealed partial class NetworkPipeTests
     {
         await using var first = new ServerScope([CurrentSid()]);
         var collision = new NetworkPipeServer([CurrentSid()],
-            (_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
-            _ => EmptySnapshot(), first.Name);
+            (_, _, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
+            (_, _) => EmptySnapshot(), first.Name);
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         Assert.ThrowsAsync<UnauthorizedAccessException>(() => collision.RunAsync(stop.Token));
         await using var client = await first.ConnectAsync();
@@ -353,8 +353,9 @@ public sealed partial class NetworkPipeTests
         {
             var snapshot = EmptySnapshot();
             var server = new NetworkPipeServer(users,
-                subscribe ?? ((_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { }))),
-                read ?? (_ => snapshot), Name, snapshotClock);
+                (sid, _, token) => subscribe?.Invoke(sid, token) ??
+                                   Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
+                (sid, _) => read?.Invoke(sid) ?? snapshot, Name, snapshotClock);
             _running = server.RunAsync(_stop.Token);
         }
 

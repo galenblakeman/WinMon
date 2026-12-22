@@ -176,12 +176,6 @@ internal sealed class NetworkTrafficLedger
         _ratesUnavailableUntilQpc = Math.Max(_ratesUnavailableUntilQpc, observedAtQpc);
     }
 
-    /// <summary>Checks an event-time lifetime without treating a late event as a current live PID.</summary>
-    internal bool HasLifetime(int processId, long eventQpc)
-    {
-        return processId > 0 && eventQpc >= 0 && Resolve(processId, eventQpc) is not null;
-    }
-
     /// <summary>Checks whether an event belongs to a retained, ended lifetime rather than the current PID.</summary>
     internal bool HasExitedLifetime(int processId, long eventQpc)
     {

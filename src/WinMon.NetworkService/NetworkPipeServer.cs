@@ -22,14 +22,6 @@ internal sealed class NetworkPipeServer(
     private readonly string _serverSid = ProtectedServicePipe.GetCurrentSid();
     private readonly TimeProvider _snapshotClock = snapshotClock ?? TimeProvider.System;
 
-    internal NetworkPipeServer(IReadOnlyCollection<string> allowedSids,
-        Func<string, CancellationToken, Task<IAsyncDisposable>> subscribe,
-        Func<string, ProcessNetworkSnapshot> snapshot, string pipeName, TimeProvider? snapshotClock = null)
-        : this(allowedSids, (sid, _, token) => subscribe(sid, token), (sid, _) => snapshot(sid), pipeName,
-            snapshotClock)
-    {
-    }
-
     internal Task RunAsync(CancellationToken token)
     {
         return new ProtectedPipeListener(allowedSids, CreatePipe, ServeAsync, "Network").RunAsync(token);

@@ -45,11 +45,6 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         }
     }
 
-    internal Task<IAsyncDisposable> SubscribeAsync(string sid, CancellationToken token)
-    {
-        return SubscribeAsync(sid, false, token);
-    }
-
     internal async Task<IAsyncDisposable> SubscribeAsync(string sid, bool allProcesses, CancellationToken token)
     {
         if (!_allowedSids.Contains(sid)) throw new UnauthorizedAccessException();
@@ -77,11 +72,6 @@ internal sealed class NetworkCollectorManager : IAsyncDisposable
         {
             _gate.Release();
         }
-    }
-
-    internal ProcessNetworkSnapshot Snapshot(string sid)
-    {
-        return Snapshot(sid, false);
     }
 
     internal ProcessNetworkSnapshot Snapshot(string sid, bool allProcesses)

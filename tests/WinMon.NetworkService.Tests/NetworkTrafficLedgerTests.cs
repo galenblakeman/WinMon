@@ -379,7 +379,7 @@ public sealed class NetworkTrafficLedgerTests
     }
 
     [Test]
-    public void HasLifetime_AcceptsRetainedExitedLifetimeButExcludesReuseBoundary()
+    public void HasExitedLifetime_AcceptsRetainedExitedLifetimeButExcludesReuseBoundary()
     {
         var ledger = NewLedger();
         Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
@@ -388,11 +388,11 @@ public sealed class NetworkTrafficLedgerTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(ledger.HasLifetime(42, 49), Is.True);
+            Assert.That(ledger.Add(42, 49, 100, true, 10), Is.True);
             Assert.That(ledger.HasExitedLifetime(42, 49), Is.True);
-            Assert.That(ledger.HasLifetime(42, 50), Is.False);
+            Assert.That(ledger.Add(42, 50, 100, true, 10), Is.False);
             Assert.That(ledger.HasExitedLifetime(42, 50), Is.False);
-            Assert.That(ledger.HasLifetime(42, 51), Is.True);
+            Assert.That(ledger.Add(42, 51, 100, true, 10), Is.True);
             Assert.That(ledger.HasExitedLifetime(42, 51), Is.False);
         });
     }
@@ -460,7 +460,7 @@ public sealed class NetworkTrafficLedgerTests
     }
 
     [Test]
-    public void HasLifetime_ReturnsFalseAfterRetainedLifetimeIsPruned()
+    public void HasExitedLifetime_ReturnsFalseAfterRetainedLifetimeIsPruned()
     {
         var ledger = NewLedger();
         Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
@@ -468,12 +468,11 @@ public sealed class NetworkTrafficLedgerTests
 
         _ = ledger.Snapshot(Owner, 311);
 
-        Assert.That(ledger.HasLifetime(42, 5), Is.False);
         Assert.That(ledger.HasExitedLifetime(42, 5), Is.False);
     }
 
     [Test]
-    public void HasLifetime_ReturnsFalseAfterClockDiscontinuityResetsGeneration()
+    public void Add_RejectsLifetimeForgottenByClockDiscontinuity()
     {
         var ledger = NewLedger();
         Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
@@ -482,7 +481,9 @@ public sealed class NetworkTrafficLedgerTests
 
         _ = ledger.Snapshot(Owner, 90);
 
-        Assert.That(ledger.HasLifetime(42, 30), Is.False);
+        Assert.That(ledger.Add(42, 95, 96, false, 10), Is.False);
+        Assert.That(ledger.Register(42, 200, Owner, 91), Is.True);
+        Assert.That(ledger.Add(42, 95, 96, false, 10), Is.True, "Only the forgotten lifetime made the first add fail.");
     }
 
     private static NetworkTrafficLedger NewLedger()

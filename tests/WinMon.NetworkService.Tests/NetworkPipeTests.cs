@@ -108,11 +108,11 @@ public sealed partial class NetworkPipeTests
             0, 0, []) { Failure = failure, IncompleteReasons = ProcessNetworkIncompleteReason.NativeLoss };
         var pipeName = $"WinMon-NetworkPipeTest-{Guid.NewGuid():N}";
         var server = new NetworkPipeServer(new HashSet<string>(StringComparer.Ordinal) { sid },
-            (_, _) =>
+            (_, _, _) =>
             {
                 subscriptions++;
                 return Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => releases++));
-            }, actual =>
+            }, (actual, _) =>
             {
                 Assert.That(actual, Is.EqualTo(sid));
                 return snapshot;
@@ -185,8 +185,8 @@ public sealed partial class NetworkPipeTests
         using var stop = new CancellationTokenSource();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var server = new NetworkPipeServer([identity.User!.Value],
-            (_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
-            _ => EmptySnapshot(), pipeName);
+            (_, _, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
+            (_, _) => EmptySnapshot(), pipeName);
         var running = server.RunAsync(stop.Token);
         var clients = new List<NamedPipeClientStream>();
         try
@@ -332,8 +332,8 @@ public sealed partial class NetworkPipeTests
         var generation = Guid.NewGuid();
         using var clock = new CollectorTestClock();
         var server = new NetworkPipeServer([sid],
-            (_, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
-            _ => new ProcessNetworkSnapshot(generation, Interlocked.Increment(ref globalSequence), 20, 10, 0, 10,
+            (_, _, _) => Task.FromResult<IAsyncDisposable>(new CallbackDisposable(() => { })),
+            (_, _) => new ProcessNetworkSnapshot(generation, Interlocked.Increment(ref globalSequence), 20, 10, 0, 10,
                 ProcessNetworkQuality.Provisional, 0, 0, []), pipeName, clock);
         var running = server.RunAsync(stop.Token);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
