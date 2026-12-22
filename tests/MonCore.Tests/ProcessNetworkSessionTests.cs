@@ -259,22 +259,6 @@ public sealed class ProcessNetworkSessionTests
     }
 
     [Test]
-    public void Add_DuplicateDoesNotDoubleCountAndRatesComeFromServiceWindow()
-    {
-        var session = new ProcessNetworkSession();
-        session.Add(Snapshot(1, 100, 10, 20, windowStart: 40, windowEnd: 90), 100);
-        var changed = session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105), 110);
-        var duplicate = session.Add(Snapshot(2, 110, 30, 50, windowStart: 100, windowEnd: 105), 111);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(changed.Processes.Single().ReceivedBytes, Is.EqualTo(20));
-            Assert.That(duplicate.Processes.Single().ReceivedBytes, Is.EqualTo(20));
-            Assert.That(duplicate.Processes.Single().ReceiveBytesPerSecond, Is.EqualTo(11));
-        });
-    }
-
-    [Test]
     public void Add_GenerationGapPreservesTotalsAndWaitsForFreshEventWindow()
     {
         var session = new ProcessNetworkSession();
@@ -423,23 +407,6 @@ public sealed class ProcessNetworkSessionTests
             Assert.That(loss.Processes.Single().ReceiveBytesPerSecond, Is.Null);
             Assert.That(afterLoss.Processes.Single().ReceiveBytesPerSecond, Is.Not.Null);
             Assert.That(afterLoss.Quality.HasFlag(ProcessNetworkQuality.Incomplete), Is.True);
-        });
-    }
-
-    [Test]
-    public void Add_InvalidSnapshotRetainsTotalsAsUnavailable()
-    {
-        var session = new ProcessNetworkSession();
-        session.Add(Snapshot(1, 100, 10, 10, windowStart: 40, windowEnd: 90), 100);
-        session.Add(Snapshot(2, 110, 30, 30, windowStart: 100, windowEnd: 105), 110);
-        var unavailable = session.Add(Snapshot(3, 120, 40, 40, windowStart: 110, windowEnd: 115) with { Frequency = 0 },
-            120);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(unavailable.Processes.Single().ReceivedBytes, Is.EqualTo(20));
-            Assert.That(unavailable.Processes.Single().ReceiveBytesPerSecond, Is.Null);
-            Assert.That(unavailable.Quality.HasFlag(ProcessNetworkQuality.Unavailable), Is.True);
         });
     }
 

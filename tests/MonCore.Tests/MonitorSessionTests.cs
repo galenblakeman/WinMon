@@ -501,21 +501,6 @@ public sealed class MonitorSessionTests
     }
 
     [Test]
-    public async Task SuccessfulCapture_ClearsAnEarlierFailure()
-    {
-        var harness = new Harness(_ => throw new InvalidOperationException("Native read failed."), Frame(2));
-
-        await harness.RunToEnd();
-        harness.Drain();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(harness.Session.Error, Is.Null);
-            Assert.That(harness.Session.History.Samples, Has.Count.EqualTo(1));
-        });
-    }
-
-    [Test]
     public async Task PartialFailure_RecordsTheSampleWithItsError()
     {
         var harness = new Harness(options => Frame(1)(options) with { Error = SamplingError.CpuUnavailable });

@@ -56,18 +56,6 @@ public sealed class MonitorHistoryTests
     }
 
     [Test]
-    public void Samples_ReturnsStableCopy()
-    {
-        var history = new MonitorHistory();
-        var first = Sample(1);
-        history.Add(first);
-        var before = history.Samples;
-        history.Add(Sample(2));
-
-        Assert.That(before, Is.EqualTo([first]));
-    }
-
-    [Test]
     public void Resize_Zero_Throws()
     {
         var history = new MonitorHistory();

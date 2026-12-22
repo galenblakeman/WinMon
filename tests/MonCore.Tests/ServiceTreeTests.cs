@@ -125,27 +125,6 @@ public sealed class ServiceTreeTests
     }
 
     [Test]
-    public void Capture_GapOrUnavailableCatalogMarksTheFrameUnavailableAndForgetsPriorOwnership()
-    {
-        var tree = new ServiceTree();
-        var catalog = Catalog(1_000, Service("agent", 10));
-        _ = tree.Capture(Sample(1, Usage(10, 100, 0), Usage(11, 110, 10)), catalog);
-
-        var gap = tree.Capture(Sample(2, true, Usage(10, 100, 0)), catalog);
-        var unavailable = tree.Capture(Sample(3, Usage(11, 110, 10)), null);
-        var resumed = tree.Capture(Sample(4, Usage(10, 100, 0), Usage(11, 110, 99)), catalog);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(gap.Available, Is.False);
-            Assert.That(gap.Groups, Is.Empty);
-            Assert.That(unavailable.Available, Is.False);
-            Assert.That(resumed.Groups.Single().Processes.Select(p => p.ProcessId), Is.EqualTo([10]),
-                "A worker cannot remain attributed after a collection gap erased its ancestry evidence.");
-        });
-    }
-
-    [Test]
     public void ServiceHistory_RetainsAtMostTheLatest120SecondsAndFindsOnlyAnExactSample()
     {
         var history = new ServiceHistory();

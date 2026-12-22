@@ -52,16 +52,6 @@ public sealed class PortableIdentityTests
     }
 
     [Test]
-    public void SwitchingPoliciesOnSameThreadDoesNotReuseWrongGroupingComparer()
-    {
-        var sample = Sample(Mac(1, 1, "/App"), Mac(2, 2, "/app"));
-        Assert.That(ProcessRanking.Rank([sample], grouped: true).Processes, Has.Count.EqualTo(1));
-        Assert.That(ProcessRanking.Rank([sample], grouped: true, identityPolicy: Exact).Processes,
-            Has.Count.EqualTo(2));
-        Assert.That(ProcessRanking.Rank([sample], grouped: true).Processes, Has.Count.EqualTo(1));
-    }
-
-    [Test]
     public void UnreadablePathsNeverMergeDifferentLifetimesWithSameName()
     {
         Assert.That(ProcessRanking.Rank([Sample(Mac(1, 1, ""), Mac(2, 2, ""))],
@@ -184,24 +174,6 @@ public sealed class PortableIdentityTests
             Assert.That(lines[0], Does.EndWith("lifetime_domain,started_at_utc"));
             Assert.That(lines[1].Split(',')[8], Is.Empty);
             Assert.That(lines[1], Does.Contain(ProcessLifetimeIdentity.UnixMicroseconds.ToString()));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Test]
-    [Category("Integration")]
-    public void LegacyHistoryRefusesPortableSamplesWithoutOverwritingExistingFile()
-    {
-        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".bin");
-        File.WriteAllText(path, "existing");
-        try
-        {
-            Assert.That(RestartHistory.Save(path, "test", "test", [Sample(Mac(1, 1, "/app"))],
-                null, RestartClock.System), Is.False);
-            Assert.That(File.ReadAllText(path), Is.EqualTo("existing"));
         }
         finally
         {

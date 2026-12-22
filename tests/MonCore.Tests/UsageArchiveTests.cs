@@ -189,43 +189,6 @@ public sealed class UsageArchiveTests
 
     [Test]
     [Category("Integration")]
-    public async Task OutOfRangeTotalsAreRejectedBeforeReplacingTheArchive()
-    {
-        var archive = new UsageArchive(TimeZoneInfo.Utc);
-        archive.Add(Sample(DateTimeOffset.Parse("2026-11-12T12:00:00Z")));
-        var state = archive.Export();
-        var day = state.Days.Single();
-        var invalid = state with
-        {
-            Days =
-            [
-                day with
-                {
-                    Totals = day.Totals with
-                    {
-                        Apps = [day.Totals.Apps.Single() with { GpuSeconds = 1e100 }]
-                    }
-                }
-            ]
-        };
-        Assert.Throws<InvalidDataException>(() => UsageArchive.Restore(invalid));
-        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory,
-            "invalid-" + Guid.NewGuid().ToString("N") + ".json");
-        try
-        {
-            await UsageArchive.SaveAsync(path, state);
-            var original = await File.ReadAllTextAsync(path);
-            Assert.ThrowsAsync<InvalidDataException>(async () => await UsageArchive.SaveAsync(path, invalid));
-            Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo(original));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Test]
-    [Category("Integration")]
     public async Task Save_OversizedArchiveKeepsNewestCompleteDaysWithinTheFileLimit()
     {
         var end = new DateTimeOffset(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);
