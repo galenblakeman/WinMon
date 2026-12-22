@@ -56,7 +56,7 @@ try {
     $process.StandardInput.Flush()
     $tools = Invoke-McpRequest 2 'tools/list' @{}
     $names = @($tools.tools | ForEach-Object name)
-    if ((@($names | Sort-Object) -join ',') -cne 'compare_incident_bundles,diagnose_system,get_capture_rules,get_detailed_history,get_hardware_info,get_incident_watch_status,get_live_resource_health,get_network_connections,get_network_reliability,get_performance_history,get_port_owner,get_process_details,get_process_network_traffic,get_process_signature,get_recorder_status,get_resource_trend_summary,get_resource_trends,get_rolling_usage,get_startup_apps,get_system_events,get_system_snapshot,get_usage,get_usage_history,list_capture_reports,list_crashes,list_incident_bundles,list_processes,list_services,read_capture_report,read_incident_bundle,record_incident,sample_performance,start_incident_watch,stop_incident_watch') {
+    if ((@($names | Sort-Object) -join ',') -cne 'compare_incident_bundles,diagnose_system,get_background_app_traffic,get_capture_rules,get_detailed_history,get_hardware_info,get_incident_watch_status,get_live_resource_health,get_network_connections,get_network_reliability,get_performance_history,get_port_owner,get_process_details,get_process_network_traffic,get_process_signature,get_recorder_status,get_resource_trend_summary,get_resource_trends,get_rolling_usage,get_startup_apps,get_system_events,get_system_snapshot,get_usage,get_usage_history,list_capture_reports,list_crashes,list_incident_bundles,list_processes,list_services,read_capture_report,read_incident_bundle,record_incident,sample_performance,start_incident_watch,stop_incident_watch') {
         throw 'MCP tool discovery did not match the intended tools.'
     }
     foreach ($tool in $tools.tools) {
