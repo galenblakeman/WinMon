@@ -1,8 +1,100 @@
 # WinMon Ponytail remediation
 
+## December 22 quick wins
+
+These are the 79 quick wins from the [fourth audit](ponytail-audit.md): 73 are fixed, 3 are partly fixed, 1 is unchanged and 2 are open. The 77 commits run from `1551da0a` to `24d64a00`, on top of `cd420ec6`. The other findings in that audit are untouched.
+
+Only focused checks ran on the combined tree: the desktop, Store and benchmark builds (0 warnings), 1,636 tests in six projects, and the `capture` and `feature` smoke modes. The full `Verify.ps1` run and the other smoke modes did not run.
+
+The UI benchmark is unresolved. Two alternating runs of each build gave identical pixels, and allocation was within about 1%. Times were mixed: the live view took 4.66 and 4.84 ms before and 4.37 and 3.50 ms after. The grouped view with pinned and selected rows took 5.68 and 6.08 ms before and 8.09 and 7.05 ms after. A longer rerun was stopped before it could show whether that slowdown is real.
+
+### Finding checklist and commits
+
+| ID | Priority | Status and commit | Finding and notes |
+|---|---|---|---|
+| A4-MC-4 | P3 | Fixed · `6532fc1e` | Leftover one-line forwarders and a counter that repeats a set's Count |
+| A4-MW-10 | P3 | Fixed · `9e647e4f` | The setup package keeps network-only overloads that production never calls |
+| A4-WA-10 | P3 | Fixed · `c570624e` | JSON attributes on AiMessage have no effect |
+| A4-WA-11 | P3 | Fixed · `ad988f88` | A hidden ProcessRow is built for each window and never shown |
+| A4-WA-31 | P3 | Fixed · `b1e544b9` | Connections keeps an old combined network column only for tests |
+| A4-WA-39 | P3 | Fixed · `25d8103c` | Four string keys have no user in the app |
+| A4-IN-8 | P3 | Partly fixed · `55c6e6fa` | Test-McpPackage has a path for a plugin ZIP that is no longer built. `-PluginArchive` stays because `docs/design/RELEASE-ASSET-REDUCTION.md` documents it. |
+| A4-NS-1 | P3 | Fixed · `98219900` | Production classes carry overloads that only tests call |
+| A4-NS-2 | P3 | Fixed · `e3c9bb0b` | NativeProcessOwners only forwards to a static class |
+| A4-WT-1 | P2 | Fixed · `4651bef3` | Dead fixture code left behind when the harness failure tests were removed |
+| A4-WT-5 | P3 | Fixed · `3fc60e8f` | Seventeen artifact-directory test parameters that nothing sets |
+| A4-WT-10 | P3 | Fixed · `c85c303f` | Unused benchmark members on two prepared fixtures |
+| A4-MT-1 | P2 | Fixed · `56e3b0e5` | Benchmark entry points that nothing calls |
+| A4-MCT-1 | P2 | Fixed · `2bd46606` | Tests pin accidental NullReferenceExceptions for null-forgiven inputs |
+| A4-MWT-1 | P2 | Fixed · `8cc61f10` | Older ValidateSnapshot tests repeat the snapshot characterization fixture |
+| A4-MCT-2 | P3 | Fixed · `fd817035` | Nine older tests are subsets of characterization tests |
+| A4-NPT-1 | P3 | Fixed · `e09e402e` | One scenario test is redundant and one file test is untagged |
+| A4-NST-1 | P3 | Fixed · `3c724421` | Clock calibration tests repeat the boundary fixture |
+| A4-MWT-3 | P3 | Fixed · `4a999002` | Three checks pin accidental NullReferenceExceptions |
+| A4-NUT-2 | P3 | Fixed · `1eb10a9f` | Four older archive extraction tests repeat the characterization fixture |
+| A4-MWT-4 | P3 | Fixed · `6cb84391` | Older policy and history event tests repeat newer fixtures |
+| A4-MWT-5 | P3 | Fixed · `8401a2ed` | A hardware test pins the order in which row values are read |
+| A4-MWT-6 | P3 | Fixed · `e060a456` | Three small tests repeat another test or test only .NET |
+| A4-MCT-4 | P3 | Fixed · `8a1ea956` | Eight more older tests are covered by later table tests |
+| A4-NST-2 | P3 | Fixed · `e2ca6ea5` | Four older ledger and probe tests are covered by characterization tests |
+| A4-MCT-6 | P3 | Fixed · `341a62d5` | Four more older traffic and CSV tests are covered by characterization tests |
+| A4-EH-1 | P3 | Fixed · `05803b4e` | The diagnostic host starts a process for each mode to test one shared failure path |
+| A4-WT-6 | P3 | Fixed · `1551da0a` | Keyboard tests repeat every case on four tabs although the shortcuts ignore the tab |
+| A4-WT-7 | P3 | Partly fixed · `db9c4002` | Tests pin NullReferenceException for nulls that the types forbid. The test for the deliberate null check in `ProcessRow.Update` stays. |
+| A4-WT-11 | P3 | Fixed · `52128e1d` | Three tests repeat cases that another fixture already checks |
+| A4-WT-12 | P3 | Partly fixed · `055957a5`, `13dbb12e` | More tests pin failures for inputs that the app cannot produce. The tests for the deliberate null checks in `ObserveForCaptures` and `PreferenceStore.SaveAsync` stay. |
+| A4-CT-2 | P3 | Fixed · `a9ac1523` | A saved-sort test repeats two WatchState cases |
+| A4-MT-3 | P3 | Fixed · `411ae45c` | Archive and size-limit tests repeat the characterization cases |
+| A4-MT-4 | P3 | Fixed · `440159e7` | Hardware projection tests pin exceptions for nulls that the types forbid |
+| A4-SH-1 | P3 | Fixed · `44845ddc` | Tool update installs are tested twice, with two fake releases |
+| A4-MCT-3 | P3 | Fixed · `1c8748f1` | Two newer file tests lack the Integration category |
+| A4-CUT-1 | P3 | Fixed · `ebb6dbe6` | File and ACL tests run in the Unit scope |
+| A4-NUT-1 | P3 | Fixed · `2f85101c` | Six file and registry tests run in the Unit scope |
+| A4-MC-1 | P3 | Fixed · `0fdab3c2` | The bounded JSON array and list converters are copies, and their Write methods never run |
+| A4-MC-2 | P3 | Fixed · `2235fbac` | Incident validation builds four throwaway frames per observation to check process lists |
+| A4-MC-3 | P3 | Fixed · `214a5ddb` | Saturating addition of traffic bytes is written three times |
+| A4-MW-8 | P3 | Fixed · `25ca017c` | Disk media matching counts by hand and returns a pair that the caller joins again |
+| A4-MW-9 | P3 | Not changed | Both wire formats hand-write Stream.ReadExactlyAsync. Sharing the read would change an end-of-stream message that a test pins and another writes to the trace log. |
+| A4-WA-7 | P3 | Fixed · `45660373` | The three temperature peak searches are one loop written three times |
+| A4-WA-8 | P3 | Fixed · `10dd656b` | Eight copies of the Ask AI live-sample lookup, and three skip the failure check. After a failed sampling attempt, all Ask AI live readings now report no fresh readings. |
+| A4-WA-12 | P3 | Fixed · `47ce9190` | AiHistorySkill repeats its metric list and its result ending |
+| A4-WA-13 | P3 | Fixed · `3c0b7e4e` | Ask AI readers repeat the process match and process name rules |
+| A4-WA-14 | P3 | Fixed · `3f7f62d8` | Two parsers read the same clock time from a history question |
+| A4-WA-15 | P3 | Fixed · `499d9482` | The detailed history text checks for a gap 19 times in one method |
+| A4-WA-16 | P3 | Fixed · `0ae4853c` | Selection and remainder updates still re-apply unchanged resource references |
+| A4-WA-17 | P3 | Fixed · `01e9732e` | UsageText.Bytes creates a five-item array on every call |
+| A4-WA-20 | P3 | Fixed · `f7f2cf1f` | Column heading ranking code is copied in three views |
+| A4-WA-21 | P3 | Fixed · `3bf41ec3` | CpuGraph maps metrics to brush keys in four places |
+| A4-WA-22 | P3 | Fixed · `76a14e76` | CpuGraph repeats its hover tooltip and processor lookup |
+| A4-WA-23 | P3 | Fixed · `e7eb4cc0` | The process display name rule is copied in three Controls files |
+| A4-WA-24 | P3 | Fixed · `bb2a567e` | ProcessesView calculates the remainder row in two places |
+| A4-WA-25 | P3 | Fixed · `06f222e0` | A services capture report ranks the whole history once per service |
+| A4-WA-27 | P3 | Fixed · `8b698779` | ResourceTrendGraph draws its lines with two copies of the same loop |
+| A4-WA-28 | P3 | Fixed · `4978a4e5` | Longer-trend values are formatted by two copies of the same switch |
+| A4-WA-29 | P3 | Fixed · `aa32ff59` | Ask AI repeats the same hide-when-empty style four times |
+| A4-WA-30 | P3 | Fixed · `adbbe6fe` | Crash exception text is built twice in the Flight Recorder |
+| A4-WA-34 | P3 | Fixed · `8c02c469` | Two flight recorder checks read private rows through reflection |
+| A4-WA-35 | P3 | Fixed · `bad3de17` | The theme to palette lookup dispatches on string length by hand |
+| A4-WT-13 | P3 | Fixed · `24d64a00` | A test keeps a sparkline that paints nothing. A small graph now draws a dot when its samples share one bin. |
+| A4-SH-2 | P3 | Fixed · `badcfcac` | A test keeps signed hashes that end in a line feed. A signed hash that ends in a line feed is now rejected when the manifest is checked. |
+| A4-MCP-3 | P3 | Fixed · `04c67119` | The archive failure filter is spelled out in six tools beside a method that already holds it |
+| A4-MCP-4 | P3 | Fixed · `4220ee11` | The default data folder is built in five tools, and usage history has its own path check. `get_usage_history` now rejects a path with a second colon or a NUL, as the other archive tools do. |
+| A4-MCP-6 | P3 | Fixed · `86308690` | Console cancellation uses a lock and a flag only to protect a disposed token source |
+| A4-MCP-7 | P3 | Fixed · `a4a14eb3` | About 20 UTC conversions remain although the response writer now converts every timestamp |
+| A4-MCP-8 | P3 | Fixed · `0aaabbad` | The optional process identity rule is written five times |
+| A4-MCP-9 | P3 | Fixed · `6801e176` | Request checks are forced inline in tools that run once per request |
+| A4-MCP-10 | P3 | Fixed · `f795e25f` | Incident files are listed by two copies of the same filter |
+| A4-CLI-1 | P3 | Fixed · `70030bea` | The hardware report formats a section twice |
+| A4-CLI-3 | P3 | Fixed · `6ed623e3` | The key handler sorts by digit in two places and uses range tricks meant for hot loops |
+| A4-CLI-4 | P3 | Fixed · `8a26ba08` | Commands bypass the shared report helpers |
+| A4-IN-5 | P3 | Fixed · `06fdc38c` | The verification self-check retests the same lookup for ten skip entries |
+| A4-IN-6 | P3 | Open | The MCP installer repeats its helper launch and cleanup message. The edit is written but not committed. It needs the Inno Setup compiler, which is not on this machine. |
+| A4-IN-7 | P3 | Open | The CLI installer has a second PATH parser. The same as A4-IN-6. |
+| A4-NP-2 | P3 | Fixed · `ee6e055f` | The README and a row type still describe the removed ledger |
+
 ## December 21 third audit
 
-All 107 findings from the [third audit](ponytail-audit.md) landed: 101 fully and 6 in part. Each finding has its own commit, between `faba9662` and `22eef9b3` on top of `9fa091da`, except where two findings changed the same lines; those commits name every ID they cover. The committed tree was built at each project-group boundary, and all builds had 0 warnings and 0 errors. Only focused tests ran.
+All 107 findings from the third audit (`git show faba9662:docs/audits/ponytail-audit.md`) landed: 101 fully and 6 in part. Each finding has its own commit, between `faba9662` and `22eef9b3` on top of `9fa091da`, except where two findings changed the same lines; those commits name every ID they cover. The committed tree was built at each project-group boundary, and all builds had 0 warnings and 0 errors. Only focused tests ran.
 
 | Priority | Findings | Fixed | Partly fixed |
 |---|---:|---:|---:|
@@ -166,7 +258,7 @@ See [the performance history](../PERFORMANCE-HISTORY.md#third-ponytail-audit-fix
 
 ## December 21 follow-up audit
 
-All seven findings from the [follow-up audit](ponytail-audit.md) were implemented in separate commits. Each was revalidated against `04544376` before editing. The focused runs passed 82 NUnit tests and covered the changed probe, benchmark and installer paths.
+All seven findings from the follow-up audit (an earlier version of `ponytail-audit.md`, kept in Git) were implemented in separate commits. Each was revalidated against `04544376` before editing. The focused runs passed 82 NUnit tests and covered the changed probe, benchmark and installer paths.
 
 | Finding | Priority | Commit | Revalidation and resolution | Focused verification |
 |---|---|---|---|---|
