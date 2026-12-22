@@ -64,7 +64,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
         using var capture = new PassiveCapture();
         using var mismatch = Packet(payload: PidBytes(Worker + 1));
         using var shortRepeat = Packet(payload: []);
-        var expected = new List<NetworkLedgerRow>();
+        var expected = new List<WorkerByteRow>();
         foreach (var tcp in new[] { false, true })
         foreach (var ipv6 in new[] { false, true })
         foreach (var send in new[] { false, true })
@@ -160,7 +160,7 @@ public sealed class NetworkCaptureAccountingCharacterizationTests
     }
 
     private static void Check(CaptureSnapshot actual, long events, int kinds, long mismatches = 0,
-        long zero = 0, long unsupported = 0, long unattributed = 0, IReadOnlyList<NetworkLedgerRow>? rows = null)
+        long zero = 0, long unsupported = 0, long unattributed = 0, IReadOnlyList<WorkerByteRow>? rows = null)
     {
         Assert.Multiple(() =>
         {

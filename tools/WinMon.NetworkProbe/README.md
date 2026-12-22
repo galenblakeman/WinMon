@@ -46,7 +46,7 @@ Each phase contains observed bytes, workload payload bytes when applicable, and 
 
 Phase durations include workload execution and the time required to drain its events. Do not divide phase bytes by that duration and present it as link throughput. CPU excludes workload execution and Windows kernel/provider overhead. Allocations use the runtime's process-wide approximate total and can be reported in batches. The initial TCP phase includes JIT/parser warmup. These measurements do not establish production service performance budgets.
 
-Tests cover the bounded prototype ledger's protocol/direction separation, PID reuse, stale lifecycle events, out-of-order seeding, capacity and pruning. The prototype seeds a known worker's real creation FILETIME and observes its exit; it does not yet reconcile arbitrary process starts/ownership. Delayed events after an exit are safely rejected and reported, not reassigned. Tombstone eviction needs a quality flag before production reuse.
+The capture follows one worker lifetime. It takes the worker's PID, creation FILETIME and start time, and counts bytes only for that PID, for events after the start and before the observed exit. Positive-byte worker events outside that interval are counted as unattributed and fail the capture. Tests cover protocol, family and direction separation, the start boundary, payload PID checks, unsupported and zero-byte events, and the pass criteria. The probe does not track other processes, their ownership or PID reuse.
 
 ## Abnormal termination and remaining experiments
 

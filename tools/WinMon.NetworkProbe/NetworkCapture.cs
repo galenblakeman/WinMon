@@ -182,7 +182,7 @@ internal sealed class NetworkCapture : IDisposable
     {
         lock (_gate)
         {
-            var rows = _bytes.Select(entry => new NetworkLedgerRow(_workerId, _workerCreationTicks, entry.Key.Tcp,
+            var rows = _bytes.Select(entry => new WorkerByteRow(_workerId, _workerCreationTicks, entry.Key.Tcp,
                 entry.Key.Ipv6, entry.Key.Send, entry.Value)).ToArray();
             return new CaptureSnapshot(rows, loss.EventsLost,
                 Interlocked.Read(ref _networkEvents), _unattributedWorkerEvents, _payloadPidMismatches,
@@ -203,7 +203,7 @@ internal sealed class NetworkCapture : IDisposable
 }
 
 internal sealed record CaptureSnapshot(
-    IReadOnlyList<NetworkLedgerRow> Rows,
+    IReadOnlyList<WorkerByteRow> Rows,
     long EventsLost,
     long NetworkEvents,
     long UnattributedWorkerEvents,
@@ -215,4 +215,4 @@ internal sealed record CaptureSnapshot(
     long UnsupportedWorkerEvents,
     long RealTimeBuffersLost);
 
-internal sealed record NetworkLedgerRow(int ProcessId, long CreationTicks, bool Tcp, bool Ipv6, bool Send, long Bytes);
+internal sealed record WorkerByteRow(int ProcessId, long CreationTicks, bool Tcp, bool Ipv6, bool Send, long Bytes);
