@@ -4,7 +4,7 @@
 
 Task Manager shows you what’s happening *now*. WinMon also shows you what *happened*: the spike ten minutes ago, the stutter during last night’s game, the fan that kicked in while you were away. Rewind to any moment and see which apps were responsible. Or just ask.
 
-[**Download WinMon 6.4.7**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.7) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
+[**Download WinMon 6.4.8**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.8) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
 
 **Free and open source · Windows 10 and 11 (x64) · Signed installer or portable ZIP · Nothing else to install**
 
