@@ -48,7 +48,7 @@ internal sealed record UpdateManifest(
     private static void ValidateAsset(UpdateAsset? asset, string name)
     {
         if (asset is null || asset.Name != name || asset.Size <= 0 || asset.Size > MaximumAssetBytes ||
-            asset.Sha256 is null || !Regex.IsMatch(asset.Sha256, "^[a-fA-F0-9]{64}$"))
+            asset.Sha256 is null || !Regex.IsMatch(asset.Sha256, @"^[a-fA-F0-9]{64}\z"))
             throw new InvalidDataException("Invalid update asset.");
     }
 

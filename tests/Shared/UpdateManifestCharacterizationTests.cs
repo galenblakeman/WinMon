@@ -243,6 +243,8 @@ public abstract class UpdateManifestCharacterizationTests
     [TestCase("installer", "hash-long")]
     [TestCase("portable", "hash-nonhex")]
     [TestCase("installer", "hash-nonhex")]
+    [TestCase("portable", "hash-line-feed")]
+    [TestCase("installer", "hash-line-feed")]
     public void SignedAssetValidationRejectsEachInvalidMember(string member, string kind)
     {
         using var key = TestUpdateSigningKey.Create();
@@ -258,7 +260,7 @@ public abstract class UpdateManifestCharacterizationTests
             asset["sha256"] = kind switch
             {
                 "hash-null" => null, "hash-short" => new string('a', 63), "hash-long" => new string('a', 65),
-                _ => new string('g', 64)
+                "hash-line-feed" => Hash + "\n", _ => new string('g', 64)
             };
         var signed = Sign(key, document);
         InvalidData(() => UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem),
@@ -286,20 +288,6 @@ public abstract class UpdateManifestCharacterizationTests
         Assert.That(result.SchemaVersion, Is.EqualTo(1));
         Assert.That(result.Portable.Sha256, Is.EqualTo(Hash));
         Assert.That(result.Installer.Size, Is.EqualTo(536870912));
-    }
-
-    [TestCase("portable")]
-    [TestCase("installer")]
-    public void SignedHashesWithFinalLineFeedRetainTheirExistingAcceptance(string member)
-    {
-        using var key = TestUpdateSigningKey.Create();
-        var document = Document(AssetStem);
-        ((Dictionary<string, object?>)document[member]!)["sha256"] = Hash + "\n";
-        var signed = Sign(key, document);
-        var result = UpdateManifest.Verify(signed.Bytes, signed.Signature, signed.PublicKey, Release, AssetStem);
-        var asset = member == "portable" ? result.Portable : result.Installer;
-        Assert.That(asset.Sha256, Is.EqualTo(Hash + "\n"));
-        Assert.That(asset.Sha256.Length, Is.EqualTo(65));
     }
 
     private static Dictionary<string, object?> Document(string stem, string version = Release)
