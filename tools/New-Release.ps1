@@ -193,7 +193,7 @@ Do not enable both the plugin and direct registration for the same server.
     Copy-Item -LiteralPath $pluginStage -Destination $mcpPortable -Recurse
     Compress-Archive -Path "$mcpPortable/*" -DestinationPath (Join-Path $assets "WinMon-Mcp-$version-win-x64.zip")
     $winget = Join-Path $work 'winget'
-    & (Join-Path $PSScriptRoot 'New-WinGetManifest.ps1') -Version $version -InstallerPath $installer -CliInstallerPath $cliInstaller -OutputDirectory $winget | Out-Host
+    & (Join-Path $PSScriptRoot 'New-WinGetManifest.ps1') -Version $version -InstallerPath $installer -CliInstallerPath $cliInstaller -McpInstallerPath $mcpInstaller -OutputDirectory $winget | Out-Host
     Compress-Archive -Path (Join-Path $winget 'manifests') -DestinationPath (Join-Path $assets "WinMon-$version-winget.zip")
     if ($UpdateSigningKeyPath) {
         & (Join-Path $PSScriptRoot 'New-UpdateManifest.ps1') -Version $version -PortablePath $zip -InstallerPath $installer -SigningKeyPath $UpdateSigningKeyPath -OutputDirectory $assets
