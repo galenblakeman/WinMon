@@ -568,29 +568,31 @@ public partial class ServicesView
 
     private void OnProperties(object sender, RoutedEventArgs e)
     {
-        if (_actionRow is { } row && FormatDetails(row) is { } details)
+        if (_actionRow is { } row && FormatDetails(row, BuildRanking()) is { } details)
             PropertiesRequested?.Invoke(row.Name, details);
     }
 
     private void OnCopyDetails(object sender, RoutedEventArgs e)
     {
-        if (_actionRow is { } row && FormatDetails(row) is { } text) CopyRequested?.Invoke(text);
+        if (_actionRow is { } row && FormatDetails(row, BuildRanking()) is { } text) CopyRequested?.Invoke(text);
     }
 
     internal string CaptureReport()
     {
-        return Strings.Services + Environment.NewLine +
-               (_frame?.Available != true
-                   ? Strings.HistorySelectedUnavailable
-                   : string.Join(Environment.NewLine,
-                       _rows.Where(row => row.Key == row.Group.Key).Select(FormatDetails)));
+        if (_frame?.Available != true)
+            return Strings.Services + Environment.NewLine + Strings.HistorySelectedUnavailable;
+        var ranking = BuildRanking();
+        return Strings.Services + Environment.NewLine + string.Join(Environment.NewLine,
+            _rows.Where(row => row.Key == row.Group.Key).Select(row => FormatDetails(row, ranking)));
     }
 
-    private string? FormatDetails(ServiceDisplayRow row)
+    private ServiceRanking BuildRanking() => ServiceRanking.Build(_history, Workers.IsChecked == true);
+
+    private string? FormatDetails(ServiceDisplayRow row, ServiceRanking ranking)
     {
         if (_frame?.Available != true) return null;
         var workers = Workers.IsChecked == true;
-        var metrics = DetailMetrics(row, ServiceRanking.Build(_history, workers));
+        var metrics = DetailMetrics(row, ranking);
         var text = new StringBuilder();
         text.AppendLine(row.Name);
         text.AppendLine(row.Detail);
@@ -713,7 +715,7 @@ public partial class ServicesView
         });
         if (!moreOnly)
         {
-            var details = FormatDetails(row);
+            var details = FormatDetails(row, BuildRanking());
             Add(Strings.Properties, ButtonIcon.Info, details is not null,
                 () => PropertiesRequested?.Invoke(name, details!));
             Add(Strings.CopyDetails, ButtonIcon.Copy, details is not null, () => CopyRequested?.Invoke(details!));
