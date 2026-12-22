@@ -842,8 +842,11 @@ public sealed class PreferenceStoreTests
     {
         var store = new PreferenceStore(settingsPath);
         Assert.That((await store.LoadAsync()).GroupProcesses, Is.False);
+        Assert.That((await store.LoadAsync()).ProcessTree, Is.False);
         await store.SaveAsync(new MonitorPreferences { GroupProcesses = true });
         Assert.That((await store.LoadAsync()).GroupProcesses, Is.True);
+        await store.SaveAsync(new MonitorPreferences { ProcessTree = true });
+        Assert.That((await store.LoadAsync()).ProcessTree, Is.True);
     }
 
     [Test]

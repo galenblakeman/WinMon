@@ -938,6 +938,10 @@ public static partial class Strings
     public static string EndPIDUnsavedWorkMayBeLostOnlyThisProcess => Get(nameof(EndPIDUnsavedWorkMayBeLostOnlyThisProcess));
     public static string EndProcess => Get(nameof(EndProcess));
     public static string EndProcessGroup => Get(nameof(EndProcessGroup));
+    public static string EndProcessTree => Get(nameof(EndProcessTree));
+    public static string EndProcessTreeAvailability => Get(nameof(EndProcessTreeAvailability));
+    public static string EndProcessTreeBlocked => Get(nameof(EndProcessTreeBlocked));
+    public static string EndProcessTreeConfirmation => Get(nameof(EndProcessTreeConfirmation));
     public static string ExecutablePathUnavailable => Get(nameof(ExecutablePathUnavailable));
     public static string Executables => Get(nameof(Executables));
     public static string Exit => Get(nameof(Exit));
@@ -1634,11 +1638,14 @@ public static partial class Strings
     public static string ProcessSignatureInvalid => Get(nameof(ProcessSignatureInvalid));
     public static string ProcessSignatureNotSigned => Get(nameof(ProcessSignatureNotSigned));
     public static string ProcessSignatureVerified => Get(nameof(ProcessSignatureVerified));
+    public static string ProcessStartedBy => Get(nameof(ProcessStartedBy));
     public static string ProcessStartedLabel => Get(nameof(ProcessStartedLabel));
     public static string ProcessStateLabel => Get(nameof(ProcessStateLabel));
     public static string ProcessStillSuspended => Get(nameof(ProcessStillSuspended));
     public static string ProcessSuspendedByWinMon => Get(nameof(ProcessSuspendedByWinMon));
     public static string ProcessThreadsExplanation => Get(nameof(ProcessThreadsExplanation));
+    public static string ProcessTreeChip => Get(nameof(ProcessTreeChip));
+    public static string ProcessTreeDescription => Get(nameof(ProcessTreeDescription));
     public static string ProcessUserLabel => Get(nameof(ProcessUserLabel));
     public static string ProcessViewLabel => Get(nameof(ProcessViewLabel));
     public static string ProcessWorkingSetLabel => Get(nameof(ProcessWorkingSetLabel));

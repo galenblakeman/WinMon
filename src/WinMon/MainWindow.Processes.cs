@@ -23,9 +23,11 @@ public partial class MainWindow
             if (SelectedSample is not null || Processes.IsHistorical)
                 settings = settings with
                 {
-                    Grouped = _preferences.GroupProcesses, PinnedOnly = _preferences.PinnedOnly
+                    Grouped = _preferences.GroupProcesses, Tree = _preferences.ProcessTree,
+                    PinnedOnly = _preferences.PinnedOnly
                 };
             _preferences = settings.ApplyTo(_preferences);
+            UpdateActivityTopAvailability();
             RefreshPresentation();
         };
         Processes.PinsChanged += () =>

@@ -237,6 +237,10 @@ Browsers and other applications often spread their work across many processes. S
 
 Grouped GPU shows the busiest member; grouped memory uses private bytes to avoid counting shared working-set pages repeatedly.
 
+Choose **Tree** to see every process under the one that started it. The selected sort still applies: the busiest branches come first, and each process keeps its own readings. Use the arrow beside a process, or the Left and Right arrow keys on its row, to close and open its branch. A process whose parent has exited is listed at the top level, and a later process with the same PID is never shown as the parent.
+
+The tree always lists every process, so **Top** is unavailable while it shows. Search, **App Only** and **Pinned only** keep the parents of each match in view, and a search opens every branch. Pinned processes stay in their place in the tree; a pinned process that has exited appears only in Individual. History shows executable groups. In a narrow window the tree leaves out the History column to make room for names.
+
 ## Find the process you need
 
 Use **Top** immediately left of **Search** to set one list limit for Processes, Services, Connections, and Usage. Choose 5, 10, 15, 20, 50, or **All**. Each tab has its own **Sort by** dropdown and filters.
@@ -247,7 +251,7 @@ Click the **Threads** or **Handles** column heading to rank by that count. Hover
 
 Processes, Services and Usage keep units beside the numbers rather than in the column headings. Memory values automatically scale from B through KiB, MiB, GiB and TiB; I/O rates scale from B/s through KB/s, MB/s and larger units. Scaled values use one decimal place. The Services memory heading is **Memory**; its value is private memory. Usage shows **Share** as a percentage and I/O totals in adaptive byte units.
 
-**Pin a process** using the pin beside its name or its row menu. Pinned rows stay above the rankings in pin order and do not count toward the Top N limit. Turn on **Pinned only** to focus on them. Pins and the Pinned only filter are saved when WinMon closes and restored when it reopens.
+**Pin a process** using the pin beside its name or its row menu. Pinned rows stay above the rankings in pin order and do not count toward the Top N limit. In **Tree** they stay under their parents instead. Turn on **Pinned only** to focus on them. Pins and the Pinned only filter are saved when WinMon closes and restored when it reopens.
 
 <details>
 <summary>How pins behave across restarts and history</summary>
@@ -638,3 +642,4 @@ See the [developer guide](DEVELOPMENT.md) for SDK requirements, build commands, 
 - The empty network probe target field shows `8.8.8.8` as an example; enter a target to enable probing.
 - Systems with multiple active processor groups are currently unsupported.
 - To end a process, right-click a live **Individual** row and confirm **End process**. In **Grouped** mode, confirm the list to end all current processes in that group, including idle members. Processes started after confirmation opens are not included. Unsaved work can be lost; historical, system and WinMon rows cannot be terminated through this action.
+- To end a process and everything it started, right-click it in **Individual** or **Tree**, or open **More**, and choose **End process tree**. WinMon lists every affected process and asks first. It then checks each process again before ending it. If the tree contains WinMon, a process Windows depends on, or one WinMon does not have access to, nothing is ended.

@@ -61,6 +61,7 @@ public sealed class ProcessActionBar : Border
     private (int, long)? _iconIdentity;
     internal event Action<string, ProcessDetailsSnapshot>? ActionRequested;
     internal Action<ContextMenu, ProcessDetailsSnapshot>? AddInspectMenuItems { get; set; }
+    internal Func<ProcessUsage, bool>? CanEndTree { get; set; }
 
     public ProcessActionBar()
     {
@@ -242,6 +243,13 @@ public sealed class ProcessActionBar : Border
             _readPriority, _setPriority));
 
         if (_canControl is not null && _suspendedByWinMon is not null) AddControlItems(menu);
+        if (!snapshot.Grouped && CanEndTree is { } canEndTree)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(ProcessRow.EndTreeItem(
+                snapshot is { Available: true, Historical: false } && canEndTree(snapshot.Process),
+                () => ActionRequested?.Invoke("end-tree", snapshot)));
+        }
 
         return menu;
 

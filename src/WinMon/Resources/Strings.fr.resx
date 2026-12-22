@@ -3162,4 +3162,12 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="StartupWindowsTask" xml:space="preserve"><value>Tâche Windows</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Tâches Windows ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Afficher aussi les tâches planifiées que Windows exécute pour son propre compte à la connexion ou au démarrage.</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>Arrêter l’arborescence de processus</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>Disponible pour un processus actif ayant des processus enfants en cours. Indisponible si l’arborescence contient WinMon, un processus système ou un processus que Windows n’identifie pas.</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>Rien n’a été arrêté. Windows dépend de ces processus, ou WinMon n’a pas l’accès nécessaire pour les vérifier :</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>Arrêter {1} et les processus qu’il a lancés, soit {0} au total ?
+Le travail non enregistré peut être perdu. Tous les processus de la liste ci-dessous seront arrêtés. Les processus lancés après l’ouverture de cette confirmation ne seront pas inclus.</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>Lancé par {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>Arborescence</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>Tous les processus sous celui qui les a lancés</value></data>
 </root>

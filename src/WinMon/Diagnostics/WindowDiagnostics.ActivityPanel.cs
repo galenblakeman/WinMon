@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using MonCore.Windows.Monitoring;
 using WinMon.Preferences;
+using WinMon.Controls;
 using WinMon.Monitoring;
 using MonCore.Monitoring;
 
@@ -29,6 +30,7 @@ internal sealed partial class WindowDiagnostics
         {
             await VerifySavedActivityTabsAsync();
             await CaptureStartupAppsAsync();
+            await CaptureProcessTreeAsync();
             await CapturePanelHeadersAsync();
             var split = await CaptureResizedActivityAsync();
             await CaptureCollapsedChartAsync(split.ChartHeight, split.PanelHeight, split.SavedRatio);
@@ -149,6 +151,109 @@ internal sealed partial class WindowDiagnostics
             window.ApplyTheme();
             window.StartupAppsView.Update(startupEntries, true);
             window.SetChartPanelCollapsed(false);
+        }
+
+        async Task CaptureProcessTreeAsync()
+        {
+            var processes = new[]
+            {
+                TreeProcess(4100, 0, "explorer", "File Explorer", 0.4),
+                TreeProcess(4200, 4100, "studio", "Example Studio", 3.1),
+                TreeProcess(4300, 4200, "language-server", "", 1.2),
+                TreeProcess(4400, 4200, "build", "", 12.5),
+                TreeProcess(4500, 4400, "compiler", "", 24.8),
+                TreeProcess(4600, 4100, "browser", "Example Browser", 1.6),
+                TreeProcess(4700, 4600, "browser", "Example Browser", 0.7),
+                TreeProcess(4800, 9999, "updater", "Example updater", 0.1)
+            };
+            var sample = new MonitorSample(DateTimeOffset.Now, 46, processes, 0)
+                { IntervalSeconds = 1, IntervalCpuTicks = TimeSpan.TicksPerSecond };
+            window.ProcessesTab.IsChecked = true;
+            window.SetChartPanelCollapsed(true);
+            window.Preferences = window.Preferences with { GroupProcesses = false, ProcessTree = true };
+            window.UpdateActivityTopAvailability();
+            window.Processes.RefreshRequested += ShowTree;
+            var culture = Strings.Culture;
+            try
+            {
+                window.Width = 1000;
+                window.Height = 800;
+                ShowTree();
+                if (window.ActivityTopSelector.IsEnabled || window.Processes.TreeChip.IsChecked != true ||
+                    VisibleRows().Length != processes.Length)
+                    throw new InvalidOperationException("The process tree must list every process.");
+                await CaptureAsync(Path.Combine(output, "process-tree-dark.png"), 1, cancellationToken);
+                window.Preferences = window.Preferences with { Theme = "Light" };
+                window.ApplyTheme();
+                ShowTree();
+                await CaptureAsync(Path.Combine(output, "process-tree-light.png"), 1, cancellationToken);
+                window.Width = window.MinWidth;
+                window.UpdateLayout();
+                Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
+                ShowTree();
+                var browser = VisibleRows().First(row => row.Identity == ProcessRow.IdentityOf(processes[5], false));
+                Click(browser.BranchButton!);
+                if (VisibleRows().Length != processes.Length - 1)
+                    throw new InvalidOperationException("Collapsing a branch must hide its processes.");
+                await CaptureAsync(Path.Combine(output, "process-tree-light-minimum-de.png"), 1, cancellationToken);
+                await CaptureTreeDialogAsync("light-de");
+                Click(browser.BranchButton!);
+                Strings.SetCulture(culture);
+                window.Preferences = window.Preferences with { Theme = original.Theme };
+                window.ApplyTheme();
+                await CaptureTreeDialogAsync("dark");
+            }
+            finally
+            {
+                Strings.SetCulture(culture);
+                window.Processes.RefreshRequested -= ShowTree;
+                window.Preferences = window.Preferences with
+                {
+                    Theme = original.Theme, GroupProcesses = original.GroupProcesses,
+                    ProcessTree = original.ProcessTree
+                };
+                window.ApplyTheme();
+                window.UpdateActivityTopAvailability();
+                window.SetChartPanelCollapsed(false);
+                window.RefreshPresentation();
+            }
+
+            ProcessRow[] VisibleRows() =>
+                window.Processes.Rows.Where(row => row.Visibility == Visibility.Visible).ToArray();
+
+            // Shows fixed processes without adding them to the window's history.
+            void ShowTree()
+            {
+                window.Processes.Update(new ProcessListFrame([sample], sample, sample, null, sample, sample, false, null,
+                    window.ActualWidth >= 720, ProcessListSettings.From(window.Preferences)));
+                window.UpdateLayout();
+            }
+
+            async Task CaptureTreeDialogAsync(string name)
+            {
+                var tree = ProcessTree.Subtree(processes[1], processes);
+                // Shown without waiting for an answer; diagnostics never end a process.
+                var dialog = new ProcessActionDialog(ProcessesView.TreeConfirmation(processes[1], tree), true,
+                    Strings.EndProcessTree) { Owner = window };
+                try
+                {
+                    dialog.Show();
+                    dialog.UpdateLayout();
+                    await CaptureGalleryVisualAsync((FrameworkElement)dialog.Content,
+                        Path.Combine(output, $"process-tree-dialog-{name}.png"), 1, cancellationToken);
+                }
+                finally
+                {
+                    dialog.Close();
+                }
+            }
+
+            static ProcessUsage TreeProcess(int id, int parent, string name, string application, double cpu) =>
+                new(id, id, name, cpu, (ulong)id * 40_000, 90_000 * cpu)
+                {
+                    ParentProcessId = parent, AppName = application, HasAppWindow = application.Length > 0,
+                    PrivateBytes = (ulong)id * 30_000, ThreadCount = id / 200, HandleCount = id / 10
+                };
         }
 
         async Task CapturePanelHeadersAsync()

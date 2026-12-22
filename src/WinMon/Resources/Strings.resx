@@ -3186,4 +3186,12 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="StartupWindowsTask" xml:space="preserve"><value>Windows task</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows tasks ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Also list the scheduled tasks that Windows runs for itself at sign-in or startup.</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>End process tree</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>Available for a live process with running child processes. Unavailable if the tree includes WinMon, a system process or a process Windows does not identify.</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>Nothing was ended. Windows depends on these processes, or WinMon does not have access to check them:</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>End {1} and the processes it started, {0} in total?
+Unsaved work may be lost. All processes listed below will be ended. Processes started after this confirmation opens will not be included.</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>Started by {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>Tree</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>Every process under the one that started it</value></data>
 </root>

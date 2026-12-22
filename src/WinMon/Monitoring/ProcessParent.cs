@@ -17,10 +17,14 @@ internal readonly record struct ProcessParent(ProcessUsage? Process, bool Exited
         if (sample is null || sample.IsGap || child.ParentProcessId <= 0) return default;
         var candidate = sample.Processes.FirstOrDefault(process => process.ProcessId == child.ParentProcessId);
         if (candidate is null) return new ProcessParent(null, sample is { CompactedProcesses: 0, ResourceOnly: false });
-        if (child.CreationTicks <= 0 || candidate.CreationTicks <= 0 ||
-            candidate.LifetimeDomain != child.LifetimeDomain) return default;
-        return candidate.CreationTicks < child.CreationTicks
-            ? new ProcessParent(candidate, false)
-            : new ProcessParent(null, true);
+        if (!Comparable(candidate, child)) return default;
+        return Started(candidate, child) ? new ProcessParent(candidate, false) : new ProcessParent(null, true);
     }
+
+    /// <summary>Whether <paramref name="candidate" />, which has the parent's PID, is the process that started the child.</summary>
+    internal static bool Started(ProcessUsage candidate, ProcessUsage child) =>
+        Comparable(candidate, child) && candidate.CreationTicks < child.CreationTicks;
+
+    private static bool Comparable(ProcessUsage candidate, ProcessUsage child) =>
+        child.CreationTicks > 0 && candidate.CreationTicks > 0 && candidate.LifetimeDomain == child.LifetimeDomain;
 }

@@ -51,6 +51,7 @@ internal static class GuidedTourPreferences
             TopUsageCount = source.TopUsageCount,
             ProcessSort = source.ProcessSort,
             GroupProcesses = source.GroupProcesses,
+            ProcessTree = source.ProcessTree,
             AppsOnly = source.AppsOnly,
             PinnedOnly = source.PinnedOnly,
             PinnedProcesses = source.PinnedProcesses,

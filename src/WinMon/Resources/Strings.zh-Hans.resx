@@ -3150,4 +3150,12 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="StartupWindowsTask" xml:space="preserve"><value>Windows 任务</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows 任务 ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>同时列出 Windows 在登录或启动时自行运行的计划任务。</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>结束进程树</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>适用于有正在运行的子进程的实时进程。如果进程树包含 WinMon、系统进程或 Windows 无法识别的进程，则不可用。</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>未结束任何进程。Windows 依赖这些进程，或 WinMon 无权检查它们：</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>结束 {1} 及其启动的进程（共 {0} 个）？
+未保存的工作可能会丢失。下面列出的所有进程都将结束。打开此确认后启动的进程不包括在内。</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>启动者：{0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>树形</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>所有进程列在启动它们的进程之下</value></data>
 </root>

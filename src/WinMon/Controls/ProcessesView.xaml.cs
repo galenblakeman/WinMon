@@ -14,10 +14,16 @@ namespace WinMon.Controls;
 /// <summary>The choices the process list renders with. The window keeps them in <see cref="MonitorPreferences"/>.</summary>
 internal sealed record ProcessListSettings(int TopCount, ProcessSort Sort, bool Grouped, bool AppsOnly, bool PinnedOnly)
 {
+    /// <summary>List each process under its parent. Never set together with <see cref="Grouped" />.</summary>
+    internal bool Tree { get; init; }
+
     internal static ProcessListSettings From(MonitorPreferences preferences)
     {
         return new ProcessListSettings(preferences.TopProcessCount, preferences.ProcessSort, preferences.GroupProcesses,
-            preferences.AppsOnly, preferences.PinnedOnly);
+            preferences.AppsOnly, preferences.PinnedOnly)
+        {
+            Tree = preferences.ProcessTree && !preferences.GroupProcesses
+        };
     }
 
     internal MonitorPreferences ApplyTo(MonitorPreferences preferences)
@@ -25,7 +31,7 @@ internal sealed record ProcessListSettings(int TopCount, ProcessSort Sort, bool 
         return preferences with
         {
             TopProcessCount = TopCount, ProcessSort = Sort, GroupProcesses = Grouped, AppsOnly = AppsOnly,
-            PinnedOnly = PinnedOnly
+            PinnedOnly = PinnedOnly, ProcessTree = Tree
         };
     }
 }
@@ -83,11 +89,13 @@ public partial class ProcessesView
     private readonly List<ProcessRow> _rows = [];
     private readonly ProcessGraphData.Reuse _graphReuse = new();
     private readonly List<ProcessRow> _pinnedRows = [];
+    private readonly HashSet<(int ProcessId, long CreationTicks)> _collapsedBranches = [];
     private ProcessListSettings _settings = ProcessListSettings.From(new MonitorPreferences());
     private ProcessListFrame? _frame;
     private bool _closing;
     private bool _loadingSettings;
     private bool _narrowColumns;
+    private bool _treeColumns;
     private ProcessSelection? _liveSelection;
     private readonly SuspendedProcessTracker _suspended = new();
     private readonly Dictionary<(int ProcessId, long CreationTicks), bool?> _observedSuspensions = [];
@@ -96,12 +104,17 @@ public partial class ProcessesView
 
     internal void UseNarrowColumns(bool narrow)
     {
-        if (_narrowColumns == narrow) return;
+        if (_narrowColumns != narrow) ArrangeColumns(narrow, _treeColumns);
+    }
+
+    private void ArrangeColumns(bool narrow, bool tree)
+    {
         _narrowColumns = narrow;
-        ProcessRow.SetColumnWidths(ProcessColumns, narrow);
-        foreach (var row in _rows) ProcessRow.SetColumnWidths(row, narrow);
-        foreach (var row in _pinnedRows) ProcessRow.SetColumnWidths(row, narrow);
-        ProcessRow.SetColumnWidths(OtherRow, narrow);
+        _treeColumns = tree;
+        ProcessRow.SetColumnWidths(ProcessColumns, narrow, tree);
+        foreach (var row in _rows) ProcessRow.SetColumnWidths(row, narrow, tree);
+        foreach (var row in _pinnedRows) ProcessRow.SetColumnWidths(row, narrow, tree);
+        ProcessRow.SetColumnWidths(OtherRow, narrow, tree);
     }
 
     public ProcessesView() : this(null)
@@ -114,6 +127,7 @@ public partial class ProcessesView
         InitializeComponent();
         ProcessActions.ActionRequested += OnProcessAction;
         ProcessActions.AddInspectMenuItems = AddProcessInspectMenuItems;
+        ProcessActions.CanEndTree = CanEndTree;
         ProcessActionDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
         ProcessActions.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);
@@ -130,6 +144,7 @@ public partial class ProcessesView
         PinnedOnlyCheckBox.Unchecked += OnPinnedOnlyChanged;
         IndividualChip.Checked += OnGroupingChanged;
         GroupedChip.Checked += OnGroupingChanged;
+        TreeChip.Checked += OnGroupingChanged;
         // Column headings are shortcuts for the "processes by" dropdown, which stays the keyboard path.
         foreach (var (header, sort, _) in SortHeaders)
         {
@@ -215,7 +230,8 @@ public partial class ProcessesView
             PinnedOnlyCheckBox.IsChecked = settings.PinnedOnly;
             ProcessSortSelector.SelectedIndex = (int)settings.Sort;
             GroupedChip.IsChecked = settings.Grouped;
-            IndividualChip.IsChecked = !settings.Grouped;
+            TreeChip.IsChecked = settings.Tree;
+            IndividualChip.IsChecked = !settings.Grouped && !settings.Tree;
             AppsOnlyCheckBox.IsChecked = settings.AppsOnly;
         }
         finally
@@ -239,16 +255,26 @@ public partial class ProcessesView
         var rowSamples = PrepareRowHistory(frame, samples, visible, selected, processSort, grouped);
         // Rank on a short average ending at the live or selected sample; single intervals are tick-quantized.
         var query = SearchText.Trim();
+        var includeInactive = query.Length > 0 || topCount == 0 || _settings.Tree;
         var ranking = ProcessRanking.Rank(rowSamples, sort: processSort, grouped: grouped,
-            includeInactive: query.Length > 0 || topCount == 0);
+            includeInactive: includeInactive);
         // Pins and the selection need inactive processes too. A search already ranked them; otherwise rank once.
-        var inclusive = query.Length > 0 || topCount == 0 ? ranking : null;
+        var inclusive = includeInactive ? ranking : null;
         UpdateSortHeaders();
         var active = ProcessSearch.Filter(ranking.Processes, query, appsOnly).ToArray();
-        var pinned = selected is null ? ResolvePinnedRows(rowSamples, grouped, query, appsOnly, Inclusive) : [];
-        var unpinned = selected is not null ? active : active.Where(p => !Pins.Contains(p, grouped)).ToArray();
         var pinnedOnly = PinnedOnlyCheckBox.IsChecked == true;
-        var top = pinnedOnly ? [] : TopCountChoices.Limit(unpinned, topCount).ToArray();
+        // In a tree, pins keep their place under their parents.
+        var tree = _settings.Tree
+            ? BuildTree(ranking.Processes, active, rowSamples, query.Length > 0, appsOnly, pinnedOnly)
+            : null;
+        var pinned = selected is null && tree is null
+            ? ResolvePinnedRows(rowSamples, grouped, query, appsOnly, Inclusive)
+            : [];
+        var unpinned = selected is not null ? active :
+            tree is not null ? tree.Select(row => row.Usage).ToArray() :
+            active.Where(p => !Pins.Contains(p, grouped)).ToArray();
+        var top = tree is not null ? unpinned :
+            pinnedOnly ? [] : TopCountChoices.Limit(unpinned, topCount).ToArray();
         var extraTrigger = false;
         if (selected is not null && frame.Trigger is { } trigger)
         {
@@ -271,6 +297,7 @@ public partial class ProcessesView
             processSort, _graphReuse);
         UpdatePinnedRows(pinned, processData, rowSamples, grouped);
         UpdateRankedRows(top, rowSamples, processData, pinned.Length, frame.Wide, grouped);
+        UpdateBranches(tree, query.Length > 0);
 
         RefreshProcessActions(rowSamples, grouped, Inclusive);
         UpdateRemainderRow(rest, query, appsOnly, processSort, grouped, visible);
@@ -285,6 +312,51 @@ public partial class ProcessesView
             return inclusive ??= ProcessRanking.Rank(rowSamples, sort: processSort,
                 grouped: grouped, includeInactive: true);
         }
+    }
+
+    private ProcessTreeRow[] BuildTree(IReadOnlyList<ProcessUsage> ranked, ProcessUsage[] active,
+        IReadOnlyList<MonitorSample> samples, bool searching, bool appsOnly, bool pinnedOnly)
+    {
+        // The ranking also covers processes that exited inside its averaging window; they are not running parents.
+        var running = samples.Count == 0 ? [] : samples[^1].Processes.Select(p => p.Identity).ToHashSet();
+        var current = ranked.Where(p => running.Contains(p.Identity)).ToArray();
+        HashSet<ProcessUsage>? shown = searching || appsOnly || pinnedOnly
+            ? new HashSet<ProcessUsage>(pinnedOnly ? active.Where(p => Pins.Contains(p, false)) : active,
+                ReferenceEqualityComparer.Instance)
+            : null;
+        // A search opens every branch, so no match stays hidden.
+        return ProcessTree.Build(current, shown is null ? null : shown.Contains, searching ? null : _collapsedBranches);
+    }
+
+    private void UpdateBranches(ProcessTreeRow[]? tree, bool searching)
+    {
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            if (tree is null || i >= tree.Length)
+            {
+                _rows[i].ShowBranch(null, false, false);
+                continue;
+            }
+
+            var usage = tree[i].Usage;
+            _rows[i].ShowBranch(tree[i], !searching && tree[i].HasChildren,
+                _collapsedBranches.Contains((usage.ProcessId, usage.CreationTicks)));
+        }
+    }
+
+    private void SetBranchCollapsed(ProcessUsage process, bool collapsed)
+    {
+        var changed = collapsed
+            ? _collapsedBranches.Add((process.ProcessId, process.CreationTicks))
+            : _collapsedBranches.Remove((process.ProcessId, process.CreationTicks));
+        if (!changed) return;
+        if (_frame?.LatestFull is { } latest)
+        {
+            var running = latest.Processes.Select(p => (p.ProcessId, p.CreationTicks)).ToHashSet();
+            _collapsedBranches.RemoveWhere(branch => !running.Contains(branch));
+        }
+
+        RefreshRequested?.Invoke();
     }
 
     private ProcessListFrame ApplyFrameSettings(ProcessListFrame frame)
@@ -306,11 +378,13 @@ public partial class ProcessesView
             {
                 Settings = frame.Settings with
                 {
-                    TopCount = CaptureReportText.AppLimit, Grouped = true, PinnedOnly = false
+                    TopCount = CaptureReportText.AppLimit, Grouped = true, Tree = false, PinnedOnly = false
                 }
             };
         if (_settings != frame.Settings) Load(frame.Settings, Pins.Snapshot());
-        GroupedChip.IsEnabled = IndividualChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled = frame.Selected is null;
+        if (_treeColumns != frame.Settings.Tree) ArrangeColumns(_narrowColumns, frame.Settings.Tree);
+        GroupedChip.IsEnabled = IndividualChip.IsEnabled = TreeChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled =
+            frame.Selected is null;
         _frame = frame;
         return frame;
     }
@@ -557,7 +631,7 @@ public partial class ProcessesView
     {
         if (_closing) return;
         ProcessScroll.ScrollToTop();
-        Change(_settings with { Grouped = GroupedChip.IsChecked == true });
+        Change(_settings with { Grouped = GroupedChip.IsChecked == true, Tree = TreeChip.IsChecked == true });
     }
 
     private void OnProcessSortChanged(object sender, SelectionChangedEventArgs e)
@@ -653,10 +727,11 @@ public partial class ProcessesView
 
     private void EnableRowActions(ProcessRow row)
     {
-        if (_narrowColumns) ProcessRow.SetColumnWidths(row, true);
+        if (_narrowColumns) ProcessRow.SetColumnWidths(row, true, _treeColumns);
         row.AddAskAiMenuItems = AddAskAiMenuItems;
         row.PopOutRequested = PopOutRequested;
         row.EnableProcessActions(CanEndProcess, EndProcess);
+        row.EnableTreeActions(CanEndTree, EndProcessTree, SetBranchCollapsed);
         row.EnablePriorityActions(CanSetProcessPriority, process => ProcessPriorityChanger.Read(process),
             SetProcessPriority);
         row.EnableControlActions(CanControlProcess, process => ProcessController.CanSuspend(process),
@@ -795,7 +870,7 @@ public partial class ProcessesView
         switch (action)
         {
             case "properties" or "copy" or "location": InspectProcessAction(action, snapshot); break;
-            case "end" or "dump":
+            case "end" or "end-tree" or "dump":
                 OnDestructiveProcessAction(action, snapshot);
                 break;
             case "connections" or "usage": NavigationRequested?.Invoke(action, snapshot); break;
@@ -838,6 +913,7 @@ public partial class ProcessesView
         if (snapshot is not { Available: true, Historical: false } || snapshot.Grouped != _settings.Grouped) return;
         var process = snapshot.Process;
         if (action == "end") EndProcess(process);
+        else if (action == "end-tree") EndProcessTree(process);
         else if (CanDumpProcess(process))
             new ProcessDumpDialog(process, () => CanDumpProcess(process)) { Owner = Window.GetWindow(this) }
                 .ShowDialog();
@@ -953,6 +1029,50 @@ public partial class ProcessesView
         var errors = ProcessTerminator.EndAll(targets);
         if (errors.Count > 0)
             new ProcessActionDialog(string.Join("\n\n", errors), false) { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private ProcessTreeRow[] CaptureTreeTargets(ProcessUsage process)
+    {
+        var targets = ProcessTerminator.CaptureTree(process,
+            !_closing && _frame?.Selected is null && !_settings.Grouped, _frame?.LatestFull?.Processes ?? []);
+        // Without children, End process does the same thing.
+        return targets.Length > 1 ? targets : [];
+    }
+
+    private bool CanEndTree(ProcessUsage process)
+    {
+        return CaptureTreeTargets(process).Length > 0;
+    }
+
+    private void EndProcessTree(ProcessUsage process)
+    {
+        var tree = CaptureTreeTargets(process);
+        if (tree.Length == 0) return;
+        var targets = tree.Select(row => row.Usage).ToArray();
+        if (ProcessTerminator.BlockingMembers(targets) is { Count: > 0 } blocking)
+        {
+            ShowTreeDialog(Strings.EndProcessTreeBlocked + "\n\n" +
+                           string.Join("\n", blocking.Select(p => $"{p.Name} (PID {p.ProcessId})")), false);
+            return;
+        }
+
+        if (!ShowTreeDialog(TreeConfirmation(process, tree), true) || _closing || _frame?.Selected is not null ||
+            _settings.Grouped) return;
+        var errors = ProcessTerminator.EndAll(targets);
+        if (errors.Count > 0) ShowTreeDialog(string.Join("\n\n", errors), false);
+    }
+
+    internal static string TreeConfirmation(ProcessUsage root, ProcessTreeRow[] tree)
+    {
+        return Strings.Format(Strings.EndProcessTreeConfirmation, tree.Length, root.Name) + "\n\n" +
+               string.Join("\n", tree.Select(row =>
+                   new string(' ', Math.Min(row.Depth, 8) * 4) + $"{row.Usage.Name} (PID {row.Usage.ProcessId})"));
+    }
+
+    private bool ShowTreeDialog(string message, bool confirmation)
+    {
+        return new ProcessActionDialog(message, confirmation, Strings.EndProcessTree)
+            { Owner = Window.GetWindow(this) }.ShowDialog() == true;
     }
 
     private bool CanSetProcessPriority(ProcessUsage process)

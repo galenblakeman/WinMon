@@ -32,6 +32,7 @@
 - [Reliability in History](RELIABILITY-HISTORY.md) lists crashes, hangs, unexpected shutdowns and disk errors with the logs' coverage.
 - [Longer trends CSV](TRENDS-CSV.md) saves the minute averages and peaks shown in History.
 - [Service startup type](SERVICE-STARTUP-TYPE.md) shows how Windows starts each service, without changing it.
+- [Process tree and End process tree](PROCESS-TREE.md) covers the parent-child view and ending a process with everything it started.
 - [Parent process in Properties](PROCESS-PARENT.md) names a process's parent, or says it is no longer running.
 
 - [Shared Ask AI core](SHARED-ASK-AI.md) moves the provider protocol, tool-call streaming and chat history into portable `MonCore.Ai` for MacMon.

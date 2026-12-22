@@ -211,6 +211,7 @@ public partial class MainWindow
         ConnectionView.RestorePins(_preferences.PinnedConnections);
         ConnectionView.Load(ConnectionSettings(_preferences));
         RestoreActivityTab();
+        UpdateActivityTopAvailability();
         Width = Math.Max(MinWidth, _preferences.Width);
         Height = Math.Max(MinHeight, _preferences.Height);
         ApplyActivityPanel();
@@ -259,7 +260,9 @@ public partial class MainWindow
             : null;
         return new SamplingOptions(preferences.PrimaryDrive, preferences.SecondaryDrive,
             Volatile.Read(ref _retainPinned),
-            preferences.TopProcessCount == 0, preferences.NetworkInterfaceId)
+            // The tree lists every process, like Top All, so idle ones need their history too.
+            preferences.TopProcessCount == 0 || preferences is { ProcessTree: true, GroupProcesses: false },
+            preferences.NetworkInterfaceId)
         {
             ProcessNetwork = network?.Snapshot,
             ProcessNetworkSessionId = network?.SessionId ?? Guid.Empty,

@@ -90,13 +90,16 @@ public partial class MainWindow
         UsageView.TopLimit = count;
     }
 
-    private void UpdateActivityTopAvailability()
+    internal void UpdateActivityTopAvailability()
     {
         ActivityTopSelector.Visibility = StartupAppsTab.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         // Processes and Connections use a fixed limit in Capture. Services and Usage still use the shared choice.
         var fixedCaptureLimit = SelectedSample is not null &&
                                 (ProcessesTab.IsChecked == true || ConnectionsTab.IsChecked == true);
-        ActivityTopSelector.IsEnabled = !fixedCaptureLimit && SettingsMenuItem.IsEnabled;
+        // A tree lists every process, because a limit would cut branches off from their parents.
+        var tree = SelectedSample is null && ProcessesTab.IsChecked == true &&
+                   ProcessListSettings.From(_preferences).Tree;
+        ActivityTopSelector.IsEnabled = !fixedCaptureLimit && !tree && SettingsMenuItem.IsEnabled;
     }
 
     private void InitializeActivitySearch()

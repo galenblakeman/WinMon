@@ -321,6 +321,14 @@ internal static partial class Program
             throw new InvalidOperationException("Usage benchmark rows changed during its fixed observation.");
         var usagePixels = Pixels(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0]))!,
             Path.GetFileNameWithoutExtension(args[0]) + "-usage.png"));
+        Check(window.ProcessesTab);
+        Check(window.Processes.IndividualChip);
+        Measure("individual-all-live-frame");
+        Check(window.Processes.TreeChip);
+        if (window.Processes.Rows.Count(row => row.BranchButton is { IsVisible: true }) == 0)
+            throw new InvalidOperationException("Tree benchmark requires processes with children.");
+        Measure("tree-live-frame");
+        Check(window.Processes.IndividualChip);
         MeasureChartRenders(args[0], anchor, thread, cyclesPerMs, results);
         MeasureTopProcessesRenders(anchor, thread, cyclesPerMs, results);
         var report = new

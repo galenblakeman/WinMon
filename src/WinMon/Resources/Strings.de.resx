@@ -3162,4 +3162,12 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="StartupWindowsTask" xml:space="preserve"><value>Windows-Aufgabe</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows-Aufgaben ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Auch die geplanten Aufgaben anzeigen, die Windows bei Anmeldung oder Systemstart selbst ausführt.</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>Prozessstruktur beenden</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>Für einen laufenden Prozess mit laufenden untergeordneten Prozessen verfügbar. Nicht verfügbar, wenn die Struktur WinMon, einen Systemprozess oder einen von Windows nicht identifizierten Prozess enthält.</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>Es wurde nichts beendet. Windows benötigt diese Prozesse, oder WinMon hat keinen Zugriff, um sie zu prüfen:</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>{1} und die davon gestarteten Prozesse beenden, insgesamt {0}?
+Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse werden beendet. Nach dem Öffnen dieser Bestätigung gestartete Prozesse sind nicht enthalten.</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>Gestartet von {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>Baum</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>Alle Prozesse unter dem Prozess, der sie gestartet hat</value></data>
 </root>

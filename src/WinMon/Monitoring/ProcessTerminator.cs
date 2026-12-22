@@ -27,6 +27,40 @@ internal static class ProcessTerminator
         return targets.All(p => IsEligible(p, true, false)) ? targets : [];
     }
 
+    /// <summary>Capture a process and its running descendants, or nothing when any of them must not be ended.</summary>
+    internal static ProcessTreeRow[] CaptureTree(ProcessUsage root, bool live, IReadOnlyList<ProcessUsage> current)
+    {
+        if (!live) return [];
+        var rows = ProcessTree.Subtree(root, current);
+        return rows.All(row => IsEligible(row.Usage, true, false)) ? rows : [];
+    }
+
+    /// <summary>The targets that Windows marks as critical or that cannot be opened to check. Ends nothing.</summary>
+    internal static IReadOnlyList<ProcessUsage> BlockingMembers(IEnumerable<ProcessUsage> targets,
+        Func<int, IProcessTerminationTarget>? open = null)
+    {
+        return targets.Where(Blocks).ToArray();
+
+        bool Blocks(ProcessUsage process)
+        {
+            try
+            {
+                using var target =
+                    open is null ? WindowsProcessTerminator.Open(process.ProcessId) : open(process.ProcessId);
+                return target.CreationTicks == process.CreationTicks && !target.HasExited && target.IsCritical;
+            }
+            catch (Win32Exception ex) when (ex.NativeErrorCode == 87)
+            {
+                // Already exited, so it no longer matters.
+                return false;
+            }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or UnauthorizedAccessException)
+            {
+                return true;
+            }
+        }
+    }
+
     internal static IReadOnlyList<string> EndAll(IReadOnlyList<ProcessUsage> targets, Func<int, IProcessTerminationTarget>? open = null)
     {
         var errors = new List<string>();

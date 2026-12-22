@@ -35,11 +35,19 @@ public sealed class ProcessRow : Grid
         IsHitTestVisible = false
     };
 
+    // The pin, the tree's branch button, the icon and the name.
+    private readonly Grid _process = new() { ClipToBounds = true };
+
     private (int, long)? _identity;
     private (string?, string?, string?) _nameTipParts;
     private ProcessUsage? _usage;
     private Func<ProcessUsage, bool>? _canEnd;
     private Action<ProcessUsage>? _end;
+    private Func<ProcessUsage, bool>? _canEndTree;
+    private Action<ProcessUsage>? _endTree;
+    private Action<ProcessUsage, bool>? _setCollapsed;
+    private Button? _branch;
+    private bool _branchCollapsed;
     private Func<ProcessUsage, bool>? _canSetPriority;
     private Func<ProcessUsage, ProcessPriorityClass?>? _readPriority;
     private Action<ProcessUsage, ProcessPriorityClass>? _setPriority;
@@ -132,6 +140,75 @@ public sealed class ProcessRow : Grid
         ContextMenu.SetResourceReference(BackgroundProperty, "Raised");
         ContextMenu.SetResourceReference(Control.ForegroundProperty, "Text");
         ContextMenuOpening += (_, e) => { e.Handled = !PrepareProcessMenu(); };
+    }
+
+    internal void EnableTreeActions(Func<ProcessUsage, bool> canEnd, Action<ProcessUsage> end,
+        Action<ProcessUsage, bool> setCollapsed)
+    {
+        _canEndTree = canEnd;
+        _endTree = end;
+        _setCollapsed = setCollapsed;
+    }
+
+    internal static MenuItem EndTreeItem(bool enabled, Action end)
+    {
+        var item = ActionItem(Strings.EndProcessTree + "…", ButtonIcon.Cancel);
+        item.IsEnabled = enabled;
+        item.ToolTip = Strings.EndProcessTreeAvailability;
+        ToolTipService.SetShowOnDisabled(item, true);
+        item.Click += (_, _) => end();
+        return item;
+    }
+
+    /// <summary>Indent the row to its place in the tree, or show a plain row for null.</summary>
+    /// <param name="node">The row's place, or null outside the tree.</param>
+    /// <param name="canCollapse">Whether to offer the button that hides its children.</param>
+    /// <param name="collapsed">Whether its children are hidden.</param>
+    internal void ShowBranch(ProcessTreeRow? node, bool canCollapse, bool collapsed)
+    {
+        if (node is not { } row)
+        {
+            if (_branch is not null) _branch.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var branch = _branch ??= CreateBranchButton();
+        _branchCollapsed = collapsed;
+        branch.Visibility = canCollapse ? Visibility.Visible : Visibility.Hidden;
+        // Deep branches stop indenting so the name keeps some room, sooner when the columns are narrow.
+        var narrow = ColumnDefinitions[1].Width.Value < 100;
+        var indent = Math.Min(row.Depth, narrow ? 3 : 8) * (narrow ? 8 : 14);
+        if (branch.Margin.Left != indent) branch.Margin = new Thickness(indent, 0, 0, 0);
+        ButtonIcon.SetData(branch, collapsed ? ButtonIcon.ChevronRight : ButtonIcon.ChevronDown);
+        if (canCollapse) AutomationProperties.SetName(branch, Strings.Format(Strings.ExpandService, _name.Text));
+        if (row.Parent is not { } parent) return;
+        var started = Strings.Format(Strings.ProcessStartedBy, parent.Name, parent.ProcessId);
+        ToolTip = $"{ToolTip}\n{started}";
+        AutomationProperties.SetName(this, $"{AutomationProperties.GetName(this)} · {started}");
+    }
+
+    internal Button? BranchButton => _branch;
+
+    private Button CreateBranchButton()
+    {
+        var branch = new Button
+        {
+            Width = 20, Height = 28, MinHeight = 0, Padding = new Thickness(4), Focusable = false,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        branch.SetResourceReference(StyleProperty, "CaptionButton");
+        branch.SetResourceReference(Control.ForegroundProperty, "Muted");
+        branch.Click += (_, _) => SetCollapsed(!_branchCollapsed);
+        SetColumn(branch, 1);
+        _process.Children.Add(branch);
+        return branch;
+    }
+
+    private bool SetCollapsed(bool collapsed)
+    {
+        if (_branch?.Visibility != Visibility.Visible || _usage is not { } usage) return false;
+        if (collapsed != _branchCollapsed) _setCollapsed?.Invoke(usage, collapsed);
+        return true;
     }
 
     internal void EnablePriorityActions(Func<ProcessUsage, bool> canSet,
@@ -234,6 +311,9 @@ public sealed class ProcessRow : Grid
         AddDumpItem();
         AddPriorityItem(target);
         if (_canControl is not null) AddProcessControlItems(target);
+
+        if (_canEndTree is not null && _endTree is not null && !_grouped)
+            ContextMenu.Items.Add(EndTreeItem(!_unavailable && _canEndTree(target), () => _endTree(target)));
 
         item.IsEnabled &= !_unavailable;
         item.Click += (_, _) => _end(target);
@@ -370,6 +450,13 @@ public sealed class ProcessRow : Grid
         };
         KeyDown += (_, e) =>
         {
+            if (e.Key is Key.Left or Key.Right && Keyboard.Modifiers == ModifierKeys.None &&
+                SetCollapsed(e.Key == Key.Left))
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key is not (Key.Enter or Key.Space) || _usage is not { } usage) return;
             ProcessSelected?.Invoke(usage, _grouped);
             e.Handled = true;
@@ -393,16 +480,16 @@ public sealed class ProcessRow : Grid
         var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
         stack.Children.Add(_name);
         stack.Children.Add(_pid);
-        var process = new Grid { ClipToBounds = true };
-        process.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        process.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        process.ColumnDefinitions.Add(new ColumnDefinition());
-        SetColumn(_icon, 1);
-        SetColumn(stack, 2);
-        process.Children.Add(_pin);
-        process.Children.Add(_icon);
-        process.Children.Add(stack);
-        Children.Add(process);
+        _process.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _process.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _process.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _process.ColumnDefinitions.Add(new ColumnDefinition());
+        SetColumn(_icon, 2);
+        SetColumn(stack, 3);
+        _process.Children.Add(_pin);
+        _process.Children.Add(_icon);
+        _process.Children.Add(stack);
+        Children.Add(_process);
         Children.Add(_graph);
         SetColumn(_graph, 1);
         Children.Add(_value);
@@ -425,9 +512,10 @@ public sealed class ProcessRow : Grid
         _io.ToolTip = Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations;
     }
 
-    internal static void SetColumnWidths(Grid grid, bool narrow)
+    /// <summary>Size the shared columns. A narrow tree gives the history column's space to the indented names.</summary>
+    internal static void SetColumnWidths(Grid grid, bool narrow, bool tree = false)
     {
-        grid.ColumnDefinitions[1].Width = new GridLength(narrow ? 64 : 160);
+        grid.ColumnDefinitions[1].Width = new GridLength(narrow ? tree ? 0 : 64 : 160);
         grid.ColumnDefinitions[2].Width = new GridLength(narrow ? 45 : 55);
         grid.ColumnDefinitions[3].Width = new GridLength(narrow ? 46 : 62);
         grid.ColumnDefinitions[4].Width = new GridLength(narrow ? 76 : 90);
@@ -752,9 +840,12 @@ public sealed class ProcessRow : Grid
         protected override List<AutomationPeer>? GetChildrenCore()
         {
             var row = (ProcessRow)Owner;
-            return row._pin.Visibility == Visibility.Visible && CreatePeerForElement(row._pin) is { } pin
-                ? [pin]
-                : null;
+            List<AutomationPeer>? children = null;
+            if (row._pin.Visibility == Visibility.Visible && CreatePeerForElement(row._pin) is { } pin)
+                children = [pin];
+            if (row._branch is { Visibility: Visibility.Visible } button && CreatePeerForElement(button) is { } branch)
+                (children ??= []).Add(branch);
+            return children;
         }
     }
 }

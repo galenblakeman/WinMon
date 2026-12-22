@@ -119,6 +119,9 @@ public sealed record MonitorPreferences
     /// <summary>Gets a value indicating whether processes of the same executable share one row.</summary>
     public bool GroupProcesses { get; init; }
 
+    /// <summary>Gets a value indicating whether processes are listed under their parents; grouping takes precedence.</summary>
+    public bool ProcessTree { get; init; }
+
     /// <summary>Show only rows classified as apps at the live or selected historical sample.</summary>
     public bool AppsOnly { get; init; }
 
@@ -371,6 +374,7 @@ public sealed record AutoCapturePreferences
     /// <summary>Gets resource and scoped rules in display order.</summary>
     public CaptureRuleSetting[] Rules { get; init; } = CaptureRuleSetting.Defaults;
 
+
     /// <summary>Gets the minutes a rule waits after firing before it may fire again.</summary>
     public int CooldownMinutes { get; init; } = 5;
 
@@ -406,6 +410,7 @@ public sealed record AutoCapturePreferences
         return this with
         {
             Rules = CaptureRuleSetting.NormalizeRules(rules),
+
             CooldownMinutes = Math.Clamp(CooldownMinutes, 1, 1440),
             Folder = string.IsNullOrWhiteSpace(Folder) ? null : Folder.Trim()
         };

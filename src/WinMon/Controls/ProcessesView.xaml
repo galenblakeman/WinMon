@@ -79,12 +79,19 @@
                                 ToolTip="{Binding [OneRowPerProcess], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
                             <RadioButton
                                 x:Name="GroupedChip"
-                                Margin="0"
                                 AutomationProperties.Name="{Binding [OneRowPerExecutable], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                                 Content="{Binding [Grouped], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                                 GroupName="ProcessGrouping"
                                 Style="{StaticResource RangeChip}"
                                 ToolTip="{Binding [OneRowPerExecutableCPUAndIOSummedGPU], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+                            <RadioButton
+                                x:Name="TreeChip"
+                                Margin="0"
+                                AutomationProperties.Name="{Binding [ProcessTreeDescription], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                Content="{Binding [ProcessTreeChip], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                GroupName="ProcessGrouping"
+                                Style="{StaticResource RangeChip}"
+                                ToolTip="{Binding [ProcessTreeDescription], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
                         </StackPanel>
                     </StackPanel>
                     <TextBlock x:Name="SystemCounts"

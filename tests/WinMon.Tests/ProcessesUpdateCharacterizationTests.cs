@@ -184,6 +184,48 @@ public sealed class ProcessesUpdateCharacterizationTests
     }
 
     [Test]
+    public void TreeListsEveryProcessUnderItsParentAndCanCollapse()
+    {
+        var root = Process(9, 1);
+        var idle = Process(8, 0) with { ParentProcessId = root.ProcessId, CreationTicks = 200 };
+        var busy = Process(7, 50) with { ParentProcessId = root.ProcessId, CreationTicks = 201 };
+        var other = Process(6, 20) with { CreationTicks = 202 };
+        var frame = Frame(Sample(1, root, idle, busy, other),
+            new(1, ProcessSort.Cpu, false, false, false) { Tree = true });
+        var saved = new List<ProcessListSettings>();
+        _view.SettingsChanged += saved.Add;
+
+        _view.Update(frame);
+        Assert.That(VisibleRows.Select(RowName), Is.EqualTo(new[] { "fixture-9", "fixture-7", "fixture-8", "fixture-6" }));
+        Assert.That(_view.TreeChip.IsChecked, Is.True);
+        Assert.That(_view.OtherRow.Visibility, Is.EqualTo(Visibility.Collapsed));
+        Assert.That(VisibleRows[1].BranchButton!.Margin.Left, Is.GreaterThan(VisibleRows[0].BranchButton!.Margin.Left));
+        Assert.That(AutomationProperties.GetName(VisibleRows[1]),
+            Does.Contain(Strings.Format(Strings.ProcessStartedBy, root.Name, root.ProcessId)));
+
+        VisibleRows[0].BranchButton!.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        _view.Update(frame);
+        Assert.That(VisibleRows.Select(RowName), Is.EqualTo(new[] { "fixture-9", "fixture-6" }));
+
+        _view.SearchText = "fixture-8";
+        _view.Update(frame);
+        Assert.That(VisibleRows.Select(RowName), Is.EqualTo(new[] { "fixture-9", "fixture-8" }));
+
+        _view.SearchText = "";
+        _view.ToggleProcessPin(other, false);
+        _view.Update(frame);
+        Assert.That(VisiblePins, Is.Empty, "A pinned process keeps its place in the tree.");
+        Assert.That(VisibleRows, Has.Length.EqualTo(2));
+        Assert.That(saved, Is.Empty);
+
+        _view.IndividualChip.IsChecked = true;
+        Assert.That(saved.Single(), Is.EqualTo(new ProcessListSettings(1, ProcessSort.Cpu, false, false, false)));
+        _view.Update(frame with { Settings = saved.Single() });
+        Assert.That(_view.Rows.All(row => row.BranchButton is not { Visibility: Visibility.Visible or Visibility.Hidden }),
+            Is.True);
+    }
+
+    [Test]
     public void HistoricalSelectionKeepsAndRestoresTheLiveSelection()
     {
         var first = Process(1);

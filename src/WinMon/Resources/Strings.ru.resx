@@ -3150,4 +3150,12 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="StartupWindowsTask" xml:space="preserve"><value>Задача Windows</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Задачи Windows ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Показывать также запланированные задачи, которые Windows запускает для себя при входе или старте системы.</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>Завершить дерево процессов</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>Доступно для работающего процесса с запущенными дочерними процессами. Недоступно, если дерево содержит WinMon, системный процесс или процесс, который Windows не определяет.</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>Ничего не завершено. Эти процессы нужны Windows, или у WinMon нет доступа для их проверки:</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>Завершить {1} и запущенные им процессы, всего {0}?
+Несохраненные данные могут быть потеряны. Все перечисленные ниже процессы будут завершены. Процессы, запущенные после открытия этого окна, не будут включены.</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>Запущен процессом {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>Дерево</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>Все процессы под запустившим их процессом</value></data>
 </root>

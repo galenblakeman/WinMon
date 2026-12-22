@@ -3150,4 +3150,12 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="StartupWindowsTask" xml:space="preserve"><value>Tarefa do Windows</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Tarefas do Windows ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Mostrar também as tarefas agendadas que o próprio Windows executa ao entrar ou iniciar o sistema.</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>Finalizar árvore de processos</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>Disponível para um processo ativo com processos filhos em execução. Indisponível se a árvore incluir o WinMon, um processo do sistema ou um processo que o Windows não identifica.</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>Nada foi finalizado. O Windows depende destes processos ou o WinMon não tem acesso para verificá-los:</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>Finalizar {1} e os processos iniciados por ele, {0} no total?
+O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serão finalizados. Processos iniciados após a abertura desta confirmação não serão incluídos.</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>Iniciado por {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>Árvore</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>Todos os processos sob aquele que os iniciou</value></data>
 </root>

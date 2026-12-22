@@ -3150,4 +3150,12 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="StartupWindowsTask" xml:space="preserve"><value>Windows のタスク</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows のタスク ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>サインイン時または起動時に Windows 自体が実行するスケジュール タスクも表示します。</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>プロセス ツリーの終了</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>実行中の子プロセスがある現在のプロセスで使用できます。ツリーに WinMon、システム プロセス、または Windows が識別しないプロセスが含まれる場合は使用できません。</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>何も終了していません。Windows がこれらのプロセスを必要としているか、WinMon に確認するためのアクセス権がありません:</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>{1} と、それが起動したプロセス (合計 {0} 個) を終了しますか?
+保存していない作業は失われる可能性があります。以下のすべてのプロセスが終了します。この確認を開いた後に起動したプロセスは含まれません。</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>起動元: {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>ツリー</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>すべてのプロセスを起動元のプロセスの下に表示</value></data>
 </root>

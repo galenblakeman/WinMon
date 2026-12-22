@@ -1,5 +1,33 @@
 # WinMon performance history
 
+## Process tree and service startup types (December 22, 2026)
+
+`tools/WinMon.Performance` compared `f44c3dec` with the process tree branch, which also shows each service's startup type and exports longer trends. Release builds, alternating order: four full runs of each, then six more of each covering the scenarios up to the open grouped tooltip. The new modes do nothing when they are off, so existing scenarios should not change.
+
+Medians of the per-run medians. The first five rows are from the six shorter runs:
+
+| Scenario | Before ms | After ms | Before KB/frame | After KB/frame |
+| --- | ---: | ---: | ---: | ---: |
+| live-frame | 4.605 | 4.580 | 535.6 | 535.6 |
+| grouped-live-frame | 3.607 | 3.504 | 507.6 | 515.1 |
+| services-live-frame | 3.560 | 3.661 | 746.6 | 748.3 |
+| pinned-selected-live-frame | 3.022 | 2.924 | 864.1 | 871.7 |
+| pinned-selected-grouped-live-frame | 4.105 | 4.093 | 679.9 | 687.5 |
+| usage-live-frame | 1.705 | 1.675 | 343.1 | 343.1 |
+| connections-network-executable-live-frame | 2.706 | 2.715 | 1,237.3 | 1,237.3 |
+
+- Services adds one dictionary lookup per visible row. Its median rose 0.1 ms, within the 3.0–3.7 ms range of the baseline runs.
+- In the four full runs the pinned grouped scenario was 15% slower, from two slow runs. The first of them overlapped other work on the PC. The six repeats, on an idle PC, showed no difference.
+- Some scenarios allocate 4–8 KB more per frame, up to 1.5%. The amount differed between two builds of the same code, and `live-frame` runs the same new code without any increase. The source was not identified.
+- Pixel hashes match except where the window now contains the **Tree** button or the export button.
+
+The new cases list all 850 synthetic processes, so they compare the tree with the equivalent Individual list:
+
+| Scenario | ms | KB/frame |
+| --- | ---: | ---: |
+| individual-all-live-frame | 33.2 | 8,899 |
+| tree-live-frame | 34.6 | 9,250 |
+
 ## Streaming Ask AI replies one line at a time (December 22, 2026)
 
 A 30-minute performance recording on a test machine showed WinMon allocating about 36 MiB/s for a minute while Ask AI was in use. Streaming was the first suspect. Each refresh, about nine a second, formatted the whole reply so far into one `TextBlock` and laid it out again, so the cost grew with the reply. `AiStreamingReply` now shows one text block per line and rebuilds only the unfinished last line. The saved reply still renders as one block.

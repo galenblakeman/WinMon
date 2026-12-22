@@ -3150,4 +3150,12 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="StartupWindowsTask" xml:space="preserve"><value>Zadanie systemu Windows</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Zadania Windows ({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>Pokaż też zaplanowane zadania, które system Windows sam uruchamia przy logowaniu lub starcie.</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>Zakończ drzewo procesów</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>Dostępne dla działającego procesu z uruchomionymi procesami podrzędnymi. Niedostępne, jeśli drzewo zawiera WinMon, proces systemowy lub proces, którego system Windows nie identyfikuje.</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>Niczego nie zakończono. System Windows zależy od tych procesów lub WinMon nie ma dostępu, aby je sprawdzić:</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>Zakończyć {1} i uruchomione przez niego procesy, łącznie {0}?
+Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną zakończone. Procesy uruchomione po otwarciu tego potwierdzenia nie zostaną uwzględnione.</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>Uruchomiony przez {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>Drzewo</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>Wszystkie procesy pod procesem, który je uruchomił</value></data>
 </root>

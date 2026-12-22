@@ -3150,4 +3150,12 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="StartupWindowsTask" xml:space="preserve"><value>Windows 작업</value></data>
   <data name="StartupWindowsTasksFormat" xml:space="preserve"><value>Windows 작업({0})</value></data>
   <data name="StartupWindowsTasksHelp" xml:space="preserve"><value>로그인 또는 시작 시 Windows가 자체적으로 실행하는 예약 작업도 표시합니다.</value></data>
+  <data name="EndProcessTree" xml:space="preserve"><value>프로세스 트리 끝내기</value></data>
+  <data name="EndProcessTreeAvailability" xml:space="preserve"><value>실행 중인 자식 프로세스가 있는 현재 프로세스에서 사용할 수 있습니다. 트리에 WinMon, 시스템 프로세스 또는 Windows가 식별하지 못하는 프로세스가 있으면 사용할 수 없습니다.</value></data>
+  <data name="EndProcessTreeBlocked" xml:space="preserve"><value>아무것도 종료하지 않았습니다. Windows에 필요한 프로세스이거나 WinMon에 확인할 권한이 없습니다:</value></data>
+  <data name="EndProcessTreeConfirmation" xml:space="preserve"><value>{1} 및 이 프로세스가 시작한 프로세스를 포함해 총 {0}개를 끝내시겠습니까?
+저장하지 않은 작업이 손실될 수 있습니다. 아래의 모든 프로세스가 종료됩니다. 이 확인 창이 열린 후 시작된 프로세스는 포함되지 않습니다.</value></data>
+  <data name="ProcessStartedBy" xml:space="preserve"><value>시작한 프로세스: {0} (PID {1})</value></data>
+  <data name="ProcessTreeChip" xml:space="preserve"><value>트리</value></data>
+  <data name="ProcessTreeDescription" xml:space="preserve"><value>모든 프로세스를 시작한 프로세스 아래에 표시</value></data>
 </root>
