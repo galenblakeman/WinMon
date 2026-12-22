@@ -3116,4 +3116,10 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="UsageMonthScope" xml:space="preserve"><value>30 dias</value></data>
   <data name="UsageRollingNote" xml:space="preserve"><value>Últimas {0} horas, até {1:g}. {2:N0} min registrados; lacunas são excluídas. A participação e o número de processos não são registrados para este período.</value></data>
   <data name="UsageRollingUnavailable" xml:space="preserve"><value>Nenhum uso de aplicativo foi registrado nas últimas {0} horas.</value></data>
+  <data name="ServiceStartupAutomatic" xml:space="preserve"><value>Automático</value></data>
+  <data name="ServiceStartupDelayed" xml:space="preserve"><value>Automático (atrasado)</value></data>
+  <data name="ServiceStartupDisabled" xml:space="preserve"><value>Desativado</value></data>
+  <data name="ServiceStartupManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, início por gatilho</value></data>
+  <data name="ServiceStartupType" xml:space="preserve"><value>Tipo de inicialização</value></data>
 </root>

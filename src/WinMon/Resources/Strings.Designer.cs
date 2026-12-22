@@ -1740,6 +1740,12 @@ public static partial class Strings
     public static string ServicesRepair => Get(nameof(ServicesRepair));
     public static string ServicesTabHelp => Get(nameof(ServicesTabHelp));
     public static string ServiceStarting => Get(nameof(ServiceStarting));
+    public static string ServiceStartupAutomatic => Get(nameof(ServiceStartupAutomatic));
+    public static string ServiceStartupDelayed => Get(nameof(ServiceStartupDelayed));
+    public static string ServiceStartupDisabled => Get(nameof(ServiceStartupDisabled));
+    public static string ServiceStartupManual => Get(nameof(ServiceStartupManual));
+    public static string ServiceStartupTriggered => Get(nameof(ServiceStartupTriggered));
+    public static string ServiceStartupType => Get(nameof(ServiceStartupType));
     public static string ServiceStatus => Get(nameof(ServiceStatus));
     public static string ServiceStopped => Get(nameof(ServiceStopped));
     public static string ServiceStopping => Get(nameof(ServiceStopping));

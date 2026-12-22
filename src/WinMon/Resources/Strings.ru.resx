@@ -3116,4 +3116,10 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="UsageMonthScope" xml:space="preserve"><value>30 дней</value></data>
   <data name="UsageRollingNote" xml:space="preserve"><value>Последние {0} ч, до {1:g}. Записано {2:N0} мин; пропуски исключены. Доля и число процессов за этот период не записываются.</value></data>
   <data name="UsageRollingUnavailable" xml:space="preserve"><value>За последние {0} ч использование приложений не записано.</value></data>
+  <data name="ServiceStartupAutomatic" xml:space="preserve"><value>Автоматически</value></data>
+  <data name="ServiceStartupDelayed" xml:space="preserve"><value>Автоматически (отложенный)</value></data>
+  <data name="ServiceStartupDisabled" xml:space="preserve"><value>Отключена</value></data>
+  <data name="ServiceStartupManual" xml:space="preserve"><value>Вручную</value></data>
+  <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, запуск по триггеру</value></data>
+  <data name="ServiceStartupType" xml:space="preserve"><value>Тип запуска</value></data>
 </root>

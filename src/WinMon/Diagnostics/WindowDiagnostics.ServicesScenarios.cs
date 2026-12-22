@@ -1,10 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 
 namespace WinMon.Diagnostics;
@@ -25,6 +27,16 @@ internal sealed partial class WindowDiagnostics
             new("Audiosrv", "Windows Audio", 4, 2160, 1),
             new("Spooler", "Print Spooler", 1, 0, 0)
         ];
+        // Windows Audio is left out, like a service that denies the query.
+        fixture.ServiceView.UpdateStartup(new Dictionary<string, ServiceStartup>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BuildAgent"] = new(ServiceStartupMode.Automatic, false),
+            ["WinDefend"] = new(ServiceStartupMode.Automatic, false),
+            ["wuauserv"] = new(ServiceStartupMode.Manual, true),
+            ["BITS"] = new(ServiceStartupMode.AutomaticDelayed, false),
+            ["WSearch"] = new(ServiceStartupMode.AutomaticDelayed, false),
+            ["Spooler"] = new(ServiceStartupMode.Disabled, false)
+        });
         for (var i = 0; i < 120; i++)
         {
             var factor = 0.3 + 0.7 * Math.Exp(-Math.Pow((i - 90) / 14d, 2));
@@ -174,6 +186,7 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-narrow.png"), cancellationToken);
         VerifyServicesScenarioToolbar(fixture.ServiceView);
+        await CaptureNarrowGermanServicesAsync(fixture, agentRow, output, cancellationToken);
         fixture.ServiceView.PinnedOnly = true;
         await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-pinned-only.png"),
             cancellationToken);
@@ -209,6 +222,28 @@ internal sealed partial class WindowDiagnostics
         fixture.ServiceView.HorizontalAlignment = HorizontalAlignment.Stretch;
     }
 
+    private async Task CaptureNarrowGermanServicesAsync(MainWindow fixture, ServiceDisplayRow agentRow, string output,
+        CancellationToken cancellationToken)
+    {
+        var (culture, width) = (Strings.Culture, fixture.Width);
+        try
+        {
+            fixture.Width = fixture.MinWidth;
+            Strings.SetCulture(CultureInfo.GetCultureInfo("de"));
+            fixture.RefreshVisiblePresentation();
+            if (!agentRow.Detail.Contains(Strings.ServiceStartupAutomatic, StringComparison.Ordinal))
+                throw new InvalidOperationException("Live service rows must show their startup type.");
+            await CaptureDiagnosticWindowAsync(fixture, Path.Combine(output, "services-narrow-de.png"),
+                cancellationToken);
+        }
+        finally
+        {
+            Strings.SetCulture(culture);
+            fixture.Width = width;
+            fixture.RefreshVisiblePresentation();
+        }
+    }
+
     private async Task CaptureServicesScenarioHistoryAsync(MainWindow fixture, string output,
         CancellationToken cancellationToken)
     {
@@ -216,6 +251,8 @@ internal sealed partial class WindowDiagnostics
         fixture.RefreshVisiblePresentation();
         if (!ReferenceEquals(fixture.SnapshotReport?.Sample, fixture.SelectedSample))
             throw new InvalidOperationException("Copy capture must include processes while Services is selected.");
+        if (fixture.ServiceView.CaptureReport().Contains(Strings.ServiceStartupType, StringComparison.Ordinal))
+            throw new InvalidOperationException("Recorded services must not show the current startup type.");
         string? copiedCapture = null;
         fixture.CopySnapshot(text => copiedCapture = text);
         if (copiedCapture is null ||

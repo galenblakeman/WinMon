@@ -248,18 +248,6 @@ internal static class ProtectedServiceIdentity
 
     private sealed record ServiceConfiguration(uint ServiceType, string? Account, string? Command);
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct QueryServiceConfigData
-    {
-        public uint ServiceType, StartType, ErrorControl;
-        public IntPtr BinaryPathName, LoadOrderGroup;
-        public uint TagId;
-        public IntPtr Dependencies, ServiceStartName, DisplayName;
-    }
-
-    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryServiceConfig(Handle service, IntPtr memory, uint size, out uint needed);
 
     [DllImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

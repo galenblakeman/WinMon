@@ -3128,4 +3128,10 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="UsageMonthScope" xml:space="preserve"><value>30 Tage</value></data>
   <data name="UsageRollingNote" xml:space="preserve"><value>Letzte {0} Stunden, bis {1:g}. {2:N0} min erfasst; fehlende Zeit wird ausgelassen. Anteil und Prozesszahlen werden für diesen Zeitraum nicht erfasst.</value></data>
   <data name="UsageRollingUnavailable" xml:space="preserve"><value>In den letzten {0} Stunden wurde keine App-Nutzung erfasst.</value></data>
+  <data name="ServiceStartupAutomatic" xml:space="preserve"><value>Automatisch</value></data>
+  <data name="ServiceStartupDelayed" xml:space="preserve"><value>Automatisch (verzögert)</value></data>
+  <data name="ServiceStartupDisabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="ServiceStartupManual" xml:space="preserve"><value>Manuell</value></data>
+  <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, Start durch Auslöser</value></data>
+  <data name="ServiceStartupType" xml:space="preserve"><value>Starttyp</value></data>
 </root>

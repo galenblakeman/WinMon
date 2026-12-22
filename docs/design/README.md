@@ -28,6 +28,7 @@
 - [Background sensors and per-app traffic](BACKGROUND-SENSORS-TRAFFIC.md) adds temperatures, the CPU fan and per-account hourly app traffic to background collection.
 
 - [Longer Usage periods](USAGE-PERIODS.md) adds the last 12 hours, the last 24 hours and 30 days to the Usage tab.
+- [Service startup type](SERVICE-STARTUP-TYPE.md) shows how Windows starts each service, without changing it.
 - [Parent process in Properties](PROCESS-PARENT.md) names a process's parent, or says it is no longer running.
 
 - [Shared Ask AI core](SHARED-ASK-AI.md) moves the provider protocol, tool-call streaming and chat history into portable `MonCore.Ai` for MacMon.

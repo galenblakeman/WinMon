@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Preferences;
 
 namespace WinMon.Controls;
@@ -189,6 +190,7 @@ public partial class ServicesView
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
         RefreshLabels();
+        RefreshStartupText();
         RefreshRows();
         foreach (var row in _rows) row.RefreshPinLabels();
         ArrangeActionBar();
@@ -235,6 +237,43 @@ public partial class ServicesView
         _history = history;
         _historical = historical;
         RefreshRows();
+    }
+
+    private IReadOnlyDictionary<string, ServiceStartup>? _startup;
+
+    // Text is built when the types or the language change, because rows look it up on every refresh.
+    private Dictionary<string, string> _startupText = [];
+
+    /// <summary>Sets the current startup types, or null when Windows did not return them.</summary>
+    internal void UpdateStartup(IReadOnlyDictionary<string, ServiceStartup>? startup)
+    {
+        _startup = startup;
+        RefreshStartupText();
+        RefreshRows();
+    }
+
+    private void RefreshStartupText()
+    {
+        _startupText = _startup?.ToDictionary(pair => pair.Key, pair => StartupText(pair.Value),
+            StringComparer.OrdinalIgnoreCase) ?? [];
+    }
+
+    internal static string StartupText(ServiceStartup startup)
+    {
+        var mode = startup.Mode switch
+        {
+            ServiceStartupMode.Automatic => Strings.ServiceStartupAutomatic,
+            ServiceStartupMode.AutomaticDelayed => Strings.ServiceStartupDelayed,
+            ServiceStartupMode.Manual => Strings.ServiceStartupManual,
+            _ => Strings.ServiceStartupDisabled
+        };
+        return startup.Triggered ? Strings.Format(Strings.ServiceStartupTriggered, mode) : mode;
+    }
+
+    // The type is current configuration, so it is not shown beside an earlier capture.
+    private string? StartupFor(ServiceObservation service)
+    {
+        return _historical ? null : _startupText.GetValueOrDefault(service.Name);
     }
 
     internal void SetBusy(bool busy, string? error = null)
@@ -366,7 +405,8 @@ public partial class ServicesView
                     process is null ? RankedMetrics(group) :
                     ranking.Processes.GetValueOrDefault((process.ProcessId, process.CreationTicks)) ??
                     ServiceMetrics.None;
-                row.Update(group, process, service, child, header, _expanded.Contains(group.Key), workers, metrics);
+                row.Update(group, process, service, child, header, _expanded.Contains(group.Key), workers, metrics,
+                    StartupFor(service ?? group.Services[0]));
                 var isPinned = process is null && (service is not null
                     ? _pins.ContainsKey(service.Name)
                     : PinOrder(group) != int.MaxValue);
@@ -496,7 +536,8 @@ public partial class ServicesView
                 _actionRow = previous?.Key == key ? previous : new ServiceDisplayRow(key);
                 _actionRow.Update(group, process, header ? null : service, !header, header,
                     _expanded.Contains(group.Key),
-                    Workers.IsChecked == true, new ServiceMetrics(null, null, null));
+                    Workers.IsChecked == true, new ServiceMetrics(null, null, null),
+                    StartupFor(service ?? group.Services[0]));
             }
 
             _actionSelection = selection with { RowKey = key };
@@ -559,6 +600,8 @@ public partial class ServicesView
         text.AppendLine(row.Name);
         text.AppendLine(row.Detail);
         if (row.Status.Length > 0) text.AppendLine($"{Strings.ServiceStatus}: {row.Status}");
+        if (!_historical && row.Service is { } single)
+            text.AppendLine($"{Strings.ServiceStartupType}: {StartupFor(single) ?? Strings.Unavailable}");
         text.AppendLine($"{Strings.ProcessObservationLabel}: {_frame.Sample.Timestamp.ToLocalTime():G}");
         text.AppendLine(
             $"{Strings.ProcessViewLabel}: {(_historical ? Strings.ProcessHistoricalView : Strings.LiveMode)}");
@@ -583,11 +626,12 @@ public partial class ServicesView
             : null;
     }
 
-    private static void AppendDetailMembers(StringBuilder text, ServiceDisplayRow row, bool workers)
+    private void AppendDetailMembers(StringBuilder text, ServiceDisplayRow row, bool workers)
     {
         text.AppendLine($"{Strings.Services}:");
         foreach (var service in row.Service is { } selected ? [selected] : row.Group.Services)
-            text.AppendLine($"  {service.DisplayName} ({service.Name}) · {ServiceDisplayRow.StateText(service.State)}");
+            text.AppendLine($"  {service.DisplayName} ({service.Name}) · {ServiceDisplayRow.StateText(service.State)}" +
+                            (StartupFor(service) is { } startup ? " · " + startup : ""));
         var processes = row.Key != row.Group.Key && row.Service is null && row.Process is { } child ? [child] :
             workers ? row.Group.Processes :
             row.Group.Host is { } host ? new[] { host } : [];
@@ -821,14 +865,14 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
     }
 
     internal void Update(ServiceGroup group, ProcessUsage? process, ServiceObservation? service, bool child,
-        bool header, bool expanded, bool workers, ServiceMetrics metrics)
+        bool header, bool expanded, bool workers, ServiceMetrics metrics, string? startup = null)
     {
         var shown = Shown();
         // Group is null until the first Update initializes this row.
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         var wasShared = Group?.Shared;
         Group = group;
-        UpdatePresentation(group, process, service, header, workers);
+        UpdatePresentation(group, process, service, header, workers, startup);
         Status = process is not null ? "" :
             header && group.Shared ? "" : StateText((service ?? group.Services[0]).State);
         IsRunning = Status.Length > 0 && (service ?? group.Services[0]).State == 4;
@@ -845,7 +889,7 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
     }
 
     private void UpdatePresentation(ServiceGroup group, ProcessUsage? process, ServiceObservation? service,
-        bool header, bool workers)
+        bool header, bool workers, string? startup)
     {
         Service = service ?? (header && !group.Shared ? group.Services[0] : null);
         Process = process ?? group.Host;
@@ -853,7 +897,7 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
             ? Strings.Format(Strings.SharedServiceHost, group.Host?.Name ?? "", group.Services[0].ProcessId)
             : (service ?? group.Services[0]).DisplayName);
         ExpandLabel = Strings.Format(Strings.ExpandService, Name);
-        Detail = DetailText(group, process, service, header, workers);
+        Detail = DetailText(group, process, service, header, workers, startup);
     }
 
     // The graph keeps this array only to draw it, and the row replaces its data before the next redraw.
@@ -884,18 +928,21 @@ internal sealed class ServiceDisplayRow(string key) : INotifyPropertyChanged
     }
 
     private static string DetailText(ServiceGroup group, ProcessUsage? process, ServiceObservation? service,
-        bool header, bool workers)
+        bool header, bool workers, string? startup)
     {
         // shortcut: singular/plural key pairs give one/other forms only; Polish and Russian 2–4 counts need real plural rules.
         return process is not null ? Strings.Format(Strings.ServiceProcessPid, process.ProcessId) :
             header ? group.Shared
                 ? Strings.Format(Strings.SharedServiceCount, group.Services.Count)
-                : group.Services[0].Name + " · " +
+                : group.Services[0].Name + " · " + Startup() +
                   (workers && group.Processes.Count > 1
                       ? group.Processes.Count == 2
                           ? Strings.ServiceHostWorker
                           : Strings.Format(Strings.ServiceHostWorkers, group.Processes.Count - 1)
-                      : Strings.ServiceDedicatedHost) : service!.Name + " · " + Strings.IncludedInHostTotal;
+                      : Strings.ServiceDedicatedHost)
+                : service!.Name + " · " + Startup() + Strings.IncludedInHostTotal;
+
+        string Startup() => startup is null ? "" : startup + " · ";
     }
 
     private void UpdateMetrics(ServiceMetrics metrics)

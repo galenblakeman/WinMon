@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Resources;
@@ -98,6 +99,19 @@ public sealed class ServiceDisplayRowCharacterizationTests
             Assert.That(row.GraphValues(2), Is.SameAs(graphValues));
             Assert.That(graphValues, Is.EqualTo(new double?[] { 91, null }));
         });
+    }
+
+    [Test]
+    public void DetailShowsAKnownStartupTypeAndOmitsAnUnknownOne()
+    {
+        var group = Group() with { Services = new[] { Alpha } };
+        var row = new ServiceDisplayRow("startup");
+        row.Update(group, null, null, false, true, false, false, ServiceMetrics.None);
+        var unknown = row.Detail;
+        var startup = ServicesView.StartupText(new ServiceStartup(ServiceStartupMode.Manual, true));
+        row.Update(group, null, null, false, true, false, false, ServiceMetrics.None, startup);
+        Assert.That(startup, Is.EqualTo(Strings.Format(Strings.ServiceStartupTriggered, Strings.ServiceStartupManual)));
+        Assert.That(row.Detail, Is.EqualTo(unknown.Replace(" · ", $" · {startup} · ", StringComparison.Ordinal)));
     }
 
     [TestCase(0u)]

@@ -3116,4 +3116,10 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="UsageMonthScope" xml:space="preserve"><value>30일</value></data>
   <data name="UsageRollingNote" xml:space="preserve"><value>지난 {0}시간({1:g}까지). {2:N0}분 기록됨. 누락 시간은 제외됩니다. 이 기간의 점유율과 프로세스 수는 기록되지 않습니다.</value></data>
   <data name="UsageRollingUnavailable" xml:space="preserve"><value>지난 {0}시간 동안 기록된 앱 사용량이 없습니다.</value></data>
+  <data name="ServiceStartupAutomatic" xml:space="preserve"><value>자동</value></data>
+  <data name="ServiceStartupDelayed" xml:space="preserve"><value>자동(지연)</value></data>
+  <data name="ServiceStartupDisabled" xml:space="preserve"><value>사용 안 함</value></data>
+  <data name="ServiceStartupManual" xml:space="preserve"><value>수동</value></data>
+  <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, 트리거 시작</value></data>
+  <data name="ServiceStartupType" xml:space="preserve"><value>시작 유형</value></data>
 </root>

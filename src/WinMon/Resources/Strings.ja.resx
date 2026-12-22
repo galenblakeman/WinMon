@@ -3116,4 +3116,10 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="UsageMonthScope" xml:space="preserve"><value>30 日間</value></data>
   <data name="UsageRollingNote" xml:space="preserve"><value>過去 {0} 時間 ({1:g} まで)。記録済み {2:N0} 分。未記録時間は除外されます。この期間の割合とプロセス数は記録されません。</value></data>
   <data name="UsageRollingUnavailable" xml:space="preserve"><value>過去 {0} 時間のアプリ使用状況は記録されていません。</value></data>
+  <data name="ServiceStartupAutomatic" xml:space="preserve"><value>自動</value></data>
+  <data name="ServiceStartupDelayed" xml:space="preserve"><value>自動 (遅延)</value></data>
+  <data name="ServiceStartupDisabled" xml:space="preserve"><value>無効</value></data>
+  <data name="ServiceStartupManual" xml:space="preserve"><value>手動</value></data>
+  <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}、トリガー開始</value></data>
+  <data name="ServiceStartupType" xml:space="preserve"><value>スタートアップの種類</value></data>
 </root>

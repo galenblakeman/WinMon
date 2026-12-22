@@ -3116,4 +3116,10 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="UsageMonthScope" xml:space="preserve"><value>30 dni</value></data>
   <data name="UsageRollingNote" xml:space="preserve"><value>Ostatnie {0} godz., do {1:g}. Zapisano {2:N0} min; brakujący czas jest pomijany. Udział i liczba procesów nie są zapisywane dla tego okresu.</value></data>
   <data name="UsageRollingUnavailable" xml:space="preserve"><value>W ciągu ostatnich {0} godz. nie zapisano użycia aplikacji.</value></data>
+  <data name="ServiceStartupAutomatic" xml:space="preserve"><value>Automatyczny</value></data>
+  <data name="ServiceStartupDelayed" xml:space="preserve"><value>Automatyczny (opóźniony)</value></data>
+  <data name="ServiceStartupDisabled" xml:space="preserve"><value>Wyłączony</value></data>
+  <data name="ServiceStartupManual" xml:space="preserve"><value>Ręczny</value></data>
+  <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, wyzwalany</value></data>
+  <data name="ServiceStartupType" xml:space="preserve"><value>Typ uruchomienia</value></data>
 </root>

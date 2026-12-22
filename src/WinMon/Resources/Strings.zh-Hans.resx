@@ -3116,4 +3116,10 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="UsageMonthScope" xml:space="preserve"><value>30 天</value></data>
   <data name="UsageRollingNote" xml:space="preserve"><value>过去 {0} 小时，截至 {1:g}。已记录 {2:N0} 分钟；缺失时间不计入。此时段不记录占比和进程数。</value></data>
   <data name="UsageRollingUnavailable" xml:space="preserve"><value>过去 {0} 小时内未记录应用使用情况。</value></data>
+  <data name="ServiceStartupAutomatic" xml:space="preserve"><value>自动</value></data>
+  <data name="ServiceStartupDelayed" xml:space="preserve"><value>自动（延迟）</value></data>
+  <data name="ServiceStartupDisabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="ServiceStartupManual" xml:space="preserve"><value>手动</value></data>
+  <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}，触发器启动</value></data>
+  <data name="ServiceStartupType" xml:space="preserve"><value>启动类型</value></data>
 </root>

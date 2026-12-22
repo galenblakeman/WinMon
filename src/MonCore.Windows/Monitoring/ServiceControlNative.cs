@@ -29,6 +29,19 @@ internal static class ServiceControlNative
         public uint Type, State, Controls, ExitCode, ServiceExitCode, Checkpoint, WaitHint, ProcessId, Flags;
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    internal struct QueryServiceConfigData
+    {
+        public uint ServiceType, StartType, ErrorControl;
+        public IntPtr BinaryPathName, LoadOrderGroup;
+        public uint TagId;
+        public IntPtr Dependencies, ServiceStartName, DisplayName;
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool QueryServiceConfig(Handle service, IntPtr memory, uint size, out uint needed);
+
     internal static bool QueryStatus(Handle service, out Status status)
     {
         return QueryServiceStatusEx(service, 0, out status, Marshal.SizeOf<Status>(), out _);

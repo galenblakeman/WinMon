@@ -26,6 +26,8 @@ public partial class MainWindow
         PublishBackgroundRecentCatchup(samples);
 
     internal Func<StartupInventoryResult>? StartupInventoryReaderForFixture { get; set; }
+    internal Func<IEnumerable<string>, CancellationToken, IReadOnlyDictionary<string, ServiceStartup>>?
+        ServiceStartupReaderForFixture { get; set; }
 
     internal Task RefreshStartupAppsForFixtureAsync() => RefreshStartupAppsAsync();
 

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
 
@@ -129,6 +130,44 @@ public partial class MainWindow
             total, running, Strings.ActivityTotal, Strings.ServiceRunning, ref _serviceCounts);
         var history = RecentServiceFrames(Session.Services.Frames, frame);
         ServiceView.Update(frame, history, SelectedSample is not null);
+        if (SelectedSample is null && frame is { Available: true }) RefreshServiceStartup(frame);
+    }
+
+    private static readonly TimeSpan ServiceStartupInterval = TimeSpan.FromMinutes(1);
+    private long? _serviceStartupReadAt;
+    private bool _serviceStartupReading;
+
+    /// <summary>Reads startup types off the UI thread when Services opens, then once a minute while it is shown.</summary>
+    // Fire-and-forget from a refresh; expected failures are shown as unavailable.
+    // ReSharper disable once AsyncVoidMethod
+    private async void RefreshServiceStartup(ServiceFrame frame)
+    {
+        if (_serviceStartupReading || IsClosing || (_diagnosticMode && ServiceStartupReaderForFixture is null) ||
+            _serviceStartupReadAt is { } read && Stopwatch.GetElapsedTime(read) < ServiceStartupInterval) return;
+        _serviceStartupReading = true;
+        IReadOnlyDictionary<string, ServiceStartup>? startup = null;
+        try
+        {
+            var names = frame.Groups.SelectMany(group => group.Services).Select(service => service.Name).ToArray();
+            var reader = ServiceStartupReaderForFixture ?? WindowsServiceStartup.Read;
+            var token = Lifetime.Token;
+            startup = await Task.Run(() => reader(names, token), token);
+        }
+        catch (OperationCanceledException) when (Lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Win32Exception ex)
+        {
+            Trace.TraceWarning("Service startup types are unavailable: {0}", ex.Message);
+        }
+        finally
+        {
+            _serviceStartupReading = false;
+            _serviceStartupReadAt = Stopwatch.GetTimestamp();
+        }
+
+        if (!IsClosing) ServiceView.UpdateStartup(startup);
     }
 
     private static ServiceFrame[] RecentServiceFrames(IReadOnlyList<ServiceFrame> frames, ServiceFrame? frame)
