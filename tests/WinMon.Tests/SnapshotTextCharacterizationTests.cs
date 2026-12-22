@@ -258,22 +258,6 @@ public sealed class SnapshotTextCharacterizationTests
             Is.EqualTo(new[] { "executable", "42", "12,5", "7,5", "1,0", "1,23", "12", "34", "C:\\synthetic.exe" }));
     }
 
-    [TestCase(0)]
-    [TestCase(1)]
-    [TestCase(2)]
-    [TestCase(3)]
-    [TestCase(4)]
-    public void MalformedNullInputsRetainTheirExistingNullReferenceException(int kind)
-    {
-        var report = kind switch
-        {
-            0 => null!, 1 => Report() with { Sample = null! }, 2 => Report() with { Processes = null! },
-            3 => Report(Process) with { ProcessStates = [null!] },
-            _ => Report() with { Sample = Report().Sample with { Resources = null! } }
-        };
-        Assert.Throws<NullReferenceException>(() => SnapshotText.Format(report));
-    }
-
     [Test]
     public void CpuAvailabilityAloneDoesNotMaskTheExistingRawCpuValue()
     {

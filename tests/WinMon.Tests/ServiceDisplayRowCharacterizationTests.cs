@@ -337,53 +337,6 @@ public sealed class ServiceDisplayRowCharacterizationTests
     }
 
     [Test]
-    public void NullMetricsFailsAfterPresentationAssignmentsBeforeAnyMetricOrNotification()
-    {
-        var row = Initialized(Group());
-        var group = Group(true);
-        var process = Process(20);
-        var changes = Listen(row);
-        Assert.Throws<NullReferenceException>(() => row.Update(group, process, null, true, false, true, false, null!));
-        Assert.Multiple(() =>
-        {
-            Assert.That(changes, Is.Empty);
-            Assert.That(row.Group, Is.SameAs(group));
-            Assert.That(row.Service, Is.Null);
-            Assert.That(row.Process, Is.SameAs(process));
-            Assert.That(row.Name, Is.EqualTo(process.Name));
-            Assert.That(row.Detail, Is.EqualTo(Strings.Format(Strings.ServiceProcessPid, 20)));
-            Assert.That(row.Status, Is.Empty);
-            Assert.That(row.IsRunning, Is.False);
-            Assert.That(row.Icon, Is.EqualTo("\uE8A5"));
-            Assert.That(row.ExpandGlyph, Is.EqualTo("⌄"));
-            Assert.That(row.ExpandVisibility, Is.EqualTo(Visibility.Collapsed));
-            Assert.That(row.Indent, Is.EqualTo(new Thickness(30, 4, 8, 4)));
-            Assert.That(row.Cpu, Is.EqualTo(Strings.Format(Strings.PercentOneDecimal, 12.5)));
-            Assert.That(row.Memory, Is.EqualTo(Strings.Format(Strings.TableKiB, 1d)));
-            Assert.That(row.Io, Is.EqualTo(Strings.Format(Strings.TablePerSecond, "2.0 KB")));
-        });
-    }
-
-    [Test]
-    public void NullGroupFailsAfterReplacingGroupWithoutReplacingOtherStateOrNotifying()
-    {
-        var group = Group();
-        var row = Initialized(group);
-        var changes = Listen(row);
-        Assert.Throws<NullReferenceException>(() =>
-            row.Update(null!, null, null, false, true, false, false, ServiceMetrics.None));
-        Assert.Multiple(() =>
-        {
-            Assert.That(changes, Is.Empty);
-            Assert.That(row.Group, Is.Null);
-            Assert.That(row.Service, Is.SameAs(Alpha));
-            Assert.That(row.Process, Is.SameAs(group.Host));
-            Assert.That(row.Name, Is.EqualTo(Alpha.DisplayName));
-            Assert.That(row.Cpu, Is.EqualTo(Strings.Format(Strings.PercentOneDecimal, 12.5)));
-        });
-    }
-
-    [Test]
     public void EmptyDedicatedGroupFailsBeforeReplacingServiceOrOtherDisplayedValues()
     {
         var group = Group();

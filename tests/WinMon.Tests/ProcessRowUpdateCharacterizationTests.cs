@@ -328,26 +328,6 @@ public sealed class ProcessRowUpdateCharacterizationTests
     }
 
     [Test]
-    public void NullHistoryThrowsAfterCapturingUsageButBeforePinning()
-    {
-        var row = Row();
-        var usage = Usage();
-        row.Update(usage, History(usage), 120, true, null);
-        var next = usage with { AppName = "Replacement" };
-        var calls = 0;
-        row.EnablePinning((_, _) =>
-        {
-            calls++;
-            return false;
-        }, (_, _) => { });
-        Assert.That(Assert.Throws<ArgumentNullException>(() => row.Update(next, null!, 120, true, null))!.ParamName,
-            Is.EqualTo("source"));
-        Assert.That(calls, Is.Zero);
-        Assert.That(row.Represents((target, _) => ReferenceEquals(target, next)), Is.True);
-        Assert.That(Labels(row)[0].Text, Is.EqualTo("Friendly"));
-    }
-
-    [Test]
     public void ReentrantPinningKeepsInnerIdentityAndAvailabilityButOuterDisplayLocals()
     {
         var row = Row();

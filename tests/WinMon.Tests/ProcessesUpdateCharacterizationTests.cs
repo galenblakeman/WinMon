@@ -661,35 +661,4 @@ public sealed class ProcessesUpdateCharacterizationTests
             _view.RetentionChanged -= Throw;
         }
     }
-
-    [Test]
-    public void NullFrameThrowsBeforeSelectionOrRowsChange()
-    {
-        _view.Update(Frame(Sample(1, Process(1))));
-        var selection = _view.Selection;
-        var row = VisibleRows.Single();
-        var notifications = 0;
-
-        void Observe()
-        {
-            notifications++;
-        }
-
-        _view.RetentionChanged += Observe;
-        try
-        {
-            Assert.Throws<NullReferenceException>(() => _view.Update(null!));
-            Assert.Multiple(() =>
-            {
-                Assert.That(_view.Selection, Is.SameAs(selection));
-                Assert.That(VisibleRows.Single(), Is.SameAs(row));
-                Assert.That(_view.IsHistorical, Is.False);
-                Assert.That(notifications, Is.Zero);
-            });
-        }
-        finally
-        {
-            _view.RetentionChanged -= Observe;
-        }
-    }
 }

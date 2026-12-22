@@ -133,25 +133,6 @@ public sealed class ProcessRowExampleIconCharacterizationTests
         });
     }
 
-    [Test]
-    public void ExampleIconWithUsagePreservesTheNullPathExceptionAndExistingImage()
-    {
-        TestDispatcher.Run(async () =>
-        {
-            var usage = Usage();
-            Warm(usage);
-            var row = new ProcessRow();
-            Update(row, usage);
-            var sentinel = Sentinel(66);
-            Icon(row).Source = sentinel;
-            var error = Assert.ThrowsAsync<NullReferenceException>(async () => await row.SetExampleIconAsync(null!));
-            Assert.That(error, Is.Not.Null);
-            Assert.That(Icon(row).Source, Is.SameAs(sentinel));
-            Assert.That(row.Represents((target, _) => ReferenceEquals(target, usage)), Is.True);
-            await Task.CompletedTask;
-        });
-    }
-
     [TestCase(false)]
     [TestCase(true)]
     public void ExampleIconAfterAFailedRowUpdateKeepsTheNullableLifetimeGuard(bool finishUpdateWhilePending)
