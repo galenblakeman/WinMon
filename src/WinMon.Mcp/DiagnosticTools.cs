@@ -185,10 +185,10 @@ internal sealed partial class DiagnosticTools(
         }
     }
 
-    private CallToolResult Invalid()
+    private CallToolResult Invalid(string reason = "invalidInput")
     {
         return Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
-            "invalidInput", "unavailable", 0, true, 0, "invalidInput", null));
+            "invalidInput", "unavailable", 0, true, 0, reason, null));
     }
 
     private CallToolResult ApprovalRequired() => Responses.Result(new DiagnosticResponse(1, owner.UtcNow,
