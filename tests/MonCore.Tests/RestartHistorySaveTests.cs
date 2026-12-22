@@ -219,6 +219,20 @@ public sealed class RestartHistorySaveTests
             Is.EqualTo(expectedMetadata));
     }
 
+    [Test]
+    public void Save_WritesOlderSamplesBeforeOptionalInvestigation()
+    {
+        var samples = Samples(120);
+        var calls = 0;
+        // Time for two chunks: the start, the header and one read before each chunk, then the cut-off.
+        var clock = Clock() with { Timestamp = () => ++calls <= 4 ? SavedAt : SavedAt + Frequency * 6 / 5 };
+        Assert.That(
+            RestartHistory.Save(_path, Token, "test", samples, null, clock, investigation: Investigation(samples)),
+            Is.True);
+        using var stream = new MemoryStream(File.ReadAllBytes(_path));
+        Assert.That(RestartHistory.Read(stream, Token, Clock())!.Samples, Has.Count.EqualTo(120));
+    }
+
     [TestCase(-1, true)]
     [TestCase(0, true)]
     [TestCase(1, false)]

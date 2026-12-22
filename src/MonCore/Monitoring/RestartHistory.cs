@@ -40,7 +40,8 @@ public sealed record RestartContents(
 /// Saves history across an in-app update restart, in the update's transaction directory, and reads it back.
 /// </summary>
 /// <remarks>
-/// The file is a header, a usage-ledger chunk, sample chunks newest first, and a fixed-size trailer. Every chunk is
+/// The file is a header, a usage-ledger chunk, sample chunks newest first, optional investigation chunks newest
+/// first, and a fixed-size trailer. Every chunk is
 /// framed as kind, length and CRC-32 of its Deflate-compressed payload, and carries its own strings, so each one
 /// can be checked and read alone: a save stopped at its deadline or a damaged chunk only costs the older history.
 /// Samples keep their monotonic timestamps, which stay valid because the update handshake guarantees the same
@@ -173,18 +174,29 @@ public static class RestartHistory
         int compressionBufferBytes)
     {
         var chunks = 0;
+        var saved = samples.Count;
+        for (; saved > 0 && clock.SecondsSince(start) < StopChunksAfterSeconds;
+             saved = Math.Max(0, saved - ChunkSamples))
+        {
+            var first = Math.Max(0, saved - ChunkSamples);
+            var last = saved;
+            if (!TryWriteSampleChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last),
+                    maxBytes, keepNewestThatFit, compressionBufferBytes)) break;
+            chunks++;
+        }
+
+        if (saved > 0)
+            Trace.TraceWarning("WinMon history save left out the oldest {0} of {1} samples.", saved, samples.Count);
+
+        // Investigation data is optional and several times larger, so it only gets the time and space samples leave.
         using var json = new JsonSegments();
         for (var end = samples.Count;
-             end > 0 && clock.SecondsSince(start) < StopChunksAfterSeconds;
+             investigation is not null && end > saved && clock.SecondsSince(start) < StopChunksAfterSeconds;
              end -= ChunkSamples)
         {
             var first = Math.Max(0, end - ChunkSamples);
             var last = end;
-            if (!TryWriteSampleChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last),
-                    maxBytes, keepNewestThatFit, compressionBufferBytes)) break;
-            chunks++;
-            if (investigation is not null && clock.SecondsSince(start) < StopChunksAfterSeconds &&
-                TryWriteSampleChunk(stream, buffer, InvestigationChunk,
+            if (TryWriteSampleChunk(stream, buffer, InvestigationChunk,
                     writer => WriteInvestigation(writer, samples, first, last, investigation, json), maxBytes,
                     keepNewestThatFit, InvestigationBufferBytes))
                 chunks++;

@@ -1,5 +1,24 @@
 # WinMon performance history
 
+## History saves keep every sample (December 22, 2026)
+
+A 30-minute host recording showed minute history saves reaching the 1.2-second cut-off in `RestartHistory`. Sample and investigation chunks alternated, so the cut-off dropped the older samples as well: a file saved after 1 h 42 min held 24 minutes. All sample chunks are now written first, and investigation chunks use the time that is left.
+
+Release probe on a host's `history.bin` (840 samples with investigation data, repeated to fill 3,600), two alternating runs of each build, saves 2–6 of each run:
+
+| Measure | Before | After | No deadline (rejected) |
+| --- | ---: | ---: | ---: |
+| Samples saved of 3,600 | 960–1,140 | 3,600 | 3,600 |
+| Samples saved with investigation data | 960–1,140 | 360–900 | 1,260 |
+| Save time | 1,226–1,295 ms | 1,233–1,368 ms | 1,648–2,872 ms |
+| CPU per save | 1,172–1,703 ms | 1,078–1,875 ms | 1,641–2,172 ms |
+| Allocated per save, median | 11.5 MiB | 16.0 MiB | 20.4 MiB |
+
+- The cost is less investigation detail (services, connections and per-app usage) after a restart on a machine this busy.
+- Allocation rises because all 60 sample chunks are now written.
+- Without a deadline the file reached its 64 MiB limit, and the save outlasted the 1.5-second wait on exit. A restore has its own 1.5-second limit and read back only 600–900 of the 1,260 samples' investigation data.
+- The UI benchmark was not run. Only the background file writer changed.
+
 ## Freeze detection (December 22, 2026)
 
 Each live sample now asks Windows whether each visible app window is hung. The window scan and `CaptureRules.Observe` were timed directly before (`9b0e502f`) and after, on the same desktop. Five alternating runs of each, every run the median of eight batches (1,000 scans or 2,000 samples of 850 processes). The table gives the median run:

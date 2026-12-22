@@ -102,7 +102,7 @@ Writing must not make the update feel stuck. One **1.5 s** deadline covers the w
 
 Writes, the flush and the move run on the thread pool with a cancellation token set to the deadline. `OnClosing` waits for the save with a `WaitAsync(deadline)`. If a single write blocks past the deadline, for example on a stalled disk, the update goes ahead and the temporary file is deleted when that write returns. If the process exits first, the file is never moved into place: stale-transaction cleanup removes the directory, and the reader only accepts the final name.
 
-Stopping early drops the oldest history and keeps the newest, which matters most. A file with fewer chunks is complete and valid; it looks like a shorter retention.
+All sample chunks are written before the optional investigation chunks, so stopping early costs investigation detail first. After that it drops the oldest history and keeps the newest, which matters most. A file with fewer chunks is complete and valid; it looks like a shorter retention.
 
 ### Restore
 

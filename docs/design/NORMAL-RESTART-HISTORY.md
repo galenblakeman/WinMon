@@ -21,3 +21,7 @@ The normal file reuses the update codec, but does not carry its Usage ledger. Th
 A later bug hunt found that an update restart after a shifted session dropped the offset, so new live samples were drawn before the restored history; the update read now recovers it. Unfinished temporary files left when a session-end save outlived its wait are removed on the next start.
 
 The normal-exit writer reserves room for its trailer and saves the most recent complete sample chunks that fit within 64 MiB. It skips optional investigation chunks that exceed the remaining space. If no sample chunk fits, it preserves the previous file. The update writer retains its strict size-limit behavior.
+
+The desktop now also saves this file once a minute. A host log on December 22, 2026 showed those saves reaching the 1.2 second chunk cut-off, which left 24 minutes of an hour in the file while reporting success. Every writer now puts all sample chunks before the optional investigation chunks, so the time and size limits cost investigation detail before samples. Readers accept either order. A save that still leaves out samples logs a warning with the count.
+
+Removing the deadline from desktop saves was tried and rejected. It kept a little more investigation detail, but used about 1.6 times the CPU every minute and outlasted the 1.5 second wait on exit. See the [performance history](../PERFORMANCE-HISTORY.md).
