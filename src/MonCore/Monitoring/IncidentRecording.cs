@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
@@ -33,6 +34,15 @@ public sealed record IncidentRecording(
     CaptureMetric Metric,
     int SelectedIndex)
 {
+    private static readonly JsonSerializerOptions LoadJson = CreateLoadJson();
+
+    private static JsonSerializerOptions CreateLoadJson()
+    {
+        var options = new JsonSerializerOptions(InvestigationHistory.Json);
+        options.Converters.Add(new BoundedArrayJsonConverter<IncidentObservation>(7200));
+        return options;
+    }
+
     public const long MaximumBytes = 64L * 1024 * 1024;
     public const long MaximumDecodedBytes = 256L * 1024 * 1024;
     public const int CurrentVersion = 3;
@@ -63,7 +73,7 @@ public sealed record IncidentRecording(
     {
         cancellationToken.ThrowIfCancellationRequested();
         var recording = GzipJson.Load<IncidentRecording>(path, "incident", MaximumBytes, MaximumDecodedBytes,
-            InvestigationHistory.Json, cancellationToken);
+            LoadJson, cancellationToken);
         // Version 1 has no event coverage, even if an unrelated extra JSON property uses that name.
         if (recording.Version == 1) recording = recording with { WindowsEvents = IncidentEventResult.Unknown };
         recording.Validate(cancellationToken);

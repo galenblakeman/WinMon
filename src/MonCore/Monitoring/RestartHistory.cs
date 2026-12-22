@@ -66,6 +66,14 @@ public static class RestartHistory
     private const int FrameLength = 9;
     private static readonly byte[] HeaderMagic = [.. "WMRH"u8];
     private static readonly byte[] TrailerMagic = [.. "WMRT"u8];
+    private static readonly JsonSerializerOptions BoundedInvestigationJson = CreateBoundedInvestigationJson();
+
+    private static JsonSerializerOptions CreateBoundedInvestigationJson()
+    {
+        var options = new JsonSerializerOptions(InvestigationHistory.Json);
+        options.Converters.Add(new BoundedArrayJsonConverter<InvestigationHistory.Frame?>(ChunkSamples));
+        return options;
+    }
 
     /// <summary>
     /// Write history newest first until <see cref="StopChunksAfterSeconds"/>, then move the file into place only
@@ -600,13 +608,13 @@ public static class RestartHistory
         return true;
     }
 
-    private static InvestigationHistory.Frame?[] ReadInvestigation(BinaryReader reader)
+    internal static InvestigationHistory.Frame?[] ReadInvestigation(BinaryReader reader)
     {
         var jsonLength = reader.ReadInt32();
         if (jsonLength is < 0 or > 64 * 1024 * 1024)
             throw new InvalidDataException("Investigation chunk exceeds the size limit.");
         var decoded = JsonSerializer.Deserialize<InvestigationHistory.Frame?[]>(reader.ReadBytes(jsonLength),
-            InvestigationHistory.Json);
+            BoundedInvestigationJson);
         if (decoded is null || decoded.Length > ChunkSamples ||
             decoded.OfType<InvestigationHistory.Frame>().Any(frame => !InvestigationHistory.Valid(frame)))
             throw new InvalidDataException("Invalid investigation observations.");

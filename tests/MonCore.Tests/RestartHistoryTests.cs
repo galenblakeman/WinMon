@@ -255,6 +255,22 @@ public sealed class RestartHistoryTests
     }
 
     [Test]
+    public void ReadInvestigation_RejectsMoreThanOneChunkOfFrames()
+    {
+        var json = System.Text.Encoding.UTF8.GetBytes($"[{string.Join(',', Enumerable.Repeat("null", RestartHistory.ChunkSamples + 1))}]");
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
+        {
+            writer.Write(json.Length);
+            writer.Write(json);
+        }
+        stream.Position = 0;
+        using var reader = new BinaryReader(stream);
+
+        Assert.That(() => RestartHistory.ReadInvestigation(reader), Throws.TypeOf<System.Text.Json.JsonException>());
+    }
+
+    [Test]
     public void Read_ADamagedChunkKeepsOnlyTheNewerHistory()
     {
         var samples = Samples(RestartHistory.ChunkSamples * 5);

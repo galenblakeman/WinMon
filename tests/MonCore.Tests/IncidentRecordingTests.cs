@@ -399,6 +399,15 @@ public sealed class IncidentRecordingTests
     }
 
     [Test]
+    public void Load_RejectsTooManyObservationsDuringDeserialization()
+    {
+        WriteJson($$"""{"Version":3,"Frequency":10000000,"Observations":[{{string.Join(',', Enumerable.Repeat("null", 7201))}}],"Metric":0,"SelectedIndex":0}""");
+
+        Assert.That(() => IncidentRecording.Load(FilePath),
+            Throws.TypeOf<InvalidDataException>().With.InnerException.InstanceOf<JsonException>());
+    }
+
+    [Test]
     public void Save_InvalidRecordingPreservesExistingFileAndLeavesNoTemporary()
     {
         var source = Recording();
