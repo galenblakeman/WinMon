@@ -90,4 +90,15 @@ public sealed class AiDetailedHistoryTests
             Assert.That(request?.End, Is.EqualTo("2026-12-22T14:19:09.0000000+00:00"));
         });
     }
+
+    [Test]
+    public void AmbiguousLocalBoundsRequireAnExplicitOffset()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Central Standard Time");
+        var request = new AiSkillRequest(AiDataSources.DetailedHistory,
+            Start: "2026-11-01T01:30:00", End: "2026-11-01T01:30:01");
+
+        Assert.That(AiQuestionRange.ResolveModelRequest(request, "Use that exact second.",
+            new DateTimeOffset(2026, 11, 1, 8, 0, 0, TimeSpan.Zero), zone), Is.Null);
+    }
 }

@@ -496,7 +496,9 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
 
     private static bool ValidRangeTime(string? value, AiDataSources sources) =>
         sources == AiDataSources.DetailedHistory
-            ? DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out _) ||
+            ? value is not null && Regex.IsMatch(value, @"(?:Z|[+-]\d{2}:?\d{2})$",
+                  RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) &&
+              DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out _) ||
               AiHistorySkill.TryReadTime(value, out _, out _, out _)
             : AiHistorySkill.TryReadTime(value, out _, out _, out _);
 
