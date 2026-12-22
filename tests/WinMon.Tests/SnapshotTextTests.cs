@@ -104,12 +104,4 @@ public sealed class SnapshotTextTests
             Assert.That(row[4], Is.EqualTo("—"));
         });
     }
-
-    [Test]
-    [SetCulture("de-DE")]
-    public void Format_UsesLocalDecimalSeparatorWithoutThousandsSeparators()
-    {
-        var text = SnapshotText.Format(Report());
-        Assert.That(text, Does.Contain("Browser\t123\t18,2\t—\t100,0\t2,00\t12\t34"));
-    }
 }

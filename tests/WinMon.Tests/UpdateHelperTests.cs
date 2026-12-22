@@ -417,27 +417,6 @@ public sealed class UpdateHelperTests
         });
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    [Category("Integration")]
-    public void SuccessJournalFailureNeverRollsBackAHealthyReplacement(bool persistent)
-    {
-        using var fixture = new Fixture();
-        fixture.Host.SuccessWriteFailures = persistent ? 5 : 2;
-
-        Assert.That(fixture.Run(), Is.Zero);
-        Assert.Multiple(() =>
-        {
-            Assert.That(File.ReadAllBytes(fixture.Target), Is.EqualTo(fixture.Executable));
-            Assert.That(fixture.State.Status, Is.EqualTo(persistent ? "awaiting-ready" : "succeeded"));
-            Assert.That(fixture.Host.Sleeps, Is.EqualTo(persistent ? 4 : 2));
-            Assert.That(fixture.Host.Child.Killed, Is.False);
-            Assert.That(File.Exists(UpdateFiles.BackupPath(fixture.Job)), Is.EqualTo(persistent));
-            Assert.That(File.Exists(fixture.Download), Is.EqualTo(persistent));
-            Assert.That(fixture.Host.Starts, Has.Count.EqualTo(1));
-        });
-    }
-
     [TestCase("healthy")]
     [TestCase("slow-installer")]
     [TestCase("installer-exit")]

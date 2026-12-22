@@ -1239,52 +1239,6 @@ public sealed class SettingsLayoutTests
     }
 
     [Test]
-    public async Task ProcessNetworkMonitoring_EnableFailureDoesNotAcceptOrPersistThePreference()
-    {
-        var calls = 0;
-        var window = new SettingsWindow(new MonitorPreferences(), () => [],
-            changeNetworkMonitoring: (enabled, _) =>
-            {
-                calls++;
-                return Task.FromResult(new NetworkMonitoringChangeResult(false,
-                    NetworkMonitoringState.SetupUnavailable));
-            });
-        try
-        {
-            window.ProcessNetworkMonitoringCheckBox.IsChecked = true;
-
-            await window.SaveAsync();
-
-            Assert.That(window.Section, Is.EqualTo(SettingsSection.ProcessTraffic));
-            if (!NetworkSetupBroker.Supported)
-            {
-                Assert.Multiple(() =>
-                {
-                    Assert.That(calls, Is.Zero);
-                    Assert.That(window.Result, Is.Null);
-                    Assert.That(window.ProcessNetworkMonitoringCheckBox.IsEnabled, Is.False);
-                    Assert.That(window.ProcessNetworkMonitoringStatus.Text,
-                        Is.EqualTo(Strings.NetworkProcessMonitoringStoreUnavailable));
-                });
-                return;
-            }
-
-            Assert.Multiple(() =>
-            {
-                Assert.That(calls, Is.EqualTo(1));
-                Assert.That(window.Result, Is.Null);
-                Assert.That(window.ProcessNetworkMonitoringCheckBox.IsChecked, Is.False);
-                Assert.That(window.ProcessNetworkMonitoringStatus.Text,
-                    Is.EqualTo(Strings.NetworkProcessMonitoringSetupUnavailable));
-            });
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [Test]
     public void ProcessNetworkMonitoring_TogglingThenCancellingDoesNotInvokeSetup()
     {
         var calls = 0;
@@ -1355,41 +1309,6 @@ public sealed class SettingsLayoutTests
         }
         finally
         {
-            window.Close();
-        }
-    }
-
-    [Test]
-    public async Task ProcessNetworkMonitoring_BusySaveDisablesAndRestoresNavigation()
-    {
-        var change = new TaskCompletionSource<NetworkMonitoringChangeResult>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var window = new SettingsWindow(new MonitorPreferences(), () => [],
-            changeNetworkMonitoring: (_, _) => change.Task);
-        try
-        {
-            if (!NetworkSetupBroker.Supported)
-            {
-                Assert.That(window.Navigation.IsEnabled, Is.True);
-                Assert.That(window.ProcessNetworkMonitoringCheckBox.IsEnabled, Is.False);
-                return;
-            }
-
-            window.ProcessNetworkMonitoringCheckBox.IsChecked = true;
-            var saving = window.SaveAsync();
-            await Task.Yield();
-
-            Assert.Multiple(() => { Assert.That(window.Navigation.IsEnabled, Is.False); });
-
-            change.SetResult(new NetworkMonitoringChangeResult(false, NetworkMonitoringState.Failed));
-            await saving;
-
-            Assert.That(window.Navigation.IsEnabled, Is.True);
-        }
-        finally
-        {
-            if (!change.Task.IsCompleted)
-                change.TrySetCanceled();
             window.Close();
         }
     }

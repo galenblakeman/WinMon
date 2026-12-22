@@ -592,6 +592,7 @@ public sealed partial class SettingsSaveCharacterizationTests
     [TestCase("throw")]
     [TestCase("cancel")]
     [TestCase("missing")]
+    [TestCase("setup-unavailable")]
     public void RejectedNetworkChangesDoNotPublishSettingsAndRestoreControls(string outcome)
     {
         var calls = 0;
@@ -600,8 +601,12 @@ public sealed partial class SettingsSaveCharacterizationTests
             calls++;
             if (outcome == "throw") throw new InvalidOperationException("owned setup failure");
             if (outcome == "cancel") throw new OperationCanceledException("owned unrelated cancellation");
-            return Task.FromResult(new NetworkMonitoringChangeResult(outcome == "unhealthy",
-                outcome == "unhealthy" ? NetworkMonitoringState.Unavailable : NetworkMonitoringState.Failed));
+            return Task.FromResult(new NetworkMonitoringChangeResult(outcome == "unhealthy", outcome switch
+            {
+                "unhealthy" => NetworkMonitoringState.Unavailable,
+                "setup-unavailable" => NetworkMonitoringState.SetupUnavailable,
+                _ => NetworkMonitoringState.Failed
+            }));
         };
         var window = Window(change: outcome == "missing" ? null : change);
         Assert.That(RunDialog(window, async () =>
@@ -620,7 +625,7 @@ public sealed partial class SettingsSaveCharacterizationTests
                 Assert.That(window.ProcessNetworkMonitoringCheckBox.IsChecked, Is.EqualTo(outcome == "missing"));
                 Assert.That(window.ProcessNetworkMonitoringStatus.Text, Is.EqualTo(outcome switch
                 {
-                    "missing" => Strings.NetworkProcessMonitoringSetupUnavailable,
+                    "missing" or "setup-unavailable" => Strings.NetworkProcessMonitoringSetupUnavailable,
                     "unhealthy" => Strings.NetworkProcessMonitoringUnavailable,
                     _ => Strings.NetworkProcessMonitoringFailed
                 }));
@@ -745,6 +750,7 @@ public sealed partial class SettingsSaveCharacterizationTests
                 Assert.That(window.Section, Is.EqualTo(SettingsSection.ProcessTraffic));
                 Assert.That(window.ProcessNetworkMonitoringStatus.Text, Is.EqualTo(Strings.NetworkProcessMonitoringStoreUnavailable));
                 Assert.That(window.SaveButton.IsEnabled, Is.True);
+                Assert.That(window.Navigation.IsEnabled, Is.True);
             });
         }), Is.False);
     }
