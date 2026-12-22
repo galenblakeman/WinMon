@@ -74,8 +74,9 @@ If the spike is still on the main chart, [click it to inspect that moment](examp
 1. In the signed desktop installation, open **Preferences → Background collection**, enable **Collect resource trends when WinMon is closed**, and save. Approve administrator setup when prompted.
 2. Close WinMon and leave the computer awake while the activity you want to observe runs. Reopen WinMon afterward.
 3. Open **History → Longer trends**, choose **This computer** as the history source, and select a recorded minute to inspect resource readings and coverage. Recent charts also recover missing service readings from up to the last hour, bounded by your history retention.
+4. If the network service is installed, ask Ask AI **“Which apps used the most network while WinMon was closed?”** The answer ranks hourly per-app traffic from the last seven days, with incomplete hours marked.
 
-These readings can show when the computer was busy, but contain no process attribution. To identify an app, keep the desktop running and [record an automatic incident](#record-the-next-spike). [Setup, clearing and limits](../APP.md#background-collection).
+Resource trends show when the computer was busy but not which app was responsible; only network traffic is recorded per app. To identify an app behind a CPU, memory or disk spike, keep the desktop running and [record an automatic incident](#record-the-next-spike). [Setup, clearing and limits](../APP.md#background-collection).
 
 ## Record the next spike
 

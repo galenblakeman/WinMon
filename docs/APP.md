@@ -379,7 +379,7 @@ WinMon records each exactly matched app's CPU time and process I/O during its fi
 
 ### Read longer trends
 
-Open **History → Longer trends** and choose **Last 24 hours** or **Last 7 days**. The line shows observed one-minute averages. Peak marks show the highest recorded reading when a brief spike would otherwise blend into the average. Select a minute with the mouse, arrow keys, or Earlier/Later buttons to see its values, peak time and coverage. Network shows separate download and upload peaks. Click a peak mark to open details for that direction, or select a minute to use its higher peak. The chart stays frozen until you click **Refresh**.
+Open **History → Longer trends** and choose **Last 24 hours** or **Last 7 days**. WinMon remembers the range across restarts. The line shows observed one-minute averages. Peak marks show the highest recorded reading when a brief spike would otherwise blend into the average. Select a minute with the mouse, arrow keys, or Earlier/Later buttons to see its values, peak time and coverage. Network shows separate download and upload peaks. Click a peak mark to open details for that direction, or select a minute to use its higher peak. The chart stays frozen until you click **Refresh**.
 
 To investigate lag, enable **Record network latency** under **Preferences → Monitored devices → Network** and enter up to three hostnames or IP addresses. WinMon rotates through the targets, scheduling at most one ICMP echo every five seconds overall. Each echo has a one-second reply deadline. Probes use Windows routing, while the traffic chart uses the selected adapter.
 

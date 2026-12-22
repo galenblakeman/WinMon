@@ -11,8 +11,9 @@ Choose the product you use. Each has a separate installer and update path.
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
-## In version 6.4.5
+## In version 6.4.6
 
+- [Find which apps used the network while WinMon was closed](example/README.md#review-activity-while-winmon-was-closed).
 - [Set up Ask AI](APP.md#ask-ai) and [chart retained readings](example/README.md#chart-recorded-readings-with-ask-ai).
 - [Record and analyze an incident in Ask AI](example/README.md#record-and-compare-incidents-with-ask-ai).
 - [Keep a process, app, or service visible in Pop-out Monitor](APP.md#watch-one-target-in-pop-out-monitor).

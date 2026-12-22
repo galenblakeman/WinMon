@@ -4,7 +4,7 @@
 
 Task Manager shows you what’s happening *now*. WinMon also shows you what *happened*: the spike ten minutes ago, the stutter during last night’s game, the fan that kicked in while you were away. Rewind to any moment and see which apps were responsible. Or just ask.
 
-[**Download WinMon 6.4.5**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.5) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
+[**Download WinMon 6.4.6**](https://github.com/galenblakeman/WinMon/releases/tag/v6.4.6) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
 
 **Free and open source · Windows 10 and 11 (x64) · Signed installer or portable ZIP · Nothing else to install**
 
@@ -62,8 +62,10 @@ Stress-test your CPU and GPU, and benchmark memory, disk and internet speed from
 
 [Privacy policy](docs/PRIVACY.md)
 
-## New in 6.4.5
+## New in 6.4.6
 
+- **See which apps used the network while WinMon was closed:** background collection records hourly traffic per app for seven days. Ask AI or the MCP tool `get_background_app_traffic` can rank it.
+- **Faster to the details:** double click a row to open its properties, and pop out a monitor from Connections and Startup Apps.
 - **Ask AI investigates for you:** it charts up to a week of history, finds and compares saved incidents, and records new ones on request.
 - **Choose any model:** local runners or OpenAI and Claude, with a preview before anything is sent.
 - **Pop-out Monitor:** watch one app or service in its own window that stays on top.
