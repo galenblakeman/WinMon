@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using NUnit.Framework;
 using WinMon.Preferences;
+using WinMon.Updates;
 using Win32Exception = System.ComponentModel.Win32Exception;
 using System.IO;
 
@@ -216,7 +217,13 @@ public sealed class AppStartupCharacterizationTests
             // Elevated helpers ignore the test folder to avoid writing to a user-controlled path.
             // The rejected update folder is the error that used to land in the user's log.
             if (command == "update" && !LogDirectories.IsElevated)
-                Assert.That(File.ReadAllText(Path.Combine(logs, "winmon.log")), Does.Contain("WinMon updater"));
+            {
+                var log = File.ReadAllText(Path.Combine(logs, "winmon.log"));
+                if (UpdatePolicy.GitHubUpdatesEnabled)
+                    Assert.That(log, Does.Contain("WinMon updater"));
+                else
+                    Assert.That(log, Does.Not.Contain("WinMon updater"));
+            }
         }
         finally
         {
