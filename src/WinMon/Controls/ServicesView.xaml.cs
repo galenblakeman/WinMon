@@ -165,11 +165,7 @@ public partial class ServicesView
     {
         InitializeComponent();
         ActionsDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
-        foreach (var header in new[] { CpuHeader, MemoryHeader, IoHeader })
-        {
-            header.MouseEnter += (_, _) => header.TextDecorations = TextDecorations.Underline;
-            header.MouseLeave += (_, _) => header.TextDecorations = null;
-        }
+        foreach (var header in new[] { CpuHeader, MemoryHeader, IoHeader }) RankHeader.UnderlineOnHover(header);
 
         Rows.ItemsSource = _rows;
         Rows.ContextMenu = new ContextMenu();
@@ -304,14 +300,8 @@ public partial class ServicesView
         for (var i = 0; i < headers.Length; i++)
         {
             var (header, label) = headers[i];
-            var active = Sort.SelectedIndex == i;
-            header.Text = active ? label + " ▾" : label;
-            header.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+            RankHeader.Mark(header, label, Sort.SelectedIndex == i);
             header.ToolTip = $"{Strings.ServiceSort} {label}";
-            // Each new resource reference is resolved again, so set one only when the heading changes state.
-            if (header.Tag is bool shown && shown == active) continue;
-            header.Tag = active;
-            header.SetResourceReference(TextBlock.ForegroundProperty, active ? "Text" : "Muted");
         }
     }
 

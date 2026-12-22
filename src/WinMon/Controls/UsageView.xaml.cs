@@ -165,10 +165,7 @@ public partial class UsageView
         IsVisibleChanged += (_, _) => UpdateArchiveDateHost();
         ActionsDrawer.CollapsedChanged += hidden => ActionsHiddenChanged?.Invoke(hidden);
         foreach (var header in new[] { CpuHeader, IoHeader, GpuHeader, ProcessesHeader, LastActiveHeader })
-        {
-            header.MouseEnter += (_, _) => header.TextDecorations = TextDecorations.Underline;
-            header.MouseLeave += (_, _) => header.TextDecorations = null;
-        }
+            RankHeader.UnderlineOnHover(header);
 
         Rows.ItemsSource = _rows;
         Rows.ContextMenu = new ContextMenu();
@@ -303,13 +300,8 @@ public partial class UsageView
         for (var i = 0; i < headers.Length; i++)
         {
             var (header, label, help) = headers[i];
-            var active = Sort.SelectedIndex == i;
-            header.Text = active ? label + " ▾" : label;
-            header.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+            RankHeader.Mark(header, label, Sort.SelectedIndex == i);
             header.ToolTip = help;
-            if (header.Tag is bool shown && shown == active) continue;
-            header.Tag = active;
-            header.SetResourceReference(TextBlock.ForegroundProperty, active ? "Text" : "Muted");
         }
     }
 

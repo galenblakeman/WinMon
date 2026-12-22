@@ -149,8 +149,7 @@ public partial class ProcessesView
         foreach (var (header, sort, _) in SortHeaders)
         {
             header.Cursor = Cursors.Hand;
-            header.MouseEnter += (_, _) => header.TextDecorations = TextDecorations.Underline;
-            header.MouseLeave += (_, _) => header.TextDecorations = null;
+            RankHeader.UnderlineOnHover(header);
             header.MouseLeftButtonUp += (_, e) =>
             {
                 ProcessSortSelector.SelectedIndex = (int)sort;
@@ -651,16 +650,7 @@ public partial class ProcessesView
 
     private void UpdateSortHeaders()
     {
-        foreach (var (header, sort, name) in SortHeaders)
-        {
-            var active = sort == _settings.Sort;
-            header.Text = active ? $"{name} ▾" : name;
-            header.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
-            // Each new resource reference is resolved again, so set one only when the heading changes state.
-            if (header.Tag is bool shown && shown == active) continue;
-            header.Tag = active;
-            header.SetResourceReference(TextBlock.ForegroundProperty, active ? "Text" : "Muted");
-        }
+        foreach (var (header, sort, name) in SortHeaders) RankHeader.Mark(header, name, sort == _settings.Sort);
     }
 
     private void UpdateSortHeaderToolTips()
