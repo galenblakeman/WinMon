@@ -29,7 +29,7 @@ internal sealed partial class DiagnosticTools
         if (detail.Status != LifetimeQueryStatus.Ok)
             return Responses.Result(Responses.Envelope(owner, frame, null, QueryStatus(detail.Status)));
         var process = detail.Process!;
-        if (!await _signatureSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        if (!await _signatureSlot.WaitAsync(SlotWait, cancellationToken)) return Busy();
         var worker = Task.Run(() =>
         {
             try

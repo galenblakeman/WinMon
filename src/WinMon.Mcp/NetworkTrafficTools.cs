@@ -62,7 +62,7 @@ internal sealed partial class DiagnosticTools
     {
         if (hours is < 1 or > 168 || sort is not ("received" or "sent") || limit is < 1 or > 200) return Invalid();
         using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         try
         {
             var read = await BackgroundAppTraffic.ReadAsync(hours, owner.UtcNow, cancellationToken,

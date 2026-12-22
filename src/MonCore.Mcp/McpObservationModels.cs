@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using MonCore.Headless;
 using MonCore.Monitoring;
 
@@ -16,7 +17,12 @@ public sealed record DiagnosticResponse(
     string? CollectionError,
     object? Data,
     bool Truncated = false,
-    int ReturnedCount = 0);
+    int ReturnedCount = 0)
+{
+    /// <summary>Present only when the same request is worth repeating after this delay.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? RetryAfterSeconds { get; init; }
+}
 
 public sealed record ProcessIdentity(int Pid, string StartToken, string Domain)
 {

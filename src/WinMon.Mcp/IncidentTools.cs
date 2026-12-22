@@ -126,7 +126,7 @@ internal sealed partial class DiagnosticTools
     private async Task<CallToolResult> RunIncidentRead(Func<CancellationToken, CallToolResult> read,
         CancellationToken token)
     {
-        if (!await _incidentSlot.WaitAsync(0, token)) return Historical("busy");
+        if (!await _incidentSlot.WaitAsync(SlotWait, token)) return Busy();
         var worker = Task.Run(() =>
         {
             try

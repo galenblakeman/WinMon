@@ -16,7 +16,7 @@ internal sealed partial class DiagnosticTools
     public async Task<CallToolResult> GetStartupApps(int limit = 50, CancellationToken cancellationToken = default)
     {
         if (limit is < 1 or > 100) return Invalid();
-        if (!await _startupSlot.WaitAsync(0, cancellationToken)) return Historical("busy");
+        if (!await _startupSlot.WaitAsync(SlotWait, cancellationToken)) return Busy();
         var worker = Task.Run(() =>
         {
             try

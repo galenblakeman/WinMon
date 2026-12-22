@@ -19,7 +19,7 @@ internal sealed partial class DiagnosticTools
             start.UtcTicks % TimeSpan.TicksPerMinute != 0 || end.UtcTicks % TimeSpan.TicksPerMinute != 0 ||
             end > owner.UtcNow || filePath is not null && !IsLocalDiagnosticPath(filePath)) return Invalid();
         using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
         var buckets = archive.Buckets.Where(bucket => bucket.StartUtc >= start && bucket.StartUtc < end &&
             bucket.NetworkProbes is { Length: > 0 }).ToArray();

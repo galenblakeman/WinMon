@@ -24,7 +24,7 @@ internal sealed partial class DiagnosticTools
             return Invalid();
         if (!await _samplingSlots.WaitAsync(0, cancellationToken))
             return Responses.Result(new DiagnosticResponse(1, owner.UtcNow, "busy", "unavailable", 0, true, 0, "busy",
-                null));
+                null) { RetryAfterSeconds = BusyRetrySeconds });
         try
         {
             await using var request = await owner.AcquireAsync(cancellationToken);

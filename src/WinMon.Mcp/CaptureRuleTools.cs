@@ -16,7 +16,7 @@ internal sealed partial class DiagnosticTools
     public async Task<CallToolResult> GetCaptureRules(CancellationToken cancellationToken = default)
     {
         using var slotLease = await TryEnterAsync(_captureRulesSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         try
         {
             var path = Path.Combine(diagnosisDataDirectory ??

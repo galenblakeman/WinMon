@@ -15,6 +15,9 @@ internal sealed record HardwareResponse(
     bool Truncated,
     HardwareInventorySnapshot? Data)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? RetryAfterSeconds { get; init; }
+
     internal static HardwareResponse From(HardwareInventorySnapshot inventory, bool includeIdentifiers)
     {
         var data = HardwareProjection.Safe(inventory with { IdentifiersIncluded = includeIdentifiers },

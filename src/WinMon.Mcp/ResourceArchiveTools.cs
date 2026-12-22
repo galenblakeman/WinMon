@@ -17,7 +17,7 @@ internal sealed partial class DiagnosticTools
     {
         if (filePath is not null && !IsLocalDiagnosticPath(filePath)) return Invalid();
         using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         try
         {
             var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);
@@ -67,7 +67,7 @@ internal sealed partial class DiagnosticTools
         if (!ValidTrendSummaryRequest(metrics, start, end, hours, filePath)) return Invalid();
 
         using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         try
         {
             var archive = await ReadTrendArchivesAsync(filePath, cancellationToken);

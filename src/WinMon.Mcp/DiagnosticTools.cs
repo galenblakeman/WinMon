@@ -160,8 +160,9 @@ internal sealed partial class DiagnosticTools(
         CancellationToken cancellationToken = default)
     {
         if (includeIdentifiers && !_approveSensitive("get_hardware_info (identifiers)")) return ApprovalRequired();
-        if (!await _hardwareSlot.WaitAsync(0, cancellationToken))
-            return Responses.HardwareResult(new HardwareResponse(1, owner.UtcNow, "busy", false, null));
+        if (!await _hardwareSlot.WaitAsync(SlotWait, cancellationToken))
+            return Responses.HardwareResult(new HardwareResponse(1, owner.UtcNow, "busy", false, null)
+                { RetryAfterSeconds = BusyRetrySeconds });
 
         var worker = _hardwareProvider.ReadAsync(new HardwareInventoryRequest(includeIdentifiers), cancellationToken);
         _ = worker.ContinueWith(completed =>

@@ -31,8 +31,8 @@ internal sealed partial class DiagnosticTools
                 out var selected))
             return Invalid();
         if (!_approveSensitive("record_incident")) return ApprovalRequired();
-        using var slotLease = await TryEnterAsync(_incidentCaptureSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        using var slotLease = await TryEnterAsync(_incidentCaptureSlot, cancellationToken, TimeSpan.Zero);
+        if (slotLease is null) return Busy(30); // A recording can hold the slot for up to an hour.
         try
         {
             var directory = Path.GetDirectoryName(filePath)!;

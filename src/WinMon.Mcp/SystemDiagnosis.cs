@@ -35,7 +35,7 @@ internal sealed partial class DiagnosticTools
             return Invalid();
 
         using var slotLease = await TryEnterAsync(_diagnosisSlot, cancellationToken);
-        if (slotLease is null) return Historical("busy");
+        if (slotLease is null) return Busy();
         if (incidentPath is not null)
             return await DiagnoseIncidentFileAsync(symptom, incidentPath, incidentUtc?.ToUniversalTime(),
                 application,
