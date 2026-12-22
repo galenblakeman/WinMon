@@ -16,6 +16,7 @@ public sealed class AiCurrentReadingsTests
     [TestCase("What is my current system-wide CPU utilization?", true)]
     [TestCase("What is Worker.exe using right now?", false)]
     [TestCase("What happened at the same time as that peak?", false)]
+    [TestCase("Compare current CPU with the historical peak.", false)]
     public void ExplicitCurrentSystemScopeOverridesInheritedProcessOrHistoryScope(string question, bool expected) =>
         Assert.That(AiDataIntent.IsExplicitCurrentSystemRequest(question), Is.EqualTo(expected));
 

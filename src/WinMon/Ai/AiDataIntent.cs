@@ -7,7 +7,12 @@ internal static partial class AiDataIntent
 {
     internal static bool IsExplicitCurrentSystemRequest(string question) =>
         CurrentTime().IsMatch(question) && ResourceQuestion().IsMatch(question) &&
-        !Regex.IsMatch(question, @"\b(?:app(?:lication)?s?|process(?:es)?|programs?)\b", RegexOptions.IgnoreCase);
+        !Regex.IsMatch(question, @"\b(?:app(?:lication)?s?|process(?:es)?|programs?)\b", RegexOptions.IgnoreCase) &&
+        !ExplicitHistoricalScope().IsMatch(question);
+
+    [GeneratedRegex(@"\b(?:histor(?:y|ical)|peak|spike|previous|earlier|ago|yesterday|last\s+\d+|at\s+that\s+time)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ExplicitHistoricalScope();
 
     private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private const string QuestionConjunction = @"(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+";
