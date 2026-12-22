@@ -321,7 +321,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock x:Name="PendingReply" TextWrapping="Wrap" Margin="8,0,8,8" Visibility="Collapsed" />
+                    <local:AiStreamingReply x:Name="PendingReply" Margin="8,0,8,8" Visibility="Collapsed" />
                 </StackPanel>
             </ScrollViewer>
             <StackPanel Grid.Row="2">

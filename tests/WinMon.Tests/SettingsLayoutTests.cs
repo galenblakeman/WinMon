@@ -101,8 +101,8 @@ public sealed class SettingsLayoutTests
             Assert.That(panel.ChatTokenTotal.Visibility, Is.EqualTo(Visibility.Collapsed));
             Assert.That(hidden[1].UsageHeader, Is.Null);
             Assert.That(hidden[2].UsageStatus, Is.Null);
-            Assert.That(new TextRange(panel.PendingReply.ContentStart, panel.PendingReply.ContentEnd).Text,
-                Is.EqualTo("Streaming…"));
+            var pending = (TextBlock)panel.PendingReply.Children[0];
+            Assert.That(new TextRange(pending.ContentStart, pending.ContentEnd).Text, Is.EqualTo("Streaming…"));
         });
 
         section.ShowTokenUsageCheck.IsChecked = true;

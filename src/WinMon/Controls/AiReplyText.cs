@@ -36,44 +36,53 @@ internal static partial class AiReplyText
         var needsBreak = false;
         while (reader.ReadLine() is { } line)
         {
-            var marker = Fence().Match(line);
-            if (marker.Success && (fence is null ||
-                marker.Value[0] == fence[0] && marker.Length >= fence.Length && line.AsSpan(marker.Length).Trim().IsEmpty))
-            {
-                fence = fence is null ? marker.Value : null;
-                continue;
-            }
-
+            if (IsFence(line, ref fence)) continue;
             if (needsBreak) inlines.Add(new LineBreak());
             needsBreak = true;
-            if (fence is not null)
-            {
-                inlines.Add(new Run(line) { FontFamily = CodeFont });
-                continue;
-            }
-
-            var heading = Heading().Match(line);
-            if (heading.Success)
-            {
-                var title = new Bold { FontSize = block.FontSize + 2 };
-                AppendInline(title.Inlines, line[heading.Length..]);
-                inlines.Add(title);
-                continue;
-            }
-
-            var list = ListMarker().Match(line);
-            if (list.Success)
-            {
-                inlines.Add(new Run(list.Groups["number"].Success
-                    ? list.Groups["number"].Value + "  "
-                    : "•  "));
-                line = line[list.Length..];
-            }
-            AppendInline(inlines, line);
+            AppendLine(inlines, line, fence is not null, block.FontSize);
         }
 
         block.Inlines.Clear();
         block.Inlines.Add(content);
+    }
+
+    /// <summary>True for a line that opens or closes a code block, which isn't shown.</summary>
+    internal static bool IsFence(string line, ref string? fence)
+    {
+        var marker = Fence().Match(line);
+        if (!marker.Success || fence is not null &&
+            (marker.Value[0] != fence[0] || marker.Length < fence.Length || !line.AsSpan(marker.Length).Trim().IsEmpty))
+            return false;
+        fence = fence is null ? marker.Value : null;
+        return true;
+    }
+
+    internal static void AppendLine(InlineCollection inlines, string line, bool code, double fontSize)
+    {
+        if (code)
+        {
+            inlines.Add(new Run(line) { FontFamily = CodeFont });
+            return;
+        }
+
+        var heading = Heading().Match(line);
+        if (heading.Success)
+        {
+            var title = new Bold { FontSize = fontSize + 2 };
+            AppendInline(title.Inlines, line[heading.Length..]);
+            inlines.Add(title);
+            return;
+        }
+
+        var list = ListMarker().Match(line);
+        if (list.Success)
+        {
+            inlines.Add(new Run(list.Groups["number"].Success
+                ? list.Groups["number"].Value + "  "
+                : "•  "));
+            line = line[list.Length..];
+        }
+        AppendInline(inlines, line);
     }
 
     private static void AppendInline(InlineCollection inlines, string text, bool emphasis = true)

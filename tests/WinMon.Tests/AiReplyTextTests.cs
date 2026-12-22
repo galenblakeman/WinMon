@@ -32,4 +32,28 @@ public sealed class AiReplyTextTests
         Assert.That(runs.Single(run => run.Text == "samples").FontFamily.Source, Is.EqualTo("Consolas"));
         Assert.That(runs.Single(run => run.Text == "```literal").FontFamily.Source, Is.EqualTo("Consolas"));
     }
+
+    [Test]
+    public void StreamingKeepsFinishedLinesAndMatchesTheFinishedReply()
+    {
+        const string reply = "## Readings\n\n- **CPU** is _high_\r\n~~~text\n# literal\n~~~\nDone";
+        var pending = new AiStreamingReply();
+        for (var length = 1; length <= reply.Length; length++) pending.Show(reply[..length]);
+
+        var lines = pending.Children.Cast<TextBlock>().ToArray();
+        Assert.That(lines.Select(Text), Is.EqualTo(new[] { "Readings", "", "•  CPU is high", "# literal", "Done" }));
+        Assert.That(((Run)lines[3].Inlines.Single()).FontFamily.Source, Is.EqualTo("Consolas"));
+
+        pending.Show(reply + " now");
+        Assert.That(pending.Children.Cast<TextBlock>().Take(4), Is.EqualTo(lines.Take(4)), "finished lines are kept");
+        Assert.That(Text((TextBlock)pending.Children[4]), Is.EqualTo("Done now"));
+
+        // A chart marker can be taken back out of text that was already shown.
+        pending.Show("Other");
+        Assert.That(pending.Children.Cast<TextBlock>().Select(Text), Is.EqualTo(new[] { "Other" }));
+        pending.Show("");
+        Assert.That(pending.Children, Is.Empty);
+
+        static string Text(TextBlock block) => new TextRange(block.ContentStart, block.ContentEnd).Text;
+    }
 }

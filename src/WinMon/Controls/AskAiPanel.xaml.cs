@@ -94,7 +94,7 @@ public partial class AskAiPanel : UserControl
         if (!string.Equals(_shownPendingReply, state.PendingReply, StringComparison.Ordinal))
         {
             _shownPendingReply = state.PendingReply;
-            AiReplyText.Render(PendingReply, state.PendingReply);
+            PendingReply.Show(state.PendingReply);
             PendingReply.Visibility = state.PendingReply.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
         UpdateStatus(state);

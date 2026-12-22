@@ -1,5 +1,23 @@
 # WinMon performance history
 
+## Streaming Ask AI replies one line at a time (December 22, 2026)
+
+A 30-minute performance recording on a test machine showed WinMon allocating about 36 MiB/s for a minute while Ask AI was in use. Streaming was the first suspect. Each refresh, about nine a second, formatted the whole reply so far into one `TextBlock` and laid it out again, so the cost grew with the reply. `AiStreamingReply` now shows one text block per line and rebuilds only the unfinished last line. The saved reply still renders as one block.
+
+One 10,381-character reply of bullets, bold and code, streamed in 5-character events over about 38 seconds through the real panel and request path. Release build, one run each, whole-process allocation per second:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| At about 1,085 px of reply | 12.3 MiB/s | 1.6 MiB/s |
+| At about 3,400 px | 47.2 MiB/s | 1.6 MiB/s |
+| Near the end, about 5,700 px | 74.2 MiB/s | 1.7–2.1 MiB/s |
+| Whole reply | over 1,550 MiB | 78 MiB |
+| GC pause over the reply | over 310 ms | 17 ms |
+
+The final second of the new run allocates 11 MiB, when the finished reply renders once as a saved message. The transcript height is the same, 5,937 px.
+
+This may not explain the recording. Its rate stayed level for 60 seconds, while streaming climbs from nothing. A check for a layout loop found none: 252 combinations of replies with charts, next steps and evidence, dock widths, and heights around the point where the scrollbar appears had at most two layouts in 120 ms.
+
 ## Long chart traces drawn in strips (December 21, 2026)
 
 A pass over steady-state CPU at 1 Hz found that a chart with a long range costs more to rasterize than sampling costs to collect. WPF's software rasterizer spends time on each scanline in proportion to the trace segments that cross it, so one long busy trace costs far more than the same trace in pieces. `CpuGraph` now draws a solid trace of 256 points or more in clipped strips about 64 DIPs wide, aligned to device pixels, when its total vertical movement exceeds four chart heights. Other traces are still drawn whole.
