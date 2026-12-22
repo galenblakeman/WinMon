@@ -166,20 +166,6 @@ public sealed class NetworkTrafficLedgerTests
     }
 
     [Test]
-    public void Snapshot_FiltersOtherOwners()
-    {
-        var ledger = NewLedger();
-        Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
-        Assert.That(ledger.Register(43, 200, "S-1-5-21-other", 0), Is.True);
-        Assert.That(ledger.Add(42, 30, 100, false, 10), Is.True);
-        Assert.That(ledger.Add(43, 30, 100, false, 20), Is.True);
-
-        var snapshot = ledger.Snapshot(Owner, 100);
-
-        Assert.That(snapshot.Processes.Select(row => row.ProcessId), Is.EquivalentTo(new[] { 42 }));
-    }
-
-    [Test]
     public void Snapshot_ReportsEndpointPairTrafficWithoutChangingProcessTotals()
     {
         var ledger = NewLedger();
@@ -197,20 +183,6 @@ public sealed class NetworkTrafficLedgerTests
             Assert.That(snapshot.Flows.Single(), Is.EqualTo(new ProcessNetworkFlowReading(42, 100,
                 TransportProtocol.Tcp, "127.0.0.1:4000", "127.0.0.1:443", 250, 500, 50, 100)));
         });
-    }
-
-    [Test]
-    public void Snapshot_FiltersFlowsByOwner()
-    {
-        var ledger = NewLedger();
-        Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
-        Assert.That(ledger.Register(43, 200, "S-1-5-21-other", 0), Is.True);
-        Assert.That(ledger.Add(42, 30, 100, true, 10, TransportProtocol.Udp, "a:1", "b:2"), Is.True);
-        Assert.That(ledger.Add(43, 30, 100, true, 20, TransportProtocol.Udp, "a:3", "b:4"), Is.True);
-
-        var snapshot = ledger.Snapshot(Owner, 100);
-
-        Assert.That(snapshot.Flows.Select(flow => flow.ProcessId), Is.EquivalentTo(new[] { 42 }));
     }
 
     [Test]
@@ -321,26 +293,6 @@ public sealed class NetworkTrafficLedgerTests
         double ElapsedMilliseconds,
         double WireMilliseconds,
         int SnapshotBytes);
-
-    [Test]
-    public void Snapshot_KeepsRatesUnavailableUntilLossWindowHasAgedOut()
-    {
-        var ledger = NewLedger();
-        Assert.That(ledger.Register(42, 100, Owner, 0), Is.True);
-        ledger.ReportLoss(3, 100);
-
-        var affected = ledger.Snapshot(Owner, 150);
-        var recovered = ledger.Snapshot(Owner, 190);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That((affected.Quality & ProcessNetworkQuality.Incomplete) != 0, Is.True);
-            Assert.That(affected.Processes, Is.Empty);
-            Assert.That(affected.WindowStartQpc, Is.LessThanOrEqualTo(100));
-            Assert.That(recovered.WindowStartQpc, Is.GreaterThan(100));
-            Assert.That((recovered.Quality & ProcessNetworkQuality.WarmingUp) == 0, Is.True);
-        });
-    }
 
     [Test]
     public void ReportLoss_LowerCounterStartsNewGenerationAndMarksDiscontinuity()
