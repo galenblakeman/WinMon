@@ -162,7 +162,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         Assert.That(points.Select(point => point.GetProperty("timestampUtc").GetDateTimeOffset().Offset),
             Is.All.EqualTo(TimeSpan.Zero));
         Assert.That(data.GetProperty("retainedStartUtc").GetDateTimeOffset(), Is.EqualTo(Origin.AddSeconds(-10)));
-        Assert.That(data.GetProperty("retainedEndUtc").GetDateTimeOffset().Offset, Is.EqualTo(TimeSpan.FromHours(3)));
+        Assert.That(data.GetProperty("retainedEndUtc").GetDateTimeOffset().Offset, Is.EqualTo(TimeSpan.Zero));
         Assert.That(data.GetProperty("requestedStartUtc").GetDateTimeOffset(), Is.EqualTo(Origin.AddSeconds(1)));
         Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(2));
         var clipped =
