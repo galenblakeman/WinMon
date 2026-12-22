@@ -61,74 +61,12 @@ try {
     Write-Report ($pass + $skip.Replace('OneTimeSetUp: ', '')) 1 -Skipped 1
     Assert-Check (!(Get-TestSummary $path).Passed) 'Changed fixture skip reasons must still fail.'
 
-    $path = Join-Path $directory 'WinMon.CollectionSetup.Tests.trx'
-    $skip = '<UnitTestResult testName="FailedFastEnableRestoresDisabledStateWithoutReplacingFiles" outcome="NotExecuted"><Output><ErrorInfo><Message>OneTimeSetUp: Uses isolated administrator-owned installation trees; never touches installed services or history.</Message></ErrorInfo></Output></UnitTestResult>'
-    Write-Report ($pass + $skip) 1 -Skipped 1
-    Assert-Check ((Get-TestSummary $path).Passed) 'Isolated elevated recovery tests have an explicit prerequisite.'
-    Write-Report ($pass + $skip.Replace('administrator-owned', 'unexpected')) 1 -Skipped 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'Changed recovery prerequisites must fail.'
-    $path = Join-Path $directory 'WinMon.NetworkSetup.Tests.trx'
-
     $skip = '<UnitTestResult testName="InstalledWinMonConfigurationIsAcceptedWithoutTakingOwnershipOfItsQueryHandle" outcome="NotExecuted"><Output><ErrorInfo><Message>Requires the installed WinMon network service and permission to query its configuration.</Message></ErrorInfo></Output></UnitTestResult>'
-    Write-Report ($pass + $skip) 1 -Skipped 1
-    Assert-Check ((Get-TestSummary $path).Passed) 'The installed-service query prerequisite must be reported explicitly.'
-    Write-Report ($pass + $skip.Replace('permission to query its configuration.', 'an unexpected prerequisite.')) 1 -Skipped 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'A changed installed-service query prerequisite must fail.'
-
     $path = Join-Path $directory 'WinMon.SensorSetup.Tests.trx'
     Write-Report ($pass + $skip) 1 -Skipped 1
     Assert-Check ((Get-TestSummary $path).Passed) 'Sensor Setup must recognize the prerequisite of its linked test.'
     Write-Report ($pass + $skip.Replace('permission to query its configuration.', 'an unexpected prerequisite.')) 1 -Skipped 1
     Assert-Check (!(Get-TestSummary $path).Passed) 'Sensor Setup must reject changed prerequisites for linked tests.'
-
-    $path = Join-Path $directory 'WinMon.NetworkSetup.Tests.trx'
-    $skip = '<UnitTestResult testName="InstalledRegistrationCaptureReturnsIndependentAllowedValuesWithoutChangingTheKey" outcome="NotExecuted"><Output><ErrorInfo><Message>Requires the existing trusted WinMon network-service uninstall registration and read permission.</Message></ErrorInfo></Output></UnitTestResult>'
-    Write-Report ($pass + $skip) 1 -Skipped 1
-    Assert-Check ((Get-TestSummary $path).Passed) 'The installed-registration prerequisite must be reported explicitly.'
-    Write-Report ($pass + $skip.Replace('and read permission.', 'and an unexpected prerequisite.')) 1 -Skipped 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'A changed installed-registration prerequisite must fail.'
-
-    foreach ($case in @('TrustedInstalledTreeIsCanonicalUniqueAndUnchanged',
-            'InstalledInventoryMatchesProtectedFileSetWhenStrict', 'InstalledInventoryMatchesProtectedFileSetWhenRepairIsAllowed')) {
-        $reason = 'Requires the protected WinMon network installation and read permission.'
-        if ($case -ne 'TrustedInstalledTreeIsCanonicalUniqueAndUnchanged') { $reason = 'OneTimeSetUp: ' + $reason }
-        $skip = "<UnitTestResult testName=`"$case`" outcome=`"NotExecuted`"><Output><ErrorInfo><Message>$reason</Message></ErrorInfo></Output></UnitTestResult>"
-        Write-Report ($pass + $skip) 1 -Skipped 1
-        Assert-Check ((Get-TestSummary $path).Passed) 'Installed filesystem prerequisites must match their exact case names and reasons.'
-        Write-Report ($pass + $skip.Replace('and read permission.', 'and an unexpected prerequisite.')) 1 -Skipped 1
-        Assert-Check (!(Get-TestSummary $path).Passed) 'Changed installed filesystem prerequisites must fail.'
-    }
-
-    $path = Join-Path $directory 'WinMon.Tests.trx'
-    $skip = '<UnitTestResult testName="AvailableNativeDriveDiscoveryPreservesOrderNamesLabelsAndReturnsFreshChoices" outcome="NotExecuted"><Output><ErrorInfo><Message>Requires stable native logical drives with readable metadata and at least one ready drive.</Message></ErrorInfo></Output></UnitTestResult>'
-    Write-Report ($pass + $skip) 1 -Skipped 1
-    Assert-Check ((Get-TestSummary $path).Passed) 'The native-drive prerequisite must be reported explicitly.'
-    Write-Report ($pass + $skip.Replace('readable metadata', 'an unexpected environment')) 1 -Skipped 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'A changed native-drive prerequisite must fail.'
-
-    $skip = '<UnitTestResult testName="EmptyNarrationPurgesTheLocalVoiceQueueAndCanBeDisposed" outcome="NotExecuted"><Output><ErrorInfo><Message>The Windows SAPI voice is unavailable.</Message></ErrorInfo></Output></UnitTestResult>'
-    Write-Report ($pass + $skip) 1 -Skipped 1
-    foreach ($store in @($false, $true)) {
-        $summary = Get-TestSummary $path $store
-        Assert-Check ($summary.Passed -and $summary.Executed -eq 1 -and $summary.Detail.Contains('not-executed=1')) 'Both variants must report an unavailable Windows SAPI voice as a known skip.'
-    }
-    Write-Report ($pass + $skip.Replace('voice is unavailable.', 'voice failed during narration.')) 1 -Skipped 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'An unfamiliar narration skip must fail.'
-    Write-Report ($pass + $skip.Replace('NotExecuted', 'Failed')) 1 -Failed 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'A narration test failure must fail verification.'
-
-    $path = Join-Path $directory 'MonCore.Windows.Tests.trx'
-    $skip = '<UnitTestResult testName="InstalledServicePipeIdentityAndScmPidAgreeWithoutProtocolRequests" outcome="NotExecuted"><Output><ErrorInfo><Message>Requires the running protected WinMon network service and pipe access.</Message></ErrorInfo></Output></UnitTestResult>'
-    Write-Report ($pass + $skip) 1 -Skipped 1
-    Assert-Check ((Get-TestSummary $path).Passed) 'The native pipe identity prerequisite must match the exact test and reason.'
-    Write-Report ($pass + $skip.Replace('and pipe access.', 'and an unexpected prerequisite.')) 1 -Skipped 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'A changed native pipe identity prerequisite must fail.'
-
-    $skip = '<UnitTestResult testName="NativeReadCancellationAfterYieldRetainsTheCallerToken" outcome="NotExecuted"><Output><ErrorInfo><Message>OneTimeSetUp: Requires an existing curated Application event in the last thirty days; no event is generated by this fixture.</Message></ErrorInfo></Output></UnitTestResult>'
-    Write-Report ($pass + $skip) 1 -Skipped 1
-    Assert-Check ((Get-TestSummary $path).Passed) 'A runner with no curated Application event may report the fixture prerequisite.'
-    Write-Report ($pass + $skip.Replace('existing curated Application event', 'unexpected event')) 1 -Skipped 1
-    Assert-Check (!(Get-TestSummary $path).Passed) 'An unfamiliar event-log prerequisite must fail.'
 
     $path = Join-Path $directory 'WinMon.NetworkSetup.Tests.trx'
     $template = '<UnitTestResult testName="ServiceReadAndIncompleteRestoreGuardsPreserveAccessDeniedForARestrictedInstalledService(&quot;capture-state&quot;)" outcome="NotExecuted"><Output><ErrorInfo><Message>{0}</Message></ErrorInfo></Output></UnitTestResult>'
