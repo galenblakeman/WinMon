@@ -3,6 +3,7 @@ using NUnit.Framework;
 namespace WinMon.NetworkSetup.Tests;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class InstallRollbackTests
 {
     [Test]

@@ -88,6 +88,7 @@ public sealed class SetupTransactionTests
     }
 
     [Test]
+    [NUnit.Framework.Category("Integration")]
     public void RegistrationRollbackPreservesUnmanagedValues()
     {
         var path = @"Software\WinMon-setup-test-" + Guid.NewGuid().ToString("N");
@@ -203,6 +204,7 @@ public sealed class SetupTransactionTests
     }
 
     [Test]
+    [NUnit.Framework.Category("Integration")]
     public async Task FailureCleaningBackupAfterCommitDoesNotRollBackHealthyService()
     {
         var root = Directory.CreateTempSubdirectory("WinMon-backup-").FullName;

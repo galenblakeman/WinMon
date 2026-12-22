@@ -10,6 +10,7 @@ public sealed class ServiceSetupBatchTests
     private const string Suffix = "0123456789abcdef0123456789abcdef";
 
     [Test]
+    [Category("Integration")]
     public void HostAcceptsOnlySiblingStagingDirectoriesForTheRequestedService()
     {
         var parent = Directory.CreateTempSubdirectory("WinMon-batch-");
