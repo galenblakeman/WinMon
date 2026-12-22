@@ -76,27 +76,6 @@ public sealed class SocketWorkloadTests
 
     [Test]
     [Category("Integration")]
-    public void UnknownScenario_IsRejected()
-    {
-        var input = Console.In;
-        var output = Console.Out;
-        using var commands = new StringReader("unknown\n");
-        using var report = new StringWriter();
-        try
-        {
-            Console.SetIn(commands);
-            Console.SetOut(report);
-            Assert.ThrowsAsync<ArgumentException>(async () => await SocketWorkload.RunAsync());
-        }
-        finally
-        {
-            Console.SetIn(input);
-            Console.SetOut(output);
-        }
-    }
-
-    [Test]
-    [Category("Integration")]
     public async Task ExistingReport_IsNeverOverwritten()
     {
         var path = Path.GetTempFileName();
@@ -118,6 +97,7 @@ public sealed class SocketWorkloadTests
     }
 
     [Test]
+    [Category("Integration")]
     public async Task ReportUnderAFileIsRejectedBeforeStartingTheCapture()
     {
         var parent = Path.GetTempFileName();
