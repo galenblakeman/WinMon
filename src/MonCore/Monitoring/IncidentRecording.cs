@@ -226,15 +226,11 @@ public sealed record IncidentRecording(
 
     private static bool ValidObservationCollections(IncidentObservation frame)
     {
-        var sample = frame.Sample;
-        return InvestigationHistory.Valid(new InvestigationHistory.Frame(SampleKey.Of(sample), null, false,
-                   null, sample.Processes, frame.Network, null)) &&
-               InvestigationHistory.Valid(new InvestigationHistory.Frame(SampleKey.Of(sample), null, false,
-                   null, frame.Owners, null, null)) &&
-               InvestigationHistory.Valid(new InvestigationHistory.Frame(SampleKey.Of(sample), null, false,
-                   null, frame.Started, null, null)) &&
-               InvestigationHistory.Valid(new InvestigationHistory.Frame(SampleKey.Of(sample), null, false,
-                   null, frame.Stopped, null, null));
+        return InvestigationHistory.ValidOwners(frame.Sample.Processes) &&
+               InvestigationHistory.ValidNetwork(frame.Network) &&
+               InvestigationHistory.ValidOwners(frame.Owners) &&
+               InvestigationHistory.ValidOwners(frame.Started) &&
+               InvestigationHistory.ValidOwners(frame.Stopped);
     }
 
     private static void ValidateDisplayNames(IncidentObservation frame)

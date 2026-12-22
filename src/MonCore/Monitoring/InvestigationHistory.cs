@@ -68,7 +68,7 @@ public sealed partial class InvestigationHistory
                (group.Host is null || ValidProcess(group.Host));
     }
 
-    private static bool ValidOwners(IReadOnlyList<ProcessUsage>? owners)
+    internal static bool ValidOwners(IReadOnlyList<ProcessUsage>? owners)
     {
         return owners is null || (owners.Count <= 100_000 && owners.All(ValidProcess));
     }
@@ -81,7 +81,7 @@ public sealed partial class InvestigationHistory
                                            connection?.LocalEndpoint != null));
     }
 
-    private static bool ValidNetwork(ProcessNetworkFrame? network)
+    internal static bool ValidNetwork(ProcessNetworkFrame? network)
     {
         return network is null || (network.Processes is not null && network.Flows is not null &&
                                    network.Owners is not null && network.Owners.All(ValidProcess) &&
