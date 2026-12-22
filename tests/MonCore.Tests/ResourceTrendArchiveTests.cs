@@ -818,6 +818,28 @@ public sealed class ResourceTrendArchiveTests
     }
 
     [Test]
+    [Category("Integration")]
+    public async Task LoadRejectsTooManyBucketsDuringDeserialization()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json.gz");
+        try
+        {
+            var buckets = string.Join(',', Enumerable.Repeat("{}", ResourceTrendArchive.RetainedMinutes + 1));
+            var json = "{\"SchemaVersion\":1,\"Buckets\":[" + buckets + "]}";
+            await using (var output = File.Create(path))
+            await using (var compressed = new GZipStream(output, CompressionLevel.Fastest))
+                await compressed.WriteAsync(System.Text.Encoding.UTF8.GetBytes(json));
+            var error = Assert.ThrowsAsync<InvalidDataException>(async () =>
+                await ResourceTrendArchive.LoadAsync(path));
+            Assert.That(error?.InnerException?.Message, Does.Contain("Archive array exceeds"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Test]
     public void Restore_DeviceChangesInSameMinute_RemainsUnavailableAfterRestartMarker()
     {
         var archive = new ResourceTrendArchive();

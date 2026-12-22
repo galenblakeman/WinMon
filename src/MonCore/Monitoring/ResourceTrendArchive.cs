@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Collections.ObjectModel;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MonCore.Monitoring;
@@ -352,8 +353,10 @@ public sealed class ResourceTrendArchive
     public static async Task<ResourceTrendArchive> LoadAsync(string path, CancellationToken token = default)
     {
         if (!File.Exists(path)) return new ResourceTrendArchive();
+        var options = new JsonSerializerOptions();
+        options.Converters.Add(new BoundedArrayJsonConverter<ResourceTrendBucket>(RetainedMinutes));
         return Restore(await GzipJson.LoadAsync<ResourceTrendArchiveState>(path, "resource trend archive",
-            MaximumFileBytes, MaximumDecodedBytes, token).ConfigureAwait(false));
+            MaximumFileBytes, MaximumDecodedBytes, token, options).ConfigureAwait(false));
     }
 
     public static Task SaveAsync(string path, ResourceTrendArchiveState state, CancellationToken token = default) =>

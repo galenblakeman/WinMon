@@ -23,14 +23,14 @@ internal static class GzipJson
     }
 
     internal static async Task<T> LoadAsync<T>(string path, string name, long maximumFileBytes, long maximumDecodedBytes,
-        CancellationToken token = default)
+        CancellationToken token = default, JsonSerializerOptions? options = null)
     {
         await using var file = Open(path, name, maximumFileBytes, FileOptions.Asynchronous);
         await using var compressed = new GZipStream(file, CompressionMode.Decompress);
         await using var decoded = new BoundedStream(compressed, maximumDecodedBytes, DecodedLimit(name), token);
         try
         {
-            return await JsonSerializer.DeserializeAsync<T>(decoded, cancellationToken: token).ConfigureAwait(false)
+            return await JsonSerializer.DeserializeAsync<T>(decoded, options, token).ConfigureAwait(false)
                    ?? throw new InvalidDataException($"Empty {name}.");
         }
         catch (JsonException error)

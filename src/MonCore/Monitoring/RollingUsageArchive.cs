@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace MonCore.Monitoring;
 
 /// <summary>One day of UTC minute rollups, independent of the detailed capture history.</summary>
@@ -131,7 +133,11 @@ public sealed class RollingUsageArchive
     {
         var result = new RollingUsageArchive();
         if (!File.Exists(path)) return result;
-        var state = await GzipJson.LoadAsync<State>(path, "rolling usage archive", FileBytes, DecodedBytes, token).ConfigureAwait(false);
+        var options = new JsonSerializerOptions();
+        options.Converters.Add(new BoundedArrayJsonConverter<Minute>(RetainedMinutes));
+        options.Converters.Add(new BoundedArrayJsonConverter<Total>(MaxAppsPerMinute));
+        var state = await GzipJson.LoadAsync<State>(path, "rolling usage archive", FileBytes, DecodedBytes, token,
+            options).ConfigureAwait(false);
         if (state is not { Version: 1, Minutes.Length: <= RetainedMinutes } ||
             state.Through is { } through && (through != CompletedMinuteEnd(through) || through.UtcTicks < TimeSpan.TicksPerDay))
             throw new InvalidDataException("Invalid rolling usage archive.");

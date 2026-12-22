@@ -241,7 +241,11 @@ public sealed class UsageArchive
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
             4096, FileOptions.Asynchronous);
         if (stream.Length > MaximumFileBytes) throw new InvalidDataException("Usage archive is too large.");
-        return Restore(await JsonSerializer.DeserializeAsync<UsageArchiveState>(stream, cancellationToken: token)
+        var options = new JsonSerializerOptions();
+        options.Converters.Add(new BoundedArrayJsonConverter<UsageArchiveDay>(RetainedDays));
+        options.Converters.Add(new BoundedListJsonConverter<UsageAppState>(UsageLedger.MaxApps + 1));
+        options.Converters.Add(new BoundedListJsonConverter<UsageLifetimeState>(100_000));
+        return Restore(await JsonSerializer.DeserializeAsync<UsageArchiveState>(stream, options, token)
                        ?? throw new InvalidDataException("Empty usage archive."), identityPolicy, lifetimeEpoch);
     }
 

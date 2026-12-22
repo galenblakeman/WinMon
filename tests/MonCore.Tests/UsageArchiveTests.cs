@@ -541,4 +541,23 @@ public sealed class UsageArchiveTests
             File.Delete(path);
         }
     }
+
+    [Test]
+    [Category("Integration")]
+    public async Task LoadRejectsOversizedNestedAppListDuringDeserialization()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.WorkDirectory,
+            "usage-array-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var apps = string.Join(',', Enumerable.Repeat("{}", UsageLedger.MaxApps + 2));
+            await File.WriteAllTextAsync(path, "{\"Days\":[{\"Totals\":{\"Apps\":[" + apps + "]}}]}");
+            var error = Assert.ThrowsAsync<JsonException>(async () => await UsageArchive.LoadAsync(path));
+            Assert.That(error?.Message, Does.Contain("Archive list exceeds"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

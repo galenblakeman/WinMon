@@ -197,6 +197,29 @@ public sealed class RollingUsageArchiveTests
         }
     }
 
+    [Test]
+    [Category("Integration")]
+    public async Task LoadRejectsTooManyAppsDuringDeserialization()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"rolling-usage-{Guid.NewGuid():N}.json.gz");
+        try
+        {
+            var apps = string.Join(',', Enumerable.Repeat("{}", 513));
+            var json = "{\"Version\":1,\"Minutes\":[{\"Apps\":[" + apps + "]}]}";
+            await using (var output = File.Create(path))
+            await using (var compressed = new System.IO.Compression.GZipStream(output,
+                             System.IO.Compression.CompressionLevel.Fastest))
+                await compressed.WriteAsync(System.Text.Encoding.UTF8.GetBytes(json));
+            var error = Assert.ThrowsAsync<InvalidDataException>(async () =>
+                await RollingUsageArchive.LoadAsync(path, CancellationToken.None));
+            Assert.That(error?.InnerException?.Message, Does.Contain("Archive array exceeds"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static MonitorSample Sample(DateTimeOffset end, string name) =>
         new(end, 50, [new ProcessUsage(1, 1, name, 50, IoBytesPerSecond: 100) { GpuPercent = 25 }], 0)
         { IntervalSeconds = 60, IntervalCpuTicks = TimeSpan.TicksPerSecond * 60 };
