@@ -138,9 +138,7 @@ internal sealed partial class DiagnosticTools(
 
         static bool InvalidRequest(int? pid, string? expectedStartToken, string? expectedDomain, int limit)
         {
-            return limit is < 1 or > 200 || (pid is { } id
-                ? !ValidIdentity(id, expectedStartToken, expectedDomain)
-                : expectedStartToken is not null || expectedDomain is not null);
+            return limit is < 1 or > 200 || !ValidOptionalIdentity(pid, expectedStartToken, expectedDomain);
         }
     }
 
@@ -197,6 +195,14 @@ internal sealed partial class DiagnosticTools(
                                                           CultureInfo.InvariantCulture, out var parsed) && parsed > 0 &&
                                                       parsed.ToString(CultureInfo.InvariantCulture) == token &&
                                                       domain is "WindowsFileTime" or "UnixMicroseconds"));
+    }
+
+    /// <summary>A start token and domain are only valid with the PID they identify.</summary>
+    private static bool ValidOptionalIdentity(int? pid, string? token, string? domain, bool requireToken = false)
+    {
+        return pid is { } id
+            ? (!requireToken || token is not null) && ValidIdentity(id, token, domain)
+            : token is null && domain is null;
     }
 
     private static ProcessLifetimeIdentity? ExpectedIdentity(int pid, string? token, string? domain)

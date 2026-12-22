@@ -83,9 +83,7 @@ internal sealed partial class DiagnosticTools
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (InvalidOptions(seconds, top, sort) ||
-            (pid is { } id
-                ? expectedStartToken is null || !ValidIdentity(id, expectedStartToken, expectedDomain)
-                : expectedStartToken is not null || expectedDomain is not null))
+            !ValidOptionalIdentity(pid, expectedStartToken, expectedDomain, requireToken: true))
             return Task.FromResult(Invalid());
         var all = owner.ReadAfter(0);
         var end = (endUtc ?? owner.UtcNow).ToUniversalTime();

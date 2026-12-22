@@ -45,8 +45,7 @@ internal sealed partial class DiagnosticTools
         var end = endUtc.ToUniversalTime();
         if (!ValidDetailedHistoryRequest(start, end, metric, offset, limit, top, filePath, out var selected) ||
             application is { Length: 0 or > 256 } || application is not null && pid.HasValue ||
-            (pid is { } id ? expectedStartToken is null || !ValidIdentity(id, expectedStartToken, expectedDomain) :
-                expectedStartToken is not null || expectedDomain is not null))
+            !ValidOptionalIdentity(pid, expectedStartToken, expectedDomain, requireToken: true))
             return Invalid();
 
         using var slotLease = await TryEnterAsync(_detailedHistorySlot, cancellationToken);

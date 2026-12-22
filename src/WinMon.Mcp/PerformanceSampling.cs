@@ -59,9 +59,7 @@ internal sealed partial class DiagnosticTools
         static bool InvalidRequest(int duration, int interval, int? processId, string? startToken, string? domain)
         {
             return duration is < 1 or > 60 || interval is < 1 or > 10 || duration % interval != 0 ||
-                   (processId is { } id
-                       ? !ValidIdentity(id, startToken, domain)
-                       : startToken is not null || domain is not null);
+                   !ValidOptionalIdentity(processId, startToken, domain);
         }
     }
 }

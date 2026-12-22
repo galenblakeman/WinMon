@@ -166,9 +166,7 @@ internal sealed partial class DiagnosticTools
         static bool InvalidRequest(string sort, int limit, int? pid, string? expectedStartToken, string? expectedDomain)
         {
             return sort is not ("receive" or "send" or "received" or "sent") || limit is < 1 or > 200 ||
-                   (pid is { } id
-                       ? !ValidIdentity(id, expectedStartToken, expectedDomain)
-                       : expectedStartToken is not null || expectedDomain is not null);
+                   !ValidOptionalIdentity(pid, expectedStartToken, expectedDomain);
         }
     }
 }
