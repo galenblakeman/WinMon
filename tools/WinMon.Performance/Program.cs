@@ -777,7 +777,7 @@ internal static partial class Program
         List<object> results, bool metricBrushes = false)
     {
         const int width = 800, height = 240;
-        var samples = Enumerable.Range(0, 120).Select(index => new MonitorSample(
+        MonitorSample[] Samples(int count) => Enumerable.Range(0, count).Select(index => new MonitorSample(
             anchor.AddSeconds(index), index * 7 % 100, [], 0,
             MonotonicTimestamp: (100 + index) * Stopwatch.Frequency)
         {
@@ -788,22 +788,24 @@ internal static partial class Program
                 SendBytesPerSecond = 50_000, GpuPercent = 40
             }
         }).ToArray();
+        var recent = Samples(120);
         string[] chartKeys = ["CpuChartAccent", "MemoryChartAccent", "DiskChartAccent", "NetworkChartAccent",
             "GpuChartAccent", "SecondaryDiskChartAccent"];
         SolidColorBrush[] chartBrushes = [Brushes.Red, Brushes.Lime, Brushes.Blue, Brushes.Yellow, Brushes.Magenta, Brushes.Cyan];
-        (ResourceChartType Mode, string Name, int? TileMetric)[] cases = metricBrushes
-            ? [(ResourceChartType.Overlay, "selected-overlay", null),
-                (ResourceChartType.Overlay, "tile-0", 0), (ResourceChartType.Overlay, "tile-1", 1),
-                (ResourceChartType.Overlay, "tile-2", 2), (ResourceChartType.Overlay, "tile-3", 3),
-                (ResourceChartType.Overlay, "tile-4", 4), (ResourceChartType.Overlay, "tile-5", 5)]
-            : [(ResourceChartType.Overlay, "overlay", null), (ResourceChartType.Focus, "focus-network", null),
-                (ResourceChartType.SmallMultiples, "small-multiples", null), (ResourceChartType.Heatmap, "heatmap", null)];
-        foreach (var (mode, name, tileMetric) in cases)
+        (ResourceChartType Mode, string Name, int? TileMetric, int FocusMetric, MonitorSample[] Samples)[] cases = metricBrushes
+            ? [(ResourceChartType.Overlay, "selected-overlay", null, 3, recent),
+                (ResourceChartType.Overlay, "tile-0", 0, 3, recent), (ResourceChartType.Overlay, "tile-1", 1, 3, recent),
+                (ResourceChartType.Overlay, "tile-2", 2, 3, recent), (ResourceChartType.Overlay, "tile-3", 3, 3, recent),
+                (ResourceChartType.Overlay, "tile-4", 4, 3, recent), (ResourceChartType.Overlay, "tile-5", 5, 3, recent)]
+            : [(ResourceChartType.Overlay, "overlay", null, 3, recent), (ResourceChartType.Focus, "focus-network", null, 3, recent),
+                (ResourceChartType.SmallMultiples, "small-multiples", null, 3, recent), (ResourceChartType.Heatmap, "heatmap", null, 3, recent),
+                (ResourceChartType.Focus, "focus-cpu-30-minutes", null, 0, Samples(1800))];
+        foreach (var (mode, name, tileMetric, focusMetric, samples) in cases)
         {
             var selected = metricBrushes && tileMetric is null ? samples[61] : null;
             var graph = new WinMon.Controls.CpuGraph
             {
-                ShowGrid = tileMetric is null, ChartType = mode, VisibleMetrics = 63, FocusMetric = 3,
+                ShowGrid = tileMetric is null, ChartType = mode, VisibleMetrics = 63, FocusMetric = focusMetric,
                 TileMetric = tileMetric
             };
             graph.Resources["PlotSurface"] = Brushes.Black;
@@ -820,11 +822,11 @@ internal static partial class Program
             RenderTargetBitmap bitmap = null!;
             var (times, allocations) = MeasureFrames(_ => Timed(thread, () =>
             {
-                graph.SetData(samples, 120, selected);
+                graph.SetData(samples, samples.Length, selected);
                 graph.UpdateLayout();
                 bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
                 bitmap.Render(graph);
-            }), cyclesPerMs);
+            }), cyclesPerMs, samples == recent ? WarmupFrames : 60, Batches, samples == recent ? FramesPerBatch : 10);
             var drawings = ChartDrawings(VisualTreeHelper.GetDrawing(graph)).OfType<GeometryDrawing>().ToArray();
             var selectionMarkers = drawings.Count(drawing => drawing.Geometry is EllipseGeometry && drawing.Pen is not null);
             var traces = drawings.Count(drawing => drawing.Geometry is StreamGeometry && drawing.Brush is null && drawing.Pen is not null);

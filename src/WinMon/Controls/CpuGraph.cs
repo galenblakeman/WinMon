@@ -57,6 +57,20 @@ public sealed partial class CpuGraph : FrameworkElement
     private readonly List<Point> _segment = [];
     private readonly List<Point> _binned = [];
     private Point[] _trace = [];
+
+    // WPF rasterizes one long busy trace far slower than the same trace in pieces: the cost of a scanline grows
+    // with every segment that crosses it. Those traces are drawn in strips about this wide.
+    private const double StripWidth = 64;
+
+    // How far a stroke can reach past its points: half the pen thickness times the default miter limit of 10, rounded up.
+    private const double StripReach = 16;
+
+    // Total vertical movement, in chart heights, above which strips cost less than they save (measured).
+    private const double StripTravel = 4;
+
+    /// <summary>Points from which a busy trace is drawn in strips; tests raise it to compare with a trace drawn whole.</summary>
+    internal int StripThreshold { get; init; } = 256;
+
     private readonly Dictionary<(Brush, double), Brush> _fills = [];
     private readonly Dictionary<(Brush, double, DashStyle?), Pen> _pens = [];
     private readonly Dictionary<(string, Brush, double), (Drawing Glyphs, double Width)> _labels = [];
@@ -1342,35 +1356,81 @@ public sealed partial class CpuGraph : FrameworkElement
             DrawSegmentArea(dc, points, baseline, accent, overlay, fillOpacity);
 
         if (fillOnly) return;
-        var trace = new StreamGeometry();
-        // PolyLineTo copies the points, so one buffer serves every segment.
+        DrawTrace(dc, points, null, null, CachedPen(accent, thickness ?? (overlay ? 1.7 : 1.2),
+            dashOverride ?? SegmentDashStyle(overlay, metric)));
+    }
+
+    /// <summary>Draw a line through the points, or the area between them and a baseline.</summary>
+    private void DrawTrace(DrawingContext dc, List<Point> points, double? baseline, Brush? fill, Pen? pen)
+    {
+        // PolyLineTo copies the points, so one buffer serves every trace.
         if (_trace.Length < points.Count) _trace = new Point[Math.Max(points.Count, _trace.Length * 2)];
-        points.CopyTo(1, _trace, 0, points.Count - 1);
-        using (var context = trace.Open())
+        points.CopyTo(_trace);
+        // Each strip would restart a dash pattern.
+        if (points.Count < StripThreshold || pen?.DashStyle.Dashes.Count > 0 || !IsBusy(points))
         {
-            context.BeginFigure(points[0], false, false);
-            context.PolyLineTo(new ArraySegment<Point>(_trace, 0, points.Count - 1), true, false);
+            dc.DrawGeometry(fill, pen, TraceGeometry(0, points.Count - 1, baseline));
+            return;
         }
 
-        trace.Freeze();
-        var dashStyle = SegmentDashStyle(overlay, metric);
-        dc.DrawGeometry(null, CachedPen(accent, thickness ?? (overlay ? 1.7 : 1.2), dashOverride ?? dashStyle), trace);
+        // Strip edges sit on device pixels. An edge inside a pixel would blend that column twice.
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var offset = PresentationSource.FromVisual(this) is { RootVisual: { } root }
+            ? TransformToAncestor(root).Transform(default).X
+            : 0;
+        var start = Math.Floor((points[0].X - StripReach + offset) * scale) / scale - offset;
+        var width = Math.Round(StripWidth * scale) / scale;
+        var end = points[^1].X + StripReach;
+        int first = 0, last = 0;
+        for (var strip = 0; start + strip * width < end; strip++)
+        {
+            // Points up to StripReach outside the strip can still paint inside it.
+            var left = start + strip * width;
+            while (first + 1 < points.Count && points[first + 1].X < left - StripReach) first++;
+            while (last + 1 < points.Count && points[last].X <= left + width + StripReach) last++;
+            if (first == last) continue;
+            var clip = new RectangleGeometry(new Rect(left, -StripReach, width, ActualHeight + 2 * StripReach));
+            clip.Freeze();
+            dc.PushClip(clip);
+            dc.DrawGeometry(fill, pen, TraceGeometry(first, last, baseline));
+            dc.Pop();
+        }
+    }
+
+    private bool IsBusy(List<Point> points)
+    {
+        var travel = 0d;
+        for (var index = 1; index < points.Count; index++) travel += Math.Abs(points[index].Y - points[index - 1].Y);
+        return travel > StripTravel * ActualHeight;
+    }
+
+    private StreamGeometry TraceGeometry(int first, int last, double? baseline)
+    {
+        var geometry = new StreamGeometry();
+        using (var context = geometry.Open())
+        {
+            if (baseline is { } y)
+            {
+                context.BeginFigure(new Point(_trace[first].X, y), true, true);
+                context.PolyLineTo(new ArraySegment<Point>(_trace, first, last - first + 1), true, false);
+                context.LineTo(new Point(_trace[last].X, y), true, false);
+            }
+            else
+            {
+                context.BeginFigure(_trace[first], false, false);
+                context.PolyLineTo(new ArraySegment<Point>(_trace, first + 1, last - first), true, false);
+            }
+        }
+
+        geometry.Freeze();
+        return geometry;
     }
 
     private void DrawSegmentArea(DrawingContext dc, List<Point> points, double baseline, Brush accent,
         bool overlay, double? fillOpacity)
     {
-        var area = new StreamGeometry();
-        using (var context = area.Open())
-        {
-            context.BeginFigure(new Point(points[0].X, baseline), true, true);
-            context.PolyLineTo(points, true, false);
-            context.LineTo(new Point(points[^1].X, baseline), true, false);
-        }
-
-        area.Freeze();
-        dc.DrawGeometry(CachedFill(accent, fillOpacity ?? (TileMetric is not null ? 0.23 : overlay ? 0.08 : 0.14)),
-            null, area);
+        DrawTrace(dc, points, baseline,
+            CachedFill(accent, fillOpacity ?? (TileMetric is not null ? 0.23 : overlay ? 0.08 : 0.14)), null);
     }
 
     private DashStyle? SegmentDashStyle(bool overlay, int metric)

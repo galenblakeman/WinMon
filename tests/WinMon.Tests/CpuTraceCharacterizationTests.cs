@@ -5,6 +5,7 @@ using System.Windows.Media.Imaging;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
@@ -39,9 +40,13 @@ public sealed class CpuTraceCharacterizationTests
     }
 
     private static CpuGraph Graph(bool grid = true, int width = 240, int height = 160, int visible = 1,
-        string? sparklineAccentKey = null)
+        string? sparklineAccentKey = null, int stripThreshold = 256)
     {
-        var graph = new CpuGraph { ShowGrid = grid, VisibleMetrics = visible, SparklineAccentKey = sparklineAccentKey };
+        var graph = new CpuGraph
+        {
+            ShowGrid = grid, VisibleMetrics = visible, SparklineAccentKey = sparklineAccentKey,
+            StripThreshold = stripThreshold
+        };
         for (var index = 0; index < MetricKeys.Length; index++)
         {
             var brush = new SolidColorBrush(MetricColors[index]);
@@ -113,6 +118,54 @@ public sealed class CpuTraceCharacterizationTests
             if (pixels[offset + 2] > pixels[offset] + 80 && pixels[offset + 2] > pixels[offset + 1] + 80)
                 count++;
         return count;
+    }
+
+    [Test]
+    public void LongTraceDrawnInStripsMatchesTheTraceDrawnWhole()
+    {
+        var random = new Random(1);
+        // A gap splits the history, so a short segment and two long ones are drawn.
+        var samples = Enumerable.Range(0, 1_800).Where(second => second is not (> 100 and < 105 or > 900 and < 910))
+            .Select(second => Sample(second, second % 300 == 0 ? 100 : 5 + 20 * random.NextDouble())).ToArray();
+        var strips = Draw(256);
+        var whole = Draw(int.MaxValue);
+
+        // A stroke's edge rounds slightly differently when it is widened from another first point.
+        var differences = strips.Pixels.Zip(whole.Pixels, (a, b) => Math.Abs(a - b)).Where(delta => delta > 0).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(Strokes(whole.Drawings), Has.Length.EqualTo(3));
+            Assert.That(Strokes(strips.Drawings), Has.Length.GreaterThan(10));
+            Assert.That(differences, Has.Length.LessThan(strips.Pixels.Length / 5_000));
+            Assert.That(differences.DefaultIfEmpty().Max(), Is.LessThanOrEqualTo(40));
+        });
+
+        (GeometryDrawing[] Drawings, byte[] Pixels, int Width) Draw(int threshold)
+        {
+            var graph = Graph(width: 1_200, height: 300, stripThreshold: threshold);
+            graph.ChartType = ResourceChartType.Focus;
+            graph.FocusMetric = 0;
+            graph.SetData(samples, 1_800, null);
+            return Render(graph);
+        }
+    }
+
+    [Test]
+    public void LongQuietTraceIsDrawnWhole()
+    {
+        var graph = Graph(width: 1_200);
+        graph.SetData([.. Enumerable.Range(0, 1_000).Select(second => Sample(second, second / 20d))], 1_000, null);
+
+        Assert.That(Strokes(Render(graph).Drawings), Has.Length.EqualTo(1));
+    }
+
+    [Test]
+    public void LongDashedTraceIsDrawnWhole()
+    {
+        var graph = Graph(width: 1_200, visible: 32);
+        graph.SetData([.. Enumerable.Range(0, 1_000).Select(second => Sample(second, second % 50))], 1_000, null);
+
+        Assert.That(Strokes(Render(graph).Drawings, 5), Has.Length.EqualTo(1));
     }
 
     [Test]

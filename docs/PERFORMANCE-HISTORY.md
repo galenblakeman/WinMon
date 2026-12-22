@@ -1,5 +1,27 @@
 # WinMon performance history
 
+## Long chart traces drawn in strips (December 21, 2026)
+
+A pass over steady-state CPU at 1 Hz found that a chart with a long range costs more to rasterize than sampling costs to collect. WPF's software rasterizer spends time on each scanline in proportion to the trace segments that cross it, so one long busy trace costs far more than the same trace in pieces. `CpuGraph` now draws a solid trace of 256 points or more in clipped strips about 64 DIPs wide, aligned to device pixels, when its total vertical movement exceeds four chart heights. Other traces are still drawn whole.
+
+The real window and sampler under a normal message loop, 65 seconds of warm-up, 25 seconds per case, four alternating Release runs per build against `b3d724c1`. Render tier 0 (Remote Desktop, software rendering), 514 processes and about 7,400 threads. The history is synthetic: CPU varies at random between 5% and 25%. Values are medians of thread cycles as ms per second of wall time, with the range of whole-process runs in brackets:
+
+| Chart | Process before | Process after | Render thread before | Render thread after | UI thread before | UI thread after | Allocated KiB/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Focus, 30 minutes, 1347×764 window | 86.8 (85.2–88.1) | 35.2 (34.3–35.8) | 68.9 | 14.7 | 3.4 | 4.8 | 686 → 945 |
+| Overlay, 30 minutes | 79.7 (73.1–93.8) | 38.2 (37.1–39.9) | 62.2 | 20.0 | 3.9 | 4.3 | 807 → 1,039 |
+| Overlay, 60 seconds | 22.8 (22.4–23.3) | 22.0 (21.9–23.0) | 5.8 | 5.8 | 3.3 | 3.0 | 540 → 536 |
+
+The added allocation is the per-strip geometry. Quieter real traces save less, and rendering on a GPU was not measured.
+
+`tools/WinMon.Performance`, two runs per build: the new `cpu-guides-focus-cpu-30-minutes-render` case went from 64.8 to 13.7 ms. The other scenarios stayed within noise and all 26 pixel hashes matched. Filled areas are pixel-identical at 100%, 125% and 150%. A stroke is widened from a different first point in each strip, so with random data about 1 in 40,000 channel values differed, by at most 25 of 255.
+
+Default-range charts keep fewer than 256 points and do not change. With the visible window at its default range, four runs per build of an earlier strip build gave 21.4 ms/s before and 20.7 after, within noise. The minimized app draws no chart.
+
+Rejected: strips for every trace of 256 points or more. A flat trace is already cheap to draw whole, so `overlay-3600s-render` rose from 1.9 to 3.3 ms and from 243 to 474 KB. A sweep of 56 combinations of size, length and noise put the crossover near four chart heights of movement, whatever the length or width. With that condition the case is back to 1.8 ms and 243 KB.
+
+Considered but not tried, because each estimate was smaller than the run-to-run spread: reading connection owners' start times less often (0.3–0.6 ms/s), the same for GPU processes (0.4), and listing network adapters less often (0.3).
+
 ## Native benchmark without polling (December 21, 2026)
 
 `--native-sampling-seconds` used to flush the dispatcher every 15 ms, which cost about 12 ms/s that no user pays. It now runs a normal message loop, accepts `--native-warmup-seconds`, and reports CPU per second, allocation, collections and private bytes. Medians of four 120-second runs, after 70 seconds of warm-up:
