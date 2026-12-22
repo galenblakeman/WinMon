@@ -213,8 +213,9 @@ public sealed class AppStartupCharacterizationTests
         Assert.That(child.ExitCode, Is.EqualTo(expected), await error + await output);
         try
         {
+            // Elevated helpers ignore the test folder to avoid writing to a user-controlled path.
             // The rejected update folder is the error that used to land in the user's log.
-            if (command == "update")
+            if (command == "update" && !LogDirectories.IsElevated)
                 Assert.That(File.ReadAllText(Path.Combine(logs, "winmon.log")), Does.Contain("WinMon updater"));
         }
         finally
