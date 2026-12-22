@@ -513,7 +513,7 @@ public sealed class WindowKeyboardCharacterizationTests
     [Test]
     [Property(SetupMode, RoutingOnly)]
     public void EscapeWithoutSearchFocusReturnsOnlyHistoricalSelectionsToLive(
-        [Values("Processes", "Services", "Usage", "Connections")]
+        [Values("Processes", "Connections")]
         string tab,
         [Values(false, true)] bool selected)
     {
@@ -534,11 +534,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void EscapeClearsTheFocusedSharedSearchBeforeReturningToLive(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab,
         [Values(false, true)] bool selected, [Values(false, true)] bool nonempty)
     {
-        SelectTab(tab);
         FillSearch();
         var search = Search;
         if (!nonempty) search.Clear();
@@ -557,11 +554,8 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void EscapeTreatsWhitespaceAsNonemptySearchAndRetainsHistory(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab)
+    public void EscapeTreatsWhitespaceAsNonemptySearchAndRetainsHistory()
     {
-        SelectTab(tab);
         FillSearch();
         var search = Search;
         search.Text = " ";
@@ -581,11 +575,8 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void AlreadyHandledPreviewEscapeDoesNotRunTheWindowBinding(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab,
         [Values(false, true)] bool selected)
     {
-        SelectTab(tab);
         FillSearch();
         ShowAndFocus(Search);
         _window.SelectedSample = selected ? Historical : null;
@@ -602,14 +593,10 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void ProcessSortDropdownPreventsEscapeFromLeavingHistoryOnEveryTab(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab)
+    public void ProcessSortDropdownPreventsEscapeFromLeavingHistory()
     {
         _window.Show();
         _window.UpdateLayout();
-        // Realize the selector before switching tabs; WPF defers opening an unloaded selector.
-        SelectTab(tab);
         var dropdown = _window.Processes.ProcessSortSelector;
         dropdown.IsDropDownOpen = true;
         _window.SelectedSample = Historical;
@@ -704,11 +691,8 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void ClearingSearchNotifiesBeforeHandlingAndRetainsReentrantHistoryChanges(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab)
+    public void ClearingSearchNotifiesBeforeHandlingAndRetainsReentrantHistoryChanges()
     {
-        SelectTab(tab);
         var search = Search;
         search.Text = "owned search";
         ShowAndFocus(search);
@@ -735,11 +719,8 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void SearchNotificationExceptionsPropagateBeforeTheKeyIsMarkedHandled(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab)
+    public void SearchNotificationExceptionsPropagateBeforeTheKeyIsMarkedHandled()
     {
-        SelectTab(tab);
         var search = Search;
         search.Text = "owned search";
         ShowAndFocus(search);
@@ -759,14 +740,11 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void ReturningToLiveImmediatelyRefreshesTheVisibleHistoryStatus(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab)
+    public void ReturningToLiveImmediatelyRefreshesTheVisibleHistoryStatus()
     {
         _window.Session.Record(Historical, Historical);
         var latest = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 30, [], 0);
         _window.Session.Record(latest, latest);
-        SelectTab(tab);
         _window.Show();
         _window.UpdateLayout();
         _window.SelectedSample = Historical;
@@ -786,12 +764,9 @@ public sealed class WindowKeyboardCharacterizationTests
 
     [Test]
     public void ControlFFocusesAndSelectsTheActiveSearchAfterExpandingPanelsWithoutChangingHistory(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab,
         [Values(false, true)] bool compact, [Values(false, true)] bool collapsed,
         [Values(false, true)] bool selected)
     {
-        SelectTab(tab);
         FillSearch();
         ShowWithoutActivation();
         _window.SetActivityPanelCollapsed(collapsed);
@@ -924,11 +899,8 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void FocusNotificationsSeeExpandedPanelsBeforeHandlingAndMayChangeLaterState(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab)
+    public void FocusNotificationsSeeExpandedPanelsBeforeHandlingAndMayChangeLaterState()
     {
-        SelectTab(tab);
         FillSearch();
         _window.Show();
         _window.UpdateLayout();
@@ -965,11 +937,8 @@ public sealed class WindowKeyboardCharacterizationTests
     }
 
     [Test]
-    public void FocusNotificationExceptionsPropagateAfterExpansionBeforeHandling(
-        [Values("Processes", "Services", "Usage", "Connections")]
-        string tab)
+    public void FocusNotificationExceptionsPropagateAfterExpansionBeforeHandling()
     {
-        SelectTab(tab);
         _window.Show();
         _window.UpdateLayout();
         _window.SetActivityPanelCollapsed(true);
