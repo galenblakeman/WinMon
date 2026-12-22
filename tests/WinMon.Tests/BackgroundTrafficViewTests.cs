@@ -52,6 +52,7 @@ public sealed class BackgroundTrafficViewTests
     [Test]
     public void RankingSearchAndTopApplyWithOtherAppsLast()
     {
+        if (BackgroundTrafficUnsupported()) return;
         var view = View(Frame());
         Assert.That(Names(view), Is.EqualTo(new[] { "Browser", "sync.exe", Strings.UsageOtherApps }));
         view.Rank.SelectedIndex = (int)ConnectionSort.Sent;
@@ -70,6 +71,7 @@ public sealed class BackgroundTrafficViewTests
     [TestCase(168, 27, 27)]
     public void BarsSeparateTrafficIdleAndUnrecordedTime(int hours, int first, int last)
     {
+        if (BackgroundTrafficUnsupported()) return;
         var view = View(Frame(hours));
         var browser = view.BackgroundTraffic.DisplayedRows.Single(row => row.Name == "Browser").Bars;
         var sync = view.BackgroundTraffic.DisplayedRows.Single(row => row.Name == "sync.exe").Bars;
@@ -82,6 +84,7 @@ public sealed class BackgroundTrafficViewTests
     [Test]
     public void CoverageAndSetupStateNameWhatIsMissing()
     {
+        if (BackgroundTrafficUnsupported()) return;
         var view = View(Frame(issue: "networkServiceNotInstalled", unreadable: 1)).BackgroundTraffic;
         Assert.That(view.CoverageText.Text, Does.StartWith("Recorded for 4%")
             .And.Contain(Strings.AiBackgroundTrafficOtherAccounts));
@@ -129,6 +132,7 @@ public sealed class BackgroundTrafficViewTests
     [Test]
     public void SelectionSurvivesARefreshAndCopiesItsDetails()
     {
+        if (BackgroundTrafficUnsupported()) return;
         var view = View(Frame());
         view.BackgroundTraffic.Rows.SelectedItem = view.BackgroundTraffic.DisplayedRows[0];
         view.UpdateBackground(Frame());
@@ -144,6 +148,7 @@ public sealed class BackgroundTrafficViewTests
     [Test]
     public void WindowShowsBackgroundTrafficAndNavigationReturnsToLiveConnections()
     {
+        if (BackgroundTrafficUnsupported()) return;
         using var ui = new TestMainWindow(true);
         var window = ui.Window;
         window.Preferences = window.Preferences with { ConnectionBackgroundHours = 24 };
@@ -154,5 +159,15 @@ public sealed class BackgroundTrafficViewTests
         window.ConnectionView.ShowApp(new ProcessUsage(1, 1, "missing", 0));
         Assert.That((window.ConnectionView.ShowsBackground, window.Preferences.ConnectionBackgroundHours),
             Is.EqualTo((false, 0)));
+    }
+
+    private static bool BackgroundTrafficUnsupported()
+    {
+        if (NetworkSetupBroker.Supported) return false;
+        var view = new ConnectionsView();
+        view.Load(new ConnectionListSettings(10, ConnectionSort.Tcp, BackgroundHours: 24));
+        Assert.That((view.ShowsBackground, view.TrafficPeriod.Items.Count), Is.EqualTo((false, 4)),
+            "The Store app has no background collection.");
+        return true;
     }
 }

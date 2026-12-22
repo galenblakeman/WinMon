@@ -101,8 +101,7 @@ public sealed class TerminalColorTests
             Assert.That(colored, Does.Contain("38;2;230;237;243"));
             Assert.That(codes, Does.Contain("1"));
             Assert.That(colored, Does.Contain("38;2;63;185;80"));
-            Assert.That(Regex.Replace(colored, "\u001b\\[[0-9;]*m", ""),
-                Is.EqualTo(Regex.Replace(monochrome, "\u001b\\[[0-9;]*m", "")));
+            Assert.That(ComparableText(colored), Is.EqualTo(ComparableText(monochrome)));
             Assert.That(Regex.Matches(monochrome, "\u001b\\[([0-9;]*)m")
                     .SelectMany(match => match.Groups[1].Value.Split(';')),
                 Has.None.Matches<string>(code => code is "31" or "32" or "33" or "36" or "38" or "48" or "96"));
@@ -143,7 +142,7 @@ public sealed class TerminalColorTests
     public void LimitedColorTerminalsKeepTheSameTextWithoutTrueColorEscapes(ColorSystemSupport colors)
     {
         var rendered = Render(colors);
-        Assert.That(Plain(rendered), Is.EqualTo(Plain(Render(ColorSystemSupport.NoColors))));
+        Assert.That(ComparableText(rendered), Is.EqualTo(ComparableText(Render(ColorSystemSupport.NoColors))));
         Assert.That(rendered, Does.Not.Contain("38;2;").And.Not.Contain("48;2;"));
     }
 
@@ -194,5 +193,10 @@ public sealed class TerminalColorTests
     private static string Plain(string text)
     {
         return Regex.Replace(text, "\u001b\\[[0-9;]*m", "");
+    }
+
+    private static string ComparableText(string text)
+    {
+        return Regex.Replace(Plain(text), @"LIVE \d{2}:\d{2}:\d{2}", "LIVE");
     }
 }
