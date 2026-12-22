@@ -132,17 +132,9 @@ internal sealed partial class DiagnosticTools
         if (!IsLocalDiagnosticPath(folder)) return (null, new(source, "unavailable", 0, 0), default);
         try
         {
-            var directory = new DirectoryInfo(folder);
             if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
                 return (null, new(source, "unavailable", 0, 0), default);
-            var candidates = directory.EnumerateFiles("*" + IncidentExtension,
-                    new EnumerationOptions
-                        { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
-                .Where(file =>
-                {
-                    token.ThrowIfCancellationRequested();
-                    return file.Extension.Equals(IncidentExtension, StringComparison.OrdinalIgnoreCase);
-                }).Take(fileLimit + 1).ToArray();
+            var candidates = IncidentFiles(folder, token).Take(fileLimit + 1).ToArray();
             var reads = 0;
             var unreadable = 0;
             IncidentRecording? best = null;

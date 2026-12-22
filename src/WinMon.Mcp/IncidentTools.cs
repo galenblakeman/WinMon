@@ -24,14 +24,7 @@ internal sealed partial class DiagnosticTools
         if (!IsLocalDiagnosticPath(folder) || limit is < 1 or > 200) return Invalid();
         return await RunIncidentRead(token =>
         {
-            var files = new DirectoryInfo(folder).EnumerateFiles("*" + IncidentExtension,
-                    new EnumerationOptions
-                        { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
-                .Where(file =>
-                {
-                    token.ThrowIfCancellationRequested();
-                    return file.Extension.Equals(IncidentExtension, StringComparison.OrdinalIgnoreCase);
-                })
+            var files = IncidentFiles(folder, token)
                 .OrderByDescending(file => file.LastWriteTimeUtc).ThenBy(file => file.Name, StringComparer.Ordinal)
                 .Take(limit + 1).Select(file => new { fileName = file.Name, file.LastWriteTimeUtc }).ToArray();
             return Historical("ok", files.Take(limit).ToArray(), Math.Min(limit, files.Length), files.Length > limit);
@@ -108,7 +101,18 @@ internal sealed partial class DiagnosticTools
 
         static DateTimeOffset? Utc(IncidentObservation? observation)
         {
-            return observation?.Sample.Timestamp.ToUniversalTime();
+            return observation?.Sample.Timestamp;
+        }
+    }
+
+    private static IEnumerable<FileInfo> IncidentFiles(string folder, CancellationToken token)
+    {
+        foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*" + IncidentExtension,
+                     new EnumerationOptions
+                         { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false }))
+        {
+            token.ThrowIfCancellationRequested();
+            yield return file;
         }
     }
 
