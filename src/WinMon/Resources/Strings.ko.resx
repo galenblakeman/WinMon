@@ -1878,6 +1878,12 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="InstallerMcpCodexTask" xml:space="preserve"><value>이 사용자의 Codex에 WinMon MCP 등록</value></data>
   <data name="InstallerMcpClaudeTask" xml:space="preserve"><value>이 사용자의 Claude Code에 WinMon MCP 등록</value></data>
   <data name="InstallerMcpRegistrationFailed" xml:space="preserve"><value>WinMon MCP가 설치되었지만 {0} 등록을 완료하지 못했습니다. 수동 설정은 설치 로그를 참조하세요.</value></data>
+  <data name="InstallerMcpClaudeNotFound" xml:space="preserve"><value>WinMon MCP가 설치되었지만 Claude Code CLI를 찾을 수 없습니다. 먼저 Claude Code를 설치한 다음 PowerShell에서 이 명령을 실행하세요:</value></data>
+  <data name="InstallerMcpClaudeFailed" xml:space="preserve"><value>WinMon MCP가 설치되었지만 Claude Code 등록에 실패했습니다. 다시 시도하려면 PowerShell에서 이 명령을 실행하세요:</value></data>
+  <data name="InstallerMcpClaudeConflict" xml:space="preserve"><value>WinMon MCP가 설치되었습니다. Claude Code의 기존 winmon 항목은 변경되지 않았습니다. 확인하려면 PowerShell에서 이 명령을 실행하세요:</value></data>
+  <data name="InstallerMcpLogPath" xml:space="preserve"><value>설치 로그: {0}</value></data>
+  <data name="InstallerMcpCopyCommand" xml:space="preserve"><value>명령 복사</value></data>
+  <data name="InstallerMcpOpenLog" xml:space="preserve"><value>로그 열기</value></data>
   <data name="InstallerCliLegacyPathTask" xml:space="preserve"><value>이 사용자의 이전 설치 프로그램이 관리하는 WinMon CLI PATH 항목 제거</value></data>
   <data name="InstallerCliDirectoryConflict" xml:space="preserve"><value>WinMon 데스크톱 또는 MCP가 소유하지 않은 폴더를 선택하세요.</value></data>
   <data name="InstallerMcpDirectoryConflict" xml:space="preserve"><value>WinMon 데스크톱 또는 CLI가 소유하지 않은 폴더를 선택하세요.</value></data>

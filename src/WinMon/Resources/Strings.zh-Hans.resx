@@ -1878,6 +1878,12 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="InstallerMcpCodexTask" xml:space="preserve"><value>为此用户向 Codex 注册 WinMon MCP</value></data>
   <data name="InstallerMcpClaudeTask" xml:space="preserve"><value>为此用户向 Claude Code 注册 WinMon MCP</value></data>
   <data name="InstallerMcpRegistrationFailed" xml:space="preserve"><value>WinMon MCP 已安装，但未能完成向 {0} 的注册。请参阅安装程序日志进行手动设置。</value></data>
+  <data name="InstallerMcpClaudeNotFound" xml:space="preserve"><value>WinMon MCP 已安装，但未找到 Claude Code CLI。请先安装 Claude Code，然后在 PowerShell 中运行此命令：</value></data>
+  <data name="InstallerMcpClaudeFailed" xml:space="preserve"><value>WinMon MCP 已安装，但向 Claude Code 注册失败。若要重试，请在 PowerShell 中运行此命令：</value></data>
+  <data name="InstallerMcpClaudeConflict" xml:space="preserve"><value>WinMon MCP 已安装。Claude Code 中现有的 winmon 条目保持不变。若要检查该条目，请在 PowerShell 中运行此命令：</value></data>
+  <data name="InstallerMcpLogPath" xml:space="preserve"><value>安装程序日志：{0}</value></data>
+  <data name="InstallerMcpCopyCommand" xml:space="preserve"><value>复制命令</value></data>
+  <data name="InstallerMcpOpenLog" xml:space="preserve"><value>打开日志</value></data>
   <data name="InstallerCliLegacyPathTask" xml:space="preserve"><value>删除此用户由旧安装程序管理的 WinMon CLI PATH 条目</value></data>
   <data name="InstallerCliDirectoryConflict" xml:space="preserve"><value>请选择不属于 WinMon 桌面应用或 MCP 的文件夹。</value></data>
   <data name="InstallerMcpDirectoryConflict" xml:space="preserve"><value>请选择不属于 WinMon 桌面应用或 CLI 的文件夹。</value></data>

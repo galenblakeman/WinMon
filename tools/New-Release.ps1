@@ -35,6 +35,13 @@ $cliDirectoryConflict = [string](($strings.root.data | Where-Object name -ceq 'I
 $mcpCodexTask = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpCodexTask').value)
 $mcpClaudeTask = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpClaudeTask').value)
 $mcpRegistrationFailed = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpRegistrationFailed').value)
+$mcpClaudeNotFound = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpClaudeNotFound').value)
+$mcpClaudeFailed = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpClaudeFailed').value)
+$mcpClaudeConflict = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpClaudeConflict').value)
+$mcpLogPath = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpLogPath').value)
+$mcpCopyCommand = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpCopyCommand').value)
+$mcpOpenLog = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpOpenLog').value)
+$mcpClose = [string](($strings.root.data | Where-Object name -ceq 'Close').value)
 $mcpDirectoryConflict = [string](($strings.root.data | Where-Object name -ceq 'InstallerMcpDirectoryConflict').value)
 $desktopDirectoryConflict = [string](($strings.root.data | Where-Object name -ceq 'InstallerDesktopDirectoryConflict').value)
 $downgradeBlocked = [string](($strings.root.data | Where-Object name -ceq 'InstallerDowngradeBlocked').value)
@@ -52,6 +59,7 @@ $sensorServiceTask = [string](($strings.root.data | Where-Object name -ceq 'Inst
 $sensorServiceSetupFailed = [string](($strings.root.data | Where-Object name -ceq 'InstallerSensorServiceSetupFailed').value)
 if (!$sensorServiceTask -or !$sensorServiceSetupFailed) { throw 'Installer sensor resources are missing.' }
 $mcpCleanupSkipped = $mcpCleanupSkipped.Replace("'", "''")
+if (!$mcpClaudeNotFound -or !$mcpClaudeFailed -or !$mcpClaudeConflict -or !$mcpLogPath -or !$mcpCopyCommand -or !$mcpOpenLog -or !$mcpClose) { throw 'Installer Claude registration resources are missing.' }
 if (!$cliPathTask -or !$cliPathFailed -or !$cliLegacyPathTask -or !$cliDirectoryConflict -or !$mcpCodexTask -or !$mcpClaudeTask -or !$mcpRegistrationFailed -or !$mcpDirectoryConflict -or !$desktopDirectoryConflict -or !$downgradeBlocked -or !$mcpRegistrationHelp -or !$mcpCleanupSkipped) { throw 'Installer resources are missing.' }
 if ($UpdateSigningKeyPath) {
     $publicKeyPath = Join-Path $root 'src/WinMon/Updates/update-public-key.pem'
@@ -138,7 +146,7 @@ try {
     $pluginMetadata = Get-Content -LiteralPath $pluginManifest -Raw | ConvertFrom-Json -AsHashtable
     $pluginMetadata.version = $version
     $pluginMetadata | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $pluginManifest -Encoding utf8NoBOM
-    & $InnoCompiler "/DAppVersion=$version" "/DMcpPublishDirectory=$mcpPublish" "/DMcpCodexTask=$mcpCodexTask" "/DMcpClaudeTask=$mcpClaudeTask" "/DMcpRegistrationHelp=$mcpRegistrationHelp" "/DMcpRegistrationFailed=$mcpRegistrationFailed" "/DMcpCleanupSkipped=$mcpCleanupSkipped" "/DMcpDirectoryConflict=$mcpDirectoryConflict" "/DDowngradeBlocked=$downgradeBlocked" "/DReleaseDirectory=$assets" (Join-Path $root 'packaging/WinMon.Mcp.iss')
+    & $InnoCompiler "/DAppVersion=$version" "/DMcpPublishDirectory=$mcpPublish" "/DMcpCodexTask=$mcpCodexTask" "/DMcpClaudeTask=$mcpClaudeTask" "/DMcpRegistrationHelp=$mcpRegistrationHelp" "/DMcpRegistrationFailed=$mcpRegistrationFailed" "/DMcpClaudeNotFound=$mcpClaudeNotFound" "/DMcpClaudeFailed=$mcpClaudeFailed" "/DMcpClaudeConflict=$mcpClaudeConflict" "/DMcpLogPath=$mcpLogPath" "/DMcpCopyCommand=$mcpCopyCommand" "/DMcpOpenLog=$mcpOpenLog" "/DMcpClose=$mcpClose" "/DMcpCleanupSkipped=$mcpCleanupSkipped" "/DMcpDirectoryConflict=$mcpDirectoryConflict" "/DDowngradeBlocked=$downgradeBlocked" "/DReleaseDirectory=$assets" (Join-Path $root 'packaging/WinMon.Mcp.iss')
     if ($LASTEXITCODE -ne 0) { throw 'MCP installer compilation failed.' }
     $mcpInstaller = Join-Path $assets "WinMon-Mcp-$version-Setup-x64.exe"
     if ($CodeSign) {

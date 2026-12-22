@@ -80,6 +80,8 @@ static InstallerRegistrationExitCode RunInstallerRegistration(string[] args)
     var client = args[1];
     var unregister = args.Length == 5 && args[4] == "--unregister";
     if (args.Length == 5 && !unregister) return InstallerRegistrationExitCode.InvalidArguments;
+    // Inno Setup reads the output as UTF-8, and a reported CLI path can contain any user name.
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
     var registration = new InstallerRegistration();
     return unregister
         ? registration.Unregister(client, args[3], Console.Error)

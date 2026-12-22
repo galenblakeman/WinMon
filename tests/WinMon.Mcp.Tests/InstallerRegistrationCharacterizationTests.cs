@@ -562,6 +562,9 @@ public sealed class InstallerRegistrationCharacterizationTests
             RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = _directory
         };
         start.Environment["PATH"] = _directory;
+        start.Environment["USERPROFILE"] = _directory;
+        start.Environment["APPDATA"] = _directory;
+        start.Environment["LOCALAPPDATA"] = _directory;
         start.Environment["CODEX_HOME"] = Path.Combine(_directory, "codex-home");
         start.Environment["CLAUDE_CONFIG_DIR"] = Path.Combine(_directory, "claude-home");
         foreach (var argument in new[]

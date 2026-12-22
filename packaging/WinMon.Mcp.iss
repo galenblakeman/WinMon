@@ -17,6 +17,27 @@
 #ifndef McpRegistrationFailed
   #error McpRegistrationFailed must be supplied
 #endif
+#ifndef McpClaudeNotFound
+  #error McpClaudeNotFound must be supplied
+#endif
+#ifndef McpClaudeFailed
+  #error McpClaudeFailed must be supplied
+#endif
+#ifndef McpClaudeConflict
+  #error McpClaudeConflict must be supplied
+#endif
+#ifndef McpLogPath
+  #error McpLogPath must be supplied
+#endif
+#ifndef McpCopyCommand
+  #error McpCopyCommand must be supplied
+#endif
+#ifndef McpOpenLog
+  #error McpOpenLog must be supplied
+#endif
+#ifndef McpClose
+  #error McpClose must be supplied
+#endif
 #ifndef McpCleanupSkipped
   #error McpCleanupSkipped must be supplied
 #endif
@@ -86,6 +107,66 @@ end;
 #define DirectoryConflict McpDirectoryConflict
 #include "InstallGuards.iss"
 
+var ClaudeCli, ClaudeDetail: String;
+
+procedure ReadClaudeOutput(const S: String; const Error, FirstLine: Boolean);
+begin
+  Log(S);
+  if Error then Exit;
+  if Pos('Claude Code CLI: ', S) = 1 then
+    ClaudeCli := Copy(S, Length('Claude Code CLI: ') + 1, Length(S))
+  else if Trim(S) <> '' then
+    ClaudeDetail := ClaudeDetail + S + #13#10;
+end;
+
+function PowerShellQuote(Value: String): String;
+begin
+  StringChangeEx(Value, #39, #39#39, True);
+  Result := #39 + Value + #39;
+end;
+
+function ClaudeCommand(const Arguments: String): String;
+begin
+  if ClaudeCli = '' then Result := 'claude ' + Arguments
+  else Result := '& ' + PowerShellQuote(ClaudeCli) + ' ' + Arguments;
+end;
+
+procedure CopyText(const Value: String);
+var Edit: TNewEdit;
+begin
+  Edit := TNewEdit.Create(WizardForm);
+  try
+    Edit.Visible := False;
+    Edit.Parent := WizardForm;
+    Edit.Text := Value;
+    Edit.SelectAll;
+    SendMessage(Edit.Handle, $0301, 0, 0); { WM_COPY }
+  finally
+    Edit.Free;
+  end;
+end;
+
+procedure ShowClaudeFailure(const ResultCode: Integer; const Command: String);
+var Instruction, Text, LogPath: String; Choice, ErrorCode: Integer;
+begin
+  case ResultCode of
+    10: Instruction := '{#McpClaudeConflict}';
+    11: Instruction := '{#McpClaudeNotFound}';
+    else Instruction := '{#McpClaudeFailed}';
+  end;
+  LogPath := '{#McpLogPath}';
+  StringChangeEx(LogPath, '{0}', ExpandConstant('{log}'), True);
+  Text := Command + #13#10#13#10 + LogPath;
+  if (ResultCode <> 10) and (ResultCode <> 11) and (ClaudeDetail <> '') then
+    Text := ClaudeDetail + #13#10 + Text;
+  repeat
+    Choice := SuppressibleTaskDialogMsgBox(Instruction, Text, mbError, MB_YESNOCANCEL, ['{#McpCopyCommand}',
+      '{#McpOpenLog}', '{#McpClose}'], 0, IDCANCEL);
+    if Choice = IDYES then CopyText(Command);
+    if Choice = IDNO then ShellExec('open', ExpandConstant('{log}'), '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+  until (Choice <> IDYES) and (Choice <> IDNO);
+end;
+
 procedure LogRegistrationFailure(const Client, Operation: String; Started: Boolean; ResultCode: Integer);
 var Reason: String;
 begin
@@ -96,7 +177,8 @@ begin
   end;
   case ResultCode of
     10: Reason := 'A conflicting or unverified registration was preserved.';
-    11: Reason := 'The client CLI could not be located or started.';
+    11: if Client = 'claude' then Reason := 'The Claude Code CLI was not found. Install Claude Code first.'
+        else Reason := 'The client CLI could not be located or started.';
     12: Reason := 'The registration could not be inspected, changed, or verified.';
     64: Reason := 'The registration helper received invalid arguments.';
     else Reason := 'The registration helper failed.';
@@ -105,7 +187,7 @@ begin
 end;
 
 procedure RegisterClient(const Client: String);
-var ResultCode: Integer; Message, Executable, Params: String; Started: Boolean;
+var ResultCode: Integer; Message, Executable, Params, Command: String; Started: Boolean;
 begin
   ResultCode := -1; Started := False;
   Executable := ExpandConstant('{app}\WinMon.Mcp.exe');
@@ -115,7 +197,10 @@ begin
       Log('Elevated setup is using the original user for MCP registration; only the helper exit code is available.');
       Started := ExecAsOriginalUser(Executable, Params, ExpandConstant('{app}'), SW_HIDE,
         ewWaitUntilTerminated, ResultCode);
-    end else
+    end else if Client = 'claude' then
+      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
+        ewWaitUntilTerminated, ResultCode, @ReadClaudeOutput)
+    else
       Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
         ewWaitUntilTerminated, ResultCode, nil);
   except
@@ -123,13 +208,21 @@ begin
   end;
   if not (Started and (ResultCode = 0)) then begin
     LogRegistrationFailure(Client, 'registration', Started, ResultCode);
-    Log('Inspect any existing entry first: ' + Client + ' mcp get winmon');
-    if Client = 'codex' then
-      Log('Manual registration: codex mcp add winmon -- "' + ExpandConstant('{app}\WinMon.Mcp.exe') + '"')
-    else
-      Log('Manual user registration: claude mcp add --scope user --transport stdio winmon -- "' + ExpandConstant('{app}\WinMon.Mcp.exe') + '"');
+    if Client = 'codex' then begin
+      Log('Inspect any existing entry first: codex mcp get winmon');
+      Log('Manual registration: codex mcp add winmon -- "' + Executable + '"');
+    end else begin
+      Command := ClaudeCommand('mcp add --scope user --transport stdio winmon -- ' + PowerShellQuote(Executable));
+      Log('Run these commands in PowerShell.');
+      Log('Inspect any existing entry first: ' + ClaudeCommand('mcp get winmon'));
+      Log('Manual user registration: ' + Command);
+    end;
     Log('Preserve existing custom settings before changing a conflicting entry; restart client sessions after registration.');
-    if not WizardSilent then begin
+    if (Client = 'claude') and not WizardSilent then begin
+      if Started and (ResultCode = 10) then Command := ClaudeCommand('mcp get winmon');
+      if not Started then ResultCode := -1;
+      ShowClaudeFailure(ResultCode, Command);
+    end else if not WizardSilent then begin
       Message := '{#McpRegistrationFailed}';
       StringChangeEx(Message, '{0}', Client, True);
       SuppressibleMsgBox(Message, mbError, MB_OK, IDOK);
@@ -138,7 +231,7 @@ begin
 end;
 
 procedure UnregisterClient(const Client: String);
-var ResultCode: Integer; Started: Boolean; Message: String;
+var ResultCode: Integer; Started: Boolean; Message, Executable, Params: String;
 begin
   if IsAdmin then begin
     Log('WinMon MCP registration cleanup skipped for ' + Client + ' because uninstall is elevated.');
@@ -152,18 +245,28 @@ begin
     Exit;
   end;
   ResultCode := -1; Started := False;
+  Executable := ExpandConstant('{app}\WinMon.Mcp.exe');
+  Params := '--installer-registration ' + Client + ' --install-path "' + Executable + '" --unregister';
   try
-    Started := ExecAndLogOutput(ExpandConstant('{app}\WinMon.Mcp.exe'), '--installer-registration ' + Client +
-        ' --install-path "' + ExpandConstant('{app}\WinMon.Mcp.exe') + '" --unregister',
-        ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode, nil);
+    if Client = 'claude' then
+      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
+        ewWaitUntilTerminated, ResultCode, @ReadClaudeOutput)
+    else
+      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
+        ewWaitUntilTerminated, ResultCode, nil);
   except
     Log('WinMon MCP registration cleanup raised an exception for ' + Client + ': ' + GetExceptionMessage);
   end;
   if not (Started and (ResultCode = 0)) then begin
     LogRegistrationFailure(Client, 'registration cleanup', Started, ResultCode);
-    Log('Inspect any remaining entry: ' + Client + ' mcp get winmon');
-    if Client = 'codex' then Log('Remove only a stale entry pointing to this installation: codex mcp remove winmon')
-    else Log('Remove only a stale user entry pointing to this installation: claude mcp remove --scope user winmon');
+    if Client = 'codex' then begin
+      Log('Inspect any remaining entry: codex mcp get winmon');
+      Log('Remove only a stale entry pointing to this installation: codex mcp remove winmon');
+    end else begin
+      Log('Run these commands in PowerShell.');
+      Log('Inspect any remaining entry: ' + ClaudeCommand('mcp get winmon'));
+      Log('Remove only a stale user entry pointing to this installation: ' + ClaudeCommand('mcp remove --scope user winmon'));
+    end;
     if not UninstallSilent then begin
       Message := '{#McpCleanupSkipped}';
       StringChangeEx(Message, '{0}', Client, True);

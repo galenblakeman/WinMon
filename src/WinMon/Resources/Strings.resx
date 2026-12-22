@@ -1907,6 +1907,12 @@ Q quits. Ctrl+C cancels. Executable/service pins persist between sessions.</valu
   <data name="InstallerMcpCodexTask" xml:space="preserve"><value>Register WinMon MCP with Codex for this user</value></data>
   <data name="InstallerMcpClaudeTask" xml:space="preserve"><value>Register WinMon MCP with Claude Code for this user</value></data>
   <data name="InstallerMcpRegistrationFailed" xml:space="preserve"><value>WinMon MCP was installed, but registration with {0} did not complete. See the installer log for manual setup.</value></data>
+  <data name="InstallerMcpClaudeNotFound" xml:space="preserve"><value>WinMon MCP was installed, but the Claude Code CLI was not found. Install Claude Code first, then run this command in PowerShell:</value></data>
+  <data name="InstallerMcpClaudeFailed" xml:space="preserve"><value>WinMon MCP was installed, but registration with Claude Code failed. To try again, run this command in PowerShell:</value></data>
+  <data name="InstallerMcpClaudeConflict" xml:space="preserve"><value>WinMon MCP was installed. An existing winmon entry in Claude Code was left unchanged. To inspect it, run this command in PowerShell:</value></data>
+  <data name="InstallerMcpLogPath" xml:space="preserve"><value>Installer log: {0}</value></data>
+  <data name="InstallerMcpCopyCommand" xml:space="preserve"><value>Copy command</value></data>
+  <data name="InstallerMcpOpenLog" xml:space="preserve"><value>Open log</value></data>
   <data name="InstallerCliLegacyPathTask" xml:space="preserve"><value>Remove the legacy installer-owned WinMon CLI PATH entry for this user</value></data>
   <data name="InstallerCliDirectoryConflict" xml:space="preserve"><value>Choose a directory that is not owned by WinMon desktop or MCP.</value></data>
   <data name="InstallerMcpDirectoryConflict" xml:space="preserve"><value>Choose a directory that is not owned by WinMon desktop or CLI.</value></data>

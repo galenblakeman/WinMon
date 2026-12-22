@@ -33,16 +33,19 @@ internal sealed class InstallerRegistration
     private readonly string? _claudeConfigurationPath;
     private readonly bool _usesDefaultConfiguration;
     private readonly Func<string?> _codexHome;
+    private readonly Func<string?> _claudeCli;
 
     internal InstallerRegistration(Func<string, IReadOnlyList<string>, ProcessResult>? run = null,
         string? recordPath = null,
         string? claudeConfigurationPath = null,
-        Func<string?>? codexHome = null)
+        Func<string?>? codexHome = null,
+        Func<string?>? claudeCli = null)
     {
         _usesDefaultConfiguration = run is null;
         _codexHome = codexHome ?? (run is null
             ? () => Environment.GetEnvironmentVariable("CODEX_HOME")
             : () => null);
+        _claudeCli = claudeCli ?? (run is null ? () => ClaudeDiscovery.Resolve().Path : () => null);
         _run = run ?? ((command, arguments) => ProcessRunner.Run(command, arguments));
         _recordPath = recordPath ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -52,7 +55,20 @@ internal sealed class InstallerRegistration
 
     internal InstallerRegistrationExitCode Register(string client, string executablePath, TextWriter error)
     {
-        return WithLock(() => RegisterCore(client, executablePath, error));
+        return ReportClaudeCli(client, WithLock(() => RegisterCore(client, executablePath, error)), error);
+    }
+
+    private InstallerRegistrationExitCode ReportClaudeCli(string client, InstallerRegistrationExitCode result,
+        TextWriter error)
+    {
+        if (client != "claude" || result is InstallerRegistrationExitCode.Success
+                or InstallerRegistrationExitCode.InvalidArguments || _claudeCli() is not { } path) return result;
+
+        // The installer script reads this line to show a command that works without claude on PATH.
+        error.WriteLine("Claude Code CLI: " + path);
+        return result == InstallerRegistrationExitCode.ClientUnavailable
+            ? InstallerRegistrationExitCode.Failed
+            : result;
     }
 
     private InstallerRegistrationExitCode RegisterCore(string client, string executablePath, TextWriter error)
@@ -81,9 +97,10 @@ internal sealed class InstallerRegistration
         {
             if (existing.Value!.IsExactDefault && SamePath(existing.Value.ExecutablePath, target))
             {
-                if (ReadRecords().Any(record => record.Client == client && record.Pending &&
-                                                string.Equals(record.ExecutablePath, target,
-                                                    StringComparison.OrdinalIgnoreCase)))
+                // A Claude entry added by hand after a failed attempt works, but stays unowned.
+                if (client == "codex" && ReadRecords().Any(record =>
+                        record.Client == client && record.Pending &&
+                        string.Equals(record.ExecutablePath, target, StringComparison.OrdinalIgnoreCase)))
                     return PreserveUnverifiedEntry(error);
                 return InstallerRegistrationExitCode.Success;
             }
@@ -136,7 +153,7 @@ internal sealed class InstallerRegistration
 
     internal InstallerRegistrationExitCode Unregister(string client, string executablePath, TextWriter error)
     {
-        return WithLock(() => UnregisterCore(client, executablePath, error));
+        return ReportClaudeCli(client, WithLock(() => UnregisterCore(client, executablePath, error)), error);
     }
 
     private InstallerRegistrationExitCode UnregisterCore(string client, string executablePath, TextWriter error)
@@ -448,7 +465,9 @@ internal static class ProcessRunner
     internal static ProcessResult Run(string command, IReadOnlyList<string> arguments, TimeSpan? timeout = null)
     {
         return Run(command, arguments,
-            name => Resolve(name, Environment.GetEnvironmentVariable("PATH"), CodexDesktopDiscovery.Resolve),
+            name => name == "claude"
+                ? ClaudeDiscovery.Resolve()
+                : Resolve(name, Environment.GetEnvironmentVariable("PATH"), CodexDesktopDiscovery.Resolve),
             (path, args) => RunProcess(CreateStartInfo(path, args), timeout));
     }
 
@@ -522,6 +541,14 @@ internal static class ProcessRunner
             info.ArgumentList.Add(executable);
         }
 
+        if (executable.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase))
+        {
+            // cmd.exe parses this line, so quote every argument to keep characters such as & literal.
+            // shortcut: %NAME% in an install path still expands, call the npm package's exe if that ever matters.
+            info.Arguments = string.Join(' ', arguments.Select(argument => $"\"{argument}\""));
+            return info;
+        }
+
         foreach (var argument in arguments) info.ArgumentList.Add(argument);
         return info;
     }
@@ -533,17 +560,25 @@ internal static class ProcessRunner
     internal static ExecutableResolution Resolve(string command, string? path,
         Func<ExecutableResolution> discoverCodexDesktop)
     {
-        foreach (var directory in (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        foreach (var extension in new[] { ".exe", ".ps1" })
-        {
-            var root = directory.Trim('"');
-            if (!Path.IsPathFullyQualified(root)) continue;
-            var candidate = Path.Combine(root, command + extension);
-            if (File.Exists(candidate)) return new ExecutableResolution(candidate);
-        }
+        if (FindOnPath(command, path, [".exe", ".ps1"]) is { } executable)
+            return new ExecutableResolution(executable);
 
         return command == "codex"
             ? discoverCodexDesktop()
             : new ExecutableResolution(null, "The selected MCP client was not found on PATH.");
+    }
+
+    internal static string? FindOnPath(string command, string? path, string[] extensions)
+    {
+        foreach (var directory in (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var extension in extensions)
+        {
+            var root = directory.Trim('"');
+            if (!Path.IsPathFullyQualified(root)) continue;
+            var candidate = Path.Combine(root, command + extension);
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        return null;
     }
 }
