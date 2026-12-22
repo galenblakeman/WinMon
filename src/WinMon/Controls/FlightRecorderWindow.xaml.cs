@@ -150,6 +150,7 @@ internal partial class FlightRecorderWindow : Window
             _closed = true;
             InvalidateEventRead();
             CancelSavedIncidentReads();
+            CancelReliabilityRead();
         };
         _eventReader = eventReader;
         Graph.VisibleMetrics = 63;
@@ -461,21 +462,26 @@ internal partial class FlightRecorderWindow : Window
     private async void OnRefresh(object sender, RoutedEventArgs e)
     {
         if (HistoryMode.SelectedIndex == 2) await RefreshSavedIncidentsAsync();
+        else if (HistoryMode.SelectedIndex == 3) await RefreshReliabilityAsync();
         else RefreshRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private async void OnHistoryModeChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.Source != HistoryMode || SavedIncidentSurface is null) return;
+        if (e.Source != HistoryMode || ReliabilitySurface is null) return;
         var trends = HistoryMode.SelectedIndex == 1;
         var saved = HistoryMode.SelectedIndex == 2;
-        var detail = !trends && !saved ? Visibility.Visible : Visibility.Collapsed;
+        var reliability = HistoryMode.SelectedIndex == 3;
+        var detail = HistoryMode.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         DetailTools.Visibility = Graph.Visibility = DetailSelection.Visibility = DetailPanels.Visibility = detail;
         SaveButton.Visibility = Coverage.Visibility = Source.Visibility = Changes.Visibility = detail;
-        OpenButton.Visibility = trends ? Visibility.Collapsed : Visibility.Visible;
+        OpenButton.Visibility = trends || reliability ? Visibility.Collapsed : Visibility.Visible;
         TrendSurface.Visibility = trends ? Visibility.Visible : Visibility.Collapsed;
         SavedIncidentSurface.Visibility = saved ? Visibility.Visible : Visibility.Collapsed;
+        ReliabilitySurface.Visibility = reliability ? Visibility.Visible : Visibility.Collapsed;
+        if (!reliability) CancelReliabilityRead();
         if (trends) UpdateTrendPresentation();
+        if (reliability) await RefreshReliabilityAsync();
         if (saved) await RefreshSavedIncidentsAsync();
         else CancelSavedIncidentReads();
     }

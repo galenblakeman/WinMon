@@ -3123,4 +3123,23 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}，触发器启动</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>启动类型</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>保存所选时间范围内所有资源的每分钟平均值和峰值。</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>应用崩溃</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>应用未响应</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Application 和 System 日志覆盖整个时间范围。</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>磁盘错误</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>文件系统错误</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>{0} 日志为空。</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>仅读取了 {0} 日志中最新的 {1} 个匹配事件。未列出更早的事件。</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>{0} 日志最早只到 {1:g}。更早的事件不可用。</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>读取 {0} 日志耗时过长。可能缺少较早的事件。</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon 无法完整读取 {0} 日志。可能缺少部分事件。</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>在读取的记录中未发现崩溃、无响应、意外关机或磁盘错误。</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>可靠性时间范围</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>过去 30 天</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>下次启动的时间</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>意外关机</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>应用崩溃：{0} · 未响应：{1} · 意外关机：{2} · 磁盘和文件系统错误：{3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>可靠性</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon 无法读取 Windows 事件日志。</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>未知应用</value></data>
 </root>

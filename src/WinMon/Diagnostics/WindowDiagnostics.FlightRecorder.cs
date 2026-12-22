@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -5,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
+using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 
 namespace WinMon.Diagnostics;
@@ -80,6 +82,96 @@ internal sealed partial class WindowDiagnostics
         await CaptureHangOnlyFlightRecorderAsync(fixture, output, cancellationToken);
         await CaptureEmptyFlightRecorderAsync(fixture, output, cancellationToken);
         await CaptureLifecycleFlightRecorderAsync(fixture, output, cancellationToken);
+        await CaptureReliabilityAsync(fixture, output, cancellationToken);
+    }
+
+    private async Task CaptureReliabilityAsync(MainWindow fixture, string output, CancellationToken cancellationToken)
+    {
+        var culture = Strings.Culture;
+        var preferences = fixture.Preferences;
+        fixture.ReliabilityReaderForFixture = ReliabilityFixture;
+        fixture.FlightRecorderButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var recorder = fixture.OwnedWindows.OfType<FlightRecorderWindow>().Single();
+        try
+        {
+            recorder.HistoryMode.SelectedIndex = 3;
+            await WaitForReliabilityAsync(recorder, 6, cancellationToken);
+            foreach (var (theme, width, name) in new[]
+                     { ("Dark", 1000, "en"), ("Light", 1000, "en"), ("Dark", 620, "de"), ("Light", 620, "de") })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = theme };
+                fixture.ApplyTheme();
+                WindowTheme.Apply(recorder);
+                recorder.Width = width;
+                recorder.Height = width == 620 ? 540 : 760;
+                recorder.UpdateLayout();
+                Strings.SetCulture(name == "de" ? CultureInfo.GetCultureInfo(name) : culture);
+                recorder.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await WaitForReliabilityAsync(recorder, 6, cancellationToken);
+
+                recorder.UpdateLayout();
+                await CaptureGalleryWindowAsync(recorder,
+                    Path.Combine(output, $"reliability-{theme.ToLowerInvariant()}-{width}-{name}.png"),
+                    cancellationToken);
+            }
+
+            Strings.SetCulture(culture);
+            recorder.ReliabilityRange.SelectedIndex = 1;
+            await WaitForReliabilityAsync(recorder, 7, cancellationToken);
+            if (recorder.ReliabilityCoverage.Text.Split(Environment.NewLine).Length != 1 ||
+                recorder.ReliabilityCoverage.Text == Strings.ReliabilityCovered)
+                throw new InvalidOperationException("The 30-day list must say which log does not reach back far enough.");
+            await CaptureGalleryWindowAsync(recorder, Path.Combine(output, "reliability-30-days.png"),
+                cancellationToken);
+        }
+        finally
+        {
+            Strings.SetCulture(culture);
+            fixture.ReliabilityReaderForFixture = null;
+            recorder.Close();
+            fixture.Preferences = preferences;
+            fixture.ApplyTheme();
+        }
+    }
+
+    private static async Task WaitForReliabilityAsync(FlightRecorderWindow recorder, int rows,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        while (recorder.ReliabilityList.Items.Count != rows) await Task.Delay(15, timeout.Token);
+    }
+
+    private static ReliabilityEventResult ReliabilityFixture(DateTimeOffset start, DateTimeOffset end,
+        CancellationToken cancellationToken)
+    {
+        IncidentEvent[] application =
+        [
+            new(end.AddHours(-2), "Application Error", 1000, IncidentEventLevel.Error, "",
+                CrashSignature: new(CrashKind.Crash, "ExampleEditor.exe", "4.2.0", "render.dll", "4.2.0", 0xC0000005,
+                    0x10)),
+            new(end.AddHours(-9), "Application Hang", 1002, IncidentEventLevel.Error, "",
+                CrashSignature: new(CrashKind.Hang, "ExamplePlayer.exe", "1.8")),
+            new(end.AddDays(-20), "Application Error", 1000, IncidentEventLevel.Error, "",
+                CrashSignature: new(CrashKind.Crash, "ExampleSync.exe", "2.0", "ucrtbase.dll", "10.0", 0xC0000409, 0x20))
+        ];
+        IncidentEvent[] system =
+        [
+            new(end.AddDays(-1), "Microsoft-Windows-Kernel-Power", 41, IncidentEventLevel.Error, "Rebooted"),
+            new(end.AddDays(-1).AddSeconds(8), "EventLog", 6008, IncidentEventLevel.Error,
+                "The previous system shutdown at 3:12:40 AM was unexpected."),
+            new(end.AddDays(-2), "disk", 153, IncidentEventLevel.Warning,
+                "The IO operation at logical block address 0x1f40 for Disk 1 was retried."),
+            new(end.AddDays(-3), "disk", 7, IncidentEventLevel.Error, "The device, Disk 1, has a bad block."),
+            new(end.AddDays(-4), "Ntfs", 55, IncidentEventLevel.Error,
+                "A corruption was discovered in the file system structure on volume D:.")
+        ];
+        var retained = end.AddDays(-12);
+        return new(Log("Application", application, end.AddDays(-90)), Log("System", system, retained));
+
+        WindowsLogEventResult Log(string name, IncidentEvent[] events, DateTimeOffset oldest) =>
+            new(events.Where(item => item.Timestamp >= start).ToArray(),
+                new(name, IncidentEventCoverageStatus.Complete), false, oldest);
     }
 
     private static void VerifyHistorySidebarPreference(MainWindow fixture)

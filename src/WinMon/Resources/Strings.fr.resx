@@ -3135,4 +3135,23 @@ Erreur : {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, déclenchement par événement</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Type de démarrage</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>Enregistrer les moyennes et pics par minute de toutes les ressources sur la période sélectionnée.</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>Plantage d’application</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>Application ne répondant pas</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Les journaux Application et System couvrent toute la période.</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>Erreur de disque</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>Erreur du système de fichiers</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>Le journal {0} est vide.</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>Seuls les {1} événements correspondants les plus récents du journal {0} ont été lus. Les plus anciens ne sont pas affichés.</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>Le journal {0} ne remonte qu’au {1:g}. Les événements antérieurs ne sont pas disponibles.</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>La lecture du journal {0} a pris trop de temps. Des événements plus anciens peuvent manquer.</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon n’a pas pu lire tout le journal {0}. Des événements peuvent manquer.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>Aucun plantage, blocage, arrêt inattendu ni erreur de disque dans les enregistrements lus.</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>Période de fiabilité</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>30 derniers jours</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>Heure du démarrage suivant</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>Arrêt inattendu</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>Plantages : {0} · Sans réponse : {1} · Arrêts inattendus : {2} · Erreurs de disque et de système de fichiers : {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>Fiabilité</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon n’a pas pu lire les journaux d’événements Windows.</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Application inconnue</value></data>
 </root>

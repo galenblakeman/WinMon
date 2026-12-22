@@ -383,6 +383,13 @@ WinMon records each exactly matched app's CPU time and process I/O during its fi
 | Compare activity before and after a moment | Select it in History and open **Compare periods**. |
 | Keep the evidence | Select a moment in History and choose **Save incident…**. |
 | Capture a future spike automatically | [Set an automatic capture rule](#automatic-captures). |
+| See recent crashes, shutdowns and disk errors | **History → Reliability**; choose **Last 7 days** or **Last 30 days**. |
+
+### Check reliability
+
+Open **History → Reliability** to list app crashes, apps that stopped responding, unexpected shutdowns, and disk and file system errors, newest first. WinMon reads them from the Windows Application and System logs when you open the tab, change the period or click **Refresh**, and stores nothing.
+
+Windows keeps only as many events as its logs have room for. The line above the list says when a log doesn't reach back to the start of the period, couldn't be read, or held more events than WinMon reads. An empty list means nothing was found in the records read. Windows records an unexpected shutdown when it next starts, so that is the time shown.
 
 ### Read longer trends
 

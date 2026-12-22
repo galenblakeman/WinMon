@@ -3159,4 +3159,23 @@ Error: {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, trigger start</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Startup type</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>Save the minute averages and peaks for every resource in the selected range.</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>App crash</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>App not responding</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>The Application and System logs cover the whole period.</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>Disk error</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>File system error</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>The {0} log is empty.</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>Only the newest {1} matching events of the {0} log were read. Older ones are not listed.</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>The {0} log only goes back to {1:g}. Earlier events are not available.</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>Reading the {0} log took too long. Older events may be missing.</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon could not read all of the {0} log. Events may be missing.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>No crashes, hangs, unexpected shutdowns or disk errors were found in the records read.</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>Reliability period</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>Time of the next start</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>Unexpected shutdown</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>App crashes: {0} · Not responding: {1} · Unexpected shutdowns: {2} · Disk and file system errors: {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>Reliability</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon could not read the Windows event logs.</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Unknown app</value></data>
 </root>

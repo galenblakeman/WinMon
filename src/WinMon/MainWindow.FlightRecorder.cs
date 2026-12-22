@@ -34,6 +34,8 @@ public partial class MainWindow
         recorder.ConfigureEventsSidebar(_preferences.HistoryEventsCollapsed, _preferences.HistoryEventsRatio);
         recorder.ShowExplainSpike(_preferences.Ai.Enabled && !CompactMode);
         recorder.ExplainSpikeRequested += async selection => await AskAi.ExplainSpikeAsync(selection);
+        recorder.ReliabilityReader = ReliabilityReaderForFixture ??
+                                     (_diagnosticMode ? null : new WindowsHistoryEventReader().ReadReliability);
         recorder.CaptureFolder = () => _preferences.AutoCapture.Folder ?? _preferenceStore.DefaultCaptureFolder;
         recorder.EventsSidebarChanged += (collapsed, ratio) => _preferences = _preferences with
         {

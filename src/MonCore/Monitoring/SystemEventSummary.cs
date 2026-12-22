@@ -21,7 +21,7 @@ public static class SystemEventSummary
                 group.Max(row => row.Item.Timestamp).ToUniversalTime()))
             .ToArray();
 
-    private static SystemEventCategory? Classify(IncidentEvent item) => (item.Provider, item.EventId) switch
+    internal static SystemEventCategory? Classify(IncidentEvent item) => (item.Provider, item.EventId) switch
     {
         ("Microsoft-Windows-Kernel-Power", 41) or ("EventLog", 6008) => SystemEventCategory.UnexpectedShutdown,
         ("User32", 1074) => SystemEventCategory.PlannedShutdown,

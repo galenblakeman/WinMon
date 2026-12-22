@@ -125,6 +125,7 @@
                 <TabItem Header="{Binding [FlightRecorderDetailedHistory], Source={x:Static r:Strings.Text}}"/>
                 <TabItem Header="{Binding [FlightRecorderLongerTrends], Source={x:Static r:Strings.Text}}"/>
                 <TabItem Header="{Binding [SavedIncidents], Source={x:Static r:Strings.Text}}"/>
+                <TabItem Header="{Binding [ReliabilityTab], Source={x:Static r:Strings.Text}}"/>
             </TabControl>
         </StackPanel>
         <WrapPanel x:Name="DetailTools" Grid.Row="1" Margin="0,0,0,4">
@@ -387,6 +388,43 @@
                            Foreground="{DynamicResource Text}" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                            AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
+        </Grid>
+        <Grid x:Name="ReliabilitySurface" Grid.Row="1" Grid.RowSpan="4" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <ComboBox x:Name="ReliabilityRange" MinWidth="160" HorizontalAlignment="Left" Margin="0,0,0,8" SelectedIndex="0"
+                      SelectionChanged="OnReliabilityRangeChanged"
+                      AutomationProperties.Name="{Binding [ReliabilityRange], Source={x:Static r:Strings.Text}}">
+                <ComboBoxItem Content="{Binding [FlightRecorderTrend7Days], Source={x:Static r:Strings.Text}}"/>
+                <ComboBoxItem Content="{Binding [ReliabilityRange30Days], Source={x:Static r:Strings.Text}}"/>
+            </ComboBox>
+            <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                <TextBlock x:Name="ReliabilityStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock x:Name="ReliabilityCoverage" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"
+                           AutomationProperties.LiveSetting="Polite" Margin="0,2,0,0"/>
+            </StackPanel>
+            <ListView x:Name="ReliabilityList" Grid.Row="2" Background="{DynamicResource Surface}" SelectionMode="Single"
+                      Foreground="{DynamicResource Text}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      AutomationProperties.Name="{Binding [ReliabilityTab], Source={x:Static r:Strings.Text}}">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,2" ToolTip="{Binding Detail}">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Margin="12,0,0,0" Foreground="{DynamicResource Muted}"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Detail}" TextTrimming="CharacterEllipsis" FontSize="11"
+                                           Foreground="{DynamicResource Muted}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
         </Grid>
         <DockPanel Grid.Row="5" Margin="0,10,0,0">
             <Button Content="{Binding [Close], Source={x:Static r:Strings.Text}}" IsCancel="True" Click="OnClose" DockPanel.Dock="Right" Margin="12,0,0,0"/>

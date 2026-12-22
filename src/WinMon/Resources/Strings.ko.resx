@@ -3123,4 +3123,23 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, 트리거 시작</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>시작 유형</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>선택한 기간의 모든 리소스에 대한 분당 평균과 최고값을 저장합니다.</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>앱 충돌</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>앱 응답 없음</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Application 및 System 로그가 전체 기간을 포함합니다.</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>디스크 오류</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>파일 시스템 오류</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>{0} 로그가 비어 있습니다.</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>{0} 로그에서 일치하는 최신 이벤트 {1}개만 읽었습니다. 이전 이벤트는 표시되지 않습니다.</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>{0} 로그는 {1:g}까지만 거슬러 올라갑니다. 이전 이벤트는 사용할 수 없습니다.</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>{0} 로그를 읽는 데 너무 오래 걸렸습니다. 이전 이벤트가 누락될 수 있습니다.</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon에서 {0} 로그를 모두 읽지 못했습니다. 일부 이벤트가 누락될 수 있습니다.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>읽은 기록에서 충돌, 응답 없음, 예기치 않은 종료 또는 디스크 오류를 찾지 못했습니다.</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>안정성 기간</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>최근 30일</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>다음 시작 시간</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>예기치 않은 종료</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>앱 충돌: {0} · 응답 없음: {1} · 예기치 않은 종료: {2} · 디스크 및 파일 시스템 오류: {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>안정성</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon에서 Windows 이벤트 로그를 읽을 수 없습니다.</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>알 수 없는 앱</value></data>
 </root>

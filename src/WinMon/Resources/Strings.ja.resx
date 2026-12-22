@@ -3123,4 +3123,23 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}、トリガー開始</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>スタートアップの種類</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>選択した期間の全リソースについて、1分ごとの平均とピークを保存します。</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>アプリのクラッシュ</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>アプリの応答なし</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Application ログと System ログは期間全体をカバーしています。</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>ディスク エラー</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>ファイル システム エラー</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>{0} ログは空です。</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>{0} ログの一致するイベントのうち、最新の {1} 件のみ読み取りました。古いものは表示されません。</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>{0} ログには {1:g} 以降の記録しかありません。それより前のイベントは利用できません。</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>{0} ログの読み取りに時間がかかりすぎました。古いイベントが不足している可能性があります。</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon は {0} ログをすべて読み取れませんでした。イベントが不足している可能性があります。</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>読み取った記録に、クラッシュ、応答なし、予期しないシャットダウン、ディスク エラーはありませんでした。</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>信頼性の期間</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>過去 30 日間</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>次回起動時の時刻</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>予期しないシャットダウン</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>アプリのクラッシュ: {0} · 応答なし: {1} · 予期しないシャットダウン: {2} · ディスクとファイル システムのエラー: {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>信頼性</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon は Windows イベント ログを読み取れませんでした。</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>不明なアプリ</value></data>
 </root>

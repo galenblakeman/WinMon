@@ -3123,4 +3123,23 @@ Erro: {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, início por gatilho</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Tipo de inicialização</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>Salvar as médias e os picos por minuto de todos os recursos no período selecionado.</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>Falha do aplicativo</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>Aplicativo sem resposta</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Os logs Application e System cobrem todo o período.</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>Erro de disco</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>Erro do sistema de arquivos</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>O log {0} está vazio.</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>Somente os {1} eventos correspondentes mais recentes do log {0} foram lidos. Os mais antigos não são listados.</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>O log {0} só vai até {1:g}. Os eventos anteriores não estão disponíveis.</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>A leitura do log {0} demorou demais. Eventos mais antigos podem estar ausentes.</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>O WinMon não conseguiu ler todo o log {0}. Pode haver eventos ausentes.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>Nenhuma falha, travamento, desligamento inesperado ou erro de disco foi encontrado nos registros lidos.</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>Período de confiabilidade</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>Últimos 30 dias</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>Hora da inicialização seguinte</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>Desligamento inesperado</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>Falhas de aplicativos: {0} · Sem resposta: {1} · Desligamentos inesperados: {2} · Erros de disco e sistema de arquivos: {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>Confiabilidade</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>O WinMon não conseguiu ler os logs de eventos do Windows.</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Aplicativo desconhecido</value></data>
 </root>

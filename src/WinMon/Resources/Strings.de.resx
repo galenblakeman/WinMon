@@ -3135,4 +3135,23 @@ Fehler: {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, Start durch Auslöser</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Starttyp</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>Minutenmittelwerte und Spitzen aller Ressourcen im gewählten Zeitraum speichern.</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>App-Absturz</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>App reagiert nicht</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Die Protokolle Application und System decken den gesamten Zeitraum ab.</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>Datenträgerfehler</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>Dateisystemfehler</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>Das Protokoll {0} ist leer.</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>Nur die neuesten {1} passenden Ereignisse des Protokolls {0} wurden gelesen. Ältere sind nicht aufgeführt.</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>Das Protokoll {0} reicht nur bis {1:g} zurück. Frühere Ereignisse sind nicht verfügbar.</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>Das Lesen des Protokolls {0} dauerte zu lange. Ältere Ereignisse können fehlen.</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon konnte das Protokoll {0} nicht vollständig lesen. Ereignisse können fehlen.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>In den gelesenen Einträgen wurden keine Abstürze, Hänger, unerwarteten Herunterfahrvorgänge oder Datenträgerfehler gefunden.</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>Zeitraum für Zuverlässigkeit</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>Letzte 30 Tage</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>Zeitpunkt des nächsten Starts</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>Unerwartetes Herunterfahren</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>App-Abstürze: {0} · Reagiert nicht: {1} · Unerwartetes Herunterfahren: {2} · Datenträger- und Dateisystemfehler: {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>Zuverlässigkeit</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon konnte die Windows-Ereignisprotokolle nicht lesen.</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Unbekannte App</value></data>
 </root>

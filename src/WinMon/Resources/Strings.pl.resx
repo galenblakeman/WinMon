@@ -3123,4 +3123,23 @@ Błąd: {1} (0x{2:X8})</value></data>
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, wyzwalany</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Typ uruchomienia</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>Zapisz średnie i szczyty minutowe wszystkich zasobów w wybranym zakresie.</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>Awaria aplikacji</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>Aplikacja nie odpowiada</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Dzienniki Application i System obejmują cały okres.</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>Błąd dysku</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>Błąd systemu plików</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>Dziennik {0} jest pusty.</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>Odczytano tylko najnowsze pasujące zdarzenia ({1}) z dziennika {0}. Starsze nie są wyświetlane.</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>Dziennik {0} sięga tylko do {1:g}. Wcześniejsze zdarzenia są niedostępne.</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>Odczyt dziennika {0} trwał zbyt długo. Może brakować starszych zdarzeń.</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon nie odczytał całego dziennika {0}. Może brakować zdarzeń.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>W odczytanych rekordach nie znaleziono awarii, zawieszeń, nieoczekiwanych zamknięć ani błędów dysku.</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>Okres niezawodności</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>Ostatnie 30 dni</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>Czas następnego uruchomienia</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>Nieoczekiwane zamknięcie</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>Awarie aplikacji: {0} · Brak odpowiedzi: {1} · Nieoczekiwane zamknięcia: {2} · Błędy dysku i systemu plików: {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>Niezawodność</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon nie może odczytać dzienników zdarzeń systemu Windows.</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Nieznana aplikacja</value></data>
 </root>

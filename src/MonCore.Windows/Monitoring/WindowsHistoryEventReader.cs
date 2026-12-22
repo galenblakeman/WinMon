@@ -51,6 +51,25 @@ public sealed class WindowsHistoryEventReader
         ("Microsoft-Windows-Kernel-Power", [41]), ("EventLog", [6008]), ("User32", [1074])
     ];
 
+    private static readonly (string Provider, int[] Ids)[] ReliabilitySelectors =
+    [
+        ("Microsoft-Windows-Kernel-Power", [41]), ("EventLog", [6008]), ("disk", [7, 51, 153]), ("Ntfs", [55, 98])
+    ];
+
+    /// <summary>Reads app failures, unexpected shutdowns and disk errors, with how far back each log reaches.</summary>
+    public ReliabilityEventResult ReadReliability(DateTimeOffset startUtc, DateTimeOffset endUtc,
+        CancellationToken cancellationToken)
+    {
+        var crashes = ReadCrashes(startUtc, endUtc, cancellationToken);
+        var started = Stopwatch.StartNew();
+        var budget = TimeSpan.FromSeconds(5);
+        var query = BuildQuery("System", ReliabilitySelectors, startUtc, endUtc);
+        var system = ReadBounded("System", token => _query(query, started, budget, token, true, true),
+            token => ReadOldestEvent("System", started, budget, token), cancellationToken);
+        return new ReliabilityEventResult(new WindowsLogEventResult(crashes.Events, crashes.ApplicationCoverage,
+            crashes.LimitReached, crashes.OldestRetainedApplicationEvent), system);
+    }
+
     /// <summary>Reads Application and System synchronously on the calling worker thread.</summary>
     public IncidentEventResult Read(DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken cancellationToken)
     {
@@ -107,11 +126,18 @@ public sealed class WindowsHistoryEventReader
 
         DateTimeOffset? ReadOldest(CancellationToken token)
         {
-            return ReadOldestApplicationEvent(started, budget, token);
+            return ReadOldestEvent("Application", started, budget, token);
         }
     }
 
     internal static CrashEventResult ReadCrashesCore(CrashEventReader reader,
+        OldestApplicationEventReader oldestReader, CancellationToken cancellationToken)
+    {
+        var result = ReadBounded("Application", reader, oldestReader, cancellationToken);
+        return new CrashEventResult(result.Events, result.Coverage, result.LimitReached, result.OldestRetainedEvent);
+    }
+
+    private static WindowsLogEventResult ReadBounded(string log, CrashEventReader reader,
         OldestApplicationEventReader oldestReader, CancellationToken cancellationToken)
     {
         var events = new List<IncidentEvent>(MaximumCrashEvents);
@@ -158,8 +184,7 @@ public sealed class WindowsHistoryEventReader
                 status = IncidentEventCoverageStatus.Unreadable;
             }
 
-        return new CrashEventResult(events, new IncidentEventLogCoverage("Application", status),
-            limitReached, oldest);
+        return new WindowsLogEventResult(events, new IncidentEventLogCoverage(log, status), limitReached, oldest);
     }
 
     internal static IncidentEventResult ReadCore(IncidentEventLogReader reader, CancellationToken cancellationToken,
@@ -221,6 +246,12 @@ public sealed class WindowsHistoryEventReader
             "Application" => ApplicationSelectors, "System" => SystemSelectors,
             _ => throw new ArgumentOutOfRangeException(nameof(log))
         };
+        return BuildQuery(log, selectors, startUtc, endUtc);
+    }
+
+    private static string BuildQuery(string log, (string Provider, int[] Ids)[] selectors, DateTimeOffset startUtc,
+        DateTimeOffset endUtc)
+    {
         var start = startUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", CultureInfo.InvariantCulture);
         var end = endUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", CultureInfo.InvariantCulture);
         var time = $"TimeCreated[@SystemTime &gt;= '{start}' and @SystemTime &lt;= '{end}']";
@@ -293,11 +324,11 @@ public sealed class WindowsHistoryEventReader
         }
     }
 
-    private DateTimeOffset? ReadOldestApplicationEvent(Stopwatch started, TimeSpan budget,
+    private DateTimeOffset? ReadOldestEvent(string log, Stopwatch started, TimeSpan budget,
         CancellationToken cancellationToken)
     {
-        const string queryText =
-            "<QueryList><Query Id=\"0\" Path=\"Application\"><Select Path=\"Application\">*[System[TimeCreated]]</Select></Query></QueryList>";
+        var queryText =
+            $"<QueryList><Query Id=\"0\" Path=\"{log}\"><Select Path=\"{log}\">*[System[TimeCreated]]</Select></Query></QueryList>";
         using var enumerator = _query(queryText, started, budget, cancellationToken,
             false, false).GetEnumerator();
         return enumerator.MoveNext() ? enumerator.Current.Timestamp : null;

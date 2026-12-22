@@ -3123,4 +3123,23 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="ServiceStartupTriggered" xml:space="preserve"><value>{0}, запуск по триггеру</value></data>
   <data name="ServiceStartupType" xml:space="preserve"><value>Тип запуска</value></data>
   <data name="TrendExportHelp" xml:space="preserve"><value>Сохранить поминутные средние и пиковые значения всех ресурсов за выбранный период.</value></data>
+  <data name="ReliabilityAppCrash" xml:space="preserve"><value>Сбой приложения</value></data>
+  <data name="ReliabilityAppHang" xml:space="preserve"><value>Приложение не отвечает</value></data>
+  <data name="ReliabilityCovered" xml:space="preserve"><value>Журналы Application и System охватывают весь период.</value></data>
+  <data name="ReliabilityDisk" xml:space="preserve"><value>Ошибка диска</value></data>
+  <data name="ReliabilityFileSystem" xml:space="preserve"><value>Ошибка файловой системы</value></data>
+  <data name="ReliabilityLogEmpty" xml:space="preserve"><value>Журнал {0} пуст.</value></data>
+  <data name="ReliabilityLogLimited" xml:space="preserve"><value>Прочитаны только последние подходящие события журнала {0} ({1}). Более старые не показаны.</value></data>
+  <data name="ReliabilityLogStartsLater" xml:space="preserve"><value>Журнал {0} начинается только с {1:g}. Более ранние события недоступны.</value></data>
+  <data name="ReliabilityLogTimedOut" xml:space="preserve"><value>Чтение журнала {0} заняло слишком много времени. Более старые события могут отсутствовать.</value></data>
+  <data name="ReliabilityLogUnreadable" xml:space="preserve"><value>WinMon не удалось полностью прочитать журнал {0}. Часть событий может отсутствовать.</value></data>
+  <data name="ReliabilityNone" xml:space="preserve"><value>В прочитанных записях нет сбоев, зависаний, неожиданных завершений работы и ошибок диска.</value></data>
+  <data name="ReliabilityRange" xml:space="preserve"><value>Период надёжности</value></data>
+  <data name="ReliabilityRange30Days" xml:space="preserve"><value>Последние 30 дней</value></data>
+  <data name="ReliabilityRestartTime" xml:space="preserve"><value>Время следующего запуска</value></data>
+  <data name="ReliabilityShutdown" xml:space="preserve"><value>Неожиданное завершение работы</value></data>
+  <data name="ReliabilitySummary" xml:space="preserve"><value>Сбои приложений: {0} · Не отвечают: {1} · Неожиданные завершения: {2} · Ошибки диска и файловой системы: {3}</value></data>
+  <data name="ReliabilityTab" xml:space="preserve"><value>Надёжность</value></data>
+  <data name="ReliabilityUnavailable" xml:space="preserve"><value>WinMon не удалось прочитать журналы событий Windows.</value></data>
+  <data name="ReliabilityUnknownApp" xml:space="preserve"><value>Неизвестное приложение</value></data>
 </root>

@@ -25,6 +25,8 @@ public partial class MainWindow
     internal void PublishBackgroundRecentCatchupForFixture(IReadOnlyList<MonitorSample> samples) =>
         PublishBackgroundRecentCatchup(samples);
 
+    internal Func<DateTimeOffset, DateTimeOffset, CancellationToken, ReliabilityEventResult>?
+        ReliabilityReaderForFixture { get; set; }
     internal Func<StartupInventoryResult>? StartupInventoryReaderForFixture { get; set; }
     internal Func<IEnumerable<string>, CancellationToken, IReadOnlyDictionary<string, ServiceStartup>>?
         ServiceStartupReaderForFixture { get; set; }
