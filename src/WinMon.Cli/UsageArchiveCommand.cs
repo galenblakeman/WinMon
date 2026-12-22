@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text.Json;
 using MonCore.Monitoring;
 
 namespace WinMon.Cli;
@@ -12,16 +11,9 @@ internal static class UsageArchiveCommand
         var file = new Option<string>("--file")
         {
             Description = Strings.CliArchiveFile,
-            DefaultValueFactory = _ =>
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinMon",
-                    "usage-history.json")
+            DefaultValueFactory = _ => ReportCommand.DataPath("usage-history.json")
         };
-        var days = new Option<int>("--days") { Description = Strings.CliArchiveDays, DefaultValueFactory = _ => 1 };
-        days.Validators.Add(result =>
-        {
-            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var n) && n is not (1 or 7))
-                result.AddError(Strings.CliArchiveDays);
-        });
+        var days = ReportCommand.Days(Strings.CliArchiveDays);
         var ending = new Option<string>("--ending") { Description = Strings.CliArchiveEnding };
         ending.Validators.Add(result =>
         {
@@ -49,7 +41,7 @@ internal static class UsageArchiveCommand
             var (period, observedSeconds) = archive.Query(last.AddDays(1 - result.GetValue(days)), last);
             token.ThrowIfCancellationRequested();
             if (result.GetValue(format) == "json")
-                await output.WriteLineAsync(JsonSerializer.Serialize(new
+                await ReportCommand.Json(output, new
                 {
                     schemaVersion = 1, timeZone = archive.TimeZoneId,
                     period.Since, period.Latest,
@@ -61,7 +53,7 @@ internal static class UsageArchiveCommand
                         running = (int?)null,
                         lastActiveUtc = a.LastActive?.Timestamp.ToUniversalTime()
                     })
-                }, SnapshotReport.JsonOptions));
+                });
             else
                 TerminalTableRenderer.Render(UsageTab.Build(period.Apps, period.Since, period.MachineBusyTicks,
                         period.Latest, 0, "", false, 0, true) with

@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text.Json;
 using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -29,7 +28,7 @@ internal static class CrashCommand
             cancellationToken.ThrowIfCancellationRequested();
             var report = CrashReport.Create(result.GetValue(days), result.GetValue(filter)!, crashes);
             if (result.GetValue(format) == "json")
-                await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
+                await ReportCommand.Json(output, report);
             else
                 CrashReport.Render(output, report);
             return 0;

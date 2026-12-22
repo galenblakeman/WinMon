@@ -1,6 +1,5 @@
 using System.CommandLine;
 using System.Globalization;
-using System.Text.Json;
 using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -52,7 +51,7 @@ public static class CliCommand
                 Enum.Parse<ProcessSort>(result.GetValue(sort)!, true), result.GetValue(filter) ?? "");
             if (result.GetValue(format) == "json")
             {
-                await output.WriteLineAsync(JsonSerializer.Serialize(report, SnapshotReport.JsonOptions));
+                await ReportCommand.Json(output, report);
             }
             else
             {
@@ -83,7 +82,7 @@ public static class CliCommand
             token.ThrowIfCancellationRequested();
             if (result.GetValue(hardwareFormat) == "json")
             {
-                await output.WriteLineAsync(JsonSerializer.Serialize(inventory, SnapshotReport.JsonOptions));
+                await ReportCommand.Json(output, inventory);
             }
             else
             {

@@ -18,6 +18,17 @@ internal static class ReportCommand
         return TerminalCommandSupport.Format(Strings.CliFormat);
     }
 
+    internal static Option<int> Days(string description)
+    {
+        var days = new Option<int>("--days") { Description = description, DefaultValueFactory = _ => 1 };
+        days.Validators.Add(result =>
+        {
+            if (int.TryParse(result.Tokens.LastOrDefault()?.Value, out var value) && value is not (1 or 7))
+                result.AddError(Strings.CliArchiveDays);
+        });
+        return days;
+    }
+
     internal static void SetAction(Command command, TextWriter error,
         Func<ParseResult, CancellationToken, Task<int>> action)
     {

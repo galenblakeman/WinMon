@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.Text.Json;
 using MonCore.Headless;
 using MonCore.Monitoring;
 using MonCore.Terminal;
@@ -50,7 +49,7 @@ internal static class ActivityCommands
             var report = ActivityReport.Create(samples!, Array.IndexOf(sorts, result.GetValue(sort)),
                 result.GetValue(filter)!, result.GetValue(top));
             if (result.GetValue(format) == "json")
-                await output.WriteLineAsync(JsonSerializer.Serialize(report.Data, SnapshotReport.JsonOptions));
+                await ReportCommand.Json(output, report.Data);
             else TerminalTableRenderer.Render(report.Table, output, result.GetValue(noColor));
             return 0;
         });
