@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
@@ -35,7 +34,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         internal Button Pin { get; }
         internal Action<ServicesView> Check { get; }
 
-        internal ServiceToolbarDiagnostic(double width = 1400)
+        internal ServiceToolbarDiagnostic(double width)
         {
             _application = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             _addedCaptionStyle = !_application.Resources.Contains("CaptionButton");
@@ -66,7 +65,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                     .CreateDelegate<Action<ServicesView>>();
                 Assert.That(View.IsVisible, Is.True);
                 Assert.DoesNotThrow(() => Check(View),
-                    "Establish a valid original responsive layout before injecting a boundary.");
+                    "The original responsive layout must be valid.");
             }
             catch
             {
@@ -86,15 +85,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return element.TransformToAncestor(View).TransformBounds(new Rect(element.RenderSize));
         }
 
-        internal void Move(FrameworkElement element, double dx, double dy)
-        {
-            var before = Bounds(element);
-            element.RenderTransform = new TranslateTransform(dx, dy);
-            Flush();
-            Assert.That(Bounds(element).Left, Is.EqualTo(before.Left + dx).Within(1e-8));
-            Assert.That(Bounds(element).Top, Is.EqualTo(before.Top + dy).Within(1e-8));
-        }
-
         internal Rect[] Snapshot()
         {
             return new FrameworkElement[]
@@ -103,15 +93,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 View.Workers, View.PinnedOnlyCheckBox, View.StatusFilter, Pin, View.SelectionIdentity, View.Summary,
                 View.ActionControls
             }.Select(Bounds).ToArray();
-        }
-
-        internal void Verify(bool rejected, string message)
-        {
-            var before = Snapshot();
-            if (rejected)
-                Assert.That(Assert.Throws<InvalidOperationException>(() => Check(View))!.Message, Is.EqualTo(message));
-            else Assert.DoesNotThrow(() => Check(View));
-            Assert.That(Snapshot(), Is.EqualTo(before));
         }
 
         public void Dispose()

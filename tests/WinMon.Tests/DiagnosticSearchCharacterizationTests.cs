@@ -1,13 +1,10 @@
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
 using WinMon.Diagnostics;
-using DependencyPropertyDescriptor = System.ComponentModel.DependencyPropertyDescriptor;
 
 namespace WinMon.Tests;
 
@@ -39,10 +36,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         private readonly UpdateUi _ui;
         private readonly string _directory;
-        private readonly List<Action> _cleanup = [];
         internal MainWindow Window => _ui.Window;
 
-        internal SearchDiagnostic(string directory, double width = 1000, bool seed = true)
+        internal SearchDiagnostic(string directory, double width)
         {
             _ui = new UpdateUi(directory, true);
             try
@@ -50,22 +46,19 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 _directory = directory;
                 Directory.CreateDirectory(directory);
                 Window.ApplyTheme(false, false);
-                if (seed)
+                var process = new ProcessUsage(int.MaxValue - 400, 100, "owned search process", 3, 1_048_576)
+                    { HasAppWindow = true, ThreadCount = 7, HandleCount = 11 };
+                TestDispatcher.Run(() => ProcessIconProvider.GetAsync(process));
+                var resources = new ResourceSample
                 {
-                    var process = new ProcessUsage(int.MaxValue - 400, 100, "owned search process", 3, 1_048_576)
-                        { HasAppWindow = true, ThreadCount = 7, HandleCount = 11 };
-                    TestDispatcher.Run(() => ProcessIconProvider.GetAsync(process));
-                    var resources = new ResourceSample
-                    {
-                        TotalMemoryBytes = 32UL * 1_073_741_824,
-                        UsedMemoryBytes = 16UL * 1_073_741_824
-                    };
-                    Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 7, [process], 0)
-                        { Resources = resources });
-                    Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(2), 9,
-                            [process with { CpuPercent = 4, ThreadCount = 9, HandleCount = 15 }], 0)
-                        { Resources = resources });
-                }
+                    TotalMemoryBytes = 32UL * 1_073_741_824,
+                    UsedMemoryBytes = 16UL * 1_073_741_824
+                };
+                Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(1), 7, [process], 0)
+                    { Resources = resources });
+                Window.Session.Record(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(2), 9,
+                        [process with { CpuPercent = 4, ThreadCount = 9, HandleCount = 15 }], 0)
+                    { Resources = resources });
 
                 Window.ShowActivated = false;
                 Window.ShowInTaskbar = false;
@@ -75,7 +68,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 Window.Show();
                 TestDispatcher.Run(() => Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
                 Window.RefreshVisiblePresentation();
-                if (seed) Assert.That(Window.Processes.Rows.Any(row => row.Visibility == Visibility.Visible), Is.True);
+                Assert.That(Window.Processes.Rows.Any(row => row.Visibility == Visibility.Visible), Is.True);
             }
             catch
             {
@@ -84,35 +77,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
         }
 
-        internal Task Start(string? output = null, CancellationToken token = default)
+        internal Task Start()
         {
-            return new WindowDiagnostics(Window).CaptureSearchDiagnosticsAsync(output ?? _directory, token);
-        }
-
-        internal void Reject(string message)
-        {
-            var error = Assert.Throws<InvalidOperationException>(() => TestDispatcher.Run(() => Start()));
-            Assert.That(error!.Message, Is.EqualTo(message));
-            Assert.That(Window.Session.HasLiveSample, Is.False);
-        }
-
-        internal void Cleanup(Action action)
-        {
-            _cleanup.Add(action);
-        }
-
-        internal void ForceProperty(DependencyObject element, DependencyProperty property, object badValue,
-            Func<bool>? when = null)
-        {
-            var descriptor = DependencyPropertyDescriptor.FromProperty(property, element.GetType());
-            Assert.That(descriptor, Is.Not.Null);
-            EventHandler apply = (_, _) =>
-            {
-                if ((when?.Invoke() ?? true) && !Equals(element.GetValue(property), badValue))
-                    element.SetValue(property, badValue);
-            };
-            descriptor.AddValueChanged(element, apply);
-            Cleanup(() => descriptor.RemoveValueChanged(element, apply));
+            return new WindowDiagnostics(Window).CaptureSearchDiagnosticsAsync(_directory, CancellationToken.None);
         }
 
         internal void AssertPng(string file, double expectedWidth)
@@ -145,7 +112,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         public void Dispose()
         {
-            foreach (var cleanup in _cleanup.AsEnumerable().Reverse()) cleanup();
             _ui.Dispose();
         }
     }

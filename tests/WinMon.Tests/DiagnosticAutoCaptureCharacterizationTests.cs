@@ -188,17 +188,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                          !_existing.Contains(window) && window is not MainWindow).ToArray()) dialog.Close();
         }
 
-        internal void Run()
-        {
-            Run(WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync);
-        }
-
-        internal void Run(Func<string, bool> captureImage, bool nativeImages = false)
-        {
-            Run((output, token) =>
-                WindowDiagnostics.CaptureAutoCaptureDiagnosticsAsync(output, token, captureImage, nativeImages));
-        }
-
         internal void Run(Func<string, CancellationToken, Task> operation)
         {
             TestDispatcher.Run(() => operation(_directory, _stop.Token), TimeSpan.FromSeconds(100));

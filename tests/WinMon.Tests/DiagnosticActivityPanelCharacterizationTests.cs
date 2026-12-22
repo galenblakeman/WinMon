@@ -1,11 +1,9 @@
 using System.Reflection;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using NUnit.Framework;
 using WinMon.Diagnostics;
-using WinMon.Preferences;
 
 namespace WinMon.Tests;
 
@@ -58,36 +56,21 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             [Window.ProcessesTab, Window.ServicesTab, Window.UsageTab, Window.ConnectionsTab,
                 Window.StartupAppsTab];
 
-        private readonly Window[] _windows;
-
-        internal ActivityPanelDiagnostic(string directory, bool ready = true)
+        internal ActivityPanelDiagnostic(string directory)
         {
             _directory = directory;
             _fixture = new MetricCaptureDiagnostic(directory, activate: true);
             // Preferences are supplied by this fixture; avoid OnLoaded's native sampler
             // while allowing chart-selector handlers past their startup readiness guard.
-            Window.PreferencesLoaded = ready;
-            _windows = Application.Current.Windows.Cast<Window>().ToArray();
+            Window.PreferencesLoaded = true;
         }
 
-        internal Task Run(CancellationToken token = default, string? output = null)
+        internal Task Run()
         {
             return typeof(WindowDiagnostics)
                 .GetMethod("CaptureActivityPanelAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(Window))(
-                    output ?? _directory, token);
-        }
-
-        internal void AssertRestored(MonitorPreferences original, int tab)
-        {
-            Assert.That(Window.Preferences, Is.EqualTo(original));
-            Assert.That(Window.Width, Is.EqualTo(1000));
-            Assert.That(Window.Height, Is.EqualTo(840));
-            Assert.That(Tabs[tab].IsChecked, Is.True);
-            Assert.That(Window.CompactMode, Is.False);
-            Assert.That(Window.Session.HasLiveSample, Is.False);
-            Assert.That(Window.SamplingTask, Is.Null);
-            Assert.That(Application.Current.Windows.Cast<Window>(), Is.EquivalentTo(_windows));
+                    _directory, CancellationToken.None);
         }
 
         public void Dispose()

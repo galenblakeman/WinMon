@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -53,7 +52,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly UpdateUi _ui;
         private readonly Window[] _existing;
 
-        internal PinsDiagnosticScope(string directory, string captionMode = "normal")
+        internal PinsDiagnosticScope(string directory)
         {
             _ui = new UpdateUi(directory, true);
             Directory.CreateDirectory(directory);
@@ -68,14 +67,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 new XAttribute(XNamespace.Xmlns + "x", xaml.NamespaceName),
                 new XAttribute(XNamespace.Xmlns + "controls", "clr-namespace:WinMon.Controls;assembly=WinMon"),
                 new XElement(caption));
-            if (captionMode == "no-fill")
-                foreach (var setter in dictionary.Descendants(presentation + "Setter")
-                             .Where(setter => (string?)setter.Attribute("Property") == "Fill").ToArray())
-                    setter.Remove();
             var resources = (ResourceDictionary)XamlReader.Parse(dictionary.ToString());
-            Application.Current.Resources["CaptionButton"] = captionMode == "empty"
-                ? new Style(typeof(Button))
-                : resources["CaptionButton"];
+            Application.Current.Resources["CaptionButton"] = resources["CaptionButton"];
             _existing = Application.Current.Windows.Cast<Window>().ToArray();
         }
 

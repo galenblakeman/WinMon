@@ -32,20 +32,20 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly string _output;
         internal MetricDetails Details { get; }
 
-        internal MemoryDetailsDiagnostic(string directory, bool missing, bool mixed = false, string? output = null)
+        internal MemoryDetailsDiagnostic(string directory, bool missing)
         {
             _ui = new UpdateUi(directory, true);
             try
             {
                 Directory.CreateDirectory(directory);
-                _output = output ?? directory;
+                _output = directory;
                 _ui.Window.ApplyTheme(false, false);
                 var resources = missing
                     ? new ResourceSample()
                     : new ResourceSample
                     {
                         TotalMemoryBytes = 32UL * 1_073_741_824, UsedMemoryBytes = 16UL * 1_073_741_824,
-                        PagingReadsPerSecond = mixed ? null : 18.5, StandbyBytes = 3UL * 1_073_741_824,
+                        PagingReadsPerSecond = 18.5, StandbyBytes = 3UL * 1_073_741_824,
                         ModifiedBytes = 768UL * 1_048_576, FreeBytes = 512UL * 1_048_576,
                         CompressionStoreBytes = 1_073_741_824
                     };
@@ -60,13 +60,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
         }
 
-        internal Task Start(string name, bool unavailable, CancellationToken token = default)
+        internal Task Start(string name, bool unavailable)
         {
             var method = typeof(WindowDiagnostics).GetMethod("CaptureCompactMemoryDetailsAsync",
                              BindingFlags.Static | BindingFlags.NonPublic)
                          ?? throw new InvalidOperationException("Missing compact memory-details diagnostic");
             var capture = method.CreateDelegate<Func<MainWindow, string, string, bool, CancellationToken, Task>>();
-            return capture(_ui.Window, _output, name, unavailable, token);
+            return capture(_ui.Window, _output, name, unavailable, CancellationToken.None);
         }
 
         internal void AssertPng(string name)

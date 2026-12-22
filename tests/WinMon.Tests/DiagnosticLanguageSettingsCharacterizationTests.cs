@@ -62,7 +62,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private bool _timedOut;
         internal MainWindow Window => _fixture.Window;
         internal List<string> ObservedLanguages { get; } = [];
-        internal Action<string>? AfterLanguageChanged { get; set; }
 
         internal LanguageSettingsDiagnostic(string directory)
         {
@@ -84,9 +83,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         private void LanguageChanged(object? sender, PropertyChangedEventArgs args)
         {
-            var language = Window.Preferences.Language;
-            ObservedLanguages.Add(language);
-            AfterLanguageChanged?.Invoke(language);
+            ObservedLanguages.Add(Window.Preferences.Language);
         }
 
         private void Unexpected(object sender, DispatcherUnhandledExceptionEventArgs args)
@@ -107,12 +104,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             foreach (var dialog in Window.OwnedWindows.OfType<SettingsWindow>().ToArray()) dialog.Close();
         }
 
-        internal Task Run(CancellationToken token = default, string? output = null,
-            IEnumerable<string>? languages = null,
-            Func<string, MonitorPreferences>? selectLanguage = null)
+        internal Task Run()
         {
             return new WindowDiagnostics(Window)
-                .CaptureLanguageSettingsDiagnosticsAsync(output ?? _directory, token, languages, selectLanguage);
+                .CaptureLanguageSettingsDiagnosticsAsync(_directory, CancellationToken.None);
         }
 
         internal void AssertHealthy()
@@ -120,18 +115,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(_timedOut, Is.False, "Owned modal dialog exceeded the fixture deadline");
             Assert.That(_unexpected, Is.Empty,
                 "Dispatcher callback exceptions are failures, never successful characterization");
-        }
-
-        internal void AssertRestored(MonitorPreferences original)
-        {
-            Assert.That(Window.Preferences, Is.SameAs(original));
-            Assert.That(Window.SelectedSample, Is.Null);
-            Assert.That(Window.ActivitySearchBox.Text, Is.EqualTo("owned original query"));
-            Assert.That(Window.Tray, Is.Null);
-            Assert.That(Window.ShownSamplingError, Is.Null);
-            Assert.That(Window.OwnedWindows.OfType<SettingsWindow>(), Is.Empty);
-            Assert.That(Window.SamplingTask, Is.Null);
-            Assert.That(Window.Session.HasLiveSample, Is.False);
         }
 
         public void Dispose()

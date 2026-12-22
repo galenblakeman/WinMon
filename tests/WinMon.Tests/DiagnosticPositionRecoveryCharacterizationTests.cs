@@ -20,7 +20,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     {
         using var fixture = new PositionDiagnostic(_directory);
         var original = fixture.Bounds();
-        TestDispatcher.Run(() => fixture.Start(useRealTime: true));
+        TestDispatcher.Run(() => fixture.Start());
         var final = fixture.Bounds();
         Assert.That(Math.Abs(final.Left - original.Left), Is.LessThanOrEqualTo(2));
         Assert.That(Math.Abs(final.Top - original.Top), Is.LessThanOrEqualTo(2));
@@ -34,14 +34,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     private static Func<string, CancellationToken, Task> PositionDiagnosticCapture(MainWindow window)
     {
-        return PositionDiagnosticCapture(new WindowDiagnostics(window));
-    }
-
-    private static Func<string, CancellationToken, Task> PositionDiagnosticCapture(WindowDiagnostics diagnostics)
-    {
         return typeof(WindowDiagnostics)
             .GetMethod("CheckWindowPositionRecoveryAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .CreateDelegate<Func<string, CancellationToken, Task>>(diagnostics);
+            .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(window));
     }
 
     private sealed class PositionDiagnostic : IDisposable
@@ -51,11 +46,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly CancellationTokenSource _shutdown = new();
         private readonly Action _close;
         private readonly Action _recover;
-        private readonly List<Action> _cleanup = [];
         private Task? _active;
         internal MainWindow Window => _fixture.Window;
         internal DispatcherTimer Timer { get; }
-        internal CancellationToken Token => _shutdown.Token;
 
         internal PositionDiagnostic(string directory)
         {
@@ -89,12 +82,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.CreateDelegate<T>(Window);
         }
 
-        internal Task Start(string? output = null, bool useRealTime = false)
+        internal Task Start()
         {
-            return _active = useRealTime
-                ? PositionDiagnosticCapture(Window)(output ?? _directory, Token)
-                : RunWithControlledRecoveryAsync(diagnostic =>
-                    PositionDiagnosticCapture(diagnostic)(output ?? _directory, Token));
+            return _active = PositionDiagnosticCapture(Window)(_directory, _shutdown.Token);
         }
 
         internal async Task RunWithControlledRecoveryAsync(Func<WindowDiagnostics, Task> run)
@@ -148,32 +138,10 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             return Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task;
         }
 
-        internal void Cancel()
-        {
-            _shutdown.Cancel();
-        }
-
         internal DrawingRectangle Bounds()
         {
             Assert.That(ReadPositionRect(new WindowInteropHelper(Window).Handle, out var bounds), Is.True);
             return DrawingRectangle.FromLTRB(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
-        }
-
-        internal void Cleanup(Action action)
-        {
-            _cleanup.Add(action);
-        }
-
-        internal void Flush()
-        {
-            TestDispatcher.Run(() => FlushAsync());
-        }
-
-        internal void Reject(string message)
-        {
-            var error = Assert.Throws<InvalidOperationException>(() => TestDispatcher.Run(() => Start()));
-            Assert.That(error!.Message, Is.EqualTo(message));
-            Assert.That(File.Exists(Path.Combine(_directory, "position-recovery.png")), Is.False);
         }
 
         internal void AssertSavedPosition(DrawingRectangle bounds)
@@ -199,7 +167,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         public void Dispose()
         {
-            foreach (var cleanup in _cleanup.AsEnumerable().Reverse()) cleanup();
             Window.IsClosing = true;
             _shutdown.Cancel();
             _close();

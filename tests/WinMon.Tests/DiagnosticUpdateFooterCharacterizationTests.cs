@@ -1,9 +1,7 @@
 using System.Reflection;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using NUnit.Framework;
 using WinMon.Diagnostics;
 using WinMon.Preferences;
@@ -40,12 +38,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         private readonly MonitorPreferences _preferences;
         private readonly double _height;
         private readonly Color _surface;
-        private readonly List<Action> _cleanup = [];
         internal MainWindow Window => _fixture.Window;
-        internal List<(double Status, double Button, double Footer)> ObservedSizes { get; } = [];
 
-        internal UpdateFooterDiagnostic(string directory, string theme = "Dark", double height = 840,
-            bool previousFooter = false)
+        internal UpdateFooterDiagnostic(string directory, string theme, double height, bool previousFooter)
         {
             _fixture = new MetricCaptureDiagnostic(directory);
             try
@@ -59,18 +54,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 _preferences = Window.Preferences;
                 _height = Window.Height;
                 _surface = ((SolidColorBrush)Window.FindResource("Surface")).Color;
-                SizeChangedEventHandler observe = (_, _) =>
-                {
-                    if (Window.UpdateFooter.Visibility == Visibility.Visible)
-                        ObservedSizes.Add((Window.UpdateStatusText.ActualWidth, Window.UpdateNowButton.ActualWidth,
-                            Window.UpdateFooter.ActualHeight));
-                };
-                foreach (var element in new FrameworkElement[]
-                             { Window.UpdateStatusText, Window.UpdateNowButton, Window.UpdateFooter })
-                {
-                    element.SizeChanged += observe;
-                    _cleanup.Add(() => element.SizeChanged -= observe);
-                }
             }
             catch
             {
@@ -79,28 +62,12 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
         }
 
-        internal Task Start(string? output = null, CancellationToken token = default)
+        internal Task Start()
         {
             return typeof(WindowDiagnostics)
                 .GetMethod("CaptureUpdateDiagnosticsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .CreateDelegate<Func<string, CancellationToken, Task>>(new WindowDiagnostics(Window))(
-                    output ?? _directory, token);
-        }
-
-        internal void Cleanup(Action action)
-        {
-            _cleanup.Add(action);
-        }
-
-        internal void Reject(string message)
-        {
-            var error = Assert.Throws<InvalidOperationException>(() => TestDispatcher.Run(() => Start()));
-            Assert.That(error!.Message, Is.EqualTo(message));
-        }
-
-        internal Rect Bounds(FrameworkElement element)
-        {
-            return element.TransformToAncestor(Window).TransformBounds(new Rect(element.RenderSize));
+                    _directory, CancellationToken.None);
         }
 
         internal void AssertRestored()
@@ -125,7 +92,6 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
         public void Dispose()
         {
-            foreach (var cleanup in _cleanup.AsEnumerable().Reverse()) cleanup();
             _fixture.Dispose();
         }
     }
