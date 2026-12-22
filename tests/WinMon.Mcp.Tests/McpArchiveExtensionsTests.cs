@@ -448,7 +448,7 @@ public sealed class McpArchiveExtensionsTests
         await File.WriteAllTextAsync(file, "existing contents");
         await using var owner = OfflineOwner();
         var reply = Json(await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true).RecordIncident(file, durationSeconds: 1));
-        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("fileExists"));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("existing contents"));
     }
 
@@ -490,7 +490,7 @@ public sealed class McpArchiveExtensionsTests
         await File.WriteAllTextAsync(file, "foreign contents");
         await harness.Publish(80);
         var result = Json(await pending.WaitAsync(TimeSpan.FromSeconds(5)));
-        Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(result.GetProperty("status").GetString(), Is.EqualTo("fileExists"));
         Assert.That(await File.ReadAllTextAsync(file), Is.EqualTo("foreign contents"));
     }
 

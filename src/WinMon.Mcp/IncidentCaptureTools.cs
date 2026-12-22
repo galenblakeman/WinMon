@@ -36,9 +36,10 @@ internal sealed partial class DiagnosticTools
         try
         {
             var directory = Path.GetDirectoryName(filePath)!;
-            if (!Directory.Exists(directory) ||
-                (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0 || File.Exists(filePath))
-                return Historical("unavailable");
+            if (!Directory.Exists(directory)) return Historical("unavailable", error: "folderNotFound");
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                return Historical("unavailable", error: "folderIsLink");
+            if (File.Exists(filePath)) return Historical("fileExists", error: "fileExists");
 
             await using var request = await owner.AcquireAsync(cancellationToken);
             if (selected is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork) owner.EnableTraffic();
@@ -58,6 +59,10 @@ internal sealed partial class DiagnosticTools
                                          incident.Metric) is null))
                 return Historical("notObserved");
             return SaveRecordedIncident(filePath, incident);
+        }
+        catch (IOException) when (File.Exists(filePath)) // Another program created it during the recording.
+        {
+            return Historical("fileExists", error: "fileExists");
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or
                                        ArgumentException or OverflowException)
