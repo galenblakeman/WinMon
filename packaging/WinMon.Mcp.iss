@@ -186,6 +186,16 @@ begin
   Log('WinMon MCP ' + Operation + ' failed for ' + Client + ' (exit ' + IntToStr(ResultCode) + '). ' + Reason);
 end;
 
+function RunHelper(const Client, Executable, Params: String; var ResultCode: Integer): Boolean;
+begin
+  if Client = 'claude' then
+    Result := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
+      ewWaitUntilTerminated, ResultCode, @ReadClaudeOutput)
+  else
+    Result := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
+      ewWaitUntilTerminated, ResultCode, nil);
+end;
+
 procedure RegisterClient(const Client: String);
 var ResultCode: Integer; Message, Executable, Params, Command: String; Started: Boolean;
 begin
@@ -197,12 +207,8 @@ begin
       Log('Elevated setup is using the original user for MCP registration; only the helper exit code is available.');
       Started := ExecAsOriginalUser(Executable, Params, ExpandConstant('{app}'), SW_HIDE,
         ewWaitUntilTerminated, ResultCode);
-    end else if Client = 'claude' then
-      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
-        ewWaitUntilTerminated, ResultCode, @ReadClaudeOutput)
-    else
-      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
-        ewWaitUntilTerminated, ResultCode, nil);
+    end else
+      Started := RunHelper(Client, Executable, Params, ResultCode);
   except
     Log('WinMon MCP registration raised an exception for ' + Client + ': ' + GetExceptionMessage);
   end;
@@ -230,30 +236,30 @@ begin
   end;
 end;
 
+procedure ReportCleanupSkipped(const Client: String);
+var Message: String;
+begin
+  if UninstallSilent then Exit;
+  Message := '{#McpCleanupSkipped}';
+  StringChangeEx(Message, '{0}', Client, True);
+  SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
+end;
+
 procedure UnregisterClient(const Client: String);
-var ResultCode: Integer; Started: Boolean; Message, Executable, Params: String;
+var ResultCode: Integer; Started: Boolean; Executable, Params: String;
 begin
   if IsAdmin then begin
     Log('WinMon MCP registration cleanup skipped for ' + Client + ' because uninstall is elevated.');
     Log('Inspect any remaining entry: ' + Client + ' mcp get winmon');
     Log('Remove only entries pointing to this installation; see the MCP migration guide for scoped removal commands.');
-    if not UninstallSilent then begin
-      Message := '{#McpCleanupSkipped}';
-      StringChangeEx(Message, '{0}', Client, True);
-      SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
-    end;
+    ReportCleanupSkipped(Client);
     Exit;
   end;
   ResultCode := -1; Started := False;
   Executable := ExpandConstant('{app}\WinMon.Mcp.exe');
   Params := '--installer-registration ' + Client + ' --install-path "' + Executable + '" --unregister';
   try
-    if Client = 'claude' then
-      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
-        ewWaitUntilTerminated, ResultCode, @ReadClaudeOutput)
-    else
-      Started := ExecAndLogOutput(Executable, Params, ExpandConstant('{app}'), SW_SHOWNORMAL,
-        ewWaitUntilTerminated, ResultCode, nil);
+    Started := RunHelper(Client, Executable, Params, ResultCode);
   except
     Log('WinMon MCP registration cleanup raised an exception for ' + Client + ': ' + GetExceptionMessage);
   end;
@@ -267,11 +273,7 @@ begin
       Log('Inspect any remaining entry: ' + ClaudeCommand('mcp get winmon'));
       Log('Remove only a stale user entry pointing to this installation: ' + ClaudeCommand('mcp remove --scope user winmon'));
     end;
-    if not UninstallSilent then begin
-      Message := '{#McpCleanupSkipped}';
-      StringChangeEx(Message, '{0}', Client, True);
-      SuppressibleMsgBox(Message, mbInformation, MB_OK, IDOK);
-    end;
+    ReportCleanupSkipped(Client);
   end;
 end;
 
