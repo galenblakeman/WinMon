@@ -110,6 +110,7 @@ try {
         packages = @($packages)
     } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $feed 'shared-packages.json')
 
+    New-Item -ItemType Directory -Force -Path (Split-Path $output -Parent) | Out-Null
     Move-Item -LiteralPath $feed -Destination $output
     Write-Host "Canonical packages and hashes: $output"
 }
