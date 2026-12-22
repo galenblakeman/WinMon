@@ -66,7 +66,10 @@ internal sealed partial class AskAiController
                 window.SelectedSample = target.Moment;
                 window.ProcessesTab.IsChecked = true;
                 window.RefreshPresentation();
-                window.Processes.ShowWithCurrentFilters(target.Process, target.Moment is not null || window._preferences.GroupProcesses);
+                // An AI navigation action promises to reveal this exact lifetime. A name search can leave the row
+                // hidden by App Only or Pinned Only and can select a similarly named process instead.
+                window.Processes.ShowProcess(target.Process);
+                window.Processes.SelectProcess(target.Process, grouped: false);
                 window.RefreshPresentation();
                 break;
             case AiNextStepKind.CaptureRule when _aiRequest is null && _captureDraft is null &&
