@@ -5,6 +5,10 @@ namespace WinMon.Ai;
 
 internal static partial class AiDataIntent
 {
+    internal static bool IsExplicitCurrentSystemRequest(string question) =>
+        CurrentTime().IsMatch(question) && ResourceQuestion().IsMatch(question) &&
+        !Regex.IsMatch(question, @"\b(?:app(?:lication)?s?|process(?:es)?|programs?)\b", RegexOptions.IgnoreCase);
+
     private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private const string QuestionConjunction = @"(?:,\s*|\s+)(?:and(?:\s+also)?|alongside|along with|including|plus|with|as well as)\s+";
     private const string Processor = @"(?:cpu|processor|gpu|graphics card)";

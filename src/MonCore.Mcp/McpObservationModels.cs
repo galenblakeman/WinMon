@@ -122,6 +122,7 @@ public sealed record SystemMetrics(
     public ulong? GpuMemoryUsedBytes { get; init; }
     public ulong? GpuMemoryTotalBytes { get; init; }
     public ulong? GpuSharedMemoryUsedBytes { get; init; }
+    public IReadOnlyList<DiskMetrics> Disks { get; init; } = [];
 
     public Dictionary<string, bool> MetricAvailability => new()
     {
@@ -163,8 +164,38 @@ public sealed record SystemMetrics(
                 ? resources.PagingReadsPerSecond : null,
             GpuMemoryUsedBytes = resources.GpuMemoryUsedBytes,
             GpuMemoryTotalBytes = resources.GpuMemoryTotalBytes,
-            GpuSharedMemoryUsedBytes = resources.GpuSharedMemoryUsedBytes
+            GpuSharedMemoryUsedBytes = resources.GpuSharedMemoryUsedBytes,
+            Disks = DiskMetrics.From(resources)
         };
+    }
+}
+
+/// <summary>Measurements for one sampled physical disk. Null means unavailable and zero remains measured zero.</summary>
+public sealed record DiskMetrics(string Name, double? ActivePercent, double? ReadBytesPerSecond,
+    double? WriteBytesPerSecond, double? CombinedBytesPerSecond, double? QueueLength,
+    double? LatencyMilliseconds, ulong? FreeBytes, ulong? TotalBytes)
+{
+    internal static DiskMetrics[] From(ResourceSample resources)
+    {
+        var primary = Create(resources.DiskName, resources.DiskActivePercent, resources.DiskReadBytesPerSecond,
+            resources.DiskWriteBytesPerSecond, resources.DiskBytesPerSecond, resources.DiskQueueLength,
+            resources.DiskResponseSeconds, resources.DiskFreeBytes, resources.DiskTotalBytes);
+        var secondary = Create(resources.SecondaryDiskName, resources.SecondaryDiskActivePercent,
+            resources.SecondaryDiskReadBytesPerSecond, resources.SecondaryDiskWriteBytesPerSecond,
+            resources.SecondaryDiskBytesPerSecond, resources.SecondaryDiskQueueLength,
+            resources.SecondaryDiskResponseSeconds, resources.SecondaryDiskFreeBytes, resources.SecondaryDiskTotalBytes);
+        return [.. new[] { primary, secondary }.OfType<DiskMetrics>()];
+    }
+
+    private static DiskMetrics? Create(string name, double? active, double? read, double? write, double? combined,
+        double? queue, double? responseSeconds, ulong? free, ulong? total)
+    {
+        combined ??= read.HasValue && write.HasValue ? read + write : null;
+        return name.Length > 0 || active.HasValue || read.HasValue || write.HasValue || combined.HasValue ||
+               queue.HasValue || responseSeconds.HasValue || free.HasValue || total.HasValue
+            ? new DiskMetrics(McpText.Safe(name), active, read, write, combined, queue,
+                responseSeconds * 1000, free, total)
+            : null;
     }
 }
 

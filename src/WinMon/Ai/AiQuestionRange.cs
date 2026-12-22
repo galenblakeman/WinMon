@@ -137,6 +137,9 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
             return ResolveUsageRequest(request, prompt);
         return request.Sources switch
         {
+            AiDataSources.DetailedHistory when request.Start is { } start && request.End is { } end =>
+                ResolveDetailedRange(start, end, now, zone),
+            AiDataSources.DetailedHistory => null,
             AiDataSources.SystemHealth or AiDataSources.DiskCapacity or AiDataSources.MemoryPressure
                 or AiDataSources.GpuMemory => ResolveCurrentRequest(request, prompt),
             AiDataSources.ServiceUsage when request.Application is not null => ResolveNamedService(prompt),
@@ -155,6 +158,8 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
     internal static AiQuestionRange? ResolveModelRequest(AiSkillRequest request, string prompt, DateTimeOffset now, TimeZoneInfo zone) =>
         request switch
         {
+            { Sources: AiDataSources.DetailedHistory, Start: { } start, End: { } end } =>
+                ResolveDetailedRange(start, end, now, zone),
             // Without an English period to fall back on, the parser would silently substitute a skill's default period.
             { Start: { } start, End: { } end } => ResolveExplicitRange(request, start, end, now, zone) ??
                 (MentionsTime(prompt) ? Resolve(request with
@@ -167,6 +172,20 @@ internal readonly record struct AiQuestionRange(string? HistoryTime = null, Date
                                                          ResolveExtendedHistoryWindow(prompt, now, zone),
             _ => Resolve(request, prompt, now, zone)
         };
+
+    private static AiQuestionRange? ResolveDetailedRange(string start, string end, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        if (!TryDetailedTime(start, now, zone, out var first) || !TryDetailedTime(end, now, zone, out var last) ||
+            first >= last || last - first > TimeSpan.FromHours(1) || last > now.AddMinutes(1)) return null;
+        return new AiQuestionRange(HistoryStart: first.ToUniversalTime(), HistoryEnd: last.ToUniversalTime());
+    }
+
+    private static bool TryDetailedTime(string text, DateTimeOffset now, TimeZoneInfo zone, out DateTimeOffset value)
+    {
+        if (Regex.IsMatch(text, @"(?:Z|[+-]\d{2}:?\d{2})$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) &&
+            DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out value)) return true;
+        return AiHistorySkill.TryResolveCenter(text, now, zone, out value);
+    }
 
     private static AiQuestionRange? ResolveExplicitRange(AiSkillRequest request, string start, string end,
         DateTimeOffset now, TimeZoneInfo zone)

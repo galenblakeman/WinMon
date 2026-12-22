@@ -47,7 +47,10 @@ public sealed class CapabilityParityTests
             Resources = new ResourceSample
             {
                 AvailableMemoryBytes = 400, CommittedBytes = 600, CommitLimitBytes = 800,
-                PagingReadsPerSecond = 3, GpuMemoryUsedBytes = 100, GpuMemoryTotalBytes = 200
+                PagingReadsPerSecond = 3, GpuMemoryUsedBytes = 100, GpuMemoryTotalBytes = 200,
+                DiskName = "C:", DiskActivePercent = 4, DiskReadBytesPerSecond = 10,
+                DiskWriteBytesPerSecond = 20, SecondaryDiskName = "D:", SecondaryDiskActivePercent = 0,
+                SecondaryDiskReadBytesPerSecond = null, SecondaryDiskWriteBytesPerSecond = 30
             }
         });
         Assert.Multiple(() =>
@@ -58,6 +61,10 @@ public sealed class CapabilityParityTests
             Assert.That(metrics.GpuMemoryUsedBytes, Is.EqualTo(100));
             Assert.That(metrics.GpuSharedMemoryUsedBytes, Is.Null);
             Assert.That(metrics.MetricAvailability["gpuSharedMemoryUsedBytes"], Is.False);
+            Assert.That(metrics.Disks.Select(disk => disk.Name), Is.EqualTo(new[] { "C:", "D:" }));
+            Assert.That(metrics.Disks[0].CombinedBytesPerSecond, Is.EqualTo(30));
+            Assert.That(metrics.Disks[1].ActivePercent, Is.Zero);
+            Assert.That(metrics.Disks[1].ReadBytesPerSecond, Is.Null);
         });
     }
 

@@ -371,7 +371,18 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
             AiDataIntent.HistoryRangeFollowUp(prompt, conversation) ??
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var question = followUp ?? prompt;
+        var observation = offered.HasFlag(AiDataSources.DetailedHistory)
+            ? AiObservationReference.Resolve(prompt, conversation) : null;
+        var currentSystem = offered.HasFlag(AiDataSources.CurrentReadings) &&
+            AiDataIntent.IsExplicitCurrentSystemRequest(prompt);
+        var selectedContext = offered.HasFlag(AiDataSources.DesktopContext) && AiDesktopContext.Matches(prompt);
+        var compound = AiCompoundRequest.Identify(prompt)
+            .Where(request => offered.HasFlag(request.Sources)).ToArray();
         AiSkillRequest[] direct = offered == AiDataSources.None ? [] :
+            observation is { } exact ? [exact] :
+            currentSystem ? [new(AiDataSources.CurrentReadings)] :
+            selectedContext ? [new(AiDataSources.DesktopContext)] :
+            compound.Length > 1 ? compound :
             spike is not null ? [new AiSkillRequest(AiDataSources.Slowdown)] :
             // Small local models may not call tools. A cloud model chooses the readings unless the request is already exact.
             window._preferences.Ai.IsCloud && followUp is null && !AiDataIntent.IsPlainDataRequest(question) ? [] :
@@ -426,6 +437,7 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
             return;
         }
         var mode = window._preferences.DataMode;
+        var submittedDesktopContext = mode == AiDataMode.Off ? null : AiDesktopContext.Capture(window);
         if (mode == AiDataMode.Off && spike is null && (AiDataIntent.Split(routingPrompt).Any(AiSavedIncidents.Matches) ||
             AiSavedIncidents.MetricFollowUp(routingPrompt, _aiConversation.LastOrDefault()?.IncidentMetricChoice) is not null))
         {
@@ -438,6 +450,8 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
         var replacesReply = retry?.ReplacesReply == true;
         var conversation = replacesReply ? _aiConversation[..^2] : _aiConversation;
         var prior = AiConversationContext.Select(conversation, mode != AiDataMode.Off);
+        if (AiDataIntent.IsExplicitCurrentSystemRequest(routingPrompt))
+            prior = []; // Explicit live system scope must not inherit historical or process-specific evidence.
         var intent = IdentifyAiQuestion(routingPrompt, prior, conversation, offered, spike);
         var direct = intent.Direct;
         if (intent.IsFollowUp && direct is [{ Sources: AiDataSources.SavedIncidents }])
@@ -476,7 +490,8 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
         var responseModel = preferences.Model;
         var refresh = Stopwatch.StartNew();
         var readings = new AiReadings(window, operation, offered, intent.Question, spike,
-            new(readLiveSample, readHardware, readBackgroundTrends, readCrashes, readDiskCapacity));
+            new(readLiveSample, readHardware, readBackgroundTrends, readCrashes, readDiskCapacity,
+                submittedDesktopContext));
         foreach (var chart in retry?.Charts ?? []) readings.OfferChart(chart);
         var context = reused?.WinMonData;
         var readingsAt = reused?.ReadingsAt;
@@ -794,8 +809,9 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
             AiDataSources.ProcessHistory | AiDataSources.SavedIncidents | AiDataSources.AppPorts |
             AiDataSources.SystemEvents | AiDataSources.ProcessDetails | AiDataSources.PortOwner |
             AiDataSources.CaptureRules | AiDataSources.ProcessSignature | AiDataSources.RecorderStatus |
-            AiDataSources.SamplePerformance;
-        return mode == AiDataMode.AutoApprove ? sources | AiDataSources.CurrentReadings : sources;
+            AiDataSources.SamplePerformance | AiDataSources.DetailedHistory | AiDataSources.CurrentReadings |
+            AiDataSources.DesktopContext;
+        return sources;
     }
 
     private async Task SaveAskAiTurnAsync(AiMessage[] turn, AiMessage reply, AiProvider? provider, int conversationVersion,

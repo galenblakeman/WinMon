@@ -14,7 +14,8 @@ internal sealed partial class AskAiController
         Func<CancellationToken, Task<HardwareInventorySnapshot>>? Hardware,
         Func<CancellationToken, Task<ResourceTrendArchive>>? BackgroundTrends,
         Func<DateTimeOffset, DateTimeOffset, CancellationToken, CrashEventResult>? Crashes,
-        Func<CancellationToken, IReadOnlyList<AiDiskCapacity.Volume>>? DiskCapacity);
+        Func<CancellationToken, IReadOnlyList<AiDiskCapacity.Volume>>? DiskCapacity,
+        AiDesktopContext? DesktopContext);
 
     /// <summary>Collects the WinMon readings for one Ask AI question, with the labels and charts that go with them.</summary>
     private sealed class AiReadings(MainWindow window, AiRequestBudget operation, AiDataSources offered, string question,
@@ -24,6 +25,7 @@ internal sealed partial class AskAiController
             new Dictionary<AiDataSources, Func<string>>
             {
                 [AiDataSources.History] = () => Strings.AiClarifyHistoryRange,
+                [AiDataSources.DetailedHistory] = () => Strings.AiClarifyHistoryRange,
                 [AiDataSources.ProcessHistory] = () => Strings.AiProcessHistoryRange,
                 [AiDataSources.SavedIncidents] = () => Strings.AiIncidentQuery,
                 [AiDataSources.SystemHealth] = () => Strings.AiClarifyHistoryRange,
@@ -177,7 +179,7 @@ internal sealed partial class AskAiController
             return selection.Sources switch
             {
                 AiDataSources.NetworkTraffic => _networkStatus,
-                AiDataSources.History => _historyStatus,
+                AiDataSources.History or AiDataSources.DetailedHistory => _historyStatus,
                 AiDataSources.SavedIncidents => _incidentStatus,
                 AiDataSources.ProcessDetails => _processStatus,
                 _ => UnavailableMessages.TryGetValue(selection.Sources, out var message)
@@ -201,7 +203,7 @@ internal sealed partial class AskAiController
                 return null;
             }
             if (selection.Sources is AiDataSources.AppCrashes or AiDataSources.SystemEvents or AiDataSources.Slowdown or
-                AiDataSources.NetworkReliability or AiDataSources.History or AiDataSources.ProcessHistory)
+                AiDataSources.NetworkReliability or AiDataSources.History or AiDataSources.DetailedHistory or AiDataSources.ProcessHistory)
                 return await ReadRecordedDataAsync(selection, range, now, zone);
             return await ReadLiveDataAsync(selection, range, now);
         }
@@ -224,10 +226,19 @@ internal sealed partial class AskAiController
                 AiDataSources.Slowdown => await ReadSlowdownAsync(range, now, zone),
                 AiDataSources.NetworkReliability => ReadNetworkReliability(range, now),
                 AiDataSources.History => await ReadHistoryAsync(selection, range, now, zone),
+                AiDataSources.DetailedHistory when range.HistoryStart is { } detailedStart &&
+                    range.HistoryEnd is { } detailedEnd => ReadDetailedHistory(detailedStart, detailedEnd),
                 AiDataSources.ProcessHistory when range.HistoryStart is { } first && range.HistoryEnd is { } last =>
                     RecordSnapshot(AiProcessHistory.Capture(selection, first, last, window.Session.History.Samples, NoteLead), history: true),
                 _ => null
             };
+        }
+
+        private string? ReadDetailedHistory(DateTimeOffset start, DateTimeOffset end)
+        {
+            var result = AiDetailedHistory.Capture(window.Session.History.Samples, start, end, NoteLead);
+            _historyStatus = result.Status;
+            return RecordSnapshot(result.Context, history: true);
         }
 
         private async Task<string?> ReadLiveDataAsync(AiSkillRequest selection, AiQuestionRange range, DateTimeOffset now)
@@ -240,6 +251,8 @@ internal sealed partial class AskAiController
                 return RecordSnapshot(await AiHardwareSkill.ReadAsync(operation.Token, overrides.Hardware));
             if (selection.Sources == AiDataSources.DiskCapacity)
                 return RecordSnapshot(await ReadDiskCapacityAsync());
+            if (selection.Sources == AiDataSources.DesktopContext)
+                return RecordSnapshot(overrides.DesktopContext?.Format());
             if (selection.Sources == AiDataSources.StartupApps)
                 return RecordSnapshot(await AiStartupApps.ReadAsync(window._startupCapture?.Snapshot, operation.Token,
                     window.StartupInventoryReaderForFixture, selection.Application));

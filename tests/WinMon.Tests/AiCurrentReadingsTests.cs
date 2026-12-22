@@ -12,6 +12,24 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class AiCurrentReadingsTests
 {
+    [TestCase("Give current CPU, physical memory, GPU and disk activity for C and D.", true)]
+    [TestCase("What is my current system-wide CPU utilization?", true)]
+    [TestCase("What is Worker.exe using right now?", false)]
+    [TestCase("What happened at the same time as that peak?", false)]
+    public void ExplicitCurrentSystemScopeOverridesInheritedProcessOrHistoryScope(string question, bool expected) =>
+        Assert.That(AiDataIntent.IsExplicitCurrentSystemRequest(question), Is.EqualTo(expected));
+
+    [TestCase("Find the running WinMon.exe process. Return JSON with pid and totalPhysicalGiB.")]
+    [TestCase("Locate Worker.exe and report its CPU plus system-wide CPU.")]
+    [TestCase("Identify Editor.exe and compare process memory with system available RAM.")]
+    public void CompoundProcessAndSystemQuestionsDeterministicallyReadBothDomains(string question)
+    {
+        var requests = AiCompoundRequest.Identify(question);
+        Assert.That(requests.Select(request => request.Sources),
+            Is.EqualTo(new[] { AiDataSources.ProcessDetails, AiDataSources.CurrentReadings }));
+        Assert.That(requests[0].Application, Does.EndWith(".exe"));
+    }
+
     [TestCase("2026-12-17", true)]
     [TestCase("2026-02-30", false)]
     public void AppUsageToolAcceptsOnlyAValidIsoDate(string input, bool valid)
@@ -217,8 +235,12 @@ public sealed class AiCurrentReadingsTests
             Resources = new ResourceSample
             {
                 UsedMemoryBytes = 2UL << 30, TotalMemoryBytes = 8UL << 30,
-                DiskActivePercent = double.NaN, NetworkName = "Private SSID", ReceiveBytesPerSecond = 1024,
-                SendBytesPerSecond = -1, GpuPercent = 0
+                DiskName = "C:", DiskActivePercent = double.NaN, DiskReadBytesPerSecond = 1 << 20,
+                DiskWriteBytesPerSecond = 2 << 20,
+                SecondaryDiskName = "D:", SecondaryDiskActivePercent = 0,
+                SecondaryDiskReadBytesPerSecond = 0, SecondaryDiskWriteBytesPerSecond = 3 << 20,
+                NetworkName = "Private SSID", ReceiveBytesPerSecond = 1024,
+                SendBytesPerSecond = -1, GpuId = "gpu-1", GpuName = "Fixture GPU", GpuEngine = "3D", GpuPercent = 0
             }
         };
 
@@ -232,7 +254,12 @@ public sealed class AiCurrentReadingsTests
             Assert.That(snapshot.ReceiveBytesPerSecond, Is.EqualTo(1024));
             Assert.That(snapshot.SendBytesPerSecond, Is.Null);
             Assert.That(snapshot.GpuPercent, Is.Zero);
-            Assert.That(snapshot.ToDisplayText(), Does.Contain("2 GiB / 8 GiB").And.Not.Contain("Private SSID"));
+            Assert.That(snapshot.Disks.Select(disk => disk.Name), Is.EqualTo(new[] { "C:", "D:" }));
+            Assert.That(snapshot.Disks[1].ActivePercent, Is.Zero);
+            Assert.That(snapshot.ToDisplayText(), Does.Contain("2 GiB / 8 GiB")
+                .And.Contain("C: · Active Unavailable · Read 1 MiB/s · Write 2 MiB/s · Total 3 MiB/s")
+                .And.Contain("D: · Active 0% · Read 0 MiB/s · Write 3 MiB/s · Total 3 MiB/s")
+                .And.Contain("Fixture GPU · 0% · 3D").And.Not.Contain("Private SSID"));
             Assert.That(AiCurrentReadings.Capture(sample, Now.AddSeconds(3), false), Is.Null);
             Assert.That(AiCurrentReadings.Capture(sample with { Resources = new() }, Now, false), Is.Null);
             Assert.That(AiCurrentReadings.Capture(null, Now, false), Is.Null);
