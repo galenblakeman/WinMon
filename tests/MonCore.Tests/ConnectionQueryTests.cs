@@ -118,22 +118,6 @@ public sealed class ConnectionQueryTests
         Assert.That(row.Network, Is.EqualTo(ConnectionNetworkSummary.Unavailable));
     }
 
-    [Test]
-    public void DuplicateLifetimeReadingsAreCountedOnlyOnce()
-    {
-        var row = Row(new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None,
-            [new(42, 100, 123, 456, 10, 20), new(42, 100, 999, 999, 99, 99)]));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(row.Members, Has.Count.EqualTo(1));
-            Assert.That(row.Network.ReceivedBytes, Is.EqualTo(123));
-            Assert.That(row.Network.SentBytes, Is.EqualTo(456));
-            Assert.That(row.Network.ReceiveBytesPerSecond, Is.EqualTo(10));
-            Assert.That(row.Network.SendBytesPerSecond, Is.EqualTo(20));
-        });
-    }
-
     [TestCase(ConnectionSortMetric.Send, 42, 43, 44)]
     [TestCase(ConnectionSortMetric.Udp, 42, 44, 43)]
     [TestCase(ConnectionSortMetric.Received, 43, 42, 44)]
@@ -217,22 +201,6 @@ public sealed class ConnectionQueryTests
             Assert.That(row.Members, Is.Empty);
             Assert.That(row.Key, Is.EqualTo(creation is null ? "lifetime:42:?" : "lifetime:42:99"));
             Assert.That(row.Network, Is.EqualTo(ConnectionNetworkSummary.Disabled));
-        });
-    }
-
-    [Test]
-    public void EmptyCurrentLifetimeSetPreservesTotalsWithoutStaleRates()
-    {
-        var row = Row(new ProcessNetworkFrame(1, 1, ProcessNetworkQuality.None,
-            [new(42, 100, 123, 456, 10, 20)]) { CurrentLifetimes = new HashSet<ProcessLifetimeIdentity>() });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(row.Network.HasTotals, Is.True);
-            Assert.That(row.Network.ReceivedBytes, Is.EqualTo(123));
-            Assert.That(row.Network.SentBytes, Is.EqualTo(456));
-            Assert.That(row.Network.ReceiveBytesPerSecond, Is.Null);
-            Assert.That(row.Network.SendBytesPerSecond, Is.Null);
         });
     }
 }

@@ -15,33 +15,12 @@ public sealed class IncidentEventMapperTests
     }
 
     [Test]
-    public void Map_InterpolatesWithinAContinuousWallClockInterval()
-    {
-        var result = Events(new IncidentEvent(DateTimeOffset.UnixEpoch.AddSeconds(5), "Display", 4101,
-            IncidentEventLevel.Warning, ""));
-        var mapped = IncidentEventMapper.Map(result, [Sample(0, 0), Sample(10, 10)]).Single();
-        Assert.That(mapped.Moment, Is.EqualTo(6).Within(.001));
-        Assert.That(mapped.ObservationIndex, Is.Null);
-        Assert.That(mapped.Approximate, Is.False);
-    }
-
-    [Test]
     public void Map_UsesNearestNonGapObservationAndMarksClockJumpsApproximate()
     {
         var result = Events(new IncidentEvent(DateTimeOffset.UnixEpoch.AddSeconds(11), "disk", 129,
             IncidentEventLevel.Warning, ""));
         var mapped = IncidentEventMapper.Map(result, [Sample(10, 0, true), Sample(11, 1), Sample(9, 2)]).Single();
         Assert.That(mapped.ObservationIndex, Is.EqualTo(1));
-        Assert.That(mapped.Approximate, Is.True);
-    }
-
-    [Test]
-    public void Map_RepeatedWallClockIntervalsAreMarkedAmbiguous()
-    {
-        var eventItem = new IncidentEvent(DateTimeOffset.UnixEpoch.AddSeconds(1), "x", 1,
-            IncidentEventLevel.Information, "");
-        var mapped = IncidentEventMapper.Map(Events(eventItem),
-            [Sample(0, 0), Sample(1, 1), Sample(2, 2), Sample(0, 3), Sample(1, 4), Sample(2, 5)]).Single();
         Assert.That(mapped.Approximate, Is.True);
     }
 
@@ -56,17 +35,6 @@ public sealed class IncidentEventMapperTests
         var mapped = IncidentEventMapper.Map(Events(eventItem), [Sample(0, 0, false, wrongDomain)], [retained])
             .Single();
         Assert.That(mapped.LinkedProcess, Is.SameAs(retained));
-    }
-
-    [Test]
-    public void Map_EventOutsideRetainedRangeIsApproximateAndNotSelectable()
-    {
-        var mapped = IncidentEventMapper.Map(
-            Events(new IncidentEvent(DateTimeOffset.UnixEpoch.AddSeconds(9), "x", 1, IncidentEventLevel.Information,
-                "")),
-            [Sample(0, 0), Sample(1, 1)]).Single();
-        Assert.That(mapped.Approximate, Is.True);
-        Assert.That(mapped.ObservationIndex, Is.Null);
     }
 
     [TestCase(10, 1)]

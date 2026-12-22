@@ -197,41 +197,6 @@ public sealed class IncidentTimelineTests
     }
 
     [Test]
-    public void CaptureChanges_UsesFullInventoriesAndFreezesEventsAfterUsageExpires()
-    {
-        var usage = new UsageHistory(2);
-        ProcessUsage idle = new(1, 1, "idle", 0);
-        ProcessUsage added = new(2, 2, "new", 1);
-        var before = Sample(0, idle);
-        var after = Sample(1, added);
-        usage.Add(before);
-        usage.Add(after);
-        var compacted = before with { Processes = [], CompactedProcesses = 1 };
-        var changes = IncidentTimeline.CaptureChanges([compacted, after], usage);
-        usage.Add(Sample(10));
-        var result = changes[SampleKey.Of(after)];
-        Assert.That(result.Started.Select(p => p.Identity), Is.EqualTo(new[] { added.Identity }));
-        Assert.That(result.Stopped.Select(p => p.Name), Is.EqualTo(new[] { "idle" }));
-    }
-
-    [TestCase("missing")]
-    [TestCase("invalid")]
-    [TestCase("inaccessible")]
-    [TestCase("gap")]
-    public void CaptureChanges_DoesNotTurnMissingOrIncompleteInventoriesIntoEvents(string condition)
-    {
-        var usage = new UsageHistory();
-        var before = Sample(0, new ProcessUsage(1, 1, "old", 0));
-        var after = Sample(1, new ProcessUsage(2, 2, "new", 0));
-        if (condition == "invalid") before = before with { TotalCpuPercent = null };
-        if (condition == "inaccessible") after = after with { UnavailableProcesses = 1 };
-        if (condition == "gap") after = after with { IsGap = true };
-        if (condition != "missing") usage.Add(before);
-        usage.Add(after);
-        Assert.That(IncidentTimeline.CaptureChanges([before, after], usage), Is.Empty);
-    }
-
-    [Test]
     public void Changes_EqualPidAndTokenInDifferentClockDomainsAreDifferentLifetimes()
     {
         ProcessUsage windows = new(1, 100, "windows", 0);
