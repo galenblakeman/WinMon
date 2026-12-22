@@ -39,6 +39,7 @@ internal static class Ndt7Client
     private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(10);
     private const int TransferTimeoutSeconds = 13;
     private const int ReceiveBufferSize = 64 * 1024;
+    private const int MaximumLocatorBytes = 64 * 1024;
     private static string UserAgent => $"WinMon/{new Version(AppInfo.Version)}";
 
     internal static Task<SpeedTestResult> RunAsync(IProgress<SpeedTestUpdate> progress,
@@ -75,9 +76,12 @@ internal static class Ndt7Client
             bytes, interrupted);
     }
 
-    private static async Task<(Uri Download, Uri Upload)> LocateAsync(CancellationToken cancellationToken)
+    private static Task<(Uri Download, Uri Upload)> LocateAsync(CancellationToken cancellationToken) =>
+        LocateAsync(new HttpClientHandler(), cancellationToken);
+
+    internal static async Task<(Uri Download, Uri Upload)> LocateAsync(HttpMessageHandler handler, CancellationToken cancellationToken)
     {
-        using var http = new HttpClient { Timeout = ConnectionTimeout };
+        using var http = new HttpClient(handler) { Timeout = ConnectionTimeout, MaxResponseContentBufferSize = MaximumLocatorBytes };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         using var response = await http.GetAsync(LocateUrl, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NoContent)

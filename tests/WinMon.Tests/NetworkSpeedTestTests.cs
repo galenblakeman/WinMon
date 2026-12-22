@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http;
 using System.IO;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -96,6 +97,18 @@ public sealed class NetworkSpeedTestTests
             Assert.That(download.AbsoluteUri, Is.EqualTo("wss://d.example.test/ndt/v7/download?access_token=down%2B"));
             Assert.That(upload.AbsoluteUri, Is.EqualTo("wss://d.example.test/ndt/v7/upload?access_token=up%2F"));
         });
+    }
+
+    [Test]
+    public async Task LocatorRejectsOversizedResponseBeforeParsing()
+    {
+        const string valid = """{"results":[{"urls":{"wss:///ndt/v7/download":"wss://a.example.test/ndt/v7/download","wss:///ndt/v7/upload":"wss://a.example.test/ndt/v7/upload"}}]}""";
+        var handler = new LocatorHandler(valid);
+        var endpoints = await Ndt7Client.LocateAsync(handler, CancellationToken.None);
+        Assert.That(endpoints.Download.Host, Is.EqualTo("a.example.test"));
+
+        Assert.ThrowsAsync<HttpRequestException>(async () =>
+            await Ndt7Client.LocateAsync(new LocatorHandler(valid + new string(' ', 128 * 1024)), CancellationToken.None));
     }
 
     [Test]
@@ -271,6 +284,15 @@ public sealed class NetworkSpeedTestTests
         {
             Updates.Add(value);
             onReport?.Invoke();
+        }
+    }
+
+    private sealed class LocatorHandler(string response) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.That(request.RequestUri?.Host, Is.EqualTo("locate.measurementlab.net"));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(response) });
         }
     }
 }
