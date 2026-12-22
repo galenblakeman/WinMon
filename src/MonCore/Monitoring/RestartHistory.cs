@@ -51,7 +51,10 @@ public static class RestartHistory
     public const string FileName = "restart-history.bin";
     public const string NormalFileName = "history.bin";
     private const string NormalToken = "normal-exit";
-    public const int FormatVersion = 7;
+    public const int FormatVersion = 8;
+
+    // Added to the app-window byte from version 8, so a frozen app takes no extra space.
+    private const int NotRespondingFlag = 4;
     public const int ChunkSamples = 60;
     private const int MaximumLogicalProcessors = 64;
     public static readonly TimeSpan Budget = TimeSpan.FromSeconds(1.5);
@@ -781,8 +784,8 @@ public static class RestartHistory
             writer.Write(strings[process.Publisher]);
             writer.Write(strings[process.FileVersion]);
             writer.Write(strings[process.ProductVersion]);
-            byte hasAppWindow = process.HasAppWindow switch { null => 0, false => 1, true => 2 };
-            writer.Write(hasAppWindow);
+            var appWindow = process.HasAppWindow switch { null => 0, false => 1, true => 2 };
+            writer.Write((byte)(process.NotResponding ? appWindow | NotRespondingFlag : appWindow));
             writer.Write(process.HasHadAppWindow);
             writer.Write(process.MemberCount);
             writer.Write(process.MemberIds.Count);
@@ -804,8 +807,10 @@ public static class RestartHistory
         var logicalProcessorPercents = ReadLogicalProcessors(reader, version);
         var resources = ReadResources(reader, version);
         var processes = new ProcessUsage[Count(reader)];
+        var notRespondingFlag = version >= 8 ? NotRespondingFlag : 0;
         for (var i = 0; i < processes.Length; i++)
         {
+            int appWindow;
             var id = reader.ReadInt32();
             var creation = reader.ReadInt64();
             var name = table[reader.ReadInt32()];
@@ -827,10 +832,11 @@ public static class RestartHistory
                 Publisher = table[reader.ReadInt32()],
                 FileVersion = version >= 2 ? table[reader.ReadInt32()] : "",
                 ProductVersion = version >= 2 ? table[reader.ReadInt32()] : "",
-                HasAppWindow = reader.ReadByte() switch
+                HasAppWindow = ((appWindow = reader.ReadByte()) & ~notRespondingFlag) switch
                 {
                     0 => null, 1 => false, 2 => true, _ => throw new InvalidDataException("Bad app-window flag.")
                 },
+                NotResponding = (appWindow & notRespondingFlag) != 0,
                 HasHadAppWindow = reader.ReadBoolean(),
                 MemberCount = reader.ReadInt32(),
                 MemberIds = ReadIds(reader)

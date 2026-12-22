@@ -23,4 +23,5 @@ internal readonly record struct ProcessCpuTimes(
     public long? HandleCount { get; init; }
     public bool? HasAppWindow { get; init; }
     public bool HasHadAppWindow { get; init; }
+    public bool NotResponding { get; init; }
 }

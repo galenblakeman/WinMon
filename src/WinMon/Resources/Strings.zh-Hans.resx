@@ -3178,4 +3178,6 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AlertWhen" xml:space="preserve"><value>提醒条件</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>应用退出</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>服务停止</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>应用无响应</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>窗口约 5 秒未处理输入后，Windows 会将其标记为无响应。规则的秒数从此时开始计算。在 WinMon 中暂停的应用不计入。</value></data>
 </root>

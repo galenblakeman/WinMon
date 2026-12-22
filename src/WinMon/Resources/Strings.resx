@@ -3214,4 +3214,6 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AlertWhen" xml:space="preserve"><value>Alert when</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>App exits</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Service stops</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>App not responding</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows marks a window as not responding after it has handled no input for about 5 seconds. The rule’s seconds count from then. Apps you suspend in WinMon do not count.</value></data>
 </root>

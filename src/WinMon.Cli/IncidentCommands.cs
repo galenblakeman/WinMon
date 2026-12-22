@@ -165,9 +165,10 @@ internal static class IncidentCommands
             ? count.ToString(CultureInfo.CurrentCulture) + " " + Strings.CaptureProbeCount
             : $"--for {trigger.HoldSeconds}";
         var timeout = trigger.Metric == CaptureMetric.NetworkProbeTimeout;
-        var reading = timeout ? Strings.NetworkProbeTimedOut :
+        var frozen = trigger.Metric == CaptureMetric.AppNotResponding;
+        var reading = timeout ? Strings.NetworkProbeTimedOut : frozen ? Strings.FlightRecorderCrashNotResponding :
             $"{ReportCommand.Number(trigger.Value)} {TriggerUnit(trigger.Metric)}";
-        var condition = timeout ? hold : $"--threshold {ReportCommand.Number(trigger.Threshold)}, {hold}";
+        var condition = timeout || frozen ? hold : $"--threshold {ReportCommand.Number(trigger.Threshold)}, {hold}";
         await output.WriteLineAsync($"{selected.Timestamp:O}  {trigger.Metric} {target}  {reading}  ({condition})");
     }
 
@@ -264,6 +265,7 @@ internal static class IncidentCommands
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => "MiB",
             CaptureMetric.NetworkProbeLatency => "ms",
             CaptureMetric.NetworkProbeTimeout => "timeout",
+            CaptureMetric.AppNotResponding => "0/1",
             CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => Strings
                 .AutoCapturePercentOfCore,
             _ => ResourceUnit(metric)

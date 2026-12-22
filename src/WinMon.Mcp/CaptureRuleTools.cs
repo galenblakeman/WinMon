@@ -32,7 +32,11 @@ internal sealed partial class DiagnosticTools
                 return Historical("notObserved");
             var settings = capture.Deserialize<CaptureRuleReadSettings>(Responses.Json);
             if (settings is null) return Historical("unavailable");
-            var rules = CaptureRuleSetting.NormalizeRules(settings.Rules ?? []);
+            CaptureRuleSetting[] rules =
+            [
+                .. CaptureRuleSetting.NormalizeRules(settings.Rules ?? []),
+                CaptureRuleSetting.NormalizeNotResponding(settings.NotResponding)
+            ];
             var rows = rules.Where(rule => rule.Enabled).Select(rule => new CaptureRuleObservation(
                 rule.Metric.ToString(), rule.Threshold, rule.Seconds, rule.IsProbe,
                 !rule.IsTargeted || rule.IsProbe || rule.Target.IndexOfAny(['/', '\\', ':']) >= 0
@@ -57,7 +61,7 @@ internal sealed partial class DiagnosticTools
 }
 
 internal sealed record CaptureRuleReadSettings(bool Enabled = false, int CooldownMinutes = 5,
-    CaptureRuleSetting[]? Rules = null, AlertSetting[]? Alerts = null);
+    CaptureRuleSetting[]? Rules = null, AlertSetting[]? Alerts = null, CaptureRuleSetting? NotResponding = null);
 internal sealed record CaptureRuleObservation(string Metric, double Threshold, int Seconds, bool ProbeRule, string? Target,
     bool AlertOnly);
 internal sealed record AlertObservation(string Condition, int Seconds, double? FreeGiB, string? Target);

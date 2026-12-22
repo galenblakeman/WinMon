@@ -539,6 +539,8 @@ public static partial class Strings
     public static string CaptureAppCpu => Get(nameof(CaptureAppCpu));
     public static string CaptureAppMemory => Get(nameof(CaptureAppMemory));
     public static string CaptureAppNetwork => Get(nameof(CaptureAppNetwork));
+    public static string CaptureAppNotResponding => Get(nameof(CaptureAppNotResponding));
+    public static string CaptureAppNotRespondingHelp => Get(nameof(CaptureAppNotRespondingHelp));
     public static string CaptureAppTarget => Get(nameof(CaptureAppTarget));
     public static string CaptureAppTargetHelp => Get(nameof(CaptureAppTargetHelp));
     public static string CaptureBuiltInTab => Get(nameof(CaptureBuiltInTab));

@@ -31,7 +31,8 @@ public enum CaptureMetric
     CommitUtilizationPercent,
     PagingReadsPerSecond,
     NetworkProbeLatency,
-    NetworkProbeTimeout
+    NetworkProbeTimeout,
+    AppNotResponding
 }
 
 /// <summary>One automatic capture rule as the user set it.</summary>
@@ -43,6 +44,9 @@ public enum CaptureMetric
 public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, double Threshold, int Seconds)
 {
     public const int MaxTargetsPerMetric = 8;
+
+    /// <summary>The frozen app rule, stored apart from <see cref="Defaults"/> because older versions reject metric names they do not know.</summary>
+    public static CaptureRuleSetting NotResponding => new(CaptureMetric.AppNotResponding, false, 1, 3);
 
     public string Target { get; init; } = "";
 
@@ -105,7 +109,7 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
         {
             CaptureMetric.PagingReadsPerSecond => 1_000_000,
             CaptureMetric.NetworkProbeLatency => 999,
-            CaptureMetric.NetworkProbeTimeout => 1,
+            CaptureMetric.NetworkProbeTimeout or CaptureMetric.AppNotResponding => 1,
             CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => 100_000,
             CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => 25_600,
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => 1_048_576,
@@ -116,7 +120,8 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
     /// <summary>A copy inside the ranges the settings accept.</summary>
     public CaptureRuleSetting Normalized()
     {
-        var threshold = double.IsFinite(Threshold) ? Threshold : Defaults.First(d => d.Metric == Metric).Threshold;
+        var threshold = double.IsFinite(Threshold) ? Threshold :
+            Metric == CaptureMetric.AppNotResponding ? 1 : Defaults.First(d => d.Metric == Metric).Threshold;
         var target = (Target ?? "").Trim();
         return this with
         {
@@ -124,6 +129,14 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
             Seconds = Math.Clamp(Seconds, 1, 300),
             Target = target.Length > 512 ? target[..512] : target
         };
+    }
+
+    /// <summary>The stored frozen app rule with only its switches and duration kept; null reads as the default.</summary>
+    public static CaptureRuleSetting NormalizeNotResponding(CaptureRuleSetting? stored)
+    {
+        return stored is null
+            ? NotResponding
+            : (stored with { Metric = CaptureMetric.AppNotResponding, Threshold = 1, Target = "" }).Normalized();
     }
 
     /// <summary>Normalize stored rules without reading the desktop's other preferences.</summary>
@@ -147,7 +160,7 @@ public sealed record CaptureRuleSetting(CaptureMetric Metric, bool Enabled, doub
 /// <param name="Fired">The live, uncompacted sample that completed the duration.</param>
 /// <param name="Peak">The run's highest sample, uncompacted.</param>
 /// <param name="Run">The rule's value in each sample of the run, oldest first.</param>
-/// <param name="Process">The process that triggered a <see cref="CaptureMetric.Process"/> rule.</param>
+/// <param name="Process">The process that triggered a <see cref="CaptureMetric.Process"/> or frozen app rule.</param>
 public sealed record CaptureFired(
     CaptureRuleSetting Rule,
     MonitorSample Fired,
@@ -165,15 +178,16 @@ public sealed record CaptureFired(
 /// stayed below the threshold minus a margin for its duration (hysteresis), and fires again only after the cooldown,
 /// so a value hovering at the threshold does not fire repeatedly. See docs/design/AUTO-CAPTURE.md.
 /// </remarks>
+/// <param name="paused">Whether the user suspended a process, which is then stopped on purpose rather than frozen.</param>
 public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSpan cooldown, int logicalProcessors,
     ProcessIdentityPolicy? identityPolicy = null,
-    Func<CaptureRuleSetting, MonitorSample, ProcessNetworkFrame?, double?>? scopedValue = null)
+    Func<CaptureRuleSetting, MonitorSample, ProcessNetworkFrame?, double?>? scopedValue = null,
+    Func<ProcessUsage, bool>? paused = null)
 {
     private readonly ProcessIdentityPolicy _identityPolicy = identityPolicy ?? ProcessIdentityPolicy.Windows;
     private readonly RuleState[] _rules =
         [.. rules.Where(rule => rule.Enabled).Select(rule => new RuleState(rule.Normalized()))];
 
-    private readonly Dictionary<ProcessLifetimeIdentity, Run> _processRuns = [];
     private readonly List<ProcessLifetimeIdentity> _absent = [];
 
     /// <summary>Feed one live, uncompacted sample; returns the rules it completed.</summary>
@@ -189,6 +203,12 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             if (rule.Metric == CaptureMetric.Process)
             {
                 ObserveProcesses(state, full, CanObserveProcesses(full), moment, ref fired);
+                continue;
+            }
+
+            if (rule.Metric == CaptureMetric.AppNotResponding)
+            {
+                ObserveFrozenApps(state, full, CanObserveProcesses(full), moment, ref fired);
                 continue;
             }
 
@@ -338,30 +358,64 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
         if (!valid)
         {
             // A gap lists no processes; it breaks every run but is not evidence that any process exited.
-            foreach (var run in _processRuns.Values) Step(state, run, null, full, moment);
+            foreach (var run in state.ProcessRuns.Values) Step(state, run, null, full, moment);
             return;
         }
 
         foreach (var process in full.Processes)
         {
             var key = process.Identity;
-            if (!_processRuns.TryGetValue(key, out var run)) _processRuns[key] = run = new Run();
+            if (!state.ProcessRuns.TryGetValue(key, out var run)) state.ProcessRuns[key] = run = new Run();
             if (Step(state, run, process.ObservedCpuPercent * logicalProcessors, full, moment) is { } result)
                 (fired ??= []).Add(result with { Process = process });
         }
 
-        ForgetAbsentProcesses(moment);
+        ForgetAbsentProcesses(state.ProcessRuns, moment);
     }
 
-    private void ForgetAbsentProcesses(double moment)
+    /// <summary>Follow only apps that are or recently were frozen, so a healthy sample costs one pass over the list.</summary>
+    private void ObserveFrozenApps(RuleState state, MonitorSample full, bool valid, double moment,
+        ref List<CaptureFired>? fired)
+    {
+        var runs = state.ProcessRuns;
+        if (!valid)
+        {
+            foreach (var run in runs.Values) Step(state, run, null, full, moment);
+            return;
+        }
+
+        foreach (var process in full.Processes)
+        {
+            if (!process.NotResponding && runs.Count == 0) continue;
+            var key = process.Identity;
+            if (!runs.TryGetValue(key, out var run))
+            {
+                if (!process.NotResponding) continue;
+                runs[key] = run = new Run();
+            }
+
+            // An unreadable window list is unknown, not a recovery.
+            double? value = process.HasAppWindow is null || (process.NotResponding && paused?.Invoke(process) == true)
+                ? null
+                : process.NotResponding ? 1 : 0;
+            if (Step(state, run, value, full, moment) is { } result)
+                (fired ??= []).Add(result with { Process = process });
+            // A responding app whose run is armed again is no different from one never seen frozen.
+            if (value is 0 && run.Armed) _absent.Add(key);
+        }
+
+        ForgetAbsentProcesses(runs, moment);
+    }
+
+    private void ForgetAbsentProcesses(Dictionary<ProcessLifetimeIdentity, Run> runs, double moment)
     {
         // A lifetime missing from a valid sample has exited or become unreadable; a reused PID starts afresh.
-        foreach (var (key, run) in _processRuns)
+        foreach (var (key, run) in runs)
             // Seen is assigned from this exact sample's moment, so equality distinguishes current from stale runs.
             // ReSharper disable once CompareOfFloatsByEqualityOperator
             if (run.Seen != moment)
                 _absent.Add(key);
-        foreach (var key in _absent) _processRuns.Remove(key);
+        foreach (var key in _absent) runs.Remove(key);
         _absent.Clear();
     }
 
@@ -384,7 +438,8 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
             return null;
         }
 
-        var inclusive = ThermalMetrics.IsThermal(rule.Metric) || rule.Metric == CaptureMetric.NetworkProbeTimeout;
+        var inclusive = ThermalMetrics.IsThermal(rule.Metric) ||
+                        rule.Metric is CaptureMetric.NetworkProbeTimeout or CaptureMetric.AppNotResponding;
         if (inclusive ? current >= rule.Threshold : current > rule.Threshold)
             return AdvanceAbove(state, run, current, sample, moment);
 
@@ -499,6 +554,7 @@ public sealed class CaptureRules(IReadOnlyList<CaptureRuleSetting> rules, TimeSp
     {
         public CaptureRuleSetting Setting { get; } = setting;
         public Run Run { get; } = new();
+        public Dictionary<ProcessLifetimeIdentity, Run> ProcessRuns { get; } = [];
         public double? LastFired { get; set; }
         public double? LastFrame { get; set; }
     }

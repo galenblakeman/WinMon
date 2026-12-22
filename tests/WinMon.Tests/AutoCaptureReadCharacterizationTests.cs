@@ -118,7 +118,7 @@ public sealed class AutoCaptureReadCharacterizationTests
     {
         foreach (var metric in Enum.GetValues<CaptureMetric>())
         {
-            if (metric == CaptureMetric.NetworkProbeTimeout) continue;
+            if (metric is CaptureMetric.NetworkProbeTimeout or CaptureMetric.AppNotResponding) continue;
             var network = metric is CaptureMetric.Network or CaptureMetric.ApplicationNetwork
                 or CaptureMetric.ServiceNetwork;
             var maximum = metric switch

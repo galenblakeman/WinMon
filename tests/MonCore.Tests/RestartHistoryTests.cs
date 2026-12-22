@@ -552,6 +552,16 @@ public sealed class RestartHistoryTests
         Assert.That(restored!.Samples[0].ResourceOnly, Is.True);
     }
 
+    [Test]
+    public void Fixture_FormatVersion8RetainsFrozenApps()
+    {
+        var path = Path.Combine(_directory, RestartHistory.FileName);
+        File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "restart-history-v8.bin"), path);
+        var restored = RestartHistory.Read(path, Token, Later(10));
+        Assert.That(Json(restored!.Samples.Skip(1)), Is.EqualTo(Json(Samples(75).Skip(1))));
+        Assert.That(restored.Samples[1].Processes.Select(process => process.NotResponding), Is.All.True);
+    }
+
     // Regenerates the checked-in fixture. Run it only when deliberately introducing a new format version.
     [Test]
     [Explicit("Writes the format fixture into the source tree.")]
@@ -656,7 +666,8 @@ public sealed class RestartHistoryTests
             {
                 var process = new ProcessUsage(p + 1, p + 10, "", 0);
                 var m = 0;
-                foreach (var property in Settable(typeof(ProcessUsage)))
+                foreach (var property in Settable(typeof(ProcessUsage))
+                             .Where(property => property.Name != nameof(ProcessUsage.NotResponding)))
                     property.SetValue(process, Value(property, i * 10 + p, ++m));
                 return process;
             })

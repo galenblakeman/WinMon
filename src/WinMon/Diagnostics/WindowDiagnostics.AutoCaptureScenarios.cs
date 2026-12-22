@@ -166,6 +166,7 @@ internal sealed partial class WindowDiagnostics
             await CaptureAutoCaptureSettingsThemeAsync(fixture, reports, output, theme, overflow, cancellationToken);
         await CaptureNarrowGermanAlertSettingsAsync(fixture, reports, output, cancellationToken);
         await CaptureAlertsMenuAsync(output, cancellationToken);
+        await CaptureFrozenAppAsync(output, cancellationToken);
         return overflow;
     }
 
@@ -175,6 +176,7 @@ internal sealed partial class WindowDiagnostics
         {
             Rules = [.. preferences.Rules.Select(rule =>
                 rule.Metric == CaptureMetric.Memory ? rule with { Enabled = true, AlertOnly = true } : rule)],
+            NotResponding = CaptureRuleSetting.NotResponding with { Enabled = true },
             Alerts =
             [
                 new AlertSetting(AlertCondition.PrimaryDiskSpace, true, 5) { FreeGiB = 20 },
@@ -273,6 +275,74 @@ internal sealed partial class WindowDiagnostics
                 {
                     menu.IsOpen = false;
                 }
+            }
+        }
+        finally
+        {
+            window.CloseForFixture();
+        }
+    }
+
+    /// <summary>Freeze one app in sample data, check its capture and report, and render the row and marker.</summary>
+    private static async Task CaptureFrozenAppAsync(string output, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(output, "frozen-reports");
+        var window = new MainWindow(true) { Width = 1200, Height = 840 };
+        window.Loaded -= window.OnLoaded;
+        window.Preferences = window.Preferences with
+        {
+            AutoCapture = new AutoCapturePreferences
+            {
+                Enabled = true, Folder = folder, Rules = [],
+                NotResponding = CaptureRuleSetting.NotResponding with { Enabled = true }
+            }.Normalized()
+        };
+        try
+        {
+            var anchor = DateTimeOffset.Now.AddSeconds(-90);
+            for (var i = 0; i < 90; i++)
+            {
+                var frozen = i >= 60;
+                ProcessUsage[] processes =
+                [
+                    new(4120, 3, "renderer", frozen ? 0.4 : 6, 280_000_000, 40_000)
+                    {
+                        AppName = "Example Renderer", ImagePath = @"C:\Tools\renderer.exe", HasAppWindow = true,
+                        HasHadAppWindow = true, NotResponding = frozen
+                    },
+                    new(5210, 4, "indexer", 12 + i % 4, 90_000_000, 60_000_000)
+                        { ImagePath = @"C:\Tools\indexer.exe", HasAppWindow = false }
+                ];
+                var full = new MonitorSample(anchor.AddSeconds(i), 20 + i % 5, processes, 0,
+                    MonotonicTimestamp: Stopwatch.Frequency * (i + 1))
+                {
+                    IntervalSeconds = 1, IntervalCpuTicks = Environment.ProcessorCount * TimeSpan.TicksPerSecond,
+                    Resources = new ResourceSample
+                    {
+                        UsedMemoryBytes = 21_000_000_000, TotalMemoryBytes = 32UL * 1_073_741_824, DiskName = "C:",
+                        DiskActivePercent = 40 + i % 9
+                    }
+                };
+                window.Session.Record(full, full);
+                window.ObserveForCaptures(full);
+            }
+
+            if (window.CaptureMarkers is not [{ Fired.Process.Name: "renderer" } marker])
+                throw new InvalidOperationException("One freeze must make one capture that names the app.");
+            for (var wait = 0; wait < 100 && marker.ReportPath is null && !marker.WriteFailed; wait++)
+                await Task.Delay(50, cancellationToken);
+            if (marker.ReportPath is not { } path ||
+                !(await File.ReadAllTextAsync(path, cancellationToken)).Contains(marker.Rule, StringComparison.Ordinal))
+                throw new InvalidOperationException("The frozen app's report must be saved and name its rule.");
+            window.Show();
+            var gallery = new WindowDiagnostics(window);
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                window.Preferences = window.Preferences with { Theme = theme };
+                window.ApplyTheme();
+                window.RefreshVisiblePresentation();
+                await gallery.CaptureGalleryVisualAsync((FrameworkElement)window.Content,
+                    Path.Combine(output, $"frozen-app-{theme.ToLowerInvariant()}.png"), 1, cancellationToken);
             }
         }
         finally
@@ -415,6 +485,12 @@ internal sealed partial class WindowDiagnostics
         await CaptureGalleryWindowAsync(settings,
             Path.Combine(output, "settings-probe-timeout-editor-" + theme + ".png"), cancellationToken);
         captures.DiscardRuleButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        captures.CaptureTabs.SelectedItem = captures.BuiltInTab;
+        settings.UpdateLayout();
+        settings.ScrollSettingsPageToBottom();
+        settings.UpdateLayout();
+        await CaptureGalleryWindowAsync(settings,
+            Path.Combine(output, "settings-capture-built-in-end-" + theme + ".png"), cancellationToken);
         captures.CaptureTabs.SelectedItem = captures.AlertsTab;
         settings.ScrollSettingsPageToTop();
         settings.UpdateLayout();

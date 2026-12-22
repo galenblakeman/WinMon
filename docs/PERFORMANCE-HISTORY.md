@@ -1,5 +1,20 @@
 # WinMon performance history
 
+## Freeze detection (December 22, 2026)
+
+Each live sample now asks Windows whether each visible app window is hung. The window scan and `CaptureRules.Observe` were timed directly before (`9b0e502f`) and after, on the same desktop. Five alternating runs of each, every run the median of eight batches (1,000 scans or 2,000 samples of 850 processes). The table gives the median run:
+
+| Per sample | Before µs | After µs |
+| --- | ---: | ---: |
+| Window scan | 161 | 190 |
+| Default capture rules | 0.32 | 0.42 |
+| Frozen app rule on, no app frozen | | 19.7 |
+| Frozen app rule on, one app frozen | | 13.0 |
+
+- The scan allocates nothing. Its runs ranged from 156–182 µs before and 181–215 µs after, so the added cost is about 0.03 ms per sample.
+- The rule is off by default. When it is on, it adds one pass over the process list.
+- The full UI benchmark was not run. The only change to presentation is which label a process row shows.
+
 ## Alert rules (December 22, 2026)
 
 Alerts are checked on each live sample. `CaptureRules.Observe` and the new `AlertRules.Observe` were timed directly with 850 processes and 300 services, before (`f44c3dec`) and after. Three alternating runs of each, median of eight batches of 2,000 samples:

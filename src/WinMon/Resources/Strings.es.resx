@@ -3190,4 +3190,6 @@ Puede perderse el trabajo sin guardar. Se finalizarán todos los procesos de la 
   <data name="AlertWhen" xml:space="preserve"><value>Avisar cuando</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>Se cierra una aplicación</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Se detiene un servicio</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>Una aplicación no responde</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows considera que una ventana no responde cuando lleva unos 5 segundos sin procesar entradas. Los segundos de la regla cuentan desde ese momento. Las aplicaciones que suspendas en WinMon no cuentan.</value></data>
 </root>

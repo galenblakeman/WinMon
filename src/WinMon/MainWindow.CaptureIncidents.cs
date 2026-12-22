@@ -212,7 +212,8 @@ public partial class MainWindow
             CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond => CaptureMetric.Memory,
         CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork or CaptureMetric.NetworkProbeLatency or
             CaptureMetric.NetworkProbeTimeout => CaptureMetric.Network,
-        CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
+        CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu or
+            CaptureMetric.AppNotResponding => CaptureMetric.Cpu,
         _ => metric
     };
 

@@ -3178,4 +3178,6 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AlertWhen" xml:space="preserve"><value>Оповещать, когда</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>Приложение завершается</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Служба останавливается</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>Приложение не отвечает</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows считает, что окно не отвечает, если оно около 5 секунд не обрабатывало ввод. Секунды правила отсчитываются с этого момента. Приложения, приостановленные в WinMon, не учитываются.</value></data>
 </root>

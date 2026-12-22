@@ -1029,6 +1029,11 @@ public sealed partial class SettingsWindow : Window
         _page.ScrollToTop();
     }
 
+    internal void ScrollSettingsPageToBottom()
+    {
+        _page.ScrollToBottom();
+    }
+
     /// <summary>Whether the work area left the dialog shorter than its designed height.</summary>
     internal bool HeightLimitedByWorkArea => Height < DesignedHeight;
 

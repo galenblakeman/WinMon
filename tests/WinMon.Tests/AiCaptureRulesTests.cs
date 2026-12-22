@@ -36,7 +36,7 @@ public sealed class AiCaptureRulesTests
         Assert.That(withAlerts, Does.Contain(" 10 s · " + Strings.AlertOnly)
             .And.Contain(Strings.Format(Strings.AlertServiceStopped, "Spooler") + " · " + Strings.AlertOnly));
 
-        var offCount = settings.Normalized().Rules.Length - 3;
+        var offCount = settings.Normalized().AllRules.Length - 3;
         Assert.That(text, Does.StartWith($"{Strings.AutoCaptureHeading} · {Strings.SettingsOn}")
             .And.Contain(Strings.Format(Strings.AiCaptureRulesCooldown, 7))
             .And.Contain(Strings.Format(Strings.AutoCaptureRuleText, Strings.CPU,

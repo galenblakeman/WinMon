@@ -27,7 +27,9 @@ internal static class CaptureReportText
                 "NetworkAccent",
             CaptureMetric.Gpu or CaptureMetric.GpuTemperature or CaptureMetric.GpuThermalLimited => "GpuAccent",
             CaptureMetric.PrimaryDiskTemperature => "DiskAccent",
-            CaptureMetric.SecondaryDiskTemperature => "SecondaryDiskAccent", _ => "CpuAccent"
+            CaptureMetric.SecondaryDiskTemperature => "SecondaryDiskAccent",
+            // A freeze is not a reading of any one resource, so it takes no resource color.
+            CaptureMetric.AppNotResponding => "Text", _ => "CpuAccent"
         };
     }
 
@@ -50,6 +52,7 @@ internal static class CaptureReportText
             CaptureMetric.PagingReadsPerSecond => Strings.DetailPagingReads,
             CaptureMetric.NetworkProbeLatency => Strings.GaugeDetailsLatency,
             CaptureMetric.NetworkProbeTimeout => Strings.CaptureProbeTimeout,
+            CaptureMetric.AppNotResponding => Strings.CaptureAppNotResponding,
             CaptureMetric.PrimaryDisk => DiskName(resources.DiskName, Strings.Disk),
             CaptureMetric.SecondaryDisk => DiskName(resources.SecondaryDiskName, Strings.SecondDrive),
             CaptureMetric.PrimaryDiskLatency => DiskLatencyName(resources.DiskName,
@@ -100,6 +103,7 @@ internal static class CaptureReportText
             CaptureMetric.PrimaryDiskLatency or CaptureMetric.SecondaryDiskLatency or
                 CaptureMetric.NetworkProbeLatency => Latency(value),
             CaptureMetric.NetworkProbeTimeout => Strings.NetworkProbeTimedOut,
+            CaptureMetric.AppNotResponding => Strings.FlightRecorderCrashNotResponding,
             CaptureMetric.PagingReadsPerSecond => value.ToString("0.##", CultureInfo.CurrentCulture) + " " +
                                                    Strings.CaptureReadsPerSecond,
             CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork =>
@@ -120,6 +124,8 @@ internal static class CaptureReportText
     internal static string Rule(CaptureFired fired)
     {
         if (fired.Rule.IsProbe) return ProbeRule(fired.Rule, includeTarget: true);
+        if (fired is { Rule.Metric: CaptureMetric.AppNotResponding, Process: { } frozen })
+            return Rule(fired.Rule, DisplayName(frozen) + " · " + Strings.FlightRecorderCrashNotResponding);
         return Rule(fired.Rule, fired.Process is { } process
             ? DisplayName(process)
             : MetricName(fired.Rule.Metric, fired.Fired.Resources));
@@ -133,6 +139,8 @@ internal static class CaptureReportText
     private static string Rule(CaptureRuleSetting rule, string name)
     {
         if (rule.IsTargeted) name = rule.Target + " · " + name;
+        if (rule.Metric == CaptureMetric.AppNotResponding)
+            return Strings.Format(Strings.ThermalCaptureRuleText, name, rule.Seconds);
         if (ThermalMetrics.IsThermal(rule.Metric))
             return Strings.Format(Strings.ThermalCaptureRuleText,
                 name + (ThermalMetrics.IsTemperature(rule.Metric)
@@ -185,9 +193,11 @@ internal static class CaptureReportText
         text.AppendLine(Strings.Format(Strings.AutoCaptureReportTitle, Rule(fired)));
         text.AppendLine(Strings.Format(Strings.AutoCaptureReportFired, fired.Fired.Timestamp,
             Value(metric, fired.PeakValue), fired.Peak.Timestamp));
-        text.AppendLine(Strings.Format(Strings.AutoCaptureReportRun, MetricName(metric, fired.Peak.Resources),
-            string.Join(fired.Rule.IsProbe ? ", " : " ", fired.Run.Select(v => fired.Rule.IsProbe
-                ? Value(metric, v) : v.ToString("0.0", CultureInfo.CurrentCulture)))));
+        // Every reading in a freeze is the same, so listing them would say nothing.
+        if (metric != CaptureMetric.AppNotResponding)
+            text.AppendLine(Strings.Format(Strings.AutoCaptureReportRun, MetricName(metric, fired.Peak.Resources),
+                string.Join(fired.Rule.IsProbe ? ", " : " ", fired.Run.Select(v => fired.Rule.IsProbe
+                    ? Value(metric, v) : v.ToString("0.0", CultureInfo.CurrentCulture)))));
         if (fired.Rule.IsProbe || metric is CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond)
             text.AppendLine(Strings.CaptureProcessContext);
         else if (!AttributesProcesses(metric)) text.AppendLine(Strings.AutoCaptureIoDisclaimer);
@@ -433,6 +443,8 @@ internal static class CaptureReportText
     internal static string Notification(CaptureFired fired, SnapshotReport snapshot)
     {
         var metric = fired.Rule.Metric;
+        if (metric == CaptureMetric.AppNotResponding)
+            return Strings.Format(Strings.AlertDetected, fired.Peak.Timestamp);
         var peak = Strings.Format(Strings.AutoCaptureNotificationPeak, Value(metric, fired.PeakValue),
             fired.Peak.Timestamp);
         if (fired.Rule.IsTargeted ||

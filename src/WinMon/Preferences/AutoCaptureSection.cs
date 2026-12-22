@@ -57,7 +57,7 @@ internal sealed partial class AutoCaptureSection : UserControl
         Place(Header(Strings.AutoCaptureAboveHeader), 0, 1, 2);
         Place(Header(Strings.AutoCaptureForHeader), 0, 3, 2);
         Place(Header(Strings.AlertOnly), 0, 5);
-        foreach (var setting in preferences.Rules.Where(rule => !rule.IsTargeted)) AddRule(setting);
+        foreach (var setting in preferences.AllRules.Where(rule => !rule.IsTargeted)) AddRule(setting);
         // The narrow layout uses two rows for each rule; unused rows take no height.
         foreach (var _ in _rules) table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         table.SizeChanged += (_, e) =>
@@ -91,7 +91,9 @@ internal sealed partial class AutoCaptureSection : UserControl
             var seconds = Number(setting.Seconds);
             if (ThermalMetrics.IsThermal(setting.Metric)) enabled.ToolTip = Strings.ThermalCaptureHelp;
             var unit = ThresholdSuffix(setting);
-            if (ThermalMetrics.IsThermal(setting.Metric) && !ThermalMetrics.IsTemperature(setting.Metric))
+            var frozen = setting.Metric == CaptureMetric.AppNotResponding;
+            if (frozen) enabled.ToolTip = Strings.CaptureAppNotRespondingHelp;
+            if (frozen || (ThermalMetrics.IsThermal(setting.Metric) && !ThermalMetrics.IsTemperature(setting.Metric)))
             {
                 threshold.IsEnabled = false;
                 threshold.Visibility = Visibility.Collapsed;
@@ -100,8 +102,8 @@ internal sealed partial class AutoCaptureSection : UserControl
             threshold.ToolTip = Strings.Format(Strings.CaptureThresholdHelp, unit) +
                                 (setting.Metric == CaptureMetric.Process ? " " + Strings.AutoCaptureProcessHelp : "");
             AutomationProperties.SetHelpText(threshold, (string)threshold.ToolTip);
-            seconds.ToolTip = Strings.CaptureDurationHelp;
-            AutomationProperties.SetHelpText(seconds, Strings.CaptureDurationHelp);
+            seconds.ToolTip = frozen ? Strings.CaptureAppNotRespondingHelp : Strings.CaptureDurationHelp;
+            AutomationProperties.SetHelpText(seconds, (string)seconds.ToolTip);
             Place(enabled, row, 0);
 
             var alertOnly = new CheckBox
@@ -238,7 +240,8 @@ internal sealed partial class AutoCaptureSection : UserControl
                             new ResourceSample
                                 { DiskName = primaryDrive ?? "", SecondaryDiskName = secondaryDrive ?? "" }),
                     CaptureMetric.Network => Strings.Network, CaptureMetric.Gpu => Strings.GPU,
-                    CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond =>
+                    CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond or
+                        CaptureMetric.AppNotResponding =>
                         CaptureReportText.MetricName(rule.Metric, new ResourceSample()),
                     _ => Strings.AutoCaptureAnyProcess
                 };
@@ -264,6 +267,7 @@ internal sealed partial class AutoCaptureSection : UserControl
     internal AutoCapturePreferences? Read(out string? error, out Control? invalid)
     {
         var builtInRules = new Queue<CaptureRuleSetting>();
+        var notResponding = CaptureRuleSetting.NotResponding;
         foreach (var rule in _rules)
         {
             if (!TryReadCondition(rule.Setting, rule.Threshold, rule.Seconds, out var threshold, out var seconds,
@@ -273,9 +277,10 @@ internal sealed partial class AutoCaptureSection : UserControl
                 return null;
             }
 
-            builtInRules.Enqueue(
-                new CaptureRuleSetting(rule.Metric, rule.Enabled.IsChecked == true, threshold, seconds)
-                    { AlertOnly = rule.AlertOnly.IsChecked == true });
+            var read = new CaptureRuleSetting(rule.Metric, rule.Enabled.IsChecked == true, threshold, seconds)
+                { AlertOnly = rule.AlertOnly.IsChecked == true };
+            if (rule.Metric == CaptureMetric.AppNotResponding) notResponding = read;
+            else builtInRules.Enqueue(read);
         }
 
         if (!TryReadTargetRules(out error, out invalid)) return null;
@@ -308,6 +313,7 @@ internal sealed partial class AutoCaptureSection : UserControl
         {
             Enabled = IsOn,
             Rules = _orderedSettings.Select(rule => rule.IsTargeted ? rule : builtInRules.Dequeue()).ToArray(),
+            NotResponding = notResponding,
             Alerts = alerts,
             CooldownMinutes = cooldown,
             Folder = string.Equals(folder, _defaultFolder, StringComparison.OrdinalIgnoreCase) ? null : folder,
@@ -384,7 +390,8 @@ internal sealed partial class AutoCaptureSection : UserControl
         return rule.Metric switch
         {
             _ when ThermalMetrics.IsTemperature(rule.Metric) => Strings.TemperatureCelsius,
-            _ when ThermalMetrics.IsThermal(rule.Metric) => Strings.SettingsOn,
+            _ when ThermalMetrics.IsThermal(rule.Metric) || rule.Metric == CaptureMetric.AppNotResponding =>
+                Strings.SettingsOn,
             _ when rule.IsMemory => Strings.CapturePrivateMemoryUnit,
             _ when rule.IsNetwork => Strings.MegabytesPerSecond,
             _ when rule.IsProcessCpu => Strings.AutoCapturePercentOfCore,

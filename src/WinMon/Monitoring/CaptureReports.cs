@@ -56,6 +56,7 @@ internal static class CaptureReports
             CaptureMetric.CommitUtilizationPercent => "memory-commit",
             CaptureMetric.PagingReadsPerSecond => "paging-reads",
             CaptureMetric.NetworkProbeLatency => "probe-latency", CaptureMetric.NetworkProbeTimeout => "probe-timeout",
+            CaptureMetric.AppNotResponding => "not-responding",
             _ => "process"
         };
     }

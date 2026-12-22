@@ -71,6 +71,10 @@ public sealed record ProcessUsage(
     /// <summary>Whether a visible, unowned top-level window was observed at sampling time; null when unavailable.</summary>
     public bool? HasAppWindow { get; init; }
 
+    /// <summary>Whether a visible window had stopped handling input at sampling time; false when unknown.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NotResponding { get; init; }
+
     // Keep later background observations too, so compaction cannot leave an old App label in the averaging window.
     public bool HasHadAppWindow { get; init; }
 

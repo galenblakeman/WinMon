@@ -107,9 +107,9 @@ public partial class MainWindow
         // A changed rule set starts afresh. Settings saves rebuild the preferences even when the rules are unchanged,
         // so compare by value: otherwise saving any setting would drop the runs and the cooldown.
         if (_captureRulesSource is not { } source || source.CooldownMinutes != settings.CooldownMinutes ||
-            !source.Rules.SequenceEqual(settings.Rules))
-            _captureRules = new CaptureRules(settings.Rules, TimeSpan.FromMinutes(settings.CooldownMinutes),
-                WindowsCpuClock.LogicalProcessorCount);
+            source.NotResponding != settings.NotResponding || !source.Rules.SequenceEqual(settings.Rules))
+            _captureRules = new CaptureRules(settings.AllRules, TimeSpan.FromMinutes(settings.CooldownMinutes),
+                WindowsCpuClock.LogicalProcessorCount, paused: Processes.SuspendedProcesses.Contains);
         _captureRulesSource = settings;
 
         if (_alertRulesSource is not { } alertSource || alertSource.CooldownMinutes != settings.CooldownMinutes ||
@@ -368,7 +368,7 @@ public partial class MainWindow
         var settings = _preferences.AutoCapture;
         var resources = Session.History.Latest?.Resources ?? new ResourceSample();
         var watching = settings.Enabled
-            ? string.Join(", ", settings.Rules.Where(r => r.Enabled).Select(r =>
+            ? string.Join(", ", settings.AllRules.Where(r => r.Enabled).Select(r =>
                     CaptureReportText.MetricName(r.Metric, resources))
                 .Concat(settings.Alerts.Where(alert => alert.Enabled).Select(alert => alert.IsDiskSpace
                     ? Strings.DetailFreeSpace

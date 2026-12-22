@@ -230,6 +230,22 @@ public sealed class WindowsCpuSamplerTests
     }
 
     [Test]
+    public void Sample_RecordsAFreezeOfAnIdleAppWithoutChangingEarlierSamples()
+    {
+        // An idle process with unchanged details reuses its last row, which must not hide the change.
+        var process = new ProcessCpuTimes(10, 100, "app", 50) { HasAppWindow = true, HasHadAppWindow = true };
+        using var sampler = new WindowsCpuSampler(new SequenceSnapshotProvider(
+            Snapshot(1, 1_000, 100, [process]),
+            Snapshot(2, 2_000, 200, [process]),
+            Snapshot(3, 3_000, 300, [process with { NotResponding = true }]),
+            Snapshot(4, 4_000, 400, [process])));
+        _ = sampler.Sample();
+        var samples = new[] { sampler.Sample(), sampler.Sample(), sampler.Sample() };
+        Assert.That(samples.Select(sample => sample.Processes.Single().NotResponding),
+            Is.EqualTo(new[] { false, true, false }));
+    }
+
+    [Test]
     public void Sample_CarriesExecutableAppNamesIntoSearchableRows()
     {
         var path = typeof(WindowsCpuSampler).Assembly.Location;

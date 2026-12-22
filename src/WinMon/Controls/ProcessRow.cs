@@ -538,7 +538,7 @@ public sealed class ProcessRow : Grid
         UpdatePinAppearance(usage, grouped);
         var members = usage.MemberCount > 1;
         var (name, tooltipName, identity, publisherAndPath) = UpdateName(usage, grouped);
-        var kind = usage.HasAppWindow switch
+        var kind = usage.NotResponding ? Strings.FlightRecorderCrashNotResponding : usage.HasAppWindow switch
         {
             true => Strings.ProcessKindApp, false => Strings.ProcessKindBackground, null => Strings.Unknown
         };

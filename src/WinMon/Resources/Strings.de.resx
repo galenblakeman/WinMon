@@ -3190,4 +3190,6 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="AlertWhen" xml:space="preserve"><value>Hinweis, wenn</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>App wird beendet</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Dienst hält an</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>App reagiert nicht</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows meldet, dass ein Fenster nicht reagiert, wenn es etwa 5 Sekunden lang keine Eingaben verarbeitet hat. Die Sekunden der Regel zählen ab dann. In WinMon angehaltene Apps zählen nicht.</value></data>
 </root>

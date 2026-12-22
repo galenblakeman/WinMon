@@ -3178,4 +3178,6 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AlertWhen" xml:space="preserve"><value>アラートの条件</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>アプリの終了</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>サービスの停止</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>アプリの応答なし</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows は、約 5 秒間入力を処理していないウィンドウを「応答なし」と判断します。ルールの秒数はその時点から数えます。WinMon で一時停止したアプリは対象外です。</value></data>
 </root>

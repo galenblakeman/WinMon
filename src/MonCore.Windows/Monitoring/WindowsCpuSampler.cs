@@ -242,7 +242,8 @@ public sealed class WindowsCpuSampler : IDisposable
                     FileVersion = appNames.FileVersion,
                     ProductVersion = appNames.ProductVersion,
                     HasAppWindow = process.HasAppWindow,
-                    HasHadAppWindow = process.HasHadAppWindow
+                    HasHadAppWindow = process.HasHadAppWindow,
+                    NotResponding = process.NotResponding
                 };
             usages.Add(usage);
             if (idle) _nextIdleUsages[slot] = usage;
@@ -261,7 +262,7 @@ public sealed class WindowsCpuSampler : IDisposable
                previous.ParentProcessId == current.ParentProcessId && previous.PrivateBytes == current.PrivateBytes &&
                previous.ThreadCount == current.ThreadCount && previous.HandleCount == current.HandleCount &&
                previous.ImagePath == (current.ImagePath ?? "") && previous.HasAppWindow == current.HasAppWindow &&
-               previous.HasHadAppWindow == current.HasHadAppWindow;
+               previous.HasHadAppWindow == current.HasHadAppWindow && previous.NotResponding == current.NotResponding;
     }
 
     private ProcessUsage? ReusableIdleUsage(int previousSlot, in ProcessCpuTimes process,

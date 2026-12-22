@@ -321,6 +321,7 @@ Implemented on 2026-10-24; each note ends with what landed and where it departed
 - [Resource detail tooltips](HOVER-DETAILS.md)
 - [Automatic captures](AUTO-CAPTURE.md)
 - [Alert-only rules](ALERT-ONLY-RULES.md), which notify without saving a capture and add free space, app exit and service stop conditions
+- [Freeze detection](FREEZE-DETECTION.md), which marks apps that stop responding and can capture or alert on them
 - [Usage tab](USAGE-TAB.md)
 - [Settings sidebar](SETTINGS-LAYOUT.md)
 - [CSV export](CSV-EXPORT.md)

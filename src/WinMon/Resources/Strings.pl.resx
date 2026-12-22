@@ -3178,4 +3178,6 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="AlertWhen" xml:space="preserve"><value>Alert, gdy</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>Aplikacja zostanie zamknięta</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Usługa zostanie zatrzymana</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>Aplikacja nie odpowiada</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>System Windows uznaje, że okno nie odpowiada, gdy przez około 5 sekund nie obsłużyło danych wejściowych. Sekundy reguły liczą się od tej chwili. Aplikacje wstrzymane w WinMon nie są uwzględniane.</value></data>
 </root>

@@ -15,7 +15,7 @@ internal static class AiCaptureRules
     internal static string Format(AutoCapturePreferences settings, ResourceSample resources)
     {
         var normalized = settings.Normalized();
-        var rules = normalized.Rules;
+        var rules = normalized.AllRules;
         var enabled = rules.Where(rule => rule.Enabled).ToArray();
         var lines = new List<string>
         {

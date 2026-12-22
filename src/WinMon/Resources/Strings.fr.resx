@@ -3190,4 +3190,6 @@ Le travail non enregistré peut être perdu. Tous les processus de la liste ci-d
   <data name="AlertWhen" xml:space="preserve"><value>Alerter quand</value></data>
   <data name="AlertWhenApplicationExits" xml:space="preserve"><value>Une application se ferme</value></data>
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Un service s’arrête</value></data>
+  <data name="CaptureAppNotResponding" xml:space="preserve"><value>Une application ne répond pas</value></data>
+  <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows considère qu’une fenêtre ne répond pas lorsqu’elle n’a traité aucune entrée depuis environ 5 secondes. Les secondes de la règle comptent à partir de là. Les applications suspendues dans WinMon ne comptent pas.</value></data>
 </root>

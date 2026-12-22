@@ -58,7 +58,8 @@ public sealed class CaptureReportsTests
         (CaptureMetric.PrimaryDiskLatency, "disk1-latency"),
         (CaptureMetric.SecondaryDiskLatency, "disk2-latency"),
         (CaptureMetric.CommitUtilizationPercent, "memory-commit"), (CaptureMetric.PagingReadsPerSecond, "paging-reads"),
-        (CaptureMetric.NetworkProbeLatency, "probe-latency"), (CaptureMetric.NetworkProbeTimeout, "probe-timeout")
+        (CaptureMetric.NetworkProbeLatency, "probe-latency"), (CaptureMetric.NetworkProbeTimeout, "probe-timeout"),
+        (CaptureMetric.AppNotResponding, "not-responding")
     ];
     private string _folder = "";
 
@@ -546,7 +547,7 @@ public sealed class CaptureReportsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(normalized.Rules.Select(r => r.Metric), Is.EqualTo(Enum.GetValues<CaptureMetric>()));
+            Assert.That(normalized.AllRules.Select(r => r.Metric), Is.EqualTo(Enum.GetValues<CaptureMetric>()));
             Assert.That(normalized.Rules.Single(r => r.Metric == CaptureMetric.Gpu),
                 Is.EqualTo(new CaptureRuleSetting(CaptureMetric.Gpu, true, 100, 1)));
             Assert.That(normalized.CooldownMinutes, Is.EqualTo(1));

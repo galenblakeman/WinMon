@@ -555,6 +555,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
                 HandleCount = _current.HandleCount,
                 MemberCount = ids.Length,
                 HasAppWindow = _current.AppWindow(_anyApp, _allBackground),
+                NotResponding = _current.NotResponding,
                 MemberIds = ids
             };
         }
@@ -569,6 +570,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         public int Count;
         private bool _anyApp;
         private bool _allBackground = true;
+        public bool NotResponding;
 
         public CurrentGroupReadings()
         {
@@ -589,6 +591,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         public void Add(ProcessUsage process)
         {
             Count++;
+            NotResponding |= process.NotResponding;
             _anyApp |= process.HasAppWindow == true;
             _allBackground &= process.HasAppWindow == false;
             if (process.WorkingSetBytes is { } bytes)

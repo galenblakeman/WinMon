@@ -110,7 +110,8 @@ public sealed class IncidentCollector(CaptureRuleSetting rule, bool triggered, i
     {
         return metric switch
         {
-            CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu => CaptureMetric.Cpu,
+            CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu or
+                CaptureMetric.AppNotResponding => CaptureMetric.Cpu,
             CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory => CaptureMetric.Memory,
             CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork => CaptureMetric.Network,
             _ => metric

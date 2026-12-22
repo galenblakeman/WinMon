@@ -98,7 +98,11 @@ internal sealed class WindowsCpuSnapshotProvider(bool includeProcesses = true) :
             var hasAppWindow = appWindows?.Contains(process.ProcessId);
             var hasHadAppWindow = hasAppWindow == true || _windowLifetimes.Contains(key);
             if (hasHadAppWindow) _nextWindowLifetimes.Add(key);
-            available[i] = process with { HasAppWindow = hasAppWindow, HasHadAppWindow = hasHadAppWindow };
+            available[i] = process with
+            {
+                HasAppWindow = hasAppWindow, HasHadAppWindow = hasHadAppWindow,
+                NotResponding = hasAppWindow == true && _appWindows.NotResponding.Contains(process.ProcessId)
+            };
         }
 
         (_windowLifetimes, _nextWindowLifetimes) = (_nextWindowLifetimes, _windowLifetimes);
