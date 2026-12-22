@@ -25,7 +25,8 @@ internal sealed partial class DiagnosticTools(
     string? backgroundDataDirectory = null,
     Func<int, long, ProcessSignature>? readProcessSignature = null,
     Func<WindowsStartupInventoryResult>? readStartupInventory = null,
-    Func<string, bool>? approveSensitive = null) : IAsyncDisposable
+    Func<string, bool>? approveSensitive = null,
+    Func<string?>? findTrafficRecordingIssue = null) : IAsyncDisposable
 {
     private readonly Func<string, bool> _approveSensitive = approveSensitive ?? (_ => false);
     private readonly SemaphoreSlim _samplingSlots = new(4, 4);

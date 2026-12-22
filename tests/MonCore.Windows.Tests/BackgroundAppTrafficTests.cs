@@ -69,6 +69,15 @@ public sealed class BackgroundAppTrafficTests
         }
     }
 
+    [TestCase(false, false, false, "backgroundCollectionNotInstalled")]
+    [TestCase(true, false, false, "networkServiceNotInstalled")]
+    [TestCase(true, true, true, "networkServiceUpdateRequired")]
+    [TestCase(true, true, false, null)]
+    public void FindRecordingIssue_NamesTheFirstMissingPart(bool collector, bool network, bool outdated, string? issue)
+    {
+        Assert.That(BackgroundAppTraffic.FindRecordingIssue(collector, network, () => outdated), Is.EqualTo(issue));
+    }
+
     [Test]
     public async Task ReadAsync_WithoutCollectionReportsNothingRecorded()
     {

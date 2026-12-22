@@ -40,6 +40,22 @@ public sealed class NetworkTrafficToolsTests
         });
     }
 
+    [TestCase("networkServiceUpdateRequired", "unavailable")]
+    [TestCase(null, "notObserved")]
+    public async Task BackgroundTrafficSaysWhyNothingWasRecorded(string? issue, string status)
+    {
+        await using var owner = QueryHarness.GuardedOwner();
+        var tools = new DiagnosticTools(owner.Runtime,
+            backgroundDataDirectory: Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")),
+            findTrafficRecordingIssue: () => issue);
+        var response = (await tools.GetBackgroundAppTraffic()).StructuredContent!.Value;
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.GetProperty("status").GetString(), Is.EqualTo(status));
+            Assert.That(response.GetProperty("data").GetProperty("recordingIssue").GetString(), Is.EqualTo(issue));
+        });
+    }
+
     private sealed class Connection : INetworkTrafficConnection
     {
         internal readonly Channel<ProcessNetworkSnapshot> Snapshots = Channel.CreateUnbounded<ProcessNetworkSnapshot>();
