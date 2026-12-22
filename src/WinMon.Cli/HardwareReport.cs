@@ -11,13 +11,7 @@ internal static class HardwareReport
     {
         return Strings.Format(Strings.HardwareCollectionInterval,
             inventory.CollectionStartedUtc, inventory.CollectionCompletedUtc) + "\n\n" + string.Join("\n\n",
-            WindowsHardwareInfo.Format(inventory).Select(section => section.Name + "\n" + section.Details +
-                                                                    (section.Items is { Count: > 0 } items
-                                                                        ? "\n\n" + section.DetailHeading + "\n" +
-                                                                          string.Join("\n\n",
-                                                                              items.Select(item =>
-                                                                                  item.Name + "\n" + item.Text))
-                                                                        : "")));
+            WindowsHardwareInfo.Format(inventory).Select(Details));
     }
 
     internal static void Render(IAnsiConsole console, HardwareInventorySnapshot inventory)
