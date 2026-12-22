@@ -115,7 +115,7 @@ public sealed record ConnectionTrafficTotals(
         ProcessNetworkFrame network, ConnectionCapture? start, int seconds, ref bool incomplete)
     {
         var baseline = BaselineReadings(start, seconds);
-        var totals = new Dictionary<ProcessLifetimeIdentity, (long, long)>();
+        var totals = new Dictionary<ProcessLifetimeIdentity, (long, long)>(network.Processes.Count);
         foreach (var reading in network.Processes)
         {
             var identity = Identity(reading);
@@ -137,10 +137,10 @@ public sealed record ConnectionTrafficTotals(
     private static Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading> BaselineReadings(ConnectionCapture? start,
         int seconds)
     {
-        var baseline = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
-        if (seconds > 0)
-            foreach (var reading in start!.Network!.Processes)
-                baseline.TryAdd(Identity(reading), reading);
+        if (seconds <= 0) return new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
+        var baseline = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>(start!.Network!.Processes.Count);
+        foreach (var reading in start.Network.Processes)
+            baseline.TryAdd(Identity(reading), reading);
         return baseline;
     }
 

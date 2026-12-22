@@ -1,5 +1,20 @@
 # WinMon performance history
 
+## Presized Connections lookups (December 21, 2026)
+
+A 30-minute host performance log put the Connections tab at about 2.1 MiB/s allocated and 84–96 ms of GC pause a minute, against 0.8 MiB/s for the Startup apps tab. An allocation trace of `--connections-scale 600` showed most of the Connections refresh allocating in per-refresh dictionaries indexed by process lifetime: the owner and network-owner indexes and network readings in `ConnectionQuery`, and the totals and baseline in `ConnectionTrafficTotals`. Each grew from empty, reallocating several times. They are now created at the size of the lists they index.
+
+Release `--connections-scale 600`, eight alternating runs per build (four with each launch order), medians of the per-run medians:
+
+| Scenario | Allocated before | Allocated after | Time before | Time after |
+| --- | ---: | ---: | ---: | ---: |
+| connections-600-live-frame | 497.6 KB | 442.0 KB | 1.76 ms | 1.80 ms |
+| connections-600-network-history-frame | 748.7 KB | 608.9 KB | 1.96 ms | 2.00 ms |
+
+Timings are equal within noise; with this launch order alternated, either build came out ahead. Pixel hashes matched.
+
+Not changed: the remaining allocation is spread across grouping, per-row identity arrays and owner-key strings, each under 7% of the frame. Removing more would mean keeping the indexes between refreshes.
+
 ## Fewer allocations in the trend save (December 21, 2026)
 
 After the snapshot change above, the background resource-trend save still allocated about 6 MiB per minute on the host's archive. An allocation trace put most of it in validation rather than JSON: each save re-validated every minute that carries network probes, because those minutes are published as fresh copies. That boxed a dictionary enumerator per minute, ran LINQ `Distinct` over probe targets, and parsed every probe target into an `IPAddress`. A copy now reuses the validation of the immutable values it shares with its cached minute (still checked against the minute's start time). Its probes are still validated on every save, by a loop that does not allocate: duplicate targets are compared directly, the character check uses `SearchValues`, and addresses are checked with `IPAddress.IsValid`.

@@ -250,7 +250,8 @@ public static class ConnectionQuery
     private static Dictionary<ProcessLifetimeIdentity, ProcessUsage> IndexNetworkOwners(
         IReadOnlyList<ProcessUsage> processes, ProcessNetworkFrame? network)
     {
-        var known = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>();
+        // Presized: these per-refresh indexes otherwise reallocate several times while growing.
+        var known = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>(processes.Count + (network?.Owners?.Count ?? 0));
         foreach (var owner in network?.Owners ?? []) known[owner.Identity] = owner;
         foreach (var process in processes)
             if (CanReplaceNetworkOwner(known, process))
@@ -269,7 +270,7 @@ public static class ConnectionQuery
     private static IReadOnlyDictionary<ProcessLifetimeIdentity, ProcessNetworkReading> Readings(
         ProcessNetworkFrame? network)
     {
-        var readings = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>();
+        var readings = new Dictionary<ProcessLifetimeIdentity, ProcessNetworkReading>(network?.Processes?.Count ?? 0);
         foreach (var reading in network?.Processes ?? []) readings.TryAdd(reading.Identity, reading);
 
         return readings;
@@ -348,7 +349,7 @@ public static class ConnectionQuery
 
     private static IEnumerable<Entry> Entries(NetworkConnectionsFrame frame, IReadOnlyList<ProcessUsage> processes)
     {
-        var owners = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>();
+        var owners = new Dictionary<ProcessLifetimeIdentity, ProcessUsage>(processes.Count);
         foreach (var process in processes) owners[process.Identity] = process;
         var executableKeys = new Dictionary<string, string>(ProcessIdentityPolicy.Windows.Comparer);
         foreach (var connection in frame.Connections)
