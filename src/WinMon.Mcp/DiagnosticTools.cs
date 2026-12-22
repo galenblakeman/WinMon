@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -74,8 +73,6 @@ internal sealed partial class DiagnosticTools(
         return Responses.Result(Responses.Envelope(owner, frame, entries, count: entries.Length,
             truncated: selected.Truncated));
 
-        // Keep request checks inline, as they were before extraction.
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static bool InvalidRequest(string sort, string filter, int limit)
         {
             return sort is null || sort.Length > 7 || sort.ToLowerInvariant() is not
@@ -139,8 +136,6 @@ internal sealed partial class DiagnosticTools(
         return Responses.Result(Responses.Envelope(owner, frame, data,
             query.Available ? "ok" : "unavailable", entries.Length, query.Truncated));
 
-        // Keep request checks inline, as they were before extraction.
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static bool InvalidRequest(int? pid, string? expectedStartToken, string? expectedDomain, int limit)
         {
             return limit is < 1 or > 200 || (pid is { } id

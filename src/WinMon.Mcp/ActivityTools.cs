@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Headless;
@@ -40,8 +39,6 @@ internal sealed partial class DiagnosticTools
         return Responses.Result(Responses.Envelope(owner, current, entries.Take(limit).ToArray(),
             count: Math.Min(entries.Length, limit), truncated: entries.Length > limit));
 
-        // Keep request checks inline, as they were before extraction.
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         static bool InvalidRequest(string sort, string filter, int limit)
         {
             return sort is not ("cpu" or "memory" or "io" or "name") || filter is null || filter.Length > 256 ||
