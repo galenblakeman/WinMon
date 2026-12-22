@@ -264,30 +264,6 @@ public sealed class CliSettingsTests
 
     [Test]
     [Category("Integration")]
-    public async Task ExplicitFiniteTopTakesPrecedenceOverSavedServiceNameSort()
-    {
-        _store.Update(saved =>
-        {
-            saved.ActiveTab = TerminalTab.Services;
-            saved.Tabs[1].Top = 0;
-            saved.Tabs[1].Sort = 3;
-        });
-        using var output = new StringWriter();
-        var invoked = false;
-        var command = CliCommand.Create(output: output, error: output, settingsStore: _store, runWatch: (state, _) =>
-        {
-            invoked = true;
-            Assert.That(state.Active.Sort, Is.Zero);
-            Assert.That(state.Active.Top, Is.EqualTo(10));
-            return 0;
-        });
-        Assert.That(await command.Parse(["watch", "--top", "10"]).InvokeAsync(), Is.Zero);
-        Assert.That(invoked, Is.True);
-        Assert.That(_store.Load().Tabs[1].Sort, Is.EqualTo(3));
-    }
-
-    [Test]
-    [Category("Integration")]
     public void ConcurrentSessionsMergeOnlyChangedFieldsAndCombinePins()
     {
         var first = State(_store.Load());

@@ -170,6 +170,7 @@ public sealed class WatchStateCharacterizationTests
 
     [TestCase(0, null, 3, 0)]
     [TestCase(1, null, 0, 0)]
+    [TestCase(10, null, 0, 0)]
     [TestCase(1000, null, 0, 0)]
     [TestCase(0, "name", 3, 0)]
     [TestCase(1, "name", 0, 1)]
