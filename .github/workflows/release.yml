@@ -90,9 +90,12 @@ jobs:
           Repair-WinGetPackageManager -Version 1.29.380
           $archive = Get-ChildItem artifacts/release/*-winget.zip
           Expand-Archive $archive.FullName artifacts/winget
-          $manifest = Get-ChildItem artifacts/winget -Filter '*.installer.yaml' -Recurse
-          winget validate --manifest $manifest.DirectoryName
-          if ($LASTEXITCODE -ne 0) { throw 'WinGet manifest validation failed.' }
+          $manifests = @(Get-ChildItem artifacts/winget -Filter '*.installer.yaml' -Recurse)
+          if ($manifests.Count -ne 2) { throw "Expected desktop and CLI WinGet manifests; found $($manifests.Count)." }
+          foreach ($manifest in $manifests) {
+            winget validate --manifest $manifest.DirectoryName
+            if ($LASTEXITCODE -ne 0) { throw "WinGet manifest validation failed: $($manifest.DirectoryName)" }
+          }
       - name: Upload release assets and validation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
