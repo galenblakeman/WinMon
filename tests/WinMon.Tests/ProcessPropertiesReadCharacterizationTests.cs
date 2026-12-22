@@ -297,7 +297,8 @@ public sealed class ProcessPropertiesReadCharacterizationTests
             var layout = (DockPanel)Window.Content;
             Details = layout.Children.OfType<TextBox>().Single();
             Heading = layout.Children.OfType<TextBlock>().Single();
-            var buttons = layout.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+            var footer = layout.Children.OfType<Grid>().Single();
+            var buttons = footer.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
             Copy = buttons.Single(button => Equals(button.Content, Strings.CopyDetails));
             Close = buttons.Single(button => Equals(button.Content, Strings.Close));
             Copy.IsEnabledChanged += (_, _) =>
