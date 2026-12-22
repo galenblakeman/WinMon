@@ -152,8 +152,13 @@ internal sealed class ResourceTrendGraph : FrameworkElement
     {
         var columns = BinColumns(values, bounds, width);
         DrawRangeColumns(drawing, columns, bounds, maximum, accent);
-        var segment = new StreamGeometry();
-        using (var context = segment.Open())
+        drawing.DrawGeometry(null, new Pen(accent, 1.5), BuildLine(columns, bounds, maximum));
+    }
+
+    private static StreamGeometry BuildLine(TrendColumn?[] columns, Rect bounds, double maximum)
+    {
+        var line = new StreamGeometry();
+        using (var context = line.Open())
         {
             var open = false;
             for (var x = 0; x < columns.Length; x++)
@@ -172,8 +177,15 @@ internal sealed class ResourceTrendGraph : FrameworkElement
             }
         }
 
-        if (segment.CanFreeze) segment.Freeze();
-        drawing.DrawGeometry(null, new Pen(accent, 1.5), segment);
+        if (line.CanFreeze) line.Freeze();
+        return line;
+    }
+
+    private static void DrawPeak(DrawingContext drawing, TrendColumn column, int x, Rect bounds, double maximum,
+        Brush brush)
+    {
+        if (column.Peak is { } peak && (column.GapWithinColumn || peak > column.Average))
+            drawing.DrawRectangle(brush, null, new Rect(bounds.Left + x, Y(peak, maximum, bounds), 1, 2));
     }
 
     private static void DrawRangeColumns(DrawingContext drawing, TrendColumn?[] columns, Rect bounds, double maximum,
@@ -189,8 +201,7 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         for (var x = 0; x < columns.Length; x++)
         {
             if (columns[x] is not { } column) continue;
-            if (column.Peak is { } peak && (column.GapWithinColumn || peak > column.Average))
-                drawing.DrawRectangle(accent, null, new Rect(bounds.Left + x, Y(peak, maximum, bounds), 1, 2));
+            DrawPeak(drawing, column, x, bounds, maximum, accent);
             if (column.GapWithinColumn) continue;
             var top = Y(column.Max, maximum, bounds);
             var bottom = Y(column.Min, maximum, bounds);
@@ -304,31 +315,11 @@ internal sealed class ResourceTrendGraph : FrameworkElement
         Rect bounds, int width, double maximum, Brush brush)
     {
         var columns = BinColumns(values, bounds, width);
-        var line = new StreamGeometry();
-        using (var context = line.Open())
-        {
-            var open = false;
-            for (var x = 0; x < columns.Length; x++)
-            {
-                if (columns[x] is not { } column) continue;
-                if (column.Peak is { } peak && (column.GapWithinColumn || peak > column.Average))
-                    drawing.DrawRectangle(brush, null, new Rect(bounds.Left + x, Y(peak, maximum, bounds), 1, 2));
-                if (column.GapWithinColumn)
-                {
-                    open = false;
-                    continue;
-                }
-
-                var point = new Point(bounds.Left + x, Y(column.Average, maximum, bounds));
-                if (!open || column.BreaksBefore) context.BeginFigure(point, false, false);
-                else context.LineTo(point, true, false);
-                open = true;
-            }
-        }
-
-        if (line.CanFreeze) line.Freeze();
+        for (var x = 0; x < columns.Length; x++)
+            if (columns[x] is { } column)
+                DrawPeak(drawing, column, x, bounds, maximum, brush);
         var pen = new Pen(brush, 1.2) { DashStyle = DashStyles.Dot };
-        drawing.DrawGeometry(null, pen, line);
+        drawing.DrawGeometry(null, pen, BuildLine(columns, bounds, maximum));
     }
 
     private TrendColumn?[] BinColumns((ResourceTrendBucket Bucket, ResourceTrendValue? Value)[] values, Rect bounds,
