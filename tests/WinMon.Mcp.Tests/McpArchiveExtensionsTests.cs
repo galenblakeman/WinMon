@@ -199,6 +199,52 @@ public sealed class McpArchiveExtensionsTests
         Assert.That(noMatch.GetProperty("data").GetProperty("points")[0].GetProperty("processes").GetArrayLength(), Is.Zero);
     }
 
+    [TestCase("{\"PrimaryDrive\":\"C:\",\"SecondaryDrive\":\"d:\"}", "C:", "D:")]
+    [TestCase("{\"PrimaryDrive\":\"D:\",\"SecondaryDrive\":\"d:\"}", "D:", null)]
+    [TestCase("{\"SecondaryDrive\":\"D:/folder\"}", null, null)]
+    [TestCase("{\"SecondaryDrive\":null}", null, null)]
+    [TestCase("{", null, null)]
+    public void SamplingDrivesRespectDesktopSelection(string json, string? primary, string? secondary)
+    {
+        var file = Path.Combine(_folder, "settings.json");
+        File.WriteAllText(file, json);
+        Assert.That(SamplingOwner.ReadDrives(file), Is.EqualTo((primary, secondary)));
+    }
+
+    private sealed class DriveSource : IFrameSource
+    {
+        public CapturedFrame Capture(SamplingOptions options) => new(new MonitorSample(DateTimeOffset.UtcNow, 5, [], 0)
+        {
+            Resources = new ResourceSample
+            {
+                UsedMemoryBytes = 1, TotalMemoryBytes = 100,
+                DiskName = options.PrimaryDrive ?? "", DiskActivePercent = 4,
+                SecondaryDiskName = options.SecondaryDrive ?? "", SecondaryDiskActivePercent = 0,
+                SecondaryDiskWriteBytesPerSecond = 1024
+            }
+        });
+        public void Reset() { }
+        public void Dispose() { }
+    }
+
+    [Test]
+    public async Task DesktopDrivesReachLiveSnapshot()
+    {
+        var file = Path.Combine(_folder, "settings.json");
+        File.WriteAllText(file, """{"PrimaryDrive":"C:","SecondaryDrive":"D:"}""");
+        await using var owner = new SamplingOwner(() => new DriveSource(), TimeProvider.System,
+            TimeSpan.FromMilliseconds(100), settingsPath: file);
+        await owner.StartAsync(default);
+        var snapshot = Json(await new DiagnosticTools(owner.Runtime).GetSystemSnapshot(default));
+        Assert.That(snapshot.GetProperty("data").ValueKind, Is.EqualTo(JsonValueKind.Object), snapshot.GetRawText());
+        var disks = snapshot.GetProperty("data").GetProperty("disks");
+        Assert.That(disks.GetArrayLength(), Is.EqualTo(2));
+        Assert.That(disks[0].GetProperty("name").GetString(), Is.EqualTo("C:"));
+        Assert.That(disks[1].GetProperty("name").GetString(), Is.EqualTo("D:"));
+        Assert.That(disks[1].GetProperty("activePercent").GetDouble(), Is.Zero);
+        Assert.That(disks[1].GetProperty("writeBytesPerSecond").GetDouble(), Is.EqualTo(1024));
+    }
+
     [TestCase("checkpointMissing")]
     [TestCase("checkpointInvalid")]
     [TestCase("checkpointNewerVersion")]

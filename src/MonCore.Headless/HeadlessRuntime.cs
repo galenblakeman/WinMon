@@ -60,7 +60,8 @@ public sealed class HeadlessRuntime : IAsyncDisposable
 
     public HeadlessRuntime(Func<IFrameSource> createSource, ProcessIdentityPolicy identityPolicy,
         TimeProvider? clock = null, TimeSpan? interval = null,
-        Func<IHeadlessTraffic>? createTraffic = null, TimeSpan? idleTimeout = null)
+        Func<IHeadlessTraffic>? createTraffic = null, TimeSpan? idleTimeout = null,
+        string? primaryDrive = null, string? secondaryDrive = null)
     {
         ArgumentNullException.ThrowIfNull(createSource);
         ArgumentNullException.ThrowIfNull(identityPolicy);
@@ -73,7 +74,7 @@ public sealed class HeadlessRuntime : IAsyncDisposable
             {
                 var traffic = Volatile.Read(ref _traffic)?.Sample;
                 _observedTraffic = (traffic?.State ?? "NotStarted", traffic?.SessionId ?? Guid.Empty);
-                return new SamplingOptions
+                return new SamplingOptions(primaryDrive, secondaryDrive)
                 {
                     ProcessNetwork = traffic?.Snapshot,
                     ProcessNetworkSessionId = _observedTraffic.SessionId
