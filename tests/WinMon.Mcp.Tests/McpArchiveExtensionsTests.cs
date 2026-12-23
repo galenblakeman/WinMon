@@ -171,6 +171,31 @@ public sealed class McpArchiveExtensionsTests
     }
 
     [Test]
+    public void DetailedHistoryLoadsOnlyPagedProcessesAcrossChunks()
+    {
+        var file = Path.Combine(_folder, "history.bin");
+        var samples = Enumerable.Range(0, RestartHistory.ChunkSamples + 5)
+            .Select(i => Sample(Start.AddSeconds(i / 2), i + 1)).ToArray();
+        Assert.That(RestartHistory.SaveNormal(file, "test", samples, RestartClock.System), Is.True);
+        using var stream = File.OpenRead(file);
+        var start = Start.AddSeconds(1);
+        var end = Start.AddSeconds(4);
+        var page = RestartHistory.ReadNormalPage(stream, RestartClock.System, out _, start, end, 2, 3)!;
+        Assert.That(page.Samples.Select(s => s.Timestamp), Is.EqualTo(samples.Select(s => s.Timestamp)));
+        Assert.That(page.Samples.SelectMany(s => s.Processes).Select(p => p.CpuPercent),
+            Is.EqualTo(new double[] { 5, 6, 7 }));
+        var query = DetailedHistoryQuery.Read(page.Samples, start, end, 2, 3);
+        Assert.That(query.MatchingObservations, Is.EqualTo(6));
+        Assert.That(query.NextOffset, Is.EqualTo(5));
+        stream.Position = 0;
+        var machine = RestartHistory.ReadNormalPage(stream, RestartClock.System, out _, start, end, 0, 3, true)!;
+        Assert.That(machine.Samples.SelectMany(s => s.Processes), Is.Empty);
+        stream.Position = 0;
+        var full = RestartHistory.ReadNormalSamples(stream, RestartClock.System, out _)!;
+        Assert.That(full.Samples.SelectMany(s => s.Processes).Count(), Is.EqualTo(samples.Length));
+    }
+
+    [Test]
     public async Task DetailedHistoryPagesSavedSamplesWithoutDisclosingPaths()
     {
         var file = Path.Combine(_folder, "history.bin");

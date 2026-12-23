@@ -455,15 +455,29 @@ public static class RestartHistory
         bool validateRestart = true) => ReadCore(stream, token, clock, validateRestart, false, out _);
 
     /// <summary>Read only checkpoint samples for telemetry queries. Skip optional investigation payloads.</summary>
-    public static RestartContents? ReadNormalSamples(Stream stream, RestartClock clock, out int format)
+    public static RestartContents? ReadNormalSamples(Stream stream, RestartClock clock, out int format) =>
+        ReadNormalSamples(stream, clock, out format, null);
+
+    /// <summary>Keep the full timeline for coverage, with process lists only on the requested page.</summary>
+    public static RestartContents? ReadNormalPage(Stream stream, RestartClock clock, out int format,
+        DateTimeOffset start, DateTimeOffset end, int offset, int limit, bool resourceOnly = false)
+    {
+        if (offset < 0 || limit is < 1 or > DetailedHistoryQuery.MaximumLimit)
+            throw new ArgumentOutOfRangeException(offset < 0 ? nameof(offset) : nameof(limit));
+        return ReadNormalSamples(stream, clock, out format, new ProcessPage(start, end, offset, limit, resourceOnly));
+    }
+
+    private sealed record ProcessPage(DateTimeOffset Start, DateTimeOffset End, int Offset, int Limit, bool ResourceOnly);
+
+    private static RestartContents? ReadNormalSamples(Stream stream, RestartClock clock, out int format, ProcessPage? page)
     {
         format = 0;
         return !stream.CanSeek || stream.Length > 64L * 1024 * 1024
-            ? null : ReadCore(stream, NormalToken, clock, false, true, out format);
+            ? null : ReadCore(stream, NormalToken, clock, false, true, out format, page);
     }
 
     private static RestartContents? ReadCore(Stream stream, string token, RestartClock clock,
-        bool validateRestart, bool samplesOnly, out int version)
+        bool validateRestart, bool samplesOnly, out int version, ProcessPage? page = null)
     {
         version = 0;
         var start = clock.Timestamp();
@@ -471,7 +485,7 @@ public static class RestartHistory
         if (!TryReadHeader(stream, token, clock, validateRestart, out version, out var savedTimestamp,
                 out var headerLength) ||
             !TryReadTrailer(stream, headerLength, out var count)) return null;
-        return ReadContents(stream, clock, start, headerLength, savedTimestamp, version, count, samplesOnly);
+        return ReadContents(stream, clock, start, headerLength, savedTimestamp, version, count, samplesOnly, page);
     }
 
     private static bool TryReadHeader(Stream stream, string token, RestartClock clock, bool validateRestart,
@@ -562,19 +576,29 @@ public static class RestartHistory
     }
 
     private static RestartContents ReadContents(Stream stream, RestartClock clock, long start, long headerLength,
-        long savedTimestamp, int version, int count, bool samplesOnly)
+        long savedTimestamp, int version, int count, bool samplesOnly, ProcessPage? page)
     {
         var end = stream.Length - TrailerLength;
         stream.Position = headerLength;
         UsageLedgerState? usage = null;
         var chunks = new List<List<MonitorSample>>();
         var investigationPayloads = new List<byte[]>();
-        Func<BinaryReader, List<MonitorSample>> readSamples = reader => ReadSamples(reader, version);
+        List<long>? positions = page is { ResourceOnly: false } ? [] : null;
+        Func<int, bool>? retain = page is null ? null : static _ => false;
+        Func<BinaryReader, List<MonitorSample>> readSamples = reader => ReadSamples(reader, version, retain);
         Span<byte> frame = stackalloc byte[FrameLength];
         for (var i = 0; i < count && clock.SecondsSince(start) < Budget.TotalSeconds; i++)
+        {
+            var position = stream.Position;
             if (!TryReadChunk(stream, end, frame, samplesOnly, out var chunk) ||
                 !AppendChunk(chunk, readSamples, chunks, ref usage, investigationPayloads))
                 break;
+
+            if (chunk.Kind == SampleChunk) positions?.Add(position);
+        }
+
+        if (page is not null && positions is not null)
+            RestorePageProcesses(stream, end, version, chunks, positions, page);
 
         // Investigation chunks are most of the read and independent of each other. Parse them in parallel, newest
         // first, starting none past the budget; at most four at once bounds their decompressed JSON buffers.
@@ -593,6 +617,41 @@ public static class RestartHistory
         var liveOffset = restored.Length == 0 ? 0 : Math.Max(0, restored[^1].MonotonicTimestamp - savedTimestamp);
         return new RestartContents(restored, usage, liveOffset)
             { Investigation = new InvestigationHistory(investigation) };
+    }
+
+    // Checkpoints store newest chunks first. Only after validating the chain do we know
+    // the oldest retained observation and hence the exact ascending page offsets.
+    private static void RestorePageProcesses(Stream stream, long end, int version,
+        List<List<MonitorSample>> chunks, List<long> positions, ProcessPage page)
+    {
+        Span<byte> frame = stackalloc byte[FrameLength];
+        var skip = page.Offset;
+        var remaining = page.Limit;
+        for (var i = chunks.Count - 1; i >= 0 && remaining > 0; i--)
+        {
+            var samples = chunks[i];
+            var selected = new List<int>();
+            for (var j = 0; j < samples.Count && remaining > 0; j++)
+            {
+                var time = samples[j].Timestamp;
+                if (time < page.Start || time >= page.End) continue;
+                if (skip > 0)
+                {
+                    skip--;
+                    continue;
+                }
+                selected.Add(j);
+                remaining--;
+            }
+
+            if (selected.Count == 0) continue;
+            stream.Position = positions[i];
+            if (!TryReadChunk(stream, end, frame, true, out var chunk) || !chunk.Valid || chunk.Kind != SampleChunk ||
+                TryParse(chunk.Payload, reader => ReadSamples(reader, version, selected.Contains)) is not { } decoded ||
+                decoded.Count != samples.Count)
+                throw new InvalidDataException("Checkpoint changed while reading a page.");
+            foreach (var index in selected) samples[index] = decoded[index];
+        }
     }
 
     private readonly record struct ReadChunk(byte Kind, byte[] Payload, bool Valid);
@@ -763,13 +822,13 @@ public static class RestartHistory
         }
     }
 
-    private static List<MonitorSample> ReadSamples(BinaryReader reader, int version)
+    private static List<MonitorSample> ReadSamples(BinaryReader reader, int version, Func<int, bool>? retain)
     {
         var table = new string[Count(reader)];
         for (var i = 0; i < table.Length; i++) table[i] = reader.ReadString();
         var count = Count(reader);
         var samples = new List<MonitorSample>(count);
-        for (var i = 0; i < count; i++) samples.Add(ReadSample(reader, table, version));
+        for (var i = 0; i < count; i++) samples.Add(ReadSample(reader, table, version, retain?.Invoke(i) ?? true));
         return samples;
     }
 
@@ -823,7 +882,7 @@ public static class RestartHistory
         }
     }
 
-    private static MonitorSample ReadSample(BinaryReader reader, string[] table, int version)
+    private static MonitorSample ReadSample(BinaryReader reader, string[] table, int version, bool retain)
     {
         var timestamp = ReadTime(reader);
         var total = ReadDouble(reader);
@@ -836,9 +895,10 @@ public static class RestartHistory
         var resourceOnly = version >= 7 && reader.ReadBoolean();
         var logicalProcessorPercents = ReadLogicalProcessors(reader, version);
         var resources = ReadResources(reader, version);
-        var processes = new ProcessUsage[Count(reader)];
+        var count = Count(reader);
+        ProcessUsage[] processes = retain ? new ProcessUsage[count] : [];
         var notRespondingFlag = version >= 8 ? NotRespondingFlag : 0;
-        for (var i = 0; i < processes.Length; i++)
+        for (var i = 0; i < count; i++)
         {
             int appWindow;
             var id = reader.ReadInt32();
@@ -847,29 +907,48 @@ public static class RestartHistory
             var cpu = reader.ReadDouble();
             var workingSet = ReadUInt64(reader);
             var io = ReadDouble(reader);
-            processes[i] = new ProcessUsage(id, creation, name, cpu, workingSet, io)
-            {
-                ParentProcessId = reader.ReadInt32(),
-                ThreadCount = ReadInt64(reader),
-                HandleCount = ReadInt64(reader),
-                GpuPercent = ReadDouble(reader),
-                GpuEngine = table[reader.ReadInt32()],
-                GpuId = table[reader.ReadInt32()],
-                PrivateBytes = ReadUInt64(reader),
-                ImagePath = table[reader.ReadInt32()],
-                AppName = table[reader.ReadInt32()],
-                ProductName = table[reader.ReadInt32()],
-                Publisher = table[reader.ReadInt32()],
-                FileVersion = version >= 2 ? table[reader.ReadInt32()] : "",
-                ProductVersion = version >= 2 ? table[reader.ReadInt32()] : "",
-                HasAppWindow = ((appWindow = reader.ReadByte()) & ~notRespondingFlag) switch
+            var parentProcessId = reader.ReadInt32();
+            var threadCount = ReadInt64(reader);
+            var handleCount = ReadInt64(reader);
+            var gpuPercent = ReadDouble(reader);
+            var gpuEngine = table[reader.ReadInt32()];
+            var gpuId = table[reader.ReadInt32()];
+            var privateBytes = ReadUInt64(reader);
+            var imagePath = table[reader.ReadInt32()];
+            var appName = table[reader.ReadInt32()];
+            var productName = table[reader.ReadInt32()];
+            var publisher = table[reader.ReadInt32()];
+            var fileVersion = version >= 2 ? table[reader.ReadInt32()] : "";
+            var productVersion = version >= 2 ? table[reader.ReadInt32()] : "";
+            bool? hasAppWindow = ((appWindow = reader.ReadByte()) & ~notRespondingFlag) switch
                 {
                     0 => null, 1 => false, 2 => true, _ => throw new InvalidDataException("Bad app-window flag.")
-                },
-                NotResponding = (appWindow & notRespondingFlag) != 0,
-                HasHadAppWindow = reader.ReadBoolean(),
-                MemberCount = reader.ReadInt32(),
-                MemberIds = ReadIds(reader)
+                };
+            var notResponding = (appWindow & notRespondingFlag) != 0;
+            var hasHadAppWindow = reader.ReadBoolean();
+            var memberCount = reader.ReadInt32();
+            var memberIds = ReadIds(reader, retain);
+            if (!retain) continue;
+            processes[i] = new ProcessUsage(id, creation, name, cpu, workingSet, io)
+            {
+                ParentProcessId = parentProcessId,
+                ThreadCount = threadCount,
+                HandleCount = handleCount,
+                GpuPercent = gpuPercent,
+                GpuEngine = gpuEngine,
+                GpuId = gpuId,
+                PrivateBytes = privateBytes,
+                ImagePath = imagePath,
+                AppName = appName,
+                ProductName = productName,
+                Publisher = publisher,
+                FileVersion = fileVersion,
+                ProductVersion = productVersion,
+                HasAppWindow = hasAppWindow,
+                NotResponding = notResponding,
+                HasHadAppWindow = hasHadAppWindow,
+                MemberCount = memberCount,
+                MemberIds = memberIds,
             };
         }
 
@@ -894,9 +973,16 @@ public static class RestartHistory
         return values;
     }
 
-    private static int[] ReadIds(BinaryReader reader)
+    private static int[] ReadIds(BinaryReader reader, bool retain)
     {
-        var ids = new int[Count(reader)];
+        var count = Count(reader);
+        if (count == 0) return [];
+        if (!retain)
+        {
+            for (var i = 0; i < count; i++) reader.ReadInt32();
+            return [];
+        }
+        var ids = new int[count];
         for (var i = 0; i < ids.Length; i++) ids[i] = reader.ReadInt32();
         return ids;
     }

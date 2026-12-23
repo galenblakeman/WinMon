@@ -53,13 +53,13 @@ internal sealed partial class DiagnosticTools
         try
         {
             var path = filePath ?? Path.Combine(DesktopDataFolder, RestartHistory.NormalFileName);
-            var (archive, error) = await ReadCheckpointAsync(path, cancellationToken);
+            var (archive, error) = await ReadCheckpointAsync(path, start, end, offset, limit, false, cancellationToken);
             var source = filePath is null ? "desktopCheckpoint" : "explicitCheckpoint";
             if (filePath is null && application is null && pid is null &&
                 (archive is null || !archive.Samples.Any(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end)))
             {
                 var (machine, machineError) = await ReadCheckpointAsync(Path.Combine(backgroundDataDirectory ?? BackgroundCollection.DataDirectory,
-                    "recent-history.bin"), cancellationToken);
+                    "recent-history.bin"), start, end, offset, limit, true, cancellationToken);
                 if (error == "checkpointMissing" && machineError is not null) error = machineError;
                 if (machine is not null && machine.Samples.Any(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end))
                 {
@@ -99,14 +99,15 @@ internal sealed partial class DiagnosticTools
     }
 
     private static async Task<(RestartContents? Archive, string? Error)> ReadCheckpointAsync(
-        string path, CancellationToken token)
+        string path, DateTimeOffset start, DateTimeOffset end, int offset, int limit, bool resourceOnly, CancellationToken token)
     {
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1 << 16);
             var result = await Task.Run(() =>
             {
-                var contents = RestartHistory.ReadNormalSamples(stream, RestartClock.System, out var format);
+                var contents = RestartHistory.ReadNormalPage(stream, RestartClock.System, out var format,
+                    start, end, offset, limit, resourceOnly);
                 return (contents, format);
             }, token);
             if (result.contents is not null) return (result.contents, null);
