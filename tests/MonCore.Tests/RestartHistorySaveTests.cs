@@ -311,6 +311,104 @@ public sealed class RestartHistorySaveTests
         Assert.That(Directory.GetFiles(_directory, "*.tmp"), Is.Empty);
     }
 
+    [Test]
+    public void SaveNormal_CopiesUnchangedChunksAndReadsBackLikeAFreshSave()
+    {
+        var samples = Samples(400);
+        var investigation = Investigation(samples);
+        var reuse = new RestartHistory.SavedChunks();
+        SaveReusing(samples[..245], investigation, reuse);
+        Assert.That(reuse.Copied, Is.Zero);
+
+        // A minute later the oldest samples have expired and 61 new ones have arrived.
+        foreach (var (first, last) in new[] { (61, 306), (122, 367) })
+        {
+            var window = samples[first..last];
+            SaveReusing(window, investigation, reuse);
+            Assert.That(reuse.Copied, Is.GreaterThanOrEqualTo(4));
+            AssertReadsBack(window, window.Length);
+        }
+    }
+
+    [TestCase("deleted")]
+    [TestCase("replaced")]
+    [TestCase("damaged")]
+    public void SaveNormal_EncodesAgainWhenThePreviousFileCannotBeTrusted(string kind)
+    {
+        var samples = Samples(240);
+        var reuse = new RestartHistory.SavedChunks();
+        SaveReusing(samples, null, reuse);
+        var bytes = File.ReadAllBytes(_path);
+        if (kind == "deleted") File.Delete(_path);
+        else if (kind == "replaced") File.WriteAllBytes(_path, Existing);
+        else
+        {
+            bytes[bytes.Length / 2] ^= 0xFF;
+            File.WriteAllBytes(_path, bytes);
+        }
+
+        SaveReusing(samples, null, reuse);
+        Assert.That(reuse.Copied, Is.EqualTo(kind == "damaged" ? 3 : 0));
+        AssertReadsBack(samples, 0);
+    }
+
+    [Test]
+    public void SaveNormal_EncodesAgainWhenABudgetDropsInvestigationData()
+    {
+        var samples = Samples(120);
+        var reuse = new RestartHistory.SavedChunks();
+        SaveReusing(samples, Investigation(samples), reuse);
+        SaveReusing(samples, Investigation(samples[1..]), reuse);
+        Assert.That(reuse.Copied, Is.EqualTo(3));
+        AssertReadsBack(samples, 119);
+    }
+
+    [Test]
+    public void SaveNormal_FailedSaveKeepsReusingTheFileThatIsStillInPlace()
+    {
+        var samples = Samples(240);
+        var reuse = new RestartHistory.SavedChunks();
+        SaveReusing(samples[..180], null, reuse);
+        var calls = 0;
+        var late = Clock() with { Timestamp = () => ++calls <= 6 ? SavedAt : SavedAt + 2 * Frequency };
+        Assert.That(RestartHistory.SaveNormal(_path, "test", samples, late, null, reuse), Is.False);
+        SaveReusing(samples, null, reuse);
+        Assert.That(reuse.Copied, Is.EqualTo(3));
+        AssertReadsBack(samples, 0);
+    }
+
+    [Test]
+    public void SaveNormal_ReusedChunksStayWithinTheSizeLimit()
+    {
+        var samples = Samples(300);
+        var reuse = new RestartHistory.SavedChunks();
+        SaveReusing(samples[..240], null, reuse);
+        var limit = new FileInfo(_path).Length;
+        Assert.That(RestartHistory.SaveNormal(_path, "test", samples, Clock(), null, limit, reuse), Is.True);
+        Assert.That(new FileInfo(_path).Length, Is.LessThanOrEqualTo(limit));
+        using var stream = File.OpenRead(_path);
+        var read = RestartHistory.ReadNormalArchive(stream, Clock())!.Samples;
+        Assert.That(read[^1].Timestamp, Is.EqualTo(samples[^1].Timestamp));
+        Assert.That(read, Has.Count.InRange(180, 299));
+    }
+
+    private void SaveReusing(MonitorSample[] samples, InvestigationHistory? investigation,
+        RestartHistory.SavedChunks reuse)
+    {
+        Assert.That(RestartHistory.SaveNormal(_path, "test", samples, Clock(), investigation, reuse), Is.True);
+        Assert.That(Directory.GetFiles(_directory, "*.tmp"), Is.Empty);
+    }
+
+    private void AssertReadsBack(MonitorSample[] samples, int investigated)
+    {
+        using var stream = File.OpenRead(_path);
+        var read = RestartHistory.ReadNormalArchive(stream, Clock())!;
+        Assert.That(read.Samples.Select(sample => (SampleKey.Of(sample), sample.Processes.Single().Name)),
+            Is.EqualTo(samples.Select(sample => (SampleKey.Of(sample), "worker"))));
+        Assert.That(read.Samples.Count(sample => read.Investigation!.Find(sample) is { Owners.Count: 1 }),
+            Is.EqualTo(investigated));
+    }
+
     [TestCase("sample")]
     [TestCase("investigation")]
     [TestCase("trailer")]

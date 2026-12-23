@@ -1,5 +1,24 @@
 # WinMon performance history
 
+## History saves copy unchanged chunks (December 23, 2026)
+
+Each minute's desktop history save encoded the whole retained hour again. On a host's file, ten investigation chunks took 363-1,000 ms to serialize (201 MB of JSON), about 193 ms to compress and 38 ms to checksum. `RestartHistory.SavedChunks` now keeps the 60-sample boundaries between saves and copies unchanged chunks from the previous file.
+
+Release probe on a copy of a host's `history.bin` (3,465 samples, 900 with investigation data). Six saves of a 3,160-sample window that moves 61 samples each time, two alternating runs of each build against `6148dd82`. The second case repeats the 900 investigation frames across the hour. Ranges cover saves 3-6 of both runs:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Recorded file, save time | 559-769 ms | 157-256 ms |
+| Recorded file, CPU per save | 625-828 ms | 156-266 ms |
+| Recorded file, allocated per save | 14-30 MiB | 2-23 MiB |
+| Full hour of investigation data, save time | 1,224-1,268 ms | 228-550 ms |
+| Full hour of investigation data, CPU per save | 1,219-1,297 ms | 234-547 ms |
+
+- With the full hour, the old build stopped at its 1.2-second cut-off or near the 64 MiB limit, and the samples saved with investigation data varied from 1,200 to 1,620. The new build reaches the size limit by the second save and stays there.
+- The first save after a start still encodes everything.
+- Each save still writes the whole file, so disk writes do not fall. They rise on hosts where the cut-off used to keep the file below the limit.
+- Not measured: the running app, slower disks, and the UI benchmark. Only the background file writer changed.
+
 ## MCP CRAP remediation (December 23, 2026)
 
 Extracting helpers from five MCP tool files, compared with commit 68820827.
