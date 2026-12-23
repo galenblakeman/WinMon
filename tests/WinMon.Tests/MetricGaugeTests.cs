@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using MonCore.Monitoring;
 using NUnit.Framework;
@@ -533,6 +534,45 @@ public sealed class MetricGaugeTests
     }
 
     [Test]
+    public void HistoryBars_KeepSamplesInTheirBarsAndCoverTheWholeWindow()
+    {
+        GaugePoint[] At(int now)
+        {
+            return [.. Enumerable.Range(now - 120, 121).Select(second => new GaugePoint(second,
+                second == 1003 ? 0.9 : second is >= 1020 and < 1025 ? null : 0.2))];
+        }
+
+        var (before, peakBefore) = MetricGauge.Bars(At(1100), 120, 24);
+        var (sameInterval, peakSame) = MetricGauge.Bars(At(1104), 120, 24);
+        var (_, peakNext) = MetricGauge.Bars(At(1105), 120, 24);
+        var (_, peakOldest) = MetricGauge.Bars(At(1123), 120, 24);
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Has.Length.EqualTo(25));
+            Assert.That(before[peakBefore], Is.EqualTo(0.9));
+            Assert.That(before.Count(level => level is null), Is.EqualTo(1), "Only the gap's interval is empty.");
+            Assert.That(sameInterval, Is.EqualTo(before));
+            Assert.That(peakSame, Is.EqualTo(peakBefore));
+            Assert.That(peakNext, Is.EqualTo(peakBefore - 1));
+            Assert.That(peakOldest, Is.Zero, "A peak at the far end of the window still has a bar.");
+        });
+    }
+
+    [TestCase("4.30 GHz", true)]
+    [TestCase("1,860 MHz and a long temperature", false)]
+    [Apartment(ApartmentState.STA)]
+    public void HistoryLine_ShowsTheDetailOnlyWhenAllOfItFits(string text, bool shown)
+    {
+        var readout = new MetricReadout { Width = 149, GaugeStyle = GaugeStyle.HistoryLine, Label = "CPU" };
+        readout.ShowValue("25.5", "%");
+        readout.DetailLabel.Text = text;
+        readout.ShowGauge(25, 60, 100, history: [new GaugePoint(0, 0.6), new GaugePoint(1, 0.25)], windowSeconds: 120);
+        readout.Measure(new Size(149, 98));
+        readout.Arrange(new Rect(0, 0, 149, 98));
+        Assert.That(LayoutInformation.GetLayoutClip(readout.DetailLabel) is null, Is.EqualTo(shown));
+    }
+
+    [Test]
     [Apartment(ApartmentState.STA)]
     public void EveryStyle_KeepsOneHeightAndTheRateUnitAtTheNarrowWidth([Values] GaugeStyle style)
     {
@@ -557,7 +597,8 @@ public sealed class MetricGaugeTests
                 Assert.That(readout.ActualHeight, Is.EqualTo(MetricReadout.LayoutHeight));
                 Assert.That(readout.ValueLabel.FontSize, Is.EqualTo(22));
                 Assert.That(readout.ValueLabel.Inlines.LastInline.FontSize, Is.EqualTo(13));
-                Assert.That(readout.DetailLabel.FontSize, Is.EqualTo(13));
+                Assert.That(readout.DetailLabel.FontSize,
+                    Is.EqualTo(style is GaugeStyle.HistoryLine or GaugeStyle.HistoryBars ? 11 : 13));
                 Assert.That(readout.ValueLabel.DesiredSize.Width, Is.LessThanOrEqualTo(availableWidth));
                 Assert.That(readout.Toggle.DesiredSize.Width, Is.LessThanOrEqualTo(readout.Toggle.ActualWidth + 0.5),
                     "The resource name keeps its room beside a scale label.");

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Controls;
 using WinMon.Diagnostics;
 using WinMon.Preferences;
 
@@ -75,4 +76,42 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(window.IsVisible, Is.False);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void HistoryGaugesChartThePeakWindowWithGapsAndOtherDevicesLeftOut(bool compact)
+    {
+        using var fixture = new PinsDiagnosticScope(_directory);
+        var window = new MainWindow(true)
+        {
+            Preferences = new MonitorPreferences
+            {
+                GaugeStyle = GaugeStyle.HistoryLine, GaugePeakWindowSeconds = 60, PrimaryDrive = "C:"
+            }
+        };
+        for (var i = 0; i <= 90; i++)
+            window.Session.History.Add(new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(i), i, [], 0, i == 50)
+            {
+                Resources = new ResourceSample { DiskName = i < 80 ? "E:" : "C:", DiskActivePercent = 40 }
+            });
+        window.ApplyTheme();
+        window.SetCompactView(compact);
+        window.RefreshVisiblePresentation();
+        MetricReadout Shown(MetricReadout source)
+        {
+            return compact ? window.CompactTiles.Single(tile => tile.Source == source).Readout : source;
+        }
+
+        var cpu = Shown(window.CpuMetric).Gauge.History;
+        var disk = Shown(window.DiskMetric).Gauge.History;
+        Assert.Multiple(() =>
+        {
+            Assert.That(cpu, Has.Count.EqualTo(61));
+            Assert.That(cpu[0].Level, Is.EqualTo(0.3));
+            Assert.That(cpu[^1].Level, Is.EqualTo(0.9));
+            Assert.That(cpu[^1].Seconds - cpu[0].Seconds, Is.EqualTo(60).Within(1e-6));
+            Assert.That(cpu[20].Level, Is.Null, "A sampling gap breaks the chart.");
+            Assert.That(disk.Count(point => point.Level is not null), Is.EqualTo(11), "Only drive C: is charted.");
+            Assert.That(Shown(window.GpuMetric).Gauge.Visibility, Is.EqualTo(Visibility.Hidden));
+        });
+    }
 }

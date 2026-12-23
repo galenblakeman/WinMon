@@ -1575,13 +1575,16 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GaugePeakDownload" xml:space="preserve"><value>Receive</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Disk throughput</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>RAM used</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>The dark line marks the highest utilization reading in the peak window.</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>The dark line marks the highest utilization reading in the peak window. History gauges chart the same window.</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Needle</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Bowl</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Segmented arc</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>Left bar</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>Bottom bar</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>Segmented bar</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>History line</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>History bars</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>History backdrop</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>Copper</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>Gunmetal</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>Porcelain</value></data>

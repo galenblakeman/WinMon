@@ -176,10 +176,10 @@ internal sealed partial class WindowDiagnostics
         void VerifyGaugePeakLabels(GaugeStyle style, double width)
         {
             var scaled = fixture.NetworkMetric.ScaleLabel;
-            var visible = arcs.Contains(style) && width >= MainWindow.NarrowDashboardWidth;
+            var visible = style.HasPeakLabel() && width >= MainWindow.NarrowDashboardWidth;
             if (visible != (scaled.Visibility == Visibility.Visible) ||
-                (arcs.Contains(style) && scaled.Text != RateText.Short(64_009_520)) ||
-                (arcs.Contains(style) && scaled.Text == "100M"))
+                (style.HasPeakLabel() && scaled.Text != RateText.Short(64_009_520)) ||
+                (style.HasPeakLabel() && scaled.Text == "100M"))
                 throw new InvalidOperationException($"{style} showed the network peak wrongly.");
             (MetricReadout Readout, string Text)[] corners =
             [
@@ -365,6 +365,14 @@ internal sealed partial class WindowDiagnostics
                 settings.GaugeSelector.SelectedValue = GaugeStyle.Needle;
                 await CaptureVisualAsync((FrameworkElement)settings.Content,
                     Path.Combine(output, "settings-appearance-porcelain.png"), 1, cancellationToken);
+                settings.AppearanceTabs.SelectedIndex = 1;
+                foreach (var style in Enum.GetValues<GaugeStyle>().Where(style => style.IsHistory()))
+                {
+                    settings.GaugeSelector.SelectedValue = style;
+                    await CaptureVisualAsync((FrameworkElement)settings.Content,
+                        Path.Combine(output, $"settings-gauges-{style.ToString().ToLowerInvariant()}.png"), 1,
+                        cancellationToken);
+                }
             }
             finally
             {
@@ -804,10 +812,10 @@ internal sealed partial class WindowDiagnostics
     // Named diagnostic seam: tests must not depend on a compiler-generated lambda ordinal.
     internal static bool InvalidGaugeCorner(GaugeStyle style, (MetricReadout Readout, string Text) corner)
     {
-        var arc = style is GaugeStyle.Bowl or GaugeStyle.Needle or GaugeStyle.SegmentedArc;
-        var visible = arc && !corner.Readout.HidePeakLabel;
-        return corner.Readout.ScaleLabel.Text != (arc ? corner.Text : "") ||
-               (arc && !ReferenceEquals(corner.Readout.ScaleLabel.ToolTip, corner.Readout.ToolTip)) ||
+        var labeled = style.HasPeakLabel();
+        var visible = labeled && !corner.Readout.HidePeakLabel;
+        return corner.Readout.ScaleLabel.Text != (labeled ? corner.Text : "") ||
+               (labeled && !ReferenceEquals(corner.Readout.ScaleLabel.ToolTip, corner.Readout.ToolTip)) ||
                corner.Readout.ScaleLabel.Visibility == Visibility.Visible != visible ||
                corner.Readout.PeakIconVisible != visible;
     }

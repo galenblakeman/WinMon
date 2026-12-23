@@ -19,6 +19,33 @@ Release probe on a copy of a host's `history.bin` (3,465 samples, 900 with inves
 - Each save still writes the whole file, so disk writes do not fall. They rise on hosts where the cut-off used to keep the file below the limit.
 - Not measured: the running app, slower disks, and the UI benchmark. Only the background file writer changed.
 
+## History gauges (December 23, 2026)
+
+`WinMon.Performance --live-only`, win-x64 Release, compared with commit
+6148dd82. Each figure is the median of four alternating runs. The two
+tables come from separate sessions and should not be compared.
+
+| Default Bowl style | UI thread per frame | Allocated per frame |
+| --- | ---: | ---: |
+| Before | 4.91 ms | 542 KB |
+| After | 4.67 ms | 544 KB |
+
+All eight runs rendered identical pixels. The history styles, selected
+with `--gauge-style`, against Bowl in the same build:
+
+| Style | UI thread per frame | Allocated per frame |
+| --- | ---: | ---: |
+| Bowl | 4.02 ms | 543 KB |
+| History line | 4.52 ms | 627 KB |
+| History bars | 4.31 ms | 618 KB |
+| History backdrop | 4.03 ms | 617 KB |
+
+Runs varied from 3.7 to 5.3 ms for Bowl, with one 8.0 ms and one 9.4 ms
+outlier among the history styles, so the time differences are within the
+noise. The 74 to 84 KB of extra allocation is consistent: the history styles
+rebuild six charts each second. Only the 2-minute window was measured,
+and render-thread cost was not.
+
 ## MCP CRAP remediation (December 23, 2026)
 
 Extracting helpers from five MCP tool files, compared with commit 68820827.

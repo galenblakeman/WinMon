@@ -367,6 +367,9 @@ public sealed partial class SettingsWindow : Window
             new GaugeChoice(GaugeStyle.LeftBar, Strings.GaugeLeftBar),
             new GaugeChoice(GaugeStyle.BottomBar, Strings.GaugeBottomBar),
             new GaugeChoice(GaugeStyle.SegmentedBar, Strings.GaugeSegmentedBar),
+            new GaugeChoice(GaugeStyle.HistoryLine, Strings.GaugeHistoryLine),
+            new GaugeChoice(GaugeStyle.HistoryBars, Strings.GaugeHistoryBars),
+            new GaugeChoice(GaugeStyle.HistoryBackdrop, Strings.GaugeHistoryBackdrop),
             new GaugeChoice(GaugeStyle.None, Strings.None)
         };
         _gaugeSelector.DisplayMemberPath = nameof(GaugeChoice.Label);

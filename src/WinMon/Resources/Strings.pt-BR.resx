@@ -1575,13 +1575,16 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="GaugePeakDownload" xml:space="preserve"><value>Recebimento</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Taxa de transferência do disco</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>RAM usada</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>A linha escura marca a maior leitura de utilização na janela de pico.</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>A linha escura marca a maior leitura de utilização na janela de pico. Os medidores de histórico mostram a mesma janela.</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Ponteiro</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Tigela</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Arco segmentado</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>Barra à esquerda</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>Barra inferior</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>Barra segmentada</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>Linha do histórico</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>Barras do histórico</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>Histórico ao fundo</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>Cobre</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>Grafite</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>Porcelana</value></data>

@@ -73,7 +73,14 @@ public sealed partial class AppearancePreview : UserControl
                  })
         {
             readout.GaugeStyle = style;
-            readout.ShowGauge(value, 68, 100);
+            readout.ShowGauge(value, 68, 100, history: History(value), windowSeconds: 120);
+        }
+
+        // A spike to the sample peak, then back to the shown value.
+        static GaugePoint[] History(double value)
+        {
+            return [.. Enumerable.Range(0, 121).Select(i => new GaugePoint(i,
+                (value + (68 - value) * Math.Exp(-Math.Pow((i - 87) / 7d, 2))) / 100))];
         }
     }
 

@@ -136,6 +136,12 @@ internal static partial class Program
         // Stop the real sampler, then replace anything it recorded with synthetic history.
         window.StopForFixtureAsync().Wait();
         Flush();
+        // Showing the window loads its preferences, so the style is set afterwards.
+        if (args.SkipWhile(arg => arg != "--gauge-style").Skip(1).FirstOrDefault() is { } gaugeStyle)
+        {
+            window.Preferences = window.Preferences with { GaugeStyle = Enum.Parse<GaugeStyle>(gaugeStyle) };
+            window.ApplyGaugeStyle();
+        }
         history.Resize(1);
         history.Resize(600);
         for (var i = 0; i < 600; i++) AddSample();

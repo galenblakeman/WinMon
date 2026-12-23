@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MonCore.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -19,35 +20,37 @@ public partial class MainWindow
         if (_samplingError == SamplingError.ReadingsUnavailable || latest is null)
         {
             _gaugePeaks = default;
-            foreach (var metric in Metrics) ShowGaugeInActiveView(metric, null, default, 100);
+            foreach (var metric in Metrics) ShowGaugeInActiveView(metric, null, default, 100, samples, latest);
             return;
         }
 
         var resource = latest.Resources;
         _gaugePeaks = GaugePeaks(samples, latest, _preferences.PrimaryDrive,
             _preferences.SecondaryDrive, _preferences.GaugePeakWindowSeconds);
-        ShowGaugeInActiveView(CpuMetric, Valid(latest.TotalCpuPercent), _gaugePeaks.Cpu, 100);
-        ShowGaugeInActiveView(MemoryMetric, Valid(resource.MemoryPercent), _gaugePeaks.Memory, 100);
+        ShowGaugeInActiveView(CpuMetric, Valid(latest.TotalCpuPercent), _gaugePeaks.Cpu, 100, samples, latest);
+        ShowGaugeInActiveView(MemoryMetric, Valid(resource.MemoryPercent), _gaugePeaks.Memory, 100,
+            samples, latest);
         ShowGaugeInActiveView(DiskMetric, resource.DiskName == _preferences.PrimaryDrive
             ? Valid(resource.DiskActivePercent)
-            : null, _gaugePeaks.Disk, 100);
+            : null, _gaugePeaks.Disk, 100, samples, latest);
         ShowGaugeInActiveView(SecondaryDiskMetric, _preferences.SecondaryDrive is { } drive &&
                                                    resource.SecondaryDiskName == drive
                 ? Valid(resource.SecondaryDiskActivePercent)
                 : null,
-            _gaugePeaks.SecondaryDisk, 100);
+            _gaugePeaks.SecondaryDisk, 100, samples, latest);
         var networkScale = NetworkChartScale.Maximum(samples.Where(sample =>
             InGaugeWindow(sample, latest, _preferences.GaugePeakWindowSeconds) &&
             sample.Resources.NetworkId == resource.NetworkId));
         _networkGaugeScale = networkScale;
         ShowGaugeInActiveView(NetworkMetric, Valid(resource.ReceiveBytesPerSecond * 8),
-            _gaugePeaks.Network, networkScale);
-        ShowGaugeInActiveView(GpuMetric, Valid(resource.GpuPercent), _gaugePeaks.Gpu, 100);
+            _gaugePeaks.Network, networkScale, samples, latest);
+        ShowGaugeInActiveView(GpuMetric, Valid(resource.GpuPercent), _gaugePeaks.Gpu, 100, samples, latest);
     }
 
-    private void ShowGaugeInActiveView(MetricReadout source, double? current, GaugePeak peak, double maximum)
+    private void ShowGaugeInActiveView(MetricReadout source, double? current, GaugePeak peak, double maximum,
+        IReadOnlyList<MonitorSample> samples, MonitorSample? latest)
     {
-        var showCorner = _preferences.GaugeStyle is GaugeStyle.Bowl or GaugeStyle.Needle or GaugeStyle.SegmentedArc;
+        var showCorner = _preferences.GaugeStyle.HasPeakLabel();
         string? full = null, shortText = null;
         if (showCorner)
             if (peak.Value is { } value)
@@ -68,7 +71,47 @@ public partial class MainWindow
             }
 
         var target = CompactMode ? _compactMetrics[source] : source;
-        target.ShowGauge(current, peak.Value, maximum, full, shortText, true);
+        var history = _preferences.GaugeStyle.IsHistory() && current is not null && latest is not null
+            ? GaugeHistory(source, samples, latest, maximum)
+            : null;
+        target.ShowGauge(current, peak.Value, maximum, full, shortText, true, history,
+            _preferences.GaugePeakWindowSeconds);
+    }
+
+    /// <summary>The metric's levels across the peak window, oldest first, with gaps kept as missing levels.</summary>
+    private GaugePoint[] GaugeHistory(MetricReadout metric, IReadOnlyList<MonitorSample> samples,
+        MonitorSample latest, double maximum)
+    {
+        var first = samples.Count;
+        while (first > 0 && InGaugeWindow(samples[first - 1], latest, _preferences.GaugePeakWindowSeconds)) first--;
+        var now = latest.MonotonicTimestamp > 0
+            ? latest.MonotonicTimestamp / (double)Stopwatch.Frequency
+            : latest.Timestamp.ToUnixTimeMilliseconds() / 1000d;
+        var points = new GaugePoint[samples.Count - first];
+        for (var i = 0; i < points.Length; i++)
+        {
+            var sample = samples[first + i];
+            var level = GaugeReading(metric, sample, latest) / maximum;
+            points[i] = new GaugePoint(now - ProcessRanking.SecondsBetween(sample, latest),
+                level is { } value ? Math.Min(value, 1) : null);
+        }
+
+        return points;
+    }
+
+    private double? GaugeReading(MetricReadout metric, MonitorSample sample, MonitorSample latest)
+    {
+        if (sample.IsGap) return null;
+        var resource = sample.Resources;
+        return Valid(metric == CpuMetric ? sample.TotalCpuPercent
+            : metric == MemoryMetric ? resource.MemoryPercent
+            : metric == DiskMetric
+                ? resource.DiskName == _preferences.PrimaryDrive ? resource.DiskActivePercent : null
+            : metric == SecondaryDiskMetric
+                ? resource.SecondaryDiskName == _preferences.SecondaryDrive ? resource.SecondaryDiskActivePercent : null
+            : metric == NetworkMetric
+                ? resource.NetworkId == latest.Resources.NetworkId ? resource.ReceiveBytesPerSecond * 8 : null
+            : resource.GpuPercent);
     }
 
     private string? GaugePeakNativeValue(MetricReadout metric, ResourceSample? resource)

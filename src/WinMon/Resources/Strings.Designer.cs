@@ -1117,6 +1117,9 @@ public static partial class Strings
     public static string GaugeGpuEngine3D => Get(nameof(GaugeGpuEngine3D));
     public static string GaugeGpuMemoryPair => Get(nameof(GaugeGpuMemoryPair));
     public static string GaugeGpuTemperaturePair => Get(nameof(GaugeGpuTemperaturePair));
+    public static string GaugeHistoryBackdrop => Get(nameof(GaugeHistoryBackdrop));
+    public static string GaugeHistoryBars => Get(nameof(GaugeHistoryBars));
+    public static string GaugeHistoryLine => Get(nameof(GaugeHistoryLine));
     public static string GaugeLeftBar => Get(nameof(GaugeLeftBar));
     public static string GaugeNeedle => Get(nameof(GaugeNeedle));
     public static string GaugePeak => Get(nameof(GaugePeak));
