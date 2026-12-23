@@ -304,9 +304,9 @@ public sealed class PerformanceSamplingCharacterizationTests
         {
         }
 
+        // The harness owns the queue until sampling has joined.
         public void Dispose()
         {
-            Frames.Dispose();
         }
     }
 
@@ -379,6 +379,7 @@ public sealed class PerformanceSamplingCharacterizationTests
             await stop.WaitAsync(TimeSpan.FromSeconds(5));
             if (_lease is not null) await _lease.DisposeAsync();
             await Owner.DisposeAsync();
+            _source.Frames.Dispose();
         }
     }
 }

@@ -658,7 +658,8 @@ public sealed class McpArchiveExtensionsTests
         internal readonly BlockingCollection<CapturedFrame> Frames = [];
         public CapturedFrame Capture(SamplingOptions options) => Frames.Take();
         public void Reset() { }
-        public void Dispose() => Frames.Dispose();
+        // The harness owns the queue until sampling has joined.
+        public void Dispose() { }
     }
 
     private sealed class CaptureHarness : IAsyncDisposable
@@ -718,6 +719,7 @@ public sealed class McpArchiveExtensionsTests
             await stop.WaitAsync(TimeSpan.FromSeconds(5));
             if (_lease is not null) await _lease.DisposeAsync();
             await Owner.DisposeAsync();
+            _source.Frames.Dispose();
         }
     }
 }
