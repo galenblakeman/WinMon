@@ -353,10 +353,37 @@ public sealed class ResourceTrendArchive
     public static async Task<ResourceTrendArchive> LoadAsync(string path, CancellationToken token = default)
     {
         if (!File.Exists(path)) return new ResourceTrendArchive();
-        var options = new JsonSerializerOptions();
-        options.Converters.Add(new BoundedArrayJsonConverter<ResourceTrendBucket>(RetainedMinutes));
-        return Restore(await GzipJson.LoadAsync<ResourceTrendArchiveState>(path, "resource trend archive",
-            MaximumFileBytes, MaximumDecodedBytes, token, options).ConfigureAwait(false));
+        return Restore(await ReadStateAsync(path, token).ConfigureAwait(false));
+    }
+
+    /// <summary>Read validated query data without constructing a mutable recorder for every minute.</summary>
+    public static async Task<ResourceTrendBucket[]> ReadBucketsAsync(string path, CancellationToken token = default)
+    {
+        var state = await ReadStateAsync(path, token).ConfigureAwait(false);
+        Validate(state);
+        var lower = state.EndUtc.UtcTicks - RetainedMinutes * TimeSpan.TicksPerMinute;
+        return state.Buckets.Where(b => b.StartUtc < state.EndUtc && b.StartUtc.UtcTicks > lower).ToArray();
+    }
+
+    // The built-in collection reader can yield between buckets. An array converter needs the entire
+    // decompressed week in one pooled buffer before its Read method can run.
+    private sealed record QueryArchive(int SchemaVersion, DateTimeOffset EndUtc, QueryBuckets? Buckets);
+
+    private sealed class QueryBuckets : Collection<ResourceTrendBucket>
+    {
+        protected override void InsertItem(int index, ResourceTrendBucket item)
+        {
+            if (Count >= RetainedMinutes) throw new JsonException("Archive array exceeds its item limit.");
+            base.InsertItem(index, item);
+        }
+    }
+
+    private static async Task<ResourceTrendArchiveState> ReadStateAsync(string path, CancellationToken token)
+    {
+        var input = await GzipJson.LoadAsync<QueryArchive>(path, "resource trend archive",
+            MaximumFileBytes, MaximumDecodedBytes, token).ConfigureAwait(false);
+        return new ResourceTrendArchiveState(input.SchemaVersion, input.EndUtc,
+            input.Buckets?.ToArray() ?? throw new InvalidDataException("Missing trend buckets."));
     }
 
     public static Task SaveAsync(string path, ResourceTrendArchiveState state, CancellationToken token = default) =>

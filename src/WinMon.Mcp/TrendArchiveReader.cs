@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
 
@@ -39,6 +38,9 @@ internal sealed partial class DiagnosticTools
                 merged.Add(machine.StartUtc, machine);
                 continue;
             }
+            if (machine.NetworkProbes is not { Length: > 0 } &&
+                !machine.Values.Any(pair => pair.Value.Average.HasValue &&
+                    local.Values.GetValueOrDefault(pair.Key)?.Average is null)) continue;
             var readings = local.Values.ToDictionary();
             foreach (var (metric, value) in machine.Values)
                 if (readings.GetValueOrDefault(metric)?.Average is null && value.Average.HasValue)
@@ -54,10 +56,11 @@ internal sealed partial class DiagnosticTools
     }
 
     // Paging a week reads the same unchanged archive dozens of times; reuse it until the file changes.
-    private static readonly ConcurrentDictionary<string, (DateTime WriteUtc, long Length, ResourceTrendBucket[] Buckets)>
-        LoadedArchives = new(StringComparer.OrdinalIgnoreCase);
+    // The trend slot serializes access. Keep only weak hints so idle servers don't pin weekly data.
+    private readonly Dictionary<string, (DateTime WriteUtc, long Length, WeakReference<ResourceTrendBucket[]> Buckets)>
+        _loadedArchives = new(StringComparer.OrdinalIgnoreCase);
 
-    private static async Task<(ResourceTrendBucket[] Buckets, TrendArchiveSource Source)> Read(
+    private async Task<(ResourceTrendBucket[] Buckets, TrendArchiveSource Source)> Read(
         string path, string label, CancellationToken token)
     {
         try
@@ -67,11 +70,11 @@ internal sealed partial class DiagnosticTools
             var file = new FileInfo(path);
             var (written, length) = (file.LastWriteTimeUtc, file.Length);
             var source = new TrendArchiveSource(label, "read", new DateTimeOffset(written));
-            if (LoadedArchives.TryGetValue(file.FullName, out var loaded) && loaded.WriteUtc == written &&
-                loaded.Length == length) return (loaded.Buckets, source);
-            var buckets = (await ResourceTrendArchive.LoadAsync(path, token)).Snapshot().Buckets;
-            if (LoadedArchives.Count >= 8) LoadedArchives.Clear();
-            LoadedArchives[file.FullName] = (written, length, buckets);
+            if (_loadedArchives.TryGetValue(file.FullName, out var loaded) && loaded.WriteUtc == written &&
+                loaded.Length == length && loaded.Buckets.TryGetTarget(out var cached)) return (cached, source);
+            var buckets = await ResourceTrendArchive.ReadBucketsAsync(path, token);
+            if (_loadedArchives.Count >= 8) _loadedArchives.Clear();
+            _loadedArchives[file.FullName] = (written, length, new(buckets));
             return (buckets, source);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)

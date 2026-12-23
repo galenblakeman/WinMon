@@ -24,6 +24,9 @@ public sealed class ResourceTrendArchiveTests
             var path = Path.Combine(folder.FullName, "resource-trends.json.gz");
             await ResourceTrendArchive.SaveAsync(path, archive.Snapshot());
             var bucket = (await ResourceTrendArchive.LoadAsync(path)).Snapshot().Buckets.Single();
+            var query = (await ResourceTrendArchive.ReadBucketsAsync(path)).Single();
+            Assert.That(query.Values, Is.EquivalentTo(bucket.Values));
+            Assert.That(query.NetworkProbes, Is.EquivalentTo(bucket.NetworkProbes!));
             var probes = bucket.NetworkProbes!.ToDictionary(probe => probe.Target);
             Assert.Multiple(() =>
             {
@@ -628,6 +631,7 @@ public sealed class ResourceTrendArchiveTests
             }
 
             Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.LoadAsync(path));
+            Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.ReadBucketsAsync(path));
         }
         finally
         {
@@ -796,6 +800,7 @@ public sealed class ResourceTrendArchiveTests
         {
             await File.WriteAllBytesAsync(path, [0x1f, 0x8b, 0x08]);
             Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.LoadAsync(path));
+            Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.ReadBucketsAsync(path));
 
             await using (var output = File.Create(path))
             await using (var compressed = new GZipStream(output, CompressionLevel.SmallestSize))
@@ -810,6 +815,7 @@ public sealed class ResourceTrendArchiveTests
             }
 
             Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.LoadAsync(path));
+            Assert.ThrowsAsync<InvalidDataException>(async () => await ResourceTrendArchive.ReadBucketsAsync(path));
         }
         finally
         {

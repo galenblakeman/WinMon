@@ -1,5 +1,16 @@
 # WinMon performance history
 
+## MCP archive memory (December 22, 2026)
+
+A Release NUnit probe in fresh processes queried one hour of CPU trends four
+times and then a minute of detailed history three times against the local
+desktop and machine archives. First trend allocations fell from 398 to 134 MiB,
+repeat allocations from 9 to 2 MiB, and the largest sampled private memory
+from 492 to 170 MiB. Managed memory after a final test-only collection fell
+from 314 to 94 MiB. Detailed reads still allocated about 112 MiB each.
+The archives were live and changed between runs. These are single-run process
+measurements including the test host, not a guarantee for deployed clients.
+
 ## MCP detailed history (December 22, 2026)
 
 One paired Debug NUnit probe read the same open 7.0.0 checkpoint twice.
