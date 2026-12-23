@@ -1,0 +1,73 @@
+{
+  "repository": "https://github.com/galenblakeman/WinMon",
+  "branch": "main",
+  "sourceCommit": "221fbd47bf90e3cc26326d0b398cfccc873f2e97",
+  "sdk": "10.0.405",
+  "nuget": "7.9.1-rc.57119+13555f31c663b9fca05fc48a172e8be68c334d5c.13555f31c663b9fca05fc48a172e8be68c334d5c",
+  "powershell": "7.7.1",
+  "git": "git version 2.56.1.windows.2",
+  "buildPlatform": "Microsoft Windows 10.0.26300, X64",
+  "packages": [
+    {
+      "id": "MonCore",
+      "version": "7.0.1-shared.1",
+      "file": "MonCore.7.0.1-shared.1.nupkg",
+      "sourceCommit": "221fbd47bf90e3cc26326d0b398cfccc873f2e97",
+      "targetFramework": "net10.0",
+      "dependencies": {},
+      "sha256": "a018af47542ce137271fb33138524c2c3468d38ad8e772abdbc6143910ca752e",
+      "contentHash": "ALghdivurm5dU8KLqA2JkDVyHknjH/NGLjHA8aaH1NBA6lI9Lf8xW4Uu0sqaUY2/hDlSKHitj2A53AcO/m6WCw=="
+    },
+    {
+      "id": "MonCore.Headless",
+      "version": "7.0.1-shared.1",
+      "file": "MonCore.Headless.7.0.1-shared.1.nupkg",
+      "sourceCommit": "221fbd47bf90e3cc26326d0b398cfccc873f2e97",
+      "targetFramework": "net10.0",
+      "dependencies": {
+        "MonCore": "[7.0.1-shared.1]"
+      },
+      "sha256": "999727ad23dd5744daa7ce522e848d0bcea833d7c6a1b5db0fe13bb2d76c569c",
+      "contentHash": "P1Av1WFIMkJ0pPXgV+n/rKJlF52Xa+nn/b9JGXVYI4VjGp+1GQ4+rRlMiMeqSj9Zs5ifECduNL2UHhrTCA74SQ=="
+    },
+    {
+      "id": "MonCore.Terminal",
+      "version": "7.0.1-shared.1",
+      "file": "MonCore.Terminal.7.0.1-shared.1.nupkg",
+      "sourceCommit": "221fbd47bf90e3cc26326d0b398cfccc873f2e97",
+      "targetFramework": "net10.0",
+      "dependencies": {
+        "MonCore": "[7.0.1-shared.1]",
+        "Spectre.Console": "0.57.2",
+        "System.CommandLine": "2.0.15"
+      },
+      "sha256": "ed4399bb37404bd8d3bb70739cb432b19c5f6ddb6484f1ef1c6085c9ea82a872",
+      "contentHash": "iP29CDeLBvXQ3b63YIe+LB4pL5zHRtJE1OR78dl4g4eshHUYzNa5KoFabJX6m1xtQlCC9fMFNYktRtC3kozjgw=="
+    },
+    {
+      "id": "MonCore.Mcp",
+      "version": "7.0.1-shared.1",
+      "file": "MonCore.Mcp.7.0.1-shared.1.nupkg",
+      "sourceCommit": "221fbd47bf90e3cc26326d0b398cfccc873f2e97",
+      "targetFramework": "net10.0",
+      "dependencies": {
+        "ModelContextProtocol": "2.4.0",
+        "MonCore.Headless": "[7.0.1-shared.1]"
+      },
+      "sha256": "195f31cc46bbd0e358b52a26bfe7898a179b5ef144dd26fa9a614de09341eb97",
+      "contentHash": "xdZBteniX3vt4oX+CpiBV7U5/1HLhZeLyYnMTa9WtDQGKkfd41ypOdtZzlpvqwymeBDOAg7aVdMfSEg3J4pyeg=="
+    },
+    {
+      "id": "MonCore.Ai",
+      "version": "7.0.1-shared.1",
+      "file": "MonCore.Ai.7.0.1-shared.1.nupkg",
+      "sourceCommit": "221fbd47bf90e3cc26326d0b398cfccc873f2e97",
+      "targetFramework": "net10.0",
+      "dependencies": {
+        "MonCore": "[7.0.1-shared.1]"
+      },
+      "sha256": "cfb928253f7f0cdf65a68bde2c32b338b2c2530990ec19fd37d3c7b4cb79ed7a",
+      "contentHash": "y4iZRvwo8Rjm28mQlIbdebqMsdDn5M38Ydl8eRKuM4XPln030Ok3YyiDtZqEwYGS9hwkoXJzuLLxh88ig4MdEA=="
+    }
+  ]
+}
