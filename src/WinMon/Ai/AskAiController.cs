@@ -371,6 +371,7 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
             AiDataIntent.HistoryRangeFollowUp(prompt, conversation) ??
             AiDataIntent.PerformanceDayFollowUp(prompt, prior) ?? AiDataIntent.ConfirmedUsageQuestion(prompt, prior);
         var question = followUp ?? prompt;
+        var routingQuestion = AiDataIntent.DirectRoutingQuestion(question);
         var observation = offered.HasFlag(AiDataSources.DetailedHistory)
             ? AiObservationReference.Resolve(prompt, conversation) : null;
         var currentSystem = offered.HasFlag(AiDataSources.CurrentReadings) &&
@@ -385,8 +386,9 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
             compound.Length > 1 ? compound :
             spike is not null ? [new AiSkillRequest(AiDataSources.Slowdown)] :
             // Small local models may not call tools. A cloud model chooses the readings unless the request is already exact.
-            window._preferences.Ai.IsCloud && followUp is null && !AiDataIntent.IsPlainDataRequest(question) ? [] :
-            AiDataIntent.IdentifyRequests(question, prior);
+            window._preferences.Ai.IsCloud && followUp is null && routingQuestion == question &&
+                !AiDataIntent.IsPlainDataRequest(routingQuestion) ? [] :
+            AiDataIntent.IdentifyRequests(routingQuestion, prior);
         if (offered.HasFlag(AiDataSources.ServiceUsage) && direct.Length == 0 &&
             AiDataIntent.BareServiceName(question) is { } service &&
             window.Session.Services.Find(null)?.Groups.Any(group => group.Services.Any(row => AiServiceUsage.Matches(row, service))) == true)
@@ -454,6 +456,8 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
             prior = []; // Explicit live system scope must not inherit historical or process-specific evidence.
         var intent = IdentifyAiQuestion(routingPrompt, prior, conversation, offered, spike);
         var direct = intent.Direct;
+        if (!intent.IsFollowUp && direct.Length > 0 && AiDataIntent.DirectRoutingQuestion(routingPrompt) != routingPrompt)
+            prior = []; // A fully scoped data question with answer-detail instructions does not inherit unrelated readings.
         if (intent.IsFollowUp && direct is [{ Sources: AiDataSources.SavedIncidents }])
             prior = []; // The selected pair and metric fully specify the comparison.
         using var request = CancellationTokenSource.CreateLinkedTokenSource(window.Lifetime.Token);

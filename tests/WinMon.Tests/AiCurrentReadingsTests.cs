@@ -12,6 +12,29 @@ namespace WinMon.Tests;
 [TestFixture]
 public sealed class AiCurrentReadingsTests
 {
+    [Test]
+    public void AnswerMetadataDoesNotHideExplicitHistoryOrUsageRequests()
+    {
+        const string history = "What were the peak CPU usage, primary disk latency, and memory commit utilization in the last 12 hours? " +
+            "Use the same time window for all three and report coverage, missing time, peak times, and units.";
+        const string usage = "Which five apps used the most CPU in the last 12 hours? " +
+            "Include the resolved time range, recorded coverage, missing time, and whether apps that have exited are included.";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(AiDataIntent.IdentifyRequests(AiDataIntent.DirectRoutingQuestion(history)), Is.EqualTo(new[]
+            {
+                new AiSkillRequest(AiDataSources.History, AiSkillMetric.Cpu, HistoryMinutes: 720),
+                new AiSkillRequest(AiDataSources.History, AiSkillMetric.DiskLatency, HistoryMinutes: 720),
+                new AiSkillRequest(AiDataSources.History, AiSkillMetric.Commit, HistoryMinutes: 720)
+            }));
+            Assert.That(AiDataIntent.IdentifyRequests(AiDataIntent.DirectRoutingQuestion(usage)), Is.EqualTo(new[]
+            {
+                new AiSkillRequest(AiDataSources.AppUsage, AiSkillMetric.Cpu, AiUsagePeriod.Last12Hours)
+            }));
+        });
+    }
+
     [TestCase("Give current CPU, physical memory, GPU and disk activity for C and D.", true)]
     [TestCase("What is my current system-wide CPU utilization?", true)]
     [TestCase("What is Worker.exe using right now?", false)]

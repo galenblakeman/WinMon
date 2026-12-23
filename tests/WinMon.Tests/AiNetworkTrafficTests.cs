@@ -220,6 +220,25 @@ public sealed class AiNetworkTrafficTests
             Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, (AiSkillMetric)expected)));
     }
 
+    [TestCase("network_rate", (int)AiSkillMetric.NetworkRate)]
+    [TestCase("network_total", (int)AiSkillMetric.NetworkTotal)]
+    public void LiveScopeNetworkMetricsUseTheOfferedNetworkSkill(string metric, int expected)
+    {
+        using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            content_block = new
+            {
+                type = "tool_use", id = "network_alias", name = "read_winmon_data",
+                input = new { scope = "live_performance", metric }
+            }
+        }));
+        var tool = new AiDataTool(AiDataSources.LivePerformance | AiDataSources.NetworkTraffic);
+        tool.ObserveClaude(block.RootElement, "content_block_start");
+
+        Assert.That(tool.Complete().Single().Request,
+            Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, (AiSkillMetric)expected)));
+    }
+
     private static ConnectionCapture Fixture()
     {
         ProcessUsage[] owners =

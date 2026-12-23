@@ -54,6 +54,24 @@ internal static partial class AiDataIntent
     }
 
     /// <summary>
+    /// Removes a trailing request for answer metadata when the preceding question already identifies every reading.
+    /// The full prompt still goes to the model; this text is used only to choose the local data reads.
+    /// </summary>
+    internal static string DirectRoutingQuestion(string question)
+    {
+        var questionEnd = question.IndexOf('?');
+        if (questionEnd < 0 || questionEnd == question.Length - 1) return question;
+        var detailRequest = question[(questionEnd + 1)..];
+        return AnswerMetadataRequest().IsMatch(detailRequest) ? question[..(questionEnd + 1)] : question;
+    }
+
+    private const string AnswerMetadata = @"(?:(?:the\s+)?(?:resolved\s+)?time\s+range|recorded\s+coverage|coverage|missing\s+time|peak\s+times?|units?|whether\s+apps?\s+that\s+have\s+exited\s+are\s+included)";
+
+    [GeneratedRegex(@"^\s*(?:use\s+the\s+same\s+time\s+window\s+for\s+all\s+\w+\s+and\s+)?(?:include|report|state|note)\s+" +
+        AnswerMetadata + @"(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)" + AnswerMetadata + @")*\s*[.!]?\s*$", IgnoreCase)]
+    private static partial Regex AnswerMetadataRequest();
+
+    /// <summary>
     /// Whether WinMon understands the whole question, so a cloud model has nothing to interpret. Incident searches run on
     /// this computer, and the tool cannot express a service host PID or a named startup entry.
     /// </summary>
@@ -481,7 +499,7 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"\b(?:utili[sz]ation|usage|load|busy)\b", IgnoreCase)]
     private static partial Regex LoadWord();
 
-    [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:apps?|applications?|process(?:es)?|programs?)|show|give me|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
+    [GeneratedRegex(@"^\s*(?:please\s+)?(?:how busy|how much|what is|what are|what['’]s|what percent(?:age)?|(?:what|which) (?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?(?:apps?|applications?|process(?:es)?|programs?)|show|give me|pull|get|check|report|can you|summarize|analy[sz]e|compare|rank|list)\b", IgnoreCase)]
     private static partial Regex DirectQuestion();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:" +
@@ -636,7 +654,7 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"\b(?:my pc|this pc|my computer|this computer|my machine|this machine|cpu|memory|ram|disk|network|gpu|i/o)\b", IgnoreCase)]
     private static partial Regex ResourceQuestion();
 
-    [GeneratedRegex(@"\b(?:what(?:['’]s| is)|(?:which|what)\s+(?:apps?|applications?|process(?:es)?|programs?))\b[^?.!]*\b(?:using|used|consumed)\b[^?.!]*\b(?:most|highest)\b|\b(?:top|busiest)\s+(?:\d+\s+)?(?:apps?|applications?|process(?:es)?|programs?)\b", IgnoreCase)]
+    [GeneratedRegex(@"\b(?:what(?:['’]s| is)|(?:which|what)\s+(?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+)?(?:apps?|applications?|process(?:es)?|programs?))\b[^?.!]*\b(?:using|used|consumed)\b[^?.!]*\b(?:most|highest)\b|\b(?:top|busiest)\s+(?:\d+\s+)?(?:apps?|applications?|process(?:es)?|programs?)\b", IgnoreCase)]
     private static partial Regex AppRanking();
 
     [GeneratedRegex(@"\btop\s+(?:\d+\s+)?cpu\s+users?\b", IgnoreCase)]

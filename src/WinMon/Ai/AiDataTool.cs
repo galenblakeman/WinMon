@@ -593,7 +593,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             ? throw new AiException(AiFailure.Response) : metric;
     }
 
-    private static AiSkillRequest ReadObservationRequest(JsonElement root, AiDataSources sources, int propertyCount)
+    private AiSkillRequest ReadObservationRequest(JsonElement root, AiDataSources sources, int propertyCount)
     {
         if (root.TryGetProperty("window_minutes", out _) || root.TryGetProperty("history_interval", out _) ||
             root.TryGetProperty("pid", out _))
@@ -625,7 +625,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         return application;
     }
 
-    private static AiSkillRequest ReadRankedRequest(JsonElement root, AiDataSources sources, string? application)
+    private AiSkillRequest ReadRankedRequest(JsonElement root, AiDataSources sources, string? application)
     {
         if (root.TryGetProperty("local_time", out _)) throw new AiException(AiFailure.Response);
         var metric = (AiSkillMetric)ReadOption(root, "metric", Metrics);
@@ -640,6 +640,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             period = AiUsagePeriod.CalendarDate;
             usageDate = day;
         }
+        // Some models apply the network metric to the general live scope even though WinMon exposes
+        // per-process network readings through a separate skill. Treat that combination as its unambiguous alias.
+        if (sources == AiDataSources.LivePerformance && metric is AiSkillMetric.NetworkRate or AiSkillMetric.NetworkTotal &&
+            available.HasFlag(AiDataSources.NetworkTraffic))
+            sources = AiDataSources.NetworkTraffic;
         var network = sources == AiDataSources.NetworkTraffic;
         if (network && !root.TryGetProperty("metric", out _)) metric = AiSkillMetric.NetworkRate;
         if (metric > AiSkillMetric.NetworkTotal &&
