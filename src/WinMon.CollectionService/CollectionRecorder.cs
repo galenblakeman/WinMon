@@ -68,7 +68,8 @@ internal sealed class CollectionRecorder(
     {
         var resources = sample.Resources;
         return sample.TotalCpuPercent.HasValue || resources.TotalMemoryBytes > 0 ||
-               resources.DiskActivePercent.HasValue || resources.ReceiveBytesPerSecond.HasValue ||
+               resources.DiskActivePercent.HasValue || resources.SecondaryDiskActivePercent.HasValue ||
+               resources.ReceiveBytesPerSecond.HasValue ||
                resources.GpuPercent.HasValue;
     }
 

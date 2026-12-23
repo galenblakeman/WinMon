@@ -6,6 +6,18 @@ namespace MonCore.Windows.Tests;
 
 public sealed class CollectionPowerAndSamplingTests
 {
+    [Test]
+    public void MachineSelectionIsStableAcrossEnumerationOrderAndSkipsSystemAndRemoteDrives()
+    {
+        (string, DriveType)[] drives = [(@"F:\", DriveType.Fixed), (@"c:\", DriveType.Fixed),
+            (@"B:\", DriveType.Network), (@"D:\", DriveType.Fixed), (@"A:\", DriveType.Removable)];
+        foreach (var order in new[] { drives, drives.Reverse().ToArray() })
+            Assert.That(CollectionService.WindowsCollectionSamples.SelectSecondaryDrive(@"C:\", order),
+                Is.EqualTo("D:"));
+        Assert.That(CollectionService.WindowsCollectionSamples.SelectSecondaryDrive(@"C:\",
+            [(@"C:\", DriveType.Fixed), (@"D:\", DriveType.CDRom)]), Is.Null);
+    }
+
     [TestCase(PowerBroadcastStatus.ResumeAutomatic)]
     [TestCase(PowerBroadcastStatus.ResumeSuspend)]
     public void BothResumeNotificationsResumeSamplingAndConsumeTheResetOnce(PowerBroadcastStatus status)
@@ -39,6 +51,9 @@ public sealed class CollectionPowerAndSamplingTests
     {
         var power = new CollectionPowerState();
         using var sampler = new CollectionService.WindowsCollectionSamples(power);
+        var expectedDrive = CollectionService.WindowsCollectionSamples.SelectSecondaryDrive(
+            Path.GetPathRoot(Environment.SystemDirectory)!,
+            DriveInfo.GetDrives().Select(d => (d.Name, d.DriveType))) ?? "";
         var first = sampler.Read()!;
         var second = sampler.Read()!;
         power.Observe(PowerBroadcastStatus.Suspend);
@@ -47,6 +62,8 @@ public sealed class CollectionPowerAndSamplingTests
         var resumed = sampler.Read()!;
         Assert.Multiple(() =>
         {
+            Assert.That(first.Resources.SecondaryDiskName, Is.EqualTo(expectedDrive));
+            Assert.That(resumed.Resources.SecondaryDiskName, Is.EqualTo(expectedDrive));
             Assert.That(first.IsGap, Is.True);
             Assert.That(first.IntervalSeconds, Is.Zero);
             Assert.That(second.MonotonicTimestamp, Is.GreaterThan(first.MonotonicTimestamp));

@@ -99,6 +99,28 @@ internal sealed class CollectionService : ServiceBase
         : ICollectionSampleSource
     {
         private WindowsResourceTrendSampler _sampler = new();
+        private string? _secondaryDrive = FindSecondaryDrive();
+
+        // Service accounts have no interactive user's preferences. Use a stable machine-wide target.
+        private static string? FindSecondaryDrive()
+        {
+            try
+            {
+                return SelectSecondaryDrive(Path.GetPathRoot(Environment.SystemDirectory)!,
+                    DriveInfo.GetDrives().Select(d => (d.Name, d.DriveType)));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        internal static string? SelectSecondaryDrive(string systemRoot,
+            IEnumerable<(string Root, DriveType Type)> drives) =>
+            drives.Where(d => d.Type == DriveType.Fixed && d.Root is [_, ':', '\\'] &&
+                              char.IsAsciiLetter(d.Root[0]) &&
+                              !d.Root.Equals(systemRoot, StringComparison.OrdinalIgnoreCase))
+                .Select(d => d.Root[..2].ToUpperInvariant()).Order(StringComparer.Ordinal).FirstOrDefault();
 
         public MonitorSample? Read()
         {
@@ -107,10 +129,11 @@ internal sealed class CollectionService : ServiceBase
             {
                 _sampler.Dispose();
                 _sampler = new WindowsResourceTrendSampler();
+                _secondaryDrive = FindSecondaryDrive();
             }
-            if (sensors is null) return _sampler.Sample();
+            if (sensors is null) return _sampler.Sample(secondaryDrive: _secondaryDrive);
             var (cpu, fans) = sensors.Read(Stopwatch.GetTimestamp());
-            return _sampler.Sample(cpu, fans);
+            return _sampler.Sample(cpu, fans, _secondaryDrive);
         }
 
         public void Dispose()

@@ -33,7 +33,11 @@ public sealed class CollectionRecentRecorderTests
                 clock.Seconds = index * 2;
                 recorder.Record(new MonitorSample(now.AddSeconds(-3620 + index * 2), 40,
                     [new ProcessUsage(123, 123, "must-not-persist", 10)], 0, false,
-                    stamp + (index * 2 - 3620) * Stopwatch.Frequency) { IntervalSeconds = 2 });
+                    stamp + (index * 2 - 3620) * Stopwatch.Frequency)
+                {
+                    IntervalSeconds = 2,
+                    Resources = new ResourceSample { SecondaryDiskName = "D:", SecondaryDiskActivePercent = 0 }
+                });
             }
             await recorder.FlushAsync();
             var restored = RestartHistory.ReadNormal(path, RestartClock.System, now, 3600, consume: false);
@@ -43,6 +47,8 @@ public sealed class CollectionRecentRecorderTests
                 Assert.That(restored!.Value.Samples, Has.Count.EqualTo(1800));
                 Assert.That(restored.Value.Samples.All(s => s.ResourceOnly && s.Processes.Count == 0), Is.True);
                 Assert.That(restored.Value.Samples[^1].Timestamp, Is.EqualTo(now));
+                Assert.That(restored.Value.Samples[^1].Resources.SecondaryDiskName, Is.EqualTo("D:"));
+                Assert.That(restored.Value.Samples[^1].Resources.SecondaryDiskActivePercent, Is.Zero);
                 Assert.That(File.Exists(path), Is.True);
             });
             var restarted = new CollectionRecentRecorder(path, clock);

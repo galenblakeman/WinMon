@@ -45,6 +45,25 @@ public sealed class CollectionRecorderTests
     }
 
     [Test]
+    public void SecondaryDriveAloneKeepsMinuteCoverageAndPreservesZero()
+    {
+        var f = new Fixture();
+        f.Recorder.Record(f.Sample(cpu: null) with
+        {
+            Resources = new ResourceSample
+            {
+                SecondaryDiskName = "D:", SecondaryDiskActivePercent = 0,
+                SecondaryDiskReadBytesPerSecond = 128, SecondaryDiskWriteBytesPerSecond = 256
+            }
+        });
+        var values = f.Saves.Single().Buckets.Single().Values;
+        Assert.That(values[ResourceTrendMetric.SecondaryDiskActive].Average, Is.Zero);
+        Assert.That(values[ResourceTrendMetric.SecondaryDiskActive].DeviceLabel, Is.EqualTo("D:"));
+        Assert.That(values[ResourceTrendMetric.SecondaryDiskRead].Average, Is.EqualTo(128));
+        Assert.That(values[ResourceTrendMetric.SecondaryDiskWrite].Average, Is.EqualTo(256));
+    }
+
+    [Test]
     public void WarmupDoesNotDelayTheFirstValidHealthReadingByEightSeconds()
     {
         var f = new Fixture();
