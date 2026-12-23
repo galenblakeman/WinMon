@@ -32,6 +32,9 @@ public sealed class IdleMemoryTests
 
     [TestCase(1024, Large, 0)]
     [TestCase(Large, 1024, 0)]
+    [TestCase(32L << 20, Large, 0)]
+    [TestCase(Large, (16L << 20) - 1, 0)]
+    [TestCase(Large, 16L << 20, 1)]
     [TestCase(Large, Large, 1)]
     public void RequiresBothMemorySignalsAndFreshAllocations(long allocated, long committed, int expected)
     {

@@ -1,9 +1,15 @@
 # WinMon developer guide
 
+MCP detailed history validates the newest-first checkpoint chain and retains
+timestamps and resource readings for coverage. It rereads only chunks with
+requested page entries to populate process lists. Background collection
+never needs those lists. The extra reads trade decoding time for lower peak
+memory. Keep the checkpoint stream stable across both passes.
+
 The MCP stdio host waits for 30 seconds without active tool calls before
 requesting a single aggressive, blocking GC. It requires at least 64 MiB of
 process-wide managed allocations since startup or the previous idle check
-and at least 64 MiB committed at the last GC. A new tool call resets the
+and at least 16 MiB committed at the last GC. A new tool call resets the
 idle interval. This releases unused heap pages after archive queries while
 avoiding repeated collections during idle time. A request arriving as the
 collection starts can experience a short pause. The CLI and collection

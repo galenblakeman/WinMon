@@ -3,7 +3,8 @@ namespace WinMon.Mcp;
 internal sealed class IdleMemory : IDisposable
 {
     private static readonly TimeSpan Delay = TimeSpan.FromSeconds(30);
-    private const long Threshold = 64L * 1024 * 1024;
+    private const long AllocationThreshold = 64L * 1024 * 1024;
+    private const long CommittedThreshold = 16L * 1024 * 1024;
     private readonly Lock gate = new();
     private readonly ITimer timer;
     private readonly TimeProvider clock;
@@ -47,7 +48,7 @@ internal sealed class IdleMemory : IDisposable
     {
         lock (gate)
         {
-            if (--active != 0 || disposed || allocated() - baseline < Threshold) return;
+            if (--active != 0 || disposed || allocated() - baseline < AllocationThreshold) return;
             lastCompletion = clock.GetTimestamp();
             armed = true;
             timer.Change(Delay, Timeout.InfiniteTimeSpan);
@@ -69,7 +70,7 @@ internal sealed class IdleMemory : IDisposable
 
             armed = false;
             baseline = allocated();
-            if (committed() < Threshold) return;
+            if (committed() < CommittedThreshold) return;
         }
 
         trim();
