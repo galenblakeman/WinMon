@@ -452,14 +452,26 @@ public static class RestartHistory
     }
 
     public static RestartContents? Read(Stream stream, string token, RestartClock clock,
-        bool validateRestart = true)
+        bool validateRestart = true) => ReadCore(stream, token, clock, validateRestart, false, out _);
+
+    /// <summary>Read only checkpoint samples for telemetry queries. Skip optional investigation payloads.</summary>
+    public static RestartContents? ReadNormalSamples(Stream stream, RestartClock clock, out int format)
     {
+        format = 0;
+        return !stream.CanSeek || stream.Length > 64L * 1024 * 1024
+            ? null : ReadCore(stream, NormalToken, clock, false, true, out format);
+    }
+
+    private static RestartContents? ReadCore(Stream stream, string token, RestartClock clock,
+        bool validateRestart, bool samplesOnly, out int version)
+    {
+        version = 0;
         var start = clock.Timestamp();
         if (!stream.CanSeek || stream.Length < HeaderMagic.Length + TrailerLength) return null;
-        if (!TryReadHeader(stream, token, clock, validateRestart, out var version, out var savedTimestamp,
+        if (!TryReadHeader(stream, token, clock, validateRestart, out version, out var savedTimestamp,
                 out var headerLength) ||
             !TryReadTrailer(stream, headerLength, out var count)) return null;
-        return ReadContents(stream, clock, start, headerLength, savedTimestamp, version, count);
+        return ReadContents(stream, clock, start, headerLength, savedTimestamp, version, count, samplesOnly);
     }
 
     private static bool TryReadHeader(Stream stream, string token, RestartClock clock, bool validateRestart,
@@ -550,7 +562,7 @@ public static class RestartHistory
     }
 
     private static RestartContents ReadContents(Stream stream, RestartClock clock, long start, long headerLength,
-        long savedTimestamp, int version, int count)
+        long savedTimestamp, int version, int count, bool samplesOnly)
     {
         var end = stream.Length - TrailerLength;
         stream.Position = headerLength;
@@ -560,7 +572,7 @@ public static class RestartHistory
         Func<BinaryReader, List<MonitorSample>> readSamples = reader => ReadSamples(reader, version);
         Span<byte> frame = stackalloc byte[FrameLength];
         for (var i = 0; i < count && clock.SecondsSince(start) < Budget.TotalSeconds; i++)
-            if (!TryReadChunk(stream, end, frame, out var chunk) ||
+            if (!TryReadChunk(stream, end, frame, samplesOnly, out var chunk) ||
                 !AppendChunk(chunk, readSamples, chunks, ref usage, investigationPayloads))
                 break;
 
@@ -585,7 +597,7 @@ public static class RestartHistory
 
     private readonly record struct ReadChunk(byte Kind, byte[] Payload, bool Valid);
 
-    private static bool TryReadChunk(Stream stream, long end, Span<byte> frame, out ReadChunk chunk)
+    private static bool TryReadChunk(Stream stream, long end, Span<byte> frame, bool samplesOnly, out ReadChunk chunk)
     {
         chunk = default;
         if (end - stream.Position < FrameLength) return false;
@@ -594,6 +606,12 @@ public static class RestartHistory
         var length = BinaryPrimitives.ReadInt32LittleEndian(frame[1..]);
         var crc = BinaryPrimitives.ReadUInt32LittleEndian(frame[5..]);
         if (length < 0 || length > end - stream.Position) return false;
+        if (samplesOnly && kind is InvestigationChunk or LedgerChunk)
+        {
+            stream.Seek(length, SeekOrigin.Current);
+            chunk = new ReadChunk(kind, [], false);
+            return true;
+        }
         var payload = new byte[length];
         stream.ReadExactly(payload);
         chunk = new ReadChunk(kind, payload, Crc32.Compute(payload) == crc);

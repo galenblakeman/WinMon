@@ -53,13 +53,14 @@ internal sealed partial class DiagnosticTools
         try
         {
             var path = filePath ?? Path.Combine(DesktopDataFolder, RestartHistory.NormalFileName);
-            var archive = await ReadCheckpointAsync(path, cancellationToken);
+            var (archive, error) = await ReadCheckpointAsync(path, cancellationToken);
             var source = filePath is null ? "desktopCheckpoint" : "explicitCheckpoint";
             if (filePath is null && application is null && pid is null &&
                 (archive is null || !archive.Samples.Any(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end)))
             {
-                var machine = await ReadCheckpointAsync(Path.Combine(backgroundDataDirectory ?? BackgroundCollection.DataDirectory,
+                var (machine, machineError) = await ReadCheckpointAsync(Path.Combine(backgroundDataDirectory ?? BackgroundCollection.DataDirectory,
                     "recent-history.bin"), cancellationToken);
+                if (error == "checkpointMissing" && machineError is not null) error = machineError;
                 if (machine is not null && machine.Samples.Any(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end))
                 {
                     archive = machine with { Samples = machine.Samples.Select(sample =>
@@ -68,7 +69,7 @@ internal sealed partial class DiagnosticTools
                 }
             }
             cancellationToken.ThrowIfCancellationRequested();
-            if (archive is null) return Historical("unavailable");
+            if (archive is null) return Historical("unavailable", error: error);
             var samples = archive.Samples;
             var query = DetailedHistoryQuery.Read(samples, start, end, offset, limit);
             var filtered = application is not null || pid.HasValue;
@@ -93,18 +94,30 @@ internal sealed partial class DiagnosticTools
         }
         catch (Exception ex) when (IsArchiveFailure(ex))
         {
-            return Historical("unavailable");
+            return Historical("unavailable", error: "checkpointReadFailed");
         }
     }
 
-    private static async Task<RestartContents?> ReadCheckpointAsync(string path, CancellationToken token)
+    private static async Task<(RestartContents? Archive, string? Error)> ReadCheckpointAsync(
+        string path, CancellationToken token)
     {
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 1 << 16);
-            return await Task.Run(() => RestartHistory.ReadNormalArchive(stream, RestartClock.System), token);
+            var result = await Task.Run(() =>
+            {
+                var contents = RestartHistory.ReadNormalSamples(stream, RestartClock.System, out var format);
+                return (contents, format);
+            }, token);
+            if (result.contents is not null) return (result.contents, null);
+            return (null, result.format > RestartHistory.FormatVersion ? "checkpointNewerVersion" : "checkpointInvalid");
         }
-        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return (null, "checkpointMissing");
+        }
+        catch (UnauthorizedAccessException) { return (null, "checkpointAccessDenied"); }
+        catch (Exception ex) when (IsArchiveFailure(ex)) { return (null, "checkpointReadFailed"); }
     }
 
     private static bool ValidDetailedHistoryRequest(DateTimeOffset start, DateTimeOffset end, string metric,

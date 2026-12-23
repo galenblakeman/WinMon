@@ -199,6 +199,28 @@ public sealed class McpArchiveExtensionsTests
         Assert.That(noMatch.GetProperty("data").GetProperty("points")[0].GetProperty("processes").GetArrayLength(), Is.Zero);
     }
 
+    [TestCase("checkpointMissing")]
+    [TestCase("checkpointInvalid")]
+    [TestCase("checkpointNewerVersion")]
+    public async Task DetailedHistoryExplainsUnavailableCheckpoint(string reason)
+    {
+        var file = Path.Combine(_folder, "private-history.bin");
+        if (reason == "checkpointInvalid") File.WriteAllBytes(file, [0]);
+        if (reason == "checkpointNewerVersion")
+        {
+            Assert.That(RestartHistory.SaveNormal(file, "test", [Sample(Start, 1)], RestartClock.System), Is.True);
+            using var writer = new BinaryWriter(File.OpenWrite(file));
+            writer.Seek(4, SeekOrigin.Begin);
+            writer.Write(RestartHistory.FormatVersion + 1);
+        }
+        await using var owner = OfflineOwner();
+        var reply = Json(await new DiagnosticTools(owner.Runtime, approveSensitive: _ => true)
+            .GetDetailedHistory(Start, Start.AddSeconds(1), filePath: file));
+        Assert.That(reply.GetProperty("status").GetString(), Is.EqualTo("unavailable"));
+        Assert.That(reply.GetProperty("collectionError").GetString(), Is.EqualTo(reason));
+        Assert.That(reply.GetRawText(), Does.Not.Contain("private-history"));
+    }
+
     [Test]
     public async Task DetailedHistoryRejectsUnsupportedMetricAndWindow()
     {

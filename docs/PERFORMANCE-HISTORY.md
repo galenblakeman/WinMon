@@ -1,5 +1,13 @@
 # WinMon performance history
 
+## MCP detailed history (December 22, 2026)
+
+One paired Debug NUnit probe read the same open 7.0.0 checkpoint twice.
+The full reader took 1,828 ms and allocated 421,872,632 bytes. The samples-only
+reader took 282 ms and allocated 81,482,728 bytes. The 2,428 timestamps and
+per-sample process counts matched. The second read benefited from warm caches.
+These are process-wide allocation deltas, not steady-state memory measurements.
+
 ## Compacting the desktop heap (December 22, 2026)
 
 A host's WinMon held about 680 MB of private memory. A heap dump found about 300 MB of live objects. After the full collection the dump forced, the GC still had 554 MB committed, and 77 MB of the large object heap was gaps. The desktop app now sets `System.GC.ConserveMemory` to 9.
