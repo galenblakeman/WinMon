@@ -1,5 +1,27 @@
 # WinMon performance history
 
+## MCP detailed history peak (December 23, 2026)
+
+Fresh win-x64 Release stdio processes read the same 40,718,676-byte
+checkpoint with a two-observation page ending two minutes before the
+file timestamp. Each response had to contain data. Private bytes were
+sampled approximately every 5 ms while waiting for responses and again
+after each call. Short spikes may be missed. These single-run measurements
+depend on the checkpoint and GC timing.
+
+| Detailed history workload | Installed 7.0.0 peak | Paged reader peak |
+| --- | ---: | ---: |
+| 30 one-minute queries | 174.6 MiB | 54.3 MiB |
+| 10 one-hour queries | 146.6 MiB | 48.8 MiB |
+
+Time filtering alone still reached 200.2 MiB on the hour-wide probe.
+Replaying only selected chunks bounds process materialization by page.
+A separate 60-call mix of trend and detail requests reached 134.0 MiB
+at response boundaries. The initial 64 MiB committed threshold left
+47.6 and 38.9 MiB after two idle periods. With a 16 MiB committed
+threshold and the same 64 MiB allocation gate, private memory returned
+to 15.5 and 15.3 MiB after 60 seconds idle.
+
 ## MCP idle memory (December 22, 2026)
 
 With Desktop closed, two fresh win-x64 Release stdio processes read the
