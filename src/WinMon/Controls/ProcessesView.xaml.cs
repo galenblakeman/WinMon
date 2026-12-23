@@ -59,11 +59,13 @@ internal sealed record ProcessListFrame(
 internal sealed class ProcessActionDependencies(
     Func<int, IProcessControlTarget> openTarget,
     Func<NetworkServiceProcessStatus> readService,
-    Func<ProcessUsage, bool?> observeSuspension)
+    Func<ProcessUsage, bool?> observeSuspension,
+    Func<int, IProcessTerminationTarget>? openTermination = null)
 {
     internal Func<int, IProcessControlTarget> OpenTarget { get; } = openTarget;
     internal Func<NetworkServiceProcessStatus> ReadService { get; } = readService;
     internal Func<ProcessUsage, bool?> ObserveSuspension { get; } = observeSuspension;
+    internal Func<int, IProcessTerminationTarget>? OpenTermination { get; } = openTermination;
 }
 
 /// <summary>Ranked, pinned and selected processes with their toolbar and action bar.</summary>
@@ -1027,7 +1029,7 @@ public partial class ProcessesView
         var tree = CaptureTreeTargets(process);
         if (tree.Length == 0) return;
         var targets = tree.Select(row => row.Usage).ToArray();
-        if (ProcessTerminator.BlockingMembers(targets) is { Count: > 0 } blocking)
+        if (ProcessTerminator.BlockingMembers(targets, _actionDependencies?.OpenTermination) is { Count: > 0 } blocking)
         {
             ShowTreeDialog(Strings.EndProcessTreeBlocked + "\n\n" +
                            string.Join("\n", blocking.Select(p => $"{p.Name} (PID {p.ProcessId})")), false);
@@ -1036,7 +1038,7 @@ public partial class ProcessesView
 
         if (!ShowTreeDialog(TreeConfirmation(process, tree), true) || _closing || _frame?.Selected is not null ||
             _settings.Grouped) return;
-        var errors = ProcessTerminator.EndAll(targets);
+        var errors = ProcessTerminator.EndAll(targets, _actionDependencies?.OpenTermination);
         if (errors.Count > 0) ShowTreeDialog(string.Join("\n\n", errors), false);
     }
 

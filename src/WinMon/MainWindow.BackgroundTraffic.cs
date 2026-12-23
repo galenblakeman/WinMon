@@ -47,7 +47,7 @@ public partial class MainWindow
 
         ConnectionView.UpdateBackground(_backgroundTraffic);
         // Fixtures supply the recorded traffic, so diagnostics never read this computer's files.
-        if (!_diagnosticMode && !_backgroundTrafficReading && !IsClosing &&
+        if ((!_diagnosticMode || BackgroundTrafficReaderForFixture is not null) && !_backgroundTrafficReading && !IsClosing &&
             (_backgroundTrafficReadAt is not { } at || Stopwatch.GetElapsedTime(at) >= BackgroundTrafficInterval))
             _ = ReadBackgroundTrafficAsync(hours);
         return true;
@@ -64,9 +64,12 @@ public partial class MainWindow
         BackgroundTrafficFrame frame;
         try
         {
-            frame = await Task.Run(async () => new BackgroundTrafficFrame(hours,
-                await BackgroundAppTraffic.ReadAsync(hours, DateTimeOffset.UtcNow, token).ConfigureAwait(false),
-                BackgroundAppTraffic.FindRecordingIssue(), Names: names), token);
+            var read = BackgroundTrafficReaderForFixture;
+            frame = await Task.Run(async () => read is not null
+                ? new BackgroundTrafficFrame(hours, await read(hours, token).ConfigureAwait(false), Names: names)
+                : new BackgroundTrafficFrame(hours,
+                    await BackgroundAppTraffic.ReadAsync(hours, DateTimeOffset.UtcNow, token).ConfigureAwait(false),
+                    BackgroundAppTraffic.FindRecordingIssue(), Names: names), token);
         }
         catch (OperationCanceledException)
         {

@@ -280,6 +280,43 @@ public sealed class CsvExportTests
     }
 
     [Test]
+    public void TrendsNameEveryMetricWithItsUnit()
+    {
+        var names = new Dictionary<ResourceTrendMetric, string>
+        {
+            [ResourceTrendMetric.Cpu] = "cpu_percent",
+            [ResourceTrendMetric.MemoryBytes] = "memory_used_bytes",
+            [ResourceTrendMetric.MemoryPercent] = "memory_used_percent",
+            [ResourceTrendMetric.PrimaryDiskActive] = "disk_active_percent",
+            [ResourceTrendMetric.PrimaryDiskRead] = "disk_read_bytes_per_second",
+            [ResourceTrendMetric.PrimaryDiskWrite] = "disk_write_bytes_per_second",
+            [ResourceTrendMetric.SecondaryDiskActive] = "secondary_disk_active_percent",
+            [ResourceTrendMetric.SecondaryDiskRead] = "secondary_disk_read_bytes_per_second",
+            [ResourceTrendMetric.SecondaryDiskWrite] = "secondary_disk_write_bytes_per_second",
+            [ResourceTrendMetric.Receive] = "network_receive_bytes_per_second",
+            [ResourceTrendMetric.Send] = "network_send_bytes_per_second",
+            [ResourceTrendMetric.Gpu] = "gpu_percent",
+            [ResourceTrendMetric.CpuTemperature] = "cpu_temperature_celsius",
+            [ResourceTrendMetric.GpuTemperature] = "gpu_temperature_celsius",
+            [ResourceTrendMetric.PrimaryDiskTemperature] = "disk_temperature_celsius",
+            [ResourceTrendMetric.SecondaryDiskTemperature] = "secondary_disk_temperature_celsius",
+            [ResourceTrendMetric.CpuPerformanceLimited] = "cpu_performance_limited",
+            [ResourceTrendMetric.GpuThermalLimited] = "gpu_thermal_limited",
+            [ResourceTrendMetric.PrimaryDiskLatency] = "disk_latency_milliseconds",
+            [ResourceTrendMetric.SecondaryDiskLatency] = "secondary_disk_latency_milliseconds",
+            [ResourceTrendMetric.CommitUtilizationPercent] = "commit_utilization_percent",
+            [ResourceTrendMetric.PagingReadsPerSecond] = "paging_reads_per_second",
+            [ResourceTrendMetric.CpuFanRpm] = "cpu_fan_rpm"
+        };
+        Assert.That(names.Keys, Is.EquivalentTo(Enum.GetValues<ResourceTrendMetric>()), "Name every exported metric.");
+        var value = new ResourceTrendValue(60, 60, 1, 1, "", ResourceTrendBreak.None);
+        var path = Path.Combine(_directory, "metrics.csv");
+        CsvExport.WriteTrends(path, [new(Start, names.Keys.ToDictionary(metric => metric, _ => value))], true);
+        Assert.That(File.ReadAllLines(path).Skip(1).Select(row => row.Split(',')[1]),
+            Is.EqualTo(names.OrderBy(pair => pair.Key).Select(pair => pair.Value)));
+    }
+
+    [Test]
     public void ActivityOnlyUsageLeavesUnrecordedTotalsBlankInsteadOfZero()
     {
         var app = new AppUsage("app", "App", "", "", "", 10_000_000, 20, null, 0, 0, true, null);

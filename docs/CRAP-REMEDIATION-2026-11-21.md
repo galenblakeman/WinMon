@@ -13,6 +13,44 @@ Completed persistence validation (six original compiled methods), `ProcessNetwor
 
 The latest coverage additionally selects five explicit read-only installed-service/tree/inventory/pipe-identity cases; their contribution is separated from ordinary verification in the native pipe identity/PID batch below.
 
+## Repository rescore and remediation (December 23, 2026)
+
+Fresh line coverage from all twelve test projects, scored per source method: lambdas and local functions count toward the method that contains them, and linked copies count once. These figures are not comparable with the MCP section below or the mixed inventory counts above.
+
+| Production source methods | Before | After |
+|---|---:|---:|
+| Above 30 | 50 | 32 |
+| Above 50 | 22 | 7 |
+
+| Method | Before | After | Change |
+|---|---:|---:|---|
+| `FlightRecorderWindow.OnExportTrends` | 272 | 16 | Tests |
+| `CsvExport.TrendName` | 258.1 | 24 | Tests |
+| `AiSavedIncidents.MatchesResource` | 242 | 3 | Tests, then a table of metrics per resource name |
+| `CollectionTrafficRecorder.RunAsync` | 182 | 13 | Tests |
+| `AiReadings.ReadRecorderStatusAsync` | 110 | 10 | Tests |
+| `AiHistorySkill.CaptureRollingPeaksAsync` | 102.5 | 70.2 | Tests; lookups are now `PeakMetric` and `ChartMetric` |
+| `ProcessesView.EndProcessTree` | 90 | 11 | Tests; `ProcessActionDependencies` takes a termination opener |
+| `AiReadings.ReadLiveDataAsync` | 68.4 | 36.3 | Tests |
+| `MainWindow.RefreshServiceStartup` | 67.9 | 10 | Tests |
+| CLI `WriteTrigger`, `TriggerUnit` | 61.7, 42.2 | 9, 11.7 | Tests |
+| `AiDataTool.Input` | 58.6 | 38 | Tests |
+| `BackgroundTrafficView.CreateMenu` | 56 | 7 | Tests |
+| `WindowsStartupTasks.IsReadFailure` | 56 | 7 | Tests |
+| `MainWindow.ReadBackgroundTrafficAsync` | 56 | 8.1 | Tests; reader can be replaced in fixtures |
+
+Six smaller findings also fell to 30 or below through tests: `ReadAskAiSuggestionContext`, `ConnectionState`, `AiStartupApps.ReadAsync`, `FormatAppUsage`, `HistoryRangeFollowUp` and `AiDesktopContext.Capture`.
+
+The tests exposed one defect, now fixed. After a question about second-disk activity, replying "yesterday" produced "second disk activity yesterday", which Ask AI did not recognize as a history question. `RangeReplyQuestionReadsTheSameHistory` requires every generated follow-up to route back to its metric.
+
+Retained above 50:
+
+- `AskAiAsync` (176) is already divided into named local functions that share approval, cancellation and retry state. Coverage is 98.6%. Extraction would pass that state between methods without separating a responsibility.
+- `CaptureRollingPeaksAsync` (70.2) has the same shape at 93.7% coverage.
+- `RunSetupSessionAsync`, `ReadEnabledTraceAsync` and `CreateWorkTexture` need an elevated helper, a kernel trace session or a GPU.
+- `StartMonitorAsync` and `RunDiagnosticsAsync` are startup dispatch, exercised by smoke modes.
+
+No per-tick code changed, so there is no performance comparison: the refactored methods run once per Ask AI question.
 ## MCP rescore and remediation (December 23, 2026)
 
 Fresh coverage of `WinMon.Mcp` and `MonCore.Mcp` only, from the unit and integration halves of `WinMon.Mcp.Tests` merged by line. Collected with the test SDK's own Code Coverage collector, whose Cobertura report supplies complexity. These figures do not update the mixed inventory counts above.

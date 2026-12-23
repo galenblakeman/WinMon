@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using MonCore.Monitoring;
 using NUnit.Framework;
+using WinMon.Resources;
 
 namespace WinMon.Cli.Tests;
 
@@ -114,6 +115,40 @@ public sealed class IncidentRecordCommandTests
         await IncidentCommands.WriteSummary(recording, [sample], CaptureMetric.Cpu, 0, "text", output);
 
         Assert.That(output.ToString(), Does.StartWith($"{sample.Timestamp:O}  Cpu  25 %"));
+    }
+
+    [TestCase(CaptureMetric.Process, "worker (42)", "12.5 % of a core", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.ApplicationCpu, "app", "12.5 % of a core", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.ServiceCpu, "app", "12.5 % of a core", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.ApplicationNetwork, "app", "12.5 Mbps", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.ServiceNetwork, "app", "12.5 Mbps", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.ApplicationMemory, "app", "12.5 MiB", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.ServiceMemory, "app", "12.5 MiB", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.Cpu, "app", "12.5 %", "--threshold 10, --for 5")]
+    [TestCase(CaptureMetric.NetworkProbeLatency, "app", "12.5 ms", "--threshold 10, 3 {probes}")]
+    [TestCase(CaptureMetric.NetworkProbeTimeout, "app", "{timeout}", "3 {probes}")]
+    [TestCase(CaptureMetric.AppNotResponding, "app", "{frozen}", "--for 5")]
+    [SetCulture("en-US")]
+    [SetUICulture("en-US")]
+    public async Task TextSummaryDescribesTheRuleThatFired(CaptureMetric metric, string target, string reading,
+        string condition)
+    {
+        string Expand(string text) => text.Replace("{probes}", Strings.CaptureProbeCount)
+            .Replace("{timeout}", Strings.NetworkProbeTimedOut)
+            .Replace("{frozen}", Strings.FlightRecorderCrashNotResponding);
+        var sample = new MonitorSample(DateTimeOffset.UnixEpoch, 25, [], 0) { IntervalSeconds = 1 };
+        var trigger = metric == CaptureMetric.Process
+            ? new IncidentTrigger(metric, 10, 5, 12.5, "", new(42, 7, ProcessLifetimeDomain.WindowsFileTime), "worker")
+            : new IncidentTrigger(metric, 10, 5, 12.5, "app", null, null)
+                { ConsecutiveProbes = CaptureRules.IsProbeMetric(metric) ? 3 : null };
+        var recording = new IncidentRecording(IncidentRecording.CurrentVersion, Stopwatch.Frequency,
+            [new IncidentObservation(sample, null, [], null, null)], CaptureMetric.Cpu, 0) { Trigger = trigger };
+        using var output = new StringWriter();
+
+        await IncidentCommands.WriteSummary(recording, [sample], CaptureMetric.Cpu, 0, "text", output);
+
+        Assert.That(output.ToString().ReplaceLineEndings("\n").Split('\n')[1],
+            Is.EqualTo($"{sample.Timestamp:O}  {metric} {target}  {Expand(reading)}  ({Expand(condition)})"));
     }
 
     private static IFrameSource ThrowingSource()

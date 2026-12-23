@@ -146,6 +146,56 @@ public sealed class BackgroundTrafficViewTests
     }
 
     [Test]
+    public void RowMenuOffersOnlyWhatTheRowSupports()
+    {
+        if (BackgroundTrafficUnsupported()) return;
+        var view = View(Frame()).BackgroundTraffic;
+        var calls = new List<string>();
+        view.PropertiesRequested += row => calls.Add("properties " + row.Name);
+        view.CopyRequested += row => calls.Add("copy " + row.Name);
+        view.UsageRequested += process => calls.Add("usage " + process.ImagePath);
+        view.CanShowInUsage = process => process.ImagePath == @"C:\browser.exe";
+
+        foreach (var item in Items(view.DisplayedRows[0], false))
+        {
+            Assert.That(item.IsEnabled, Is.True);
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+
+        Assert.That(calls, Is.EqualTo(new[] { "properties Browser", "copy Browser", @"usage C:\browser.exe" }));
+        Assert.That(Items(view.DisplayedRows[1], true).Single().IsEnabled, Is.False, "Usage has no such app.");
+        Assert.That(Items(view.DisplayedRows[2], true).Single().IsEnabled, Is.False, "Other apps have no path.");
+
+        MenuItem[] Items(BackgroundTrafficRow row, bool moreOnly) =>
+            view.CreateMenu(row, moreOnly).Items.OfType<MenuItem>().ToArray();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void WindowReadsRecordedTrafficOnceAndShowsAFailedRead(bool succeeds)
+    {
+        if (BackgroundTrafficUnsupported()) return;
+        using var ui = new TestMainWindow(true);
+        var window = ui.Window;
+        var reads = 0;
+        window.BackgroundTrafficReaderForFixture = (hours, _) =>
+        {
+            Assert.That(hours, Is.EqualTo(24));
+            Interlocked.Increment(ref reads);
+            return succeeds ? Task.FromResult(Frame().Result!) : throw new IOException("fixture");
+        };
+        window.Preferences = window.Preferences with { ConnectionBackgroundHours = 24 };
+        window.ConnectionView.Load(window.ConnectionView.Settings with { BackgroundHours = 24 });
+        window.ConnectionsTab.IsChecked = true;
+        window.RefreshVisiblePresentation();
+        var view = window.ConnectionView.BackgroundTraffic;
+        TestDispatcher.PumpUntil(() => succeeds
+            ? view.DisplayedRows.Count == 3 : view.Notice.Text == Strings.BackgroundTrafficReadFailed);
+        window.RefreshVisiblePresentation();
+        Assert.That(reads, Is.EqualTo(1), "Another read waits for the one-minute interval.");
+    }
+
+    [Test]
     public void WindowShowsBackgroundTrafficAndNavigationReturnsToLiveConnections()
     {
         if (BackgroundTrafficUnsupported()) return;

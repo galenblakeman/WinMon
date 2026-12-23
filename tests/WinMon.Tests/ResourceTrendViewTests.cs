@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Monitoring;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
@@ -64,6 +66,81 @@ public sealed class ResourceTrendViewTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [TestCase("saved")]
+    [TestCase("cancelled")]
+    [TestCase("failed")]
+    [TestCase("empty")]
+    public void TrendExport_WritesTheShownRangeAndReportsTheResult(string outcome)
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon-trend-export-");
+        // A directory cannot be replaced by the exported file.
+        var path = outcome == "failed" ? folder.FullName : Path.Combine(folder.FullName, "trends.csv");
+        var end = Minute(DateTimeOffset.UtcNow);
+        using var operations = new OwnedCsvExportOperations(path, null);
+        if (outcome == "cancelled") operations.SaveAction = (_, _) => false;
+        using var replacement = CsvExportOperations.OverrideForTests(operations);
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        // The notice is a separate window, so it finds its brushes in the application.
+        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var added = new[] { "Surface", "Text" }.Where(key => !app.Resources.Contains(key)).ToArray();
+        foreach (var key in added) app.Resources[key] = Brushes.Gray;
+        var window = new FlightRecorderWindow([]);
+        try
+        {
+            Show(window);
+            window.UpdateTrends(new(1, end, outcome == "empty"
+                ? [] : [Bucket(end.AddDays(-2), 64), Bucket(end.AddMinutes(-1), 20)]));
+            window.HistoryMode.SelectedIndex = 1;
+            var notices = new List<string>();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(5) };
+            timer.Tick += (_, _) =>
+            {
+                foreach (var dialog in window.OwnedWindows.OfType<MessageDialog>().ToArray())
+                {
+                    notices.Add(string.Join("\n", TestTree.Logical<TextBlock>(dialog).Select(text => text.Text)));
+                    dialog.Close();
+                }
+            };
+            timer.Start();
+            try
+            {
+                window.ExportTrends.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (outcome == "cancelled") Assert.That(window.ExportTrends.IsEnabled, Is.True);
+                else TestDispatcher.PumpUntil(() => notices.Count > 0);
+            }
+            finally
+            {
+                timer.Stop();
+            }
+
+            Assert.That(operations.Saves, Has.Count.EqualTo(outcome == "empty" ? 0 : 1));
+            if (outcome != "empty")
+                Assert.That(operations.Saves.Single().InitialName, Does.StartWith("winmon-trends-24h-"));
+            Assert.That(File.Exists(path), Is.EqualTo(outcome == "saved"));
+            if (outcome == "saved")
+            {
+                Assert.That(notices.Single(), Does.Contain(Strings.Format(Strings.ExportSaved, path)));
+                Assert.That(File.ReadAllText(path), Does.Contain("20").And.Not.Contain("64"), "The older minute is out of range.");
+            }
+            else if (outcome == "empty")
+            {
+                Assert.That(notices.Single(), Does.Contain(Strings.ExportNoData));
+            }
+            else if (outcome == "failed")
+            {
+                Assert.That(notices.Single(), Does.Contain(Strings.Format(Strings.ExportFailed, "")));
+            }
+        }
+        finally
+        {
+            window.Close();
+            foreach (var key in added) app.Resources.Remove(key);
+            SynchronizationContext.SetSynchronizationContext(previous);
+            folder.Delete(true);
         }
     }
 

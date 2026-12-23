@@ -9,6 +9,15 @@ namespace WinMon.Tests;
 [SetUICulture("de-DE")]
 public sealed class ConnectionStateCharacterizationTests
 {
+    [TestCase(TcpState.Closed, "ConnectionsTcpStateClosed")]
+    [TestCase(TcpState.SynSent, "ConnectionsTcpStateSynSent")]
+    [TestCase(TcpState.SynReceived, "ConnectionsTcpStateSynReceived")]
+    [TestCase(TcpState.FinWait1, "ConnectionsTcpStateFinWait1")]
+    [TestCase(TcpState.FinWait2, "ConnectionsTcpStateFinWait2")]
+    [TestCase(TcpState.CloseWait, "ConnectionsTcpStateCloseWait")]
+    [TestCase(TcpState.Closing, "ConnectionsTcpStateClosing")]
+    [TestCase(TcpState.LastAck, "ConnectionsTcpStateLastAck")]
+    [TestCase(TcpState.TimeWait, "ConnectionsTcpStateTimeWait")]
     [TestCase(TcpState.Listen, "ConnectionsTcpStateListen")]
     [TestCase(TcpState.Established, "ConnectionsTcpStateEstablished")]
     [TestCase(TcpState.DeleteTcb, "ConnectionsTcpStateDeleteTcb")]

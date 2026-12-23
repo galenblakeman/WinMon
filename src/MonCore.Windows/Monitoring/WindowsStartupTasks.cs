@@ -28,7 +28,7 @@ internal static class WindowsStartupTasks
         }
     }
 
-    private static bool ReadFolder(dynamic folder, List<WindowsStartupRegistration> entries)
+    internal static bool ReadFolder(dynamic folder, List<WindowsStartupRegistration> entries)
     {
         var complete = true;
         try

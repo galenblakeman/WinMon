@@ -30,6 +30,7 @@ public partial class MainWindow
     internal Func<StartupInventoryResult>? StartupInventoryReaderForFixture { get; set; }
     internal Func<IEnumerable<string>, CancellationToken, IReadOnlyDictionary<string, ServiceStartup>>?
         ServiceStartupReaderForFixture { get; set; }
+    internal Func<int, CancellationToken, Task<BackgroundAppTrafficResult>>? BackgroundTrafficReaderForFixture { get; set; }
 
     internal Task RefreshStartupAppsForFixtureAsync() => RefreshStartupAppsAsync();
 

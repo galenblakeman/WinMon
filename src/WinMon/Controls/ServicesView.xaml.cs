@@ -268,6 +268,8 @@ public partial class ServicesView
     }
 
     // The type is current configuration, so it is not shown beside an earlier capture.
+    internal string? StartupForFixture(string service) => _startupText.GetValueOrDefault(service);
+
     private string? StartupFor(ServiceObservation service)
     {
         return _historical ? null : _startupText.GetValueOrDefault(service.Name);

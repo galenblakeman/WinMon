@@ -103,6 +103,91 @@ public sealed class CollectionTrafficRecorderTests
     }
 
     [Test]
+    public async Task RunAsync_PollsAndCheckpointsAfterFiveMinutes()
+    {
+        using var clock = new ManualClock();
+        using var stop = new CancellationTokenSource();
+        var connection = new Connection(() => Snapshot(0, Reading(10, User, "a.exe", 100, 0)),
+            () => Snapshot(2, Reading(10, User, "a.exe", 130, 0)), () => Snapshot(4, Reading(10, User, "a.exe", 150, 0)));
+        var run = (await Load(_ => Task.FromResult<INetworkTrafficConnection>(connection), clock)).RunAsync(stop.Token);
+        await clock.NextTimer();
+        clock.Advance(CollectionTrafficRecorder.PollInterval);
+        await clock.NextTimer();
+        var early = _root.EnumerateFiles("app-traffic-*").Any();
+        clock.Advance(CollectionTrafficRecorder.CheckpointInterval);
+        await clock.NextTimer();
+        var saved = await Read(User);
+        await stop.CancelAsync();
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, Is.False, "Traffic is saved only at a checkpoint.");
+            Assert.That(saved.Apps.Single().ReceivedBytes, Is.EqualTo(50));
+            Assert.That(clock.Delays, Is.All.EqualTo(CollectionTrafficRecorder.PollInterval));
+            Assert.That(connection.Subscriptions, Is.EqualTo(1));
+            Assert.That(connection.Disposed, Is.True);
+        });
+    }
+
+    [Test]
+    [NonParallelizable]
+    public async Task RunAsync_WarnsOncePerOutageAndRestartsFromABaseline()
+    {
+        using var clock = new ManualClock();
+        using var stop = new CancellationTokenSource();
+        using var warnings = new WarningListener();
+        var first = new Connection(() => Snapshot(0, Reading(10, User, "a.exe", 100, 0)),
+            () => throw new IOException("service stopped"));
+        var second = new Connection(() => Snapshot(2, Reading(10, User, "a.exe", 400, 0)),
+            () => Snapshot(4, Reading(10, User, "a.exe", 450, 0)), () => throw new TimeoutException("service hung"));
+        var attempts = 0;
+        var recorder = await Load(_ => ++attempts switch
+        {
+            1 => Task.FromResult<INetworkTrafficConnection>(first),
+            2 => throw new System.ComponentModel.Win32Exception(2),
+            3 => Task.FromResult<INetworkTrafficConnection>(second),
+            _ => throw new UnauthorizedAccessException()
+        }, clock);
+        Trace.Listeners.Add(warnings);
+        try
+        {
+            var run = recorder.RunAsync(stop.Token);
+            await clock.NextTimer();
+            clock.Advance(CollectionTrafficRecorder.PollInterval);
+            await clock.NextTimer();
+            clock.Advance(CollectionTrafficRecorder.RetryDelay);
+            await clock.NextTimer();
+            var firstOutage = warnings.Count;
+            clock.Advance(CollectionTrafficRecorder.RetryDelay);
+            await clock.NextTimer();
+            clock.Advance(CollectionTrafficRecorder.PollInterval);
+            await clock.NextTimer();
+            clock.Advance(CollectionTrafficRecorder.PollInterval);
+            await clock.NextTimer();
+            // Cancelling during the retry delay ends the loop without another attempt.
+            await stop.CancelAsync();
+            await run.WaitAsync(TimeSpan.FromSeconds(5));
+            await recorder.FlushAsync();
+
+            var hour = await Read(User);
+            Assert.Multiple(() =>
+            {
+                Assert.That(firstOutage, Is.EqualTo(1), "Repeated failures in one outage warn once.");
+                Assert.That(warnings.Count, Is.EqualTo(2), "A new outage after a recovery warns again.");
+                Assert.That(attempts, Is.EqualTo(3));
+                Assert.That(hour.Apps.Single().ReceivedBytes, Is.EqualTo(50),
+                    "Traffic during the outage is unobserved, even for the same service generation.");
+                Assert.That(first.Disposed && second.Disposed, Is.True);
+            });
+        }
+        finally
+        {
+            Trace.Listeners.Remove(warnings);
+        }
+    }
+
+    [Test]
     public void Security_LetsOnlyTheOwningAccountReadItsFile()
     {
         var user = CollectionTrafficRecorder.Security(User);
@@ -134,10 +219,11 @@ public sealed class CollectionTrafficRecorderTests
         Assert.That(BackgroundCollection.IsAppTrafficFile(expected), Is.True);
     }
 
-    private Task<CollectionTrafficRecorder> Load() =>
+    private Task<CollectionTrafficRecorder> Load(
+        Func<CancellationToken, Task<INetworkTrafficConnection>>? connect = null, TimeProvider? clock = null) =>
         CollectionTrafficRecorder.LoadAsync(_root.FullName,
-            _ => throw new InvalidOperationException("Not connected in this test."), TimeProvider.System,
-            CancellationToken.None,
+            connect ?? (_ => throw new InvalidOperationException("Not connected in this test.")),
+            clock ?? TimeProvider.System, CancellationToken.None,
             (path, _) => new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 4096,
                 FileOptions.Asynchronous));
 
@@ -154,4 +240,40 @@ public sealed class CollectionTrafficRecorderTests
 
     private static ProcessNetworkReading Reading(int processId, string? owner, string? path, long received, long sent) =>
         new(processId, 1000 + processId, received, sent, null, null) { OwnerSid = owner, ImagePath = path };
+
+    private sealed class Connection(params Func<ProcessNetworkSnapshot>[] snapshots) : INetworkTrafficConnection
+    {
+        private int _next;
+        internal int Subscriptions { get; private set; }
+        internal bool Disposed { get; private set; }
+
+        public Task SubscribeAsync(CancellationToken token)
+        {
+            Subscriptions++;
+            return Task.CompletedTask;
+        }
+
+        public Task<ProcessNetworkSnapshot> SnapshotAsync(CancellationToken token) =>
+            Task.FromResult(snapshots[_next++]());
+
+        public ValueTask DisposeAsync()
+        {
+            Disposed = true;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class WarningListener : TraceListener
+    {
+        internal int Count { get; private set; }
+
+        public override void TraceEvent(TraceEventCache? cache, string source, TraceEventType type, int id,
+            string? format, params object?[]? args)
+        {
+            if (format?.StartsWith("Background app traffic is unavailable", StringComparison.Ordinal) == true) Count++;
+        }
+
+        public override void Write(string? message) { }
+        public override void WriteLine(string? message) { }
+    }
 }

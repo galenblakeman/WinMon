@@ -392,6 +392,100 @@ public sealed class ProcessActionDispatchCharacterizationTests
         return state;
     }
 
+    private sealed class TerminationTarget(long created, bool critical, bool denied) : IProcessTerminationTarget
+    {
+        public long CreationTicks => created;
+        public bool HasExited => false;
+        public bool IsCritical => critical;
+        internal bool Ended { get; private set; }
+        public void Terminate() => Ended = denied ? throw new Win32Exception(5) : true;
+        public void Dispose()
+        {
+        }
+    }
+
+    // The PIDs are above any that Windows assigns, and every open goes to the fakes.
+    private (Action Command, Dictionary<int, TerminationTarget> Targets, Action ShowCapture) UseTree(
+        bool critical = false, bool denied = false)
+    {
+        var parent = Process with { ProcessId = int.MaxValue - 3, Name = "parent" };
+        var child = parent with
+        {
+            ProcessId = int.MaxValue - 7, CreationTicks = 2, Name = "child", ParentProcessId = parent.ProcessId
+        };
+        var targets = new Dictionary<int, TerminationTarget>
+        {
+            [parent.ProcessId] = new(1, false, false), [child.ProcessId] = new(2, critical, denied)
+        };
+        _view.Close();
+        _view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+        _view = new ProcessesView(new ProcessActionDependencies(_ => throw new AssertionException("No control operation."),
+            () => throw new AssertionException("No service operation."), _ => null, pid => targets[pid]));
+        Load(false);
+        Capabilities();
+        var sample = new MonitorSample(Time, 50, [parent, child], 0);
+        Show(null);
+        _view.ProcessActions.Update(Snapshot() with { Process = parent }, true, true, true, true);
+        var item = _view.ProcessActions.CreateMoreMenu()!.Items.OfType<MenuItem>()
+            .Single(i => Equals(i.Header, Strings.EndProcessTree + "…"));
+        Assert.That(item.IsEnabled, Is.True);
+        return (() => item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)), targets, () => Show(sample));
+
+        void Show(MonitorSample? selected) => _view.Update(new ProcessListFrame([sample], sample, sample, selected,
+            sample, sample, false, null, false, new ProcessListSettings(10, ProcessSort.Cpu, false, false, false)));
+    }
+
+    private static void TreeDialog(Window window, string text, bool accept)
+    {
+        Assert.That(window, Is.TypeOf<ProcessActionDialog>());
+        Assert.That(window.Title, Is.EqualTo(Strings.EndProcessTree));
+        Assert.That(string.Join("\n", TestTree.Logical<TextBlock>(window).Select(block => block.Text)), Does.Contain(text));
+        window.DialogResult = accept;
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    [Category("Integration")]
+    public void ProcessTreeEndsOnlyAfterItsConfirmation(bool accept)
+    {
+        var (command, targets, _) = UseTree();
+        WithDialogs(command, window => TreeDialog(window, "child (PID", accept));
+        Assert.That(targets.Values.Select(target => target.Ended), Is.All.EqualTo(accept));
+    }
+
+    [Test]
+    [Category("Integration")]
+    public void ProcessTreeWithACriticalMemberEndsNothing()
+    {
+        var (command, targets, _) = UseTree(critical: true);
+        WithDialogs(command, window => TreeDialog(window, Strings.EndProcessTreeBlocked, false));
+        Assert.That(targets.Values.Select(target => target.Ended), Is.All.False);
+    }
+
+    [Test]
+    [Category("Integration")]
+    public void ProcessTreeReportsMembersThatCouldNotBeEnded()
+    {
+        var (command, targets, _) = UseTree(denied: true);
+        WithDialogs(command, window => TreeDialog(window, "parent", true),
+            window => TreeDialog(window, "child (PID", false));
+        Assert.That(targets[int.MaxValue - 3].Ended, Is.True);
+        Assert.That(targets[int.MaxValue - 7].Ended, Is.False);
+    }
+
+    [Test]
+    [Category("Integration")]
+    public void ProcessTreeConfirmationIsIgnoredOnceTheViewShowsACapture()
+    {
+        var (command, targets, showCapture) = UseTree();
+        WithDialogs(command, window =>
+        {
+            showCapture();
+            TreeDialog(window, "child (PID", true);
+        });
+        Assert.That(targets.Values.Select(target => target.Ended), Is.All.False);
+    }
+
     private static void AcceptConfirmation(Window window)
     {
         Assert.That(window, Is.TypeOf<ProcessActionDialog>());
