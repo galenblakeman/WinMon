@@ -419,7 +419,7 @@ internal static partial class AiDataIntent
     [GeneratedRegex(@"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?" +
         @"(?:(?:show(?:\s+me)?|plot|graph|chart|report|check|get|summari[sz]e|compare|how\s+(?:did|has|was|is)|what\s+(?:was|is))\s+)?" +
         @"(?:(?:the|my|system)\s+)*(?:cpu|processor|gpu|graphics card|memory|ram|paging(?:\s+reads?)?|" +
-        @"(?:memory\s+)?commit(?:ted)?(?:\s+(?:memory|charge))?|(?:primary\s+)?disk\s+activity)" +
+        @"(?:memory\s+)?commit(?:ted)?(?:\s+(?:memory|charge))?|(?:(?:primary|second|secondary)\s+)?disk\s+activity)" +
         @"(?:\s+(?:usage|utili[sz]ation|load|history|rates?|reads per second))?" +
         @"(?=\s*(?:$|[,.?!]|\b(?:and|over|in|for|during|from|between|on|at|today|yesterday|last|past|previous|changed?|vary|trend|perform)\b))", IgnoreCase)]
     private static partial Regex HistoryResourceTopic();
