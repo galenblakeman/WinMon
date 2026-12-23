@@ -260,7 +260,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             guidance, round.Exchanges[0].Call.ClaudeTurn?.Content);
     }
 
-    private static string Arguments(AiSkillRequest request)
+    internal static string Arguments(AiSkillRequest request)
     {
         var input = JsonSerializer.SerializeToNode(Input(request))!.AsObject();
         if (request.Start is not null)

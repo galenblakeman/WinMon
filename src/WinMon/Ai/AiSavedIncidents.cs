@@ -349,30 +349,34 @@ internal static partial class AiSavedIncidents
                   $"{Strings.FlightRecorderDuring} {Period(summary.During)} · {Strings.FlightRecorderAfter} {Period(summary.After)}");
     }
 
-    private static bool MatchesResource(string resource, CaptureMetric metric) => resource switch
+    /// <summary>The trigger metrics each resource name in a question covers.</summary>
+    private static readonly Dictionary<string, CaptureMetric[]> ResourceMetrics = new()
     {
-        "" => true,
-        "cpu" => metric is CaptureMetric.Cpu or CaptureMetric.Process or CaptureMetric.ApplicationCpu or CaptureMetric.ServiceCpu,
-        "cpu temperature" => metric == CaptureMetric.CpuTemperature,
-        "gpu" => metric == CaptureMetric.Gpu,
-        "gpu temperature" => metric == CaptureMetric.GpuTemperature,
-        "memory" => metric is CaptureMetric.Memory or CaptureMetric.ApplicationMemory or CaptureMetric.ServiceMemory or
-            CaptureMetric.CommitUtilizationPercent or CaptureMetric.PagingReadsPerSecond,
-        "memory commit" => metric == CaptureMetric.CommitUtilizationPercent,
-        "paging" or "paging reads" => metric == CaptureMetric.PagingReadsPerSecond,
-        "network" => metric is CaptureMetric.Network or CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork or
-            CaptureMetric.NetworkProbeLatency or CaptureMetric.NetworkProbeTimeout,
-        "disk" => metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk || CaptureRules.IsDiskLatency(metric),
-        "disk latency" => CaptureRules.IsDiskLatency(metric),
-        "disk activity" => metric is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk,
-        "primary disk" => metric is CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency,
-        "secondary disk" => metric is CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency,
-        "primary disk latency" => metric == CaptureMetric.PrimaryDiskLatency,
-        "secondary disk latency" => metric == CaptureMetric.SecondaryDiskLatency,
-        "primary disk activity" => metric == CaptureMetric.PrimaryDisk,
-        "secondary disk activity" => metric == CaptureMetric.SecondaryDisk,
-        _ => false
+        ["cpu"] = [CaptureMetric.Cpu, CaptureMetric.Process, CaptureMetric.ApplicationCpu, CaptureMetric.ServiceCpu],
+        ["cpu temperature"] = [CaptureMetric.CpuTemperature],
+        ["gpu"] = [CaptureMetric.Gpu],
+        ["gpu temperature"] = [CaptureMetric.GpuTemperature],
+        ["memory"] = [CaptureMetric.Memory, CaptureMetric.ApplicationMemory, CaptureMetric.ServiceMemory,
+            CaptureMetric.CommitUtilizationPercent, CaptureMetric.PagingReadsPerSecond],
+        ["memory commit"] = [CaptureMetric.CommitUtilizationPercent],
+        ["paging"] = [CaptureMetric.PagingReadsPerSecond],
+        ["paging reads"] = [CaptureMetric.PagingReadsPerSecond],
+        ["network"] = [CaptureMetric.Network, CaptureMetric.ApplicationNetwork, CaptureMetric.ServiceNetwork,
+            CaptureMetric.NetworkProbeLatency, CaptureMetric.NetworkProbeTimeout],
+        ["disk"] = [CaptureMetric.PrimaryDisk, CaptureMetric.SecondaryDisk, CaptureMetric.PrimaryDiskLatency,
+            CaptureMetric.SecondaryDiskLatency],
+        ["disk latency"] = [CaptureMetric.PrimaryDiskLatency, CaptureMetric.SecondaryDiskLatency],
+        ["disk activity"] = [CaptureMetric.PrimaryDisk, CaptureMetric.SecondaryDisk],
+        ["primary disk"] = [CaptureMetric.PrimaryDisk, CaptureMetric.PrimaryDiskLatency],
+        ["secondary disk"] = [CaptureMetric.SecondaryDisk, CaptureMetric.SecondaryDiskLatency],
+        ["primary disk latency"] = [CaptureMetric.PrimaryDiskLatency],
+        ["secondary disk latency"] = [CaptureMetric.SecondaryDiskLatency],
+        ["primary disk activity"] = [CaptureMetric.PrimaryDisk],
+        ["secondary disk activity"] = [CaptureMetric.SecondaryDisk]
     };
+
+    internal static bool MatchesResource(string resource, CaptureMetric metric) =>
+        resource.Length == 0 || ResourceMetrics.TryGetValue(resource, out var metrics) && metrics.Contains(metric);
 
     private sealed record Match(FlightRecorderWindow.SavedIncidentRow File, string Id, DateTimeOffset At, string Trigger,
         CaptureMetric TriggerMetric, CaptureMetric Metric, IncidentTimeline.ResourceSummary? Summary);

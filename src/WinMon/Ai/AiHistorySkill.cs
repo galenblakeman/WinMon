@@ -138,60 +138,9 @@ internal static class AiHistorySkill
                 readBackgroundSamples, readBackgroundTrends, includeEnd, addChart, addLead).ConfigureAwait(false);
         }
 
-        var metric = peakMetric switch
-        {
-            AiSkillMetric.Memory => new Metric(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
-            AiSkillMetric.Gpu => new Metric(Strings.AiReadingsGpuEngine, CaptureMetric.Gpu, ResourceTrendMetric.Gpu),
-            AiSkillMetric.Io => new Metric(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
-            AiSkillMetric.SecondaryIo => new Metric(Strings.FlightRecorderTrendSecondaryDisk, CaptureMetric.SecondaryDisk,
-                ResourceTrendMetric.SecondaryDiskActive),
-            AiSkillMetric.DiskLatency => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailAverageResponse}",
-                CaptureMetric.PrimaryDiskLatency, ResourceTrendMetric.PrimaryDiskLatency, "ms"),
-            AiSkillMetric.SecondaryDiskLatency => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailAverageResponse}",
-                CaptureMetric.SecondaryDiskLatency, ResourceTrendMetric.SecondaryDiskLatency, "ms"),
-            AiSkillMetric.Paging => new Metric(Strings.DetailPagingReads, CaptureMetric.PagingReadsPerSecond,
-                ResourceTrendMetric.PagingReadsPerSecond, Strings.CaptureReadsPerSecond),
-            AiSkillMetric.Commit => new Metric(Strings.DetailCommittedLimit, CaptureMetric.CommitUtilizationPercent,
-                ResourceTrendMetric.CommitUtilizationPercent),
-            AiSkillMetric.PrimaryDiskTemperature => new Metric(
-                CaptureReportText.MetricName(CaptureMetric.PrimaryDiskTemperature, new()), CaptureMetric.PrimaryDiskTemperature,
-                ResourceTrendMetric.PrimaryDiskTemperature, "°C"),
-            AiSkillMetric.SecondaryDiskTemperature => new Metric(
-                CaptureReportText.MetricName(CaptureMetric.SecondaryDiskTemperature, new()), CaptureMetric.SecondaryDiskTemperature,
-                ResourceTrendMetric.SecondaryDiskTemperature, "°C"),
-            AiSkillMetric.CpuPerformanceLimited => new Metric(
-                CaptureReportText.MetricName(CaptureMetric.CpuPerformanceLimited, new()), CaptureMetric.CpuPerformanceLimited,
-                ResourceTrendMetric.CpuPerformanceLimited),
-            AiSkillMetric.GpuThermalLimited => new Metric(
-                CaptureReportText.MetricName(CaptureMetric.GpuThermalLimited, new()), CaptureMetric.GpuThermalLimited,
-                ResourceTrendMetric.GpuThermalLimited),
-            AiSkillMetric.NetworkReceive => new Metric(Strings.FlightRecorderTrendReceive, CaptureMetric.Network,
-                ResourceTrendMetric.Receive, ByteRate),
-            AiSkillMetric.NetworkSend => new Metric(Strings.FlightRecorderTrendSend, CaptureMetric.Network,
-                ResourceTrendMetric.Send, ByteRate),
-            AiSkillMetric.DiskRead => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailRead}", CaptureMetric.PrimaryDisk,
-                ResourceTrendMetric.PrimaryDiskRead, ByteRate),
-            AiSkillMetric.DiskWrite => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailWrite}", CaptureMetric.PrimaryDisk,
-                ResourceTrendMetric.PrimaryDiskWrite, ByteRate),
-            AiSkillMetric.SecondaryDiskRead => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailRead}", CaptureMetric.SecondaryDisk,
-                ResourceTrendMetric.SecondaryDiskRead, ByteRate),
-            AiSkillMetric.SecondaryDiskWrite => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailWrite}", CaptureMetric.SecondaryDisk,
-                ResourceTrendMetric.SecondaryDiskWrite, ByteRate),
-            _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
-        };
+        var metric = PeakMetric(peakMetric);
         var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
-        AiChartMetric? chartMetric = metric.Unit == ByteRate ? null : metric.Recent switch
-        {
-            CaptureMetric.Cpu => AiChartMetric.CpuHistory,
-            CaptureMetric.PrimaryDiskLatency => AiChartMetric.PrimaryDiskLatency,
-            CaptureMetric.SecondaryDiskLatency => AiChartMetric.SecondaryDiskLatency,
-            CaptureMetric.PagingReadsPerSecond => AiChartMetric.PagingReads,
-            CaptureMetric.CommitUtilizationPercent => AiChartMetric.CommitUtilization,
-            CaptureMetric.Gpu => AiChartMetric.GpuUtilization,
-            CaptureMetric.PrimaryDisk => AiChartMetric.PrimaryDiskActivity,
-            CaptureMetric.SecondaryDisk => AiChartMetric.SecondaryDiskActivity,
-            _ => null
-        };
+        var chartMetric = ChartMetric(metric);
         var chartRequested = addChart is not null && chartMetric is not null;
         var isDiskLatency = CaptureRules.IsDiskLatency(metric.Recent);
         var deviceChart = isDiskLatency || metric.Recent is CaptureMetric.Gpu or CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk;
@@ -308,6 +257,61 @@ internal static class AiHistorySkill
         bool ValidValue(double value) => double.IsFinite(value) &&
             value >= 0 && (metric.Unit.Length > 0 || metric.Recent == CaptureMetric.CommitUtilizationPercent || value <= 100);
     }
+
+    private static Metric PeakMetric(AiSkillMetric peakMetric) => peakMetric switch
+    {
+        AiSkillMetric.Memory => new Metric(Strings.Memory, CaptureMetric.Memory, ResourceTrendMetric.MemoryPercent),
+        AiSkillMetric.Gpu => new Metric(Strings.AiReadingsGpuEngine, CaptureMetric.Gpu, ResourceTrendMetric.Gpu),
+        AiSkillMetric.Io => new Metric(Strings.Disk, CaptureMetric.PrimaryDisk, ResourceTrendMetric.PrimaryDiskActive),
+        AiSkillMetric.SecondaryIo => new Metric(Strings.FlightRecorderTrendSecondaryDisk, CaptureMetric.SecondaryDisk,
+            ResourceTrendMetric.SecondaryDiskActive),
+        AiSkillMetric.DiskLatency => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailAverageResponse}",
+            CaptureMetric.PrimaryDiskLatency, ResourceTrendMetric.PrimaryDiskLatency, "ms"),
+        AiSkillMetric.SecondaryDiskLatency => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailAverageResponse}",
+            CaptureMetric.SecondaryDiskLatency, ResourceTrendMetric.SecondaryDiskLatency, "ms"),
+        AiSkillMetric.Paging => new Metric(Strings.DetailPagingReads, CaptureMetric.PagingReadsPerSecond,
+            ResourceTrendMetric.PagingReadsPerSecond, Strings.CaptureReadsPerSecond),
+        AiSkillMetric.Commit => new Metric(Strings.DetailCommittedLimit, CaptureMetric.CommitUtilizationPercent,
+            ResourceTrendMetric.CommitUtilizationPercent),
+        AiSkillMetric.PrimaryDiskTemperature => new Metric(
+            CaptureReportText.MetricName(CaptureMetric.PrimaryDiskTemperature, new()), CaptureMetric.PrimaryDiskTemperature,
+            ResourceTrendMetric.PrimaryDiskTemperature, "°C"),
+        AiSkillMetric.SecondaryDiskTemperature => new Metric(
+            CaptureReportText.MetricName(CaptureMetric.SecondaryDiskTemperature, new()), CaptureMetric.SecondaryDiskTemperature,
+            ResourceTrendMetric.SecondaryDiskTemperature, "°C"),
+        AiSkillMetric.CpuPerformanceLimited => new Metric(
+            CaptureReportText.MetricName(CaptureMetric.CpuPerformanceLimited, new()), CaptureMetric.CpuPerformanceLimited,
+            ResourceTrendMetric.CpuPerformanceLimited),
+        AiSkillMetric.GpuThermalLimited => new Metric(
+            CaptureReportText.MetricName(CaptureMetric.GpuThermalLimited, new()), CaptureMetric.GpuThermalLimited,
+            ResourceTrendMetric.GpuThermalLimited),
+        AiSkillMetric.NetworkReceive => new Metric(Strings.FlightRecorderTrendReceive, CaptureMetric.Network,
+            ResourceTrendMetric.Receive, ByteRate),
+        AiSkillMetric.NetworkSend => new Metric(Strings.FlightRecorderTrendSend, CaptureMetric.Network,
+            ResourceTrendMetric.Send, ByteRate),
+        AiSkillMetric.DiskRead => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailRead}", CaptureMetric.PrimaryDisk,
+            ResourceTrendMetric.PrimaryDiskRead, ByteRate),
+        AiSkillMetric.DiskWrite => new Metric($"{Strings.FlightRecorderTrendPrimaryDisk} · {Strings.DetailWrite}", CaptureMetric.PrimaryDisk,
+            ResourceTrendMetric.PrimaryDiskWrite, ByteRate),
+        AiSkillMetric.SecondaryDiskRead => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailRead}", CaptureMetric.SecondaryDisk,
+            ResourceTrendMetric.SecondaryDiskRead, ByteRate),
+        AiSkillMetric.SecondaryDiskWrite => new Metric($"{Strings.FlightRecorderTrendSecondaryDisk} · {Strings.DetailWrite}", CaptureMetric.SecondaryDisk,
+            ResourceTrendMetric.SecondaryDiskWrite, ByteRate),
+        _ => new Metric(Strings.CPU, CaptureMetric.Cpu, ResourceTrendMetric.Cpu)
+    };
+
+    private static AiChartMetric? ChartMetric(Metric metric) => metric.Unit == ByteRate ? null : metric.Recent switch
+    {
+        CaptureMetric.Cpu => AiChartMetric.CpuHistory,
+        CaptureMetric.PrimaryDiskLatency => AiChartMetric.PrimaryDiskLatency,
+        CaptureMetric.SecondaryDiskLatency => AiChartMetric.SecondaryDiskLatency,
+        CaptureMetric.PagingReadsPerSecond => AiChartMetric.PagingReads,
+        CaptureMetric.CommitUtilizationPercent => AiChartMetric.CommitUtilization,
+        CaptureMetric.Gpu => AiChartMetric.GpuUtilization,
+        CaptureMetric.PrimaryDisk => AiChartMetric.PrimaryDiskActivity,
+        CaptureMetric.SecondaryDisk => AiChartMetric.SecondaryDiskActivity,
+        _ => null
+    };
 
     private static ResourceSample CoverageResources(ResourceSample resources, CaptureMetric metric) => metric switch
     {
