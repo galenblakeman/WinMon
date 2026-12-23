@@ -220,23 +220,28 @@ public sealed class AiNetworkTrafficTests
             Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, (AiSkillMetric)expected)));
     }
 
-    [TestCase("network_rate", (int)AiSkillMetric.NetworkRate)]
-    [TestCase("network_total", (int)AiSkillMetric.NetworkTotal)]
-    public void LiveScopeNetworkMetricsUseTheOfferedNetworkSkill(string metric, int expected)
+    [TestCase("network_rate", null, (int)AiSkillMetric.NetworkRate)]
+    [TestCase("network_total", null, (int)AiSkillMetric.NetworkTotal)]
+    [TestCase("network_rate", "chrome", (int)AiSkillMetric.NetworkRate)]
+    public void LiveScopeNetworkMetricsUseTheOfferedNetworkSkill(string metric, string? application, int expected)
     {
+        var input = new Dictionary<string, string>
+            { ["scope"] = "live_performance", ["metric"] = metric };
+        if (application is not null) input["application"] = application;
         using var block = JsonDocument.Parse(JsonSerializer.Serialize(new
         {
             content_block = new
             {
                 type = "tool_use", id = "network_alias", name = "read_winmon_data",
-                input = new { scope = "live_performance", metric }
+                input
             }
         }));
         var tool = new AiDataTool(AiDataSources.LivePerformance | AiDataSources.NetworkTraffic);
         tool.ObserveClaude(block.RootElement, "content_block_start");
 
         Assert.That(tool.Complete().Single().Request,
-            Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, (AiSkillMetric)expected)));
+            Is.EqualTo(new AiSkillRequest(AiDataSources.NetworkTraffic, (AiSkillMetric)expected,
+                Application: application)));
     }
 
     private static ConnectionCapture Fixture()

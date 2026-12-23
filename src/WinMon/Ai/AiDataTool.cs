@@ -598,13 +598,13 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (root.TryGetProperty("window_minutes", out _) || root.TryGetProperty("history_interval", out _) ||
             root.TryGetProperty("pid", out _))
             throw new AiException(AiFailure.Response);
-        var application = ReadApplication(root, sources);
         if (IsSummaryScope(sources))
         {
+            var application = ReadApplication(root, sources);
             if (propertyCount != (application is null ? 1 : 2)) throw new AiException(AiFailure.Response);
             return new AiSkillRequest(sources, Application: application);
         }
-        return ReadRankedRequest(root, sources, application);
+        return ReadRankedRequest(root, sources);
     }
 
     private static bool IsSummaryScope(AiDataSources sources) => sources is
@@ -625,7 +625,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         return application;
     }
 
-    private AiSkillRequest ReadRankedRequest(JsonElement root, AiDataSources sources, string? application)
+    private AiSkillRequest ReadRankedRequest(JsonElement root, AiDataSources sources)
     {
         if (root.TryGetProperty("local_time", out _)) throw new AiException(AiFailure.Response);
         var metric = (AiSkillMetric)ReadOption(root, "metric", Metrics);
@@ -645,6 +645,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (sources == AiDataSources.LivePerformance && metric is AiSkillMetric.NetworkRate or AiSkillMetric.NetworkTotal &&
             available.HasFlag(AiDataSources.NetworkTraffic))
             sources = AiDataSources.NetworkTraffic;
+        var application = ReadApplication(root, sources);
         var network = sources == AiDataSources.NetworkTraffic;
         if (network && !root.TryGetProperty("metric", out _)) metric = AiSkillMetric.NetworkRate;
         if (metric > AiSkillMetric.NetworkTotal &&

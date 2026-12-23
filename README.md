@@ -18,7 +18,7 @@ Your PC froze for a few seconds, then recovered. Open **History**, click the spi
 ![WinMon History comparing process activity around a CPU spike](docs/example/example_history.png)
 
 ### Let WinMon watch for you
-Set a rule such as “CPU above 90% for 30 seconds” and WinMon records the next slowdown on its own. It can also record the moment an app stops responding, or just alert you. With optional background collection, it keeps a seven-day record of resources, temperatures and fans even while it’s closed, plus hourly network traffic per app that only you and administrators can see, listed in Connections. You can spot problems that only happen overnight or at startup. [Record the next spike](docs/example/README.md#record-the-next-spike) · [Review activity while WinMon was closed](docs/example/README.md#review-activity-while-winmon-was-closed)
+Set a rule such as “CPU above 90% for 30 seconds” and WinMon records the next slowdown on its own. It can also record the moment an app stops responding, or just alert you. With optional background collection, it keeps a seven-day record of resources, temperatures and fans even while it’s closed, plus hourly network traffic per app that only you and administrators can see, listed in Connections. The machine-wide collector records the Windows volume and the first other fixed drive, which can differ from the two drives selected in the desktop app. You can spot problems that only happen overnight or at startup. [Record the next spike](docs/example/README.md#record-the-next-spike) · [Review activity while WinMon was closed](docs/example/README.md#review-activity-while-winmon-was-closed)
 
 ### Just ask
 Type a question and get an answer based on your PC’s own readings:
@@ -79,7 +79,7 @@ Stress-test your CPU and GPU, and benchmark memory, disk and internet speed from
 ## For power users and developers
 
 - **WinMon CLI:** a live terminal dashboard, JSON reports and unattended incident capture with automatic rotation. **Ctrl+C** cancels the dashboard and discards queued keys. Capture can keep running while an open bundle delays cleanup, and a failed collector ends capture with an error. [CLI guide](docs/CLI.md)
-- **WinMon MCP:** ask Codex or Claude Code “Why is my PC slow?” and let it dig through your saved history. Sensitive reads and incident recording require approval in a local Windows dialog for each call. [MCP setup](docs/MCP.md)
+- **WinMon MCP:** ask Codex or Claude Code “Why is my PC slow?” and let it dig through your saved history. Live MCP sampling follows the installed desktop app's selected drives when the server starts; restart the client session after changing them. Sensitive reads and incident recording require approval in a local Windows dialog for each call. [MCP setup](docs/MCP.md)
 
 ![WinMon CLI showing live resource panels and a ranked Processes table](docs/example/example_cli_processes.png)
 
