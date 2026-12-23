@@ -51,7 +51,20 @@ var diagnosticTools = new DiagnosticTools(samplingOwner.Runtime, approveSensitiv
 builder.Services.AddSingleton(samplingOwner);
 builder.Services.AddSingleton(diagnosticTools);
 builder.Services.AddHostedService(services => services.GetRequiredService<SamplingOwner>());
-builder.Services.AddMcpServer().WithStdioServerTransport().WithTools(diagnosticTools);
+using var idleMemory = new IdleMemory();
+builder.Services.AddMcpServer().WithStdioServerTransport().WithTools(diagnosticTools)
+    .WithRequestFilters(filters => filters.AddCallToolFilter(next => async (context, cancellationToken) =>
+    {
+        idleMemory.Begin();
+        try
+        {
+            return await next(context, cancellationToken);
+        }
+        finally
+        {
+            idleMemory.End();
+        }
+    }));
 await builder.Build().RunAsync();
 
 static InstallerRegistrationExitCode RunInstallerRegistration(string[] args)

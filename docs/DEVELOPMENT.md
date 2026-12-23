@@ -1,5 +1,14 @@
 # WinMon developer guide
 
+The MCP stdio host waits for 30 seconds without active tool calls before
+requesting a single aggressive, blocking GC. It requires at least 64 MiB of
+process-wide managed allocations since startup or the previous idle check
+and at least 64 MiB committed at the last GC. A new tool call resets the
+idle interval. This releases unused heap pages after archive queries while
+avoiding repeated collections during idle time. A request arriving as the
+collection starts can experience a short pause. The CLI and collection
+service do not use this policy.
+
 MonCore bounds its pending queue to 120 frames and records an aligned gap before the surviving frames after overflow. Process CPU rankings weight readings by sample duration, and automatic capture rules use valid readings from partial frames even when CPU is unavailable. Usage routes future Windows activity by executable path once resolved and saves the newest complete calendar days that fit its 32 MiB file limit. Historical trend queries filter their results without pruning the live archive. Source-owned `CapturedFrame.ObservedNetwork` passes already-accounted traffic through without applying Windows network baselines or replacing owner metadata. `MonCore.Headless` now owns bounded CLI report/watch/capture and MCP observation loops as well as typed process, connection, Usage and history queries. `MonCore.Terminal` owns common command actions, table and chart primitives, navigation and the live terminal loop. `MonCore.Mcp` owns common response types, sanitization, freshness gating and the complete response budget. Windows hosts still supply product commands, native providers, localized text and platform tool declarations. See the [MonCore audit fixes](design/MONCORE-AUDIT-FIXES.md) and [shared CLI/MCP extraction](design/SHARED-CLI-MCP.md).
 
 MCP `sample_performance` uses `UsageLedger.IsValid` before interpreting an absent process lifetime as no longer observed. An empty inventory from failed Windows CPU collection does not end the requested recording; gaps remain excluded, while valid independent process inventories can still establish absence. `ProcessImagePathProvider` retains successful paths for the observed lifetime and retries empty direct/fallback results after 30 monotonic seconds. PID-only fallback results still wait for a later matching lifetime snapshot. An instance-local `TimeProvider` controls retry boundaries in tests; disappeared lifetimes drop their cache and retry state. See [sampling recovery corrections](design/SAMPLING-RECOVERY-CORRECTIONS.md).
