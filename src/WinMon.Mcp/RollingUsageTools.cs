@@ -17,8 +17,7 @@ internal sealed partial class DiagnosticTools
         int limit = 20, string? filePath = null, CancellationToken cancellationToken = default)
     {
         var metric = Array.IndexOf(new[] { "cpu-time", "io", "gpu-time" }, sort);
-        if (hours is not (12 or 24) || metric < 0 || filter is null || filter.Length > 256 || limit is < 1 or > 200 ||
-            filePath is not null && !IsLocalDiagnosticPath(filePath)) return Invalid();
+        if (metric < 0 || InvalidRequest(hours, filter, limit, filePath)) return Invalid();
         using var slotLease = await TryEnterAsync(_rollingUsageSlot, cancellationToken);
         if (slotLease is null) return Busy();
         try
@@ -27,17 +26,26 @@ internal sealed partial class DiagnosticTools
             var archive = await RollingUsageArchive.LoadAsync(filePath ?? Path.Combine(DesktopDataFolder,
                 "usage-rolling.json.gz"), cancellationToken);
             var period = archive.Query(end, hours * 60);
+            if (period is null)
+                return Historical("notObserved",
+                    new RollingUsageResult(end.AddHours(-hours), end, null, null, 0, false, []));
             var (apps, truncated) = HeadlessQueries.GetUsage(
-                period?.Apps.Where(app => app.Key != UsageLedger.OtherAppsKey) ?? [], metric, filter, limit);
+                period.Apps.Where(app => app.Key != UsageLedger.OtherAppsKey), metric, filter, limit);
             var rows = apps.Select(app => new RollingUsageEntry(
                 Responses.Text(app.Name), Responses.Text(app.AppName), app.CpuTicks, app.IoBytes, app.GpuSeconds)).ToArray();
-            return Historical(period is null ? "notObserved" : period.Complete ? "ok" : "partial",
-                new RollingUsageResult(end.AddHours(-hours), end, period?.Since, period?.Latest,
-                    period?.ObservedSeconds ?? 0, period?.Complete ?? false, rows), rows.Length, truncated);
+            return Historical(period.Complete ? "ok" : "partial",
+                new RollingUsageResult(end.AddHours(-hours), end, period.Since, period.Latest,
+                    period.ObservedSeconds, period.Complete, rows), rows.Length, truncated);
         }
         catch (Exception ex) when (IsArchiveFailure(ex))
         {
             return Historical("unavailable");
+        }
+
+        static bool InvalidRequest(int hours, string? filter, int limit, string? filePath)
+        {
+            return hours is not (12 or 24) || filter is null || filter.Length > 256 || limit is < 1 or > 200 ||
+                   filePath is not null && !IsLocalDiagnosticPath(filePath);
         }
     }
 }

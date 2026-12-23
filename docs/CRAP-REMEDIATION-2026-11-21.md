@@ -13,6 +13,33 @@ Completed persistence validation (six original compiled methods), `ProcessNetwor
 
 The latest coverage additionally selects five explicit read-only installed-service/tree/inventory/pipe-identity cases; their contribution is separated from ordinary verification in the native pipe identity/PID batch below.
 
+## MCP rescore and remediation (December 23, 2026)
+
+Fresh coverage of `WinMon.Mcp` and `MonCore.Mcp` only, from the unit and integration halves of `WinMon.Mcp.Tests` merged by line. Collected with the test SDK's own Code Coverage collector, whose Cobertura report supplies complexity. These figures do not update the mixed inventory counts above.
+
+| | Before | After |
+|---|---:|---:|
+| Methods scored | 650 | 660 |
+| Above 30 | 9 | 1 |
+| Above 50 | 3 | 0 |
+| `WinMon.Mcp` line coverage | 93.4% | 94.7% |
+
+| Method | Before | After | Change |
+|---|---:|---:|---|
+| `MergeTrendBuckets` | 240.43 | 8 | Tests; filling one shared minute is now `FillMissingReadings` (24) |
+| `GetDetailedHistory` | 84.29 | 28.29 | Tests; background fallback is now `ReadCheckpointWithFallbackAsync` |
+| `TrimDiagnosticData` | 53.85 | 38 | Tests only, now fully covered |
+| `GetRollingUsage` | 46.36 | 16 | Validation predicate; a missing period returns early |
+| `ValidIncidentRequest` | 44 | 28 | Shared `TryParseMetricName`; target rule is now `ValidTarget` |
+| Watch `DisposeAsync` | 42 | 6 | Tests only |
+| `RecordIncident` | 38.11 | 24.88 | Destination checks and the save decision moved to helpers |
+| `GetProcessNetworkTraffic` | 38 | 26 | Warm-up response is now `TrafficResponse` |
+| `GetBackgroundAppTraffic` | 36.97 | 12.17 | Validation and status predicates |
+
+`TrimDiagnosticData` stays above 30 because its complexity is one arm per result type. It is retained as cohesive dispatch, like the literal maps, and meets the revised maximum of 50.
+
+`ArchiveQueryCharacterizationTests` pins the archive, fallback, trimming and disposal behavior. Its tests of existing behavior ran against the unchanged production code before the refactoring. See the [performance comparison](PERFORMANCE-HISTORY.md#mcp-crap-remediation-december-23-2026).
+
 ## Gauge centering defect fixed (November 25, 2026)
 
 The separately authorized appearance fix changes the six full-size readouts and compact readout construction from 10/8 to 9/9 horizontal margins. Total inset and available content width remain 18 DIPs. The original one-DIP offset is removed without changing gauge geometry, sampling, saved settings or the smoke diagnostic tolerance.

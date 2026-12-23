@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using MonCore.Monitoring;
@@ -52,27 +53,14 @@ internal sealed partial class DiagnosticTools
         if (slotLease is null) return Busy();
         try
         {
-            var path = filePath ?? Path.Combine(DesktopDataFolder, RestartHistory.NormalFileName);
-            var (archive, error) = await ReadCheckpointAsync(path, start, end, offset, limit, false, cancellationToken);
-            var source = filePath is null ? "desktopCheckpoint" : "explicitCheckpoint";
-            if (filePath is null && application is null && pid is null &&
-                (archive is null || !archive.Samples.Any(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end)))
-            {
-                var (machine, machineError) = await ReadCheckpointAsync(Path.Combine(backgroundDataDirectory ?? BackgroundCollection.DataDirectory,
-                    "recent-history.bin"), start, end, offset, limit, true, cancellationToken);
-                if (error == "checkpointMissing" && machineError is not null) error = machineError;
-                if (machine is not null && machine.Samples.Any(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end))
-                {
-                    archive = machine with { Samples = machine.Samples.Select(sample =>
-                        sample with { ResourceOnly = true, Processes = [], CompactedProcesses = 0 }).ToArray() };
-                    source = "backgroundCollection";
-                }
-            }
+            var filtered = application is not null || pid.HasValue;
+            var (archive, source, error) = filePath is not null || filtered
+                ? await ReadPrimaryCheckpointAsync(filePath, start, end, offset, limit, cancellationToken)
+                : await ReadCheckpointWithFallbackAsync(start, end, offset, limit, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (archive is null) return Historical("unavailable", error: error);
             var samples = archive.Samples;
             var query = DetailedHistoryQuery.Read(samples, start, end, offset, limit);
-            var filtered = application is not null || pid.HasValue;
             var expected = pid.HasValue ? ExpectedIdentity(pid.Value, expectedStartToken, expectedDomain) : null;
             var page = query.Observations.Select((sample, index) =>
             {
@@ -97,6 +85,35 @@ internal sealed partial class DiagnosticTools
             return Historical("unavailable", error: "checkpointReadFailed");
         }
     }
+
+    private async Task<(RestartContents? Archive, string Source, string? Error)> ReadPrimaryCheckpointAsync(
+        string? filePath, DateTimeOffset start, DateTimeOffset end, int offset, int limit, CancellationToken token)
+    {
+        var (archive, error) = await ReadCheckpointAsync(
+            filePath ?? Path.Combine(DesktopDataFolder, RestartHistory.NormalFileName), start, end, offset, limit, false, token);
+        return (archive, filePath is null ? "desktopCheckpoint" : "explicitCheckpoint", error);
+    }
+
+    // Background collection records no processes, so only unfiltered requests can use it.
+    private async Task<(RestartContents? Archive, string Source, string? Error)> ReadCheckpointWithFallbackAsync(
+        DateTimeOffset start, DateTimeOffset end, int offset, int limit, CancellationToken token)
+    {
+        var primary = await ReadPrimaryCheckpointAsync(null, start, end, offset, limit, token);
+        if (HasObservation(primary.Archive, start, end)) return primary;
+        var (machine, machineError) = await ReadCheckpointAsync(Path.Combine(backgroundDataDirectory ?? BackgroundCollection.DataDirectory,
+            "recent-history.bin"), start, end, offset, limit, true, token);
+        if (HasObservation(machine, start, end))
+            return (machine with { Samples = machine.Samples.Select(sample =>
+                sample with { ResourceOnly = true, Processes = [], CompactedProcesses = 0 }).ToArray() },
+                "backgroundCollection", null);
+        return primary.Error == "checkpointMissing" && machineError is not null
+            ? primary with { Error = machineError }
+            : primary;
+    }
+
+    private static bool HasObservation([NotNullWhen(true)] RestartContents? archive, DateTimeOffset start, DateTimeOffset end) =>
+        archive is not null &&
+        archive.Samples.Any(sample => !sample.IsGap && sample.Timestamp >= start && sample.Timestamp < end);
 
     private static async Task<(RestartContents? Archive, string? Error)> ReadCheckpointAsync(
         string path, DateTimeOffset start, DateTimeOffset end, int offset, int limit, bool resourceOnly, CancellationToken token)
@@ -124,13 +141,19 @@ internal sealed partial class DiagnosticTools
     private static bool ValidDetailedHistoryRequest(DateTimeOffset start, DateTimeOffset end, string metric,
         int offset, int limit, int top, string? filePath, out CaptureMetric selected)
     {
-        selected = default;
-        return metric is not null && Enum.GetNames<CaptureMetric>().Contains(metric, StringComparer.OrdinalIgnoreCase) &&
-               Enum.TryParse(metric, true, out selected) && HistoricalResourceMetrics.Contains(selected) &&
+        return TryParseMetricName(metric, out selected) && HistoricalResourceMetrics.Contains(selected) &&
                end > start && end - start <= TimeSpan.FromHours(1) && offset is >= 0 and <= 3600 &&
                limit is >= 1 and <= 30 && top is >= 1 and <= 5 &&
                (filePath is null || (IsLocalDiagnosticPath(filePath) &&
                                      Path.GetExtension(filePath).Equals(".bin", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    // Enum.TryParse alone also accepts numbers and comma-separated lists.
+    private static bool TryParseMetricName(string? metric, out CaptureMetric selected)
+    {
+        selected = default;
+        return metric is not null && Enum.GetNames<CaptureMetric>().Contains(metric, StringComparer.OrdinalIgnoreCase) &&
+               Enum.TryParse(metric, true, out selected);
     }
 }
 

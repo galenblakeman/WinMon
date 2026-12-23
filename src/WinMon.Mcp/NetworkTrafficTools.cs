@@ -63,7 +63,7 @@ internal sealed partial class DiagnosticTools
         int limit = 20,
         CancellationToken cancellationToken = default)
     {
-        if (hours is < 1 or > 168 || sort is not ("received" or "sent") || limit is < 1 or > 200) return Invalid();
+        if (InvalidRequest(hours, sort, limit)) return Invalid();
         using var slotLease = await TryEnterAsync(_trendSlot, cancellationToken);
         if (slotLease is null) return Busy();
         try
@@ -81,10 +81,7 @@ internal sealed partial class DiagnosticTools
                     return new BackgroundTrafficApp(Responses.Text(name), name.Length > 512, other, app.ReceivedBytes,
                         app.SentBytes);
                 }).ToArray();
-            var status = read.FilesRead == 0
-                ? read.FilesDamaged > 0 || issue is not null ? "unavailable" : "notObserved"
-                : read.Period.ObservedSeconds > 0 ? "ok" : "notObserved";
-            return Historical(status, new BackgroundTrafficResult(read.SinceUtc, read.UntilUtc,
+            return Historical(Status(read, issue), new BackgroundTrafficResult(read.SinceUtc, read.UntilUtc,
                     read.Period.FirstHourUtc, read.Period.LastHourUtc, read.Period.ObservedSeconds, read.Period.Hours,
                     read.Period.IncompleteHours, read.OwnRecorded, read.FilesRead, read.FilesUnreadable,
                     read.FilesDamaged, "All adapters; background collection; hourly UTC totals",
@@ -94,6 +91,17 @@ internal sealed partial class DiagnosticTools
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return Historical("unavailable");
+        }
+
+        static bool InvalidRequest(int hours, string sort, int limit)
+        {
+            return hours is < 1 or > 168 || sort is not ("received" or "sent") || limit is < 1 or > 200;
+        }
+
+        static string Status(BackgroundAppTrafficResult read, string? issue)
+        {
+            if (read.FilesRead == 0) return read.FilesDamaged > 0 || issue is not null ? "unavailable" : "notObserved";
+            return read.Period.ObservedSeconds > 0 ? "ok" : "notObserved";
         }
     }
 
@@ -148,6 +156,18 @@ internal sealed partial class DiagnosticTools
                 unavailable ? null : reading.SendBytesPerSecond);
         }).ToArray();
         var status = unavailable ? "unavailable" : pid is not null && entries.Length == 0 ? "notObserved" : "ok";
+        return Responses.Result(TrafficResponse(frame, quality, entries, limit, status));
+
+        static bool InvalidRequest(string sort, int limit, int? pid, string? expectedStartToken, string? expectedDomain)
+        {
+            return sort is not ("receive" or "send" or "received" or "sent") || limit is < 1 or > 200 ||
+                   !ValidOptionalIdentity(pid, expectedStartToken, expectedDomain);
+        }
+    }
+
+    private DiagnosticResponse TrafficResponse(PublishedFrame frame, ProcessNetworkQuality quality,
+        TrafficProcess[] entries, int limit, string status)
+    {
         // The published state predates this call's subscription, so NotStarted here means it is only now connecting.
         var warmingUp = frame.TrafficState is nameof(NetworkTrafficState.NotStarted)
             or nameof(NetworkTrafficState.Connecting) or nameof(NetworkTrafficState.WarmingUp);
@@ -155,18 +175,13 @@ internal sealed partial class DiagnosticTools
             new TrafficResult(frame.TrafficState, quality, frame.TrafficSessionId,
                 "All adapters; observed bytes since this server subscribed; delayed five-second rates",
                 entries.Take(limit).ToArray()), status, Math.Min(entries.Length, limit), entries.Length > limit);
-        return Responses.Result(warmingUp
+        return warmingUp
             ? response with
             {
                 RetryAfterSeconds = TrafficWarmUpSeconds,
-                CollectionError = response.CollectionError ?? (unavailable ? "warmingUp" : null)
+                CollectionError = response.CollectionError ??
+                                  (quality.HasFlag(ProcessNetworkQuality.Unavailable) ? "warmingUp" : null)
             }
-            : response);
-
-        static bool InvalidRequest(string sort, int limit, int? pid, string? expectedStartToken, string? expectedDomain)
-        {
-            return sort is not ("receive" or "send" or "received" or "sent") || limit is < 1 or > 200 ||
-                   !ValidOptionalIdentity(pid, expectedStartToken, expectedDomain);
-        }
+            : response;
     }
 }

@@ -33,26 +33,28 @@ internal sealed partial class DiagnosticTools
         var merged = desktop.ToDictionary(bucket => bucket.StartUtc);
         foreach (var machine in background)
         {
-            if (!merged.TryGetValue(machine.StartUtc, out var local))
-            {
-                merged.Add(machine.StartUtc, machine);
-                continue;
-            }
-            if (machine.NetworkProbes is not { Length: > 0 } &&
-                !machine.Values.Any(pair => pair.Value.Average.HasValue &&
-                    local.Values.GetValueOrDefault(pair.Key)?.Average is null)) continue;
-            var readings = local.Values.ToDictionary();
-            foreach (var (metric, value) in machine.Values)
-                if (readings.GetValueOrDefault(metric)?.Average is null && value.Average.HasValue)
-                    readings[metric] = value;
-            var probes = (local.NetworkProbes ?? []).ToDictionary(probe => probe.Target, StringComparer.OrdinalIgnoreCase);
-            foreach (var probe in machine.NetworkProbes ?? []) probes.TryAdd(probe.Target, probe);
-            merged[machine.StartUtc] = new(machine.StartUtc, readings)
-            {
-                NetworkProbes = probes.Count > 0 ? probes.Values.ToArray() : null
-            };
+            merged[machine.StartUtc] = merged.TryGetValue(machine.StartUtc, out var local)
+                ? FillMissingReadings(local, machine)
+                : machine;
         }
         return merged.Values.OrderBy(bucket => bucket.StartUtc).ToArray();
+    }
+
+    private static ResourceTrendBucket FillMissingReadings(ResourceTrendBucket local, ResourceTrendBucket machine)
+    {
+        if (machine.NetworkProbes is not { Length: > 0 } &&
+            !machine.Values.Any(pair => pair.Value.Average.HasValue &&
+                local.Values.GetValueOrDefault(pair.Key)?.Average is null)) return local;
+        var readings = local.Values.ToDictionary();
+        foreach (var (metric, value) in machine.Values)
+            if (readings.GetValueOrDefault(metric)?.Average is null && value.Average.HasValue)
+                readings[metric] = value;
+        var probes = (local.NetworkProbes ?? []).ToDictionary(probe => probe.Target, StringComparer.OrdinalIgnoreCase);
+        foreach (var probe in machine.NetworkProbes ?? []) probes.TryAdd(probe.Target, probe);
+        return new(machine.StartUtc, readings)
+        {
+            NetworkProbes = probes.Count > 0 ? probes.Values.ToArray() : null
+        };
     }
 
     // Paging a week reads the same unchanged archive dozens of times; reuse it until the file changes.

@@ -1,5 +1,23 @@
 # WinMon performance history
 
+## MCP CRAP remediation (December 23, 2026)
+
+Extracting helpers from five MCP tool files, compared with commit 68820827.
+Self-contained win-x64 Release processes ran twice each, alternating
+versions, with seven timed rounds per workload. Both medians are shown.
+
+| Workload | Before (µs) | After (µs) | Allocated before / after |
+| --- | ---: | ---: | ---: |
+| Merge a week of trends, filling gaps | 21534, 20489 | 20768, 19732 | 11,855,998 / 11,855,998 B |
+| Merge a week of trends, nothing to fill | 8969, 9201 | 9064, 8860 | 2,178,600 / 2,178,600 B |
+| Detailed history from background collection | 1496, 1442 | 1399, 1373 | 2,212,185 / 2,212,506 B |
+| Rolling usage, 50 apps | 432, 445 | 438, 439 | 120,335 / 120,339 B |
+| Background app traffic, 50 apps | 347, 334 | 357, 362 | 75,248 / 75,221 B |
+
+Differences are within the spread between rounds. The detailed history
+fallback allocates about 300 more bytes per call for the extra async
+method. Per-process traffic and incident recording were not timed.
+
 ## MCP detailed history peak (December 23, 2026)
 
 Fresh win-x64 Release stdio processes read the same 40,718,676-byte

@@ -35,11 +35,7 @@ internal sealed partial class DiagnosticTools
         if (slotLease is null) return Busy(30); // A recording can hold the slot for up to an hour.
         try
         {
-            var directory = Path.GetDirectoryName(filePath)!;
-            if (!Directory.Exists(directory)) return Historical("unavailable", error: "folderNotFound");
-            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
-                return Historical("unavailable", error: "folderIsLink");
-            if (File.Exists(filePath)) return Historical("fileExists", error: "fileExists");
+            if (DestinationProblem(filePath) is { } problem) return problem;
 
             await using var request = await owner.AcquireAsync(cancellationToken);
             if (selected is CaptureMetric.ApplicationNetwork or CaptureMetric.ServiceNetwork) owner.EnableTraffic();
@@ -52,13 +48,7 @@ internal sealed partial class DiagnosticTools
                 cancellationToken);
             if (collector is null) return Historical("incomplete");
             cancellationToken.ThrowIfCancellationRequested();
-            // Save nothing unless the threshold fired or an untriggered capture saw a valid peak.
-            var incident = collector.CreateRecording();
-            if (incident is null || (incident.Trigger is null &&
-                                     IncidentTimeline.Peak([.. incident.Observations.Select(item => item.Sample)],
-                                         incident.Metric) is null))
-                return Historical("notObserved");
-            return SaveRecordedIncident(filePath, incident);
+            return SaveRecordedIncident(filePath, collector.CreateRecording());
         }
         catch (IOException) when (File.Exists(filePath)) // Another program created it during the recording.
         {
@@ -71,22 +61,34 @@ internal sealed partial class DiagnosticTools
         }
     }
 
+    private CallToolResult? DestinationProblem(string filePath)
+    {
+        var directory = Path.GetDirectoryName(filePath)!;
+        if (!Directory.Exists(directory)) return Historical("unavailable", error: "folderNotFound");
+        if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+            return Historical("unavailable", error: "folderIsLink");
+        return File.Exists(filePath) ? Historical("fileExists", error: "fileExists") : null;
+    }
+
     private static bool ValidIncidentRequest(string filePath, string metric, int durationSeconds, double? threshold,
         int holdSeconds, string? target, out CaptureMetric selected)
     {
         selected = default;
-        return IsIncidentPath(filePath) && metric is not null &&
-               Enum.GetNames<CaptureMetric>().Contains(metric, StringComparer.OrdinalIgnoreCase) &&
-               Enum.TryParse(metric, true, out selected) &&
+        return IsIncidentPath(filePath) && TryParseMetricName(metric, out selected) &&
                HistoricalResourceMetrics.Contains(IncidentCollector.ResourceMetric(selected)) &&
                durationSeconds >= 1 && durationSeconds <= (threshold.HasValue ? 3600 : 300) &&
                holdSeconds is >= 1 and <= 300 && holdSeconds <= durationSeconds &&
-               (threshold is not null ||
-                (holdSeconds == 1 && selected == IncidentCollector.ResourceMetric(selected))) &&
-               (new CaptureRuleSetting(selected, true, threshold ?? 0, holdSeconds).IsTargeted
-                   ? threshold.HasValue && target is { Length: > 0 and <= 512 } && target.Trim().Length > 0
-                   : string.IsNullOrEmpty(target)) &&
-               (threshold is not { } value || (double.IsFinite(value) && ValidCaptureThreshold(selected, value)));
+               (threshold is { } value
+                   ? double.IsFinite(value) && ValidCaptureThreshold(selected, value) && ValidTarget(selected, target)
+                   : holdSeconds == 1 && selected == IncidentCollector.ResourceMetric(selected) &&
+                     string.IsNullOrEmpty(target));
+    }
+
+    private static bool ValidTarget(CaptureMetric metric, string? target)
+    {
+        return new CaptureRuleSetting(metric, true, 0, 1).IsTargeted
+            ? target is { Length: > 0 and <= 512 } && target.Trim().Length > 0
+            : string.IsNullOrEmpty(target);
     }
 
     private async Task<IncidentCollector?> CollectIncidentAsync(long sequence, CaptureRuleSetting rule,
@@ -110,8 +112,13 @@ internal sealed partial class DiagnosticTools
         return null;
     }
 
-    private CallToolResult SaveRecordedIncident(string filePath, IncidentRecording incident)
+    private CallToolResult SaveRecordedIncident(string filePath, IncidentRecording? incident)
     {
+        // Save nothing unless the threshold fired or an untriggered capture saw a valid peak.
+        if (incident is null || (incident.Trigger is null &&
+                                 IncidentTimeline.Peak([.. incident.Observations.Select(item => item.Sample)],
+                                     incident.Metric) is null))
+            return Historical("notObserved");
         incident.Save(filePath, false);
         var observations = incident.Observations;
         return Historical("ok", new RecordedIncidentResult(Path.GetFileName(filePath), incident.Metric.ToString(),
