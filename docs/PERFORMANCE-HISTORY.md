@@ -1,5 +1,32 @@
 # WinMon performance history
 
+## MCP idle memory (December 22, 2026)
+
+With Desktop closed, two fresh win-x64 Release stdio processes read the
+same local archives. Each ran ten batches of five one-hour CPU trend calls
+and five one-minute detailed history calls (limit two). All 100 responses
+per process returned data. Private bytes were sampled after each response
+and every ten seconds during idle. System.Runtime counters were collected
+with dotnet-counters. Only the cold and final snapshots used dotnet-gcdump,
+which triggers a collection. The .NET 10 dump transport can lose events,
+so live sizes are approximate.
+
+| MiB | Original | Idle trim |
+| --- | ---: | ---: |
+| Cold private | 17.0 | 17.0 |
+| Highest sampled private during calls | 205.8 | 210.0 |
+| Private after 60 seconds | 118.2 | 18.5 |
+| Private after 300 seconds before dump | 128.4 | 23.8 |
+| Live heap in final dump | 3.4 | 3.1 |
+
+GC committed memory dropped from 172.8 to 4.6 MiB in the patched run
+after the idle interval. The original process released most of its retained
+memory during the final dump (23.2 MiB private afterwards). These results
+support reclaiming unused committed pages and do not establish a reduction
+in peak allocation. In a separate patched process without diagnostics,
+50 calls followed by 60 seconds idle left 17.1 MiB private. Ten more
+calls succeeded and another 60 seconds idle left 15.3 MiB.
+
 ## MCP archive memory (December 22, 2026)
 
 A Release NUnit probe in fresh processes queried one hour of CPU trends four
