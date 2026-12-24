@@ -822,6 +822,9 @@ internal static partial class Program
                 (ResourceChartType.Overlay, "tile-4", 4, 3, recent), (ResourceChartType.Overlay, "tile-5", 5, 3, recent)]
             : [(ResourceChartType.Overlay, "overlay", null, 3, recent), (ResourceChartType.Focus, "focus-network", null, 3, recent),
                 (ResourceChartType.SmallMultiples, "small-multiples", null, 3, recent), (ResourceChartType.Heatmap, "heatmap", null, 3, recent),
+                (ResourceChartType.Heatmap, "heatmap-1-hour", null, 3, Samples(3600)),
+                (ResourceChartType.Overlay, "overlay-1-hour", null, 3, Samples(3600)),
+                (ResourceChartType.SmallMultiples, "small-multiples-1-hour", null, 3, Samples(3600)),
                 (ResourceChartType.Focus, "focus-cpu-30-minutes", null, 0, Samples(1800))];
         foreach (var (mode, name, tileMetric, focusMetric, samples) in cases)
         {

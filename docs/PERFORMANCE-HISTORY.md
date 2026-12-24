@@ -1,5 +1,28 @@
 # WinMon performance history
 
+## Readable long-range charts (December 24, 2026)
+
+The benchmark's detached chart renders, compared with commit 887ac1c0. The
+three one-hour cases are new and were added to both builds. Win-x64 Release
+processes ran four times each, reversing the order every round.
+
+| Chart render | Before, median (range), ms | After, median (range), ms | Allocated, before → after |
+| --- | ---: | ---: | ---: |
+| Heatmap, 2 minutes | 2.91 (1.93–3.23) | 1.32 (1.18–1.60) | 108,624 → 22,606 B |
+| Heatmap, 1 hour | 53.7 (34.3–60.4) | 3.42 (2.62–3.56) | 2,067,564 → 108,891 B |
+| Overlay, 2 minutes | 2.92 (2.69–3.12) | 2.78 (2.53–2.94) | 23,927 → 23,854 B |
+| Overlay, 1 hour | 29.1 (19.8–32.0) | 10.9 (9.4–12.8) | 844,216 → 280,403 B |
+| Small multiples, 2 minutes | 1.80 (1.53–1.85) | 1.62 (1.46–1.81) | 25,717 → 25,566 B |
+| Small multiples, 1 hour | 12.3 (10.0–16.8) | 5.16 (4.36–6.14) | 836,392 → 234,675 B |
+| Focus: Network, 2 minutes | 2.49 (2.17–2.65) | 2.30 (2.20–2.70) | 31,215 → 31,236 B |
+| Focus: CPU, 30 minutes | 15.4 (12.9–18.8) | 15.9 (13.0–17.3) | 510,707 → 258,587 B |
+
+The two-minute Overlay, Small multiples and Focus: Network pixels are
+identical. Focus: CPU at 30 minutes is unchanged within noise. The machine was
+in light use, so the ranges are wide. Drawing the low-to-high band as one
+shape had doubled Focus: CPU to 32 ms. It now uses the same strips as the
+line.
+
 ## GPU memory per process (December 24, 2026)
 
 The live-frame workload (`--live-only`), compared with commit 94437376.

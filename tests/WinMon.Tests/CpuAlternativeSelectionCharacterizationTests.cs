@@ -235,6 +235,26 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
         AssertNoMarkersOnPopulatedChart(graph);
     }
 
+    [Test]
+    public void HeatmapShadesASteadyReadingTheSameAtEveryRange()
+    {
+        Assert.That(Shades(3600), Is.EqualTo(Shades(120)).And.Length.EqualTo(1));
+
+        byte[] Shades(int seconds)
+        {
+            var graph = Graph(ResourceChartType.Heatmap, 1);
+            graph.Resources["Line"] = Brushes.Transparent;
+            // Uneven sample times must not leave hairlines or overlaps.
+            graph.SetData([.. Enumerable.Range(0, seconds + 1).Select(second => Sample() with
+            {
+                Timestamp = DateTimeOffset.UnixEpoch.AddSeconds(second + second % 3 * 0.04)
+            })], seconds, null);
+            var (plot, _, pixels) = Render(graph);
+            return [.. Enumerable.Range((int)plot.Left + 10, (int)plot.Width - 20)
+                .Select(x => pixels[(Height / 2 * Width + x) * 4 + 1]).Distinct()];
+        }
+    }
+
     [TestCase(ResourceChartType.Focus)]
     [TestCase(ResourceChartType.SmallMultiples)]
     public void NoVisibleMetricsProducesNoValueMarkers(ResourceChartType type)

@@ -22,6 +22,9 @@ public sealed partial class CpuGraph
     private const int ResponseSeries = 13;
 
     private const double KernelBandOpacity = 0.3;
+
+    // Fainter than other low-to-high bands, so it does not read as kernel share.
+    private const double CpuFocusBandOpacity = 0.12;
     private const double FocusWashOpacity = 0.08;
 
     // Half the dashes of DashStyles.Dot: stroking that denser pattern cost about 1.5 ms per GPU Focus render.
