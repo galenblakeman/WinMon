@@ -256,7 +256,8 @@ internal static class StressWorker
             var ramp = RampDuration(seconds);
             var measureFrom = startedAt + (long)(ramp.TotalSeconds * Stopwatch.Frequency);
             var measureUntil = startedAt + seconds * Stopwatch.Frequency;
-            duration.CancelAfter(TimeSpan.FromSeconds(seconds));
+            // The loop ends on the clock that scores the work. This coarser timer only frees a stalled GPU wait.
+            duration.CancelAfter(TimeSpan.FromSeconds(seconds + 1));
             var cpu = new List<Task>(workers);
             var counters = new CpuWorkCounter[workers];
             var packets = Channel.CreateBounded<WorkerPacket>(new BoundedChannelOptions(2)
@@ -270,7 +271,7 @@ internal static class StressWorker
             {
                 var nextPreview = TimeSpan.Zero;
                 var nextWork = ramp + WorkInterval;
-                while (!duration.IsCancellationRequested)
+                while (!duration.IsCancellationRequested && Stopwatch.GetTimestamp() < measureUntil)
                 {
                     var elapsed = Stopwatch.GetElapsedTime(startedAt);
                     var target = workers == 0 ? 0 : 1 + (int)((workers - 1) * Math.Min(1, elapsed / ramp));
@@ -302,9 +303,9 @@ internal static class StressWorker
                     }
                     else
                     {
-                        duration.Token.WaitHandle.WaitOne(cpu.Count == workers
-                            ? WorkInterval
-                            : TimeSpan.FromMilliseconds(25));
+                        var remaining = TimeSpan.FromSeconds(seconds) - elapsed;
+                        var wait = cpu.Count == workers ? WorkInterval : TimeSpan.FromMilliseconds(25);
+                        if (remaining > TimeSpan.Zero) duration.Token.WaitHandle.WaitOne(remaining < wait ? remaining : wait);
                     }
                 }
             }
