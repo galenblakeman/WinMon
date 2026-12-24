@@ -2431,6 +2431,15 @@ Przywrócenie ograniczania również nie powiodło się: {1}</value></data>
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Pierwsza aktywna próbka {0} · ostatnia {1} · szczyt {2} o {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Nie zaobserwowano ruchu</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Znaczniki czasu dotyczą próbek opóźnionych pomiarów szybkości z pięciu sekund.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>Średnia {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>Oś czasu (średnie szybkości)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>Adresy zdalne, od największego ruchu</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>Adres</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>Port</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>Pierwsze wykrycie</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>Inne adresy: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>Nieprzypisane do adresu</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>Sumy dla adresów są wartościami minimalnymi: ruch sprzed pierwszego wykrycia połączenia przez WinMon nie jest liczony. Zakres danych o adresach: {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>Wbudowane palety</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>Nowa paleta…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>Nowa paleta</value></data>

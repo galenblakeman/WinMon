@@ -2431,6 +2431,15 @@ A restauração da limitação também falhou: {1}</value></data>
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Primeira amostra ativa {0} · última {1} · pico de {2} às {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Nenhum tráfego observado</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Os horários se referem a amostras de taxas de cinco segundos medidas com atraso.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>Média {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>Linha do tempo (taxas médias)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>Endereços remotos, do maior para o menor tráfego</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>Endereço</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>Porta</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>Visto pela primeira vez</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>Outros endereços: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>Não associado a um endereço</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>Os totais por endereço são mínimos: o tráfego anterior à primeira detecção de uma conexão pelo WinMon não é contado. Cobertura de endereços: {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>Paletas integradas</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>Nova paleta…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>Nova paleta</value></data>

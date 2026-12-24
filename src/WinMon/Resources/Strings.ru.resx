@@ -2431,6 +2431,15 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Первый замер с трафиком: {0} · последний: {1} · пик {2} в {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Трафик не наблюдался</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Время указано для замеров скорости за пять секунд с задержкой.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>Среднее {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>Временная шкала (средняя скорость)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>Удалённые адреса по убыванию трафика</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>Адрес</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>Порт</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>Впервые замечен</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>Другие адреса: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>Не сопоставлено с адресом</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>Итоги по адресам — минимальные значения: трафик до первого обнаружения подключения в WinMon не учитывается. Период данных по адресам: {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>Встроенные палитры</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>Новая палитра…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>Новая палитра</value></data>

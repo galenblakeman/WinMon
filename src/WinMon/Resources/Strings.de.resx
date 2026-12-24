@@ -2443,6 +2443,15 @@ Auch das Wiederherstellen der Drosselung ist fehlgeschlagen: {1}</value></data>
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Erste aktive Messung {0} · letzte {1} · Spitzenwert {2} um {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Kein Datenverkehr beobachtet</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Die Zeitangaben beziehen sich auf Messungen verzögerter Fünfsekundenraten.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>Durchschnitt {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>Zeitverlauf (Durchschnittsraten)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>Remoteadressen, meister Datenverkehr zuerst</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>Adresse</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>Port</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>Zuerst gesehen</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>Weitere Adressen: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>Keiner Adresse zugeordnet</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>Die Summen je Adresse sind Mindestwerte: Datenverkehr, bevor WinMon eine Verbindung erstmals erfasst hat, wird nicht gezählt. Adressabdeckung: {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>Integrierte Paletten</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>Neue Palette…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>Neue Palette</value></data>

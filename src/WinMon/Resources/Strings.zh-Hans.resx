@@ -2431,6 +2431,15 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>首次有流量的样本 {0} · 最后一次 {1} · 峰值 {2}，时间 {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>未观测到流量</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>时间戳对应延迟采集的五秒速率样本。</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>平均 {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>时间线（平均速率）</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>远程地址（按流量从高到低）</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>地址</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>端口</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>首次发现</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>其他地址：{0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>未匹配到地址</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>各地址的总量为最小值：WinMon 首次发现连接之前的流量不计入。地址记录范围：{0} – {1}。</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>内置配色</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>新建配色…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>新建配色</value></data>

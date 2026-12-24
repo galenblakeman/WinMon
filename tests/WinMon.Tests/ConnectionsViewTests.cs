@@ -326,6 +326,110 @@ public sealed class ConnectionsViewTests
     }
 
     [Test]
+    [SetCulture("en-US")]
+    public void TrafficHistoryAttributesCounterGrowthToRemoteAddresses()
+    {
+        var owner = Owner with { ImagePath = @"C:\sample.exe" };
+        var other = owner with { ProcessId = 100, ImagePath = @"C:\other.exe" };
+        var start = DateTimeOffset.UnixEpoch.AddHours(1);
+
+        ProcessNetworkFlowReading Flow(string remote, long received, ProcessUsage? process = null) =>
+            new((process ?? owner).ProcessId, owner.CreationTicks, TransportProtocol.Tcp, "192.168.1.25:50000",
+                remote, received, 0, 0, 0);
+
+        ConnectionCapture At(int seconds, bool shed, params ProcessNetworkFlowReading[] flows)
+        {
+            var sample = new MonitorSample(start.AddSeconds(seconds), 0, [owner, other], 0);
+            var network = Network(new ProcessNetworkReading(owner.ProcessId, owner.CreationTicks, 0, 0, 100, 0)) with
+            {
+                FlowTrafficSupported = true, Flows = flows
+            };
+            return new ConnectionCapture(sample, shed ? null : Frame(Tcp), shed ? [] : [owner, other], network);
+        }
+
+        var idle = Enumerable.Range(1, 10).Select(i => Flow($"198.51.100.{i}:80", 5)).ToArray();
+        ConnectionCapture[] history =
+        [
+            At(0, true),
+            At(1, false, [Flow("203.0.113.24:443", 900), Flow("203.0.113.99:443", 0, other), .. idle]),
+            At(2, false, [Flow("203.0.113.24:443", 990), Flow("[2001:db8::1]:443", 300), .. idle]),
+            At(3, false,
+                [Flow("203.0.113.24:8443", 40), Flow("[2001:db8::1]:443", 50), Flow("203.0.113.99:443", 700, other), .. idle])
+        ];
+
+        var text = RowHistoryText.Traffic("Sample app", owner, history, history[^1], 60,
+            new ConnectionTrafficSummary(600, 0, true, false, 3));
+        var lines = text.Split(Environment.NewLine);
+
+        Assert.Multiple(() =>
+        {
+            // The new pair and the restarted counter count in full; bytes from before the first capture do not.
+            Assert.That(lines.Single(line => line.StartsWith("2001:db8::1\t", StringComparison.Ordinal)),
+                Does.StartWith("2001:db8::1\tTCP\t443\t1\t").And.Contain("≥ 350 B"));
+            Assert.That(lines.Single(line => line.StartsWith("203.0.113.24\t", StringComparison.Ordinal)),
+                Does.StartWith("203.0.113.24\tTCP\t443, 8443\t2\t").And.Contain("≥ 130 B"));
+            Assert.That(text, Does.Not.Contain("203.0.113.99"), "Another app's address leaked into the copy.");
+            Assert.That(text, Does.Contain("Other addresses: 2"));
+            Assert.That(lines.Single(line => line.StartsWith("Not matched", StringComparison.Ordinal)),
+                Does.Contain("≈ 120 B"));
+            Assert.That(lines.Single(line => line.StartsWith("Received ·", StringComparison.Ordinal)),
+                Does.Contain("600 B"));
+        });
+    }
+
+    [Test]
+    public void TrafficTimelineLeavesUnreadableSlicesBlank()
+    {
+        var owner = Owner with { ImagePath = @"C:\sample.exe" };
+        var start = DateTimeOffset.UnixEpoch.AddHours(1);
+        var history = Enumerable.Range(0, 10).Select(i => new ConnectionCapture(
+            new MonitorSample(start.AddSeconds(i), 0, [owner], 0), Frame(Tcp), [owner],
+            i == 4 ? null : Network(new ProcessNetworkReading(owner.ProcessId, owner.CreationTicks, 0, 0, 100, 0))))
+            .ToArray();
+        var lines = RowHistoryText.Traffic("Sample app", owner, history, history[^1], 60).Split(Environment.NewLine);
+        var slices = lines.SkipWhile(line => line != Strings.RowHistoryTimeline).Skip(2).Take(10)
+            .Select(line => line.Split('\t')[1]).ToArray();
+        Assert.That(slices.Count(rate => rate == Strings.MissingReading), Is.EqualTo(1));
+        Assert.That(slices.Count(rate => rate == TableMetricText.IoRate(100)), Is.EqualTo(9));
+    }
+
+    [Test]
+    public void LiveDetailsListEndpointTrafficAndObservedFlows()
+    {
+        var owner = Owner with { ImagePath = @"C:\sample.exe" };
+        var network = Network(new ProcessNetworkReading(owner.ProcessId, owner.CreationTicks, 100, 200, 10, 20)) with
+        {
+            FlowTrafficSupported = true,
+            Flows =
+            [
+                new ProcessNetworkFlowReading(owner.ProcessId, owner.CreationTicks, TransportProtocol.Tcp,
+                    "192.168.1.25:50000", "203.0.113.24:443", 300, 400, 30, 40),
+                new ProcessNetworkFlowReading(owner.ProcessId, owner.CreationTicks, TransportProtocol.Udp,
+                    "192.168.1.25:53000", "203.0.113.53:53", 10, 20, 1, 2)
+            ]
+        };
+        var view = new ConnectionsView();
+        view.Update(Frame(Tcp, Udp), [owner], false, network, true);
+        view.Rows.SelectedIndex = 0;
+        string? copied = null;
+        view.CopyRequested += text => copied = text;
+        view.CopyDetails.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        string? shown = null;
+        view.PropertiesRequested += (_, text) => shown = text;
+        view.Properties.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Does.Contain($"{Strings.ConnectionsTcpStateEstablished}{Environment.NewLine}\t↓ " +
+                                            $"{TableMetricText.IoRate(30)}  ↑ {TableMetricText.IoRate(40)}"));
+            Assert.That(copied, Does.Contain($"203.0.113.24:443\t{Strings.ConnectionsTcpStateEstablished}\t" +
+                                             $"{TableMetricText.IoRate(30)}\t{TableMetricText.IoRate(40)}\t" +
+                                             $"{UsageText.Bytes(300)}\t{UsageText.Bytes(400)}"));
+            Assert.That(copied, Does.Contain("203.0.113.53:53"));
+            Assert.That(copied, Does.Contain("[::]:5353"), "An endpoint without traffic must stay listed.");
+        });
+    }
+
+    [Test]
     public void FlowOnlyOwnersAppearAsRowsWithoutEndpoints()
     {
         // The endpoint closed between polls, but its traffic was captured; the report, CLI and Ask AI list it too.

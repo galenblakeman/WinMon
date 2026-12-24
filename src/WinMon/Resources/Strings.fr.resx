@@ -2443,6 +2443,15 @@ La restauration de la limitation a aussi échoué : {1}</value></data>
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Premier échantillon actif {0} · dernier {1} · pic de {2} à {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>Aucun trafic observé</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Les horodatages correspondent à des échantillons de débits mesurés sur cinq secondes avec un décalage.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>Moyenne {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>Chronologie (débits moyens)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>Adresses distantes, par trafic décroissant</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>Adresse</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>Port</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>Première observation</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>Autres adresses : {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>Non associé à une adresse</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>Les totaux par adresse sont des minimums : le trafic antérieur à la première observation d’une connexion par WinMon n’est pas compté. Couverture des adresses : {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>Palettes intégrées</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>Nouvelle palette…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>Nouvelle palette</value></data>

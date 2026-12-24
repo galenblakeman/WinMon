@@ -2431,6 +2431,15 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>最初に通信を観測 {0} · 最後 {1} · ピーク {2}（{3}）</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>通信は観測されませんでした</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>時刻は、遅延を伴う 5 秒間の通信速度の測定サンプルを示します。</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>平均 {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>タイムライン (平均レート)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>リモート アドレス (通信量の多い順)</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>アドレス</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>ポート</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>初回検出</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>その他のアドレス: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>アドレスに対応付けられない通信</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>アドレスごとの合計は最小値です。WinMon が接続を最初に検出する前の通信は含まれません。アドレスの記録範囲: {0} – {1}。</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>組み込みパレット</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>新しいパレット…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>新しいパレット</value></data>

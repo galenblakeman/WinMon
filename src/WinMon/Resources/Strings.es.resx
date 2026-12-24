@@ -2443,6 +2443,15 @@ También falló la restauración de la limitación: {1}</value></data>
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>Primera muestra activa {0} · última {1} · pico de {2} a las {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>No se observó tráfico</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Las marcas de tiempo corresponden a muestras de tasas de cinco segundos calculadas con retraso.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>Promedio {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>Cronología (tasas promedio)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>Direcciones remotas, de mayor a menor tráfico</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>Dirección</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>Puerto</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>Vista por primera vez</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>Otras direcciones: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>Sin asociar a una dirección</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>Los totales por dirección son mínimos: no se cuenta el tráfico anterior a la primera vez que WinMon detectó una conexión. Cobertura de direcciones: {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>Paletas integradas</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>Nueva paleta…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>Nueva paleta</value></data>

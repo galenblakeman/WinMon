@@ -335,7 +335,7 @@ internal static class CaptureReportText
         return value is { } bytes ? UsageText.Bytes(bytes) : Strings.MissingReading;
     }
 
-    private static string TrafficWindow(ProcessNetworkFrame network)
+    internal static string TrafficWindow(ProcessNetworkFrame network)
     {
         if (network.Frequency <= 0 || network.WindowEndQpc < network.WindowStartQpc)
             return Strings.CaptureConnectionTrafficScope;
@@ -572,35 +572,59 @@ internal static class CaptureReportText
     private static int AppendConnectionGroup(StringBuilder text, ConnectionCapture capture, ConnectionQueryRow group)
     {
         AppendConnectionGroupSummary(text, group);
+        var (included, total) = AppendEndpoints(text, capture.Network, group.Connections, group.Flows, State,
+            ConnectionLimit);
+        text.AppendLine(Strings.Format(Strings.CaptureConnectionLimit, ConnectionLimit, included, total - included));
+        return included;
+    }
+
+    /// <summary>Endpoints with their observed traffic, busiest first, including flows the endpoint poll missed.</summary>
+    /// <param name="stacked">Puts traffic on its own line, for windows too narrow for nine columns.</param>
+    internal static (int Included, int Total) AppendEndpoints(StringBuilder text, ProcessNetworkFrame? network,
+        IReadOnlyList<NetworkConnection> connections, IReadOnlyList<ProcessNetworkFlowReading> flows,
+        Func<TcpState?, string> stateText, int limit = int.MaxValue, bool stacked = false)
+    {
         text.AppendLine(
-            $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}\t{Strings.ConnectionsReceiveRate}\t{Strings.ConnectionsSendRate}\t{Strings.ConnectionsReceived}\t{Strings.ConnectionsSent}");
+            $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}" +
+            (stacked
+                ? ""
+                : $"\t{Strings.ConnectionsReceiveRate}\t{Strings.ConnectionsSendRate}\t{Strings.ConnectionsReceived}\t{Strings.ConnectionsSent}"));
         var reportedFlows = new HashSet<ProcessNetworkFlowIdentity>();
         var rows =
             new List<(int Pid, TransportProtocol Protocol, string Local, string Remote, string State,
                 ProcessNetworkFlowReading? Flow)>();
-        foreach (var connection in group.Connections)
+        foreach (var connection in connections)
         {
-            var flow = Flow(capture.Network, connection);
+            var flow = Flow(network, connection);
             if (flow is not null) reportedFlows.Add(FlowIdentity(flow));
             rows.Add((connection.ProcessId, connection.Protocol, ConnectionQuery.Endpoint(connection.LocalEndpoint),
                 connection.RemoteEndpoint is { } remote ? ConnectionQuery.Endpoint(remote) : Strings.MissingReading,
-                State(connection.State), flow));
+                stateText(connection.State), flow));
         }
 
-        foreach (var flow in group.Flows.Where(flow => !reportedFlows.Contains(FlowIdentity(flow))))
+        foreach (var flow in flows.Where(flow => !reportedFlows.Contains(FlowIdentity(flow))))
             rows.Add((flow.ProcessId, flow.Protocol, flow.LocalEndpoint, flow.RemoteEndpoint,
                 Strings.CaptureObservedFlowMissingEndpoint, flow));
         var selectedRows = rows
             .OrderByDescending(row => row.Flow?.ReceiveBytesPerSecond + row.Flow?.SendBytesPerSecond ?? -1)
             .ThenBy(row => row.Pid).ThenBy(row => row.Protocol)
             .ThenBy(row => row.Local, StringComparer.Ordinal).ThenBy(row => row.Remote, StringComparer.Ordinal)
-            .Take(ConnectionLimit).ToArray();
+            .Take(limit).ToArray();
         foreach (var row in selectedRows)
-            text.AppendLine($"{row.Pid}\t{Protocol(row.Protocol)}\t{row.Local}\t{row.Remote}\t{row.State}\t" +
-                            $"{ConnectionsView.NetworkRate(row.Flow?.ReceiveBytesPerSecond)}\t{ConnectionsView.NetworkRate(row.Flow?.SendBytesPerSecond)}\t" +
-                            $"{Bytes(row.Flow?.ReceivedBytes)}\t{Bytes(row.Flow?.SentBytes)}");
-        text.AppendLine(Strings.Format(Strings.CaptureConnectionLimit, ConnectionLimit, selectedRows.Length,
-            rows.Count - selectedRows.Length));
-        return selectedRows.Length;
+        {
+            var receive = ConnectionsView.NetworkRate(row.Flow?.ReceiveBytesPerSecond);
+            var send = ConnectionsView.NetworkRate(row.Flow?.SendBytesPerSecond);
+            var (received, sent) = (Bytes(row.Flow?.ReceivedBytes), Bytes(row.Flow?.SentBytes));
+            text.Append($"{row.Pid}\t{Protocol(row.Protocol)}\t{row.Local}\t{row.Remote}\t{row.State}");
+            if (!stacked)
+                text.AppendLine($"\t{receive}\t{send}\t{received}\t{sent}");
+            else if (row.Flow is null)
+                text.AppendLine();
+            else
+                text.AppendLine().AppendLine($"\t↓ {receive}  ↑ {send} · " +
+                                             $"{Strings.ConnectionsReceived}: {received} · {Strings.ConnectionsSent}: {sent}");
+        }
+
+        return (selectedRows.Length, rows.Count);
     }
 }

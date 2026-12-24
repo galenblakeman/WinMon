@@ -2431,6 +2431,15 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>첫 활동 샘플 {0} · 마지막 {1} · 최고값 {2} ({3})</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>관측된 트래픽 없음</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>시간은 지연된 5초 전송률의 샘플을 나타냅니다.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>평균 {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>타임라인(평균 속도)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>원격 주소(트래픽 많은 순)</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>주소</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>포트</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>처음 감지</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>기타 주소: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>주소와 연결되지 않음</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>주소별 합계는 최솟값입니다. WinMon이 연결을 처음 감지하기 전의 트래픽은 포함되지 않습니다. 주소 기록 범위: {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>기본 팔레트</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>새 팔레트…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>새 팔레트</value></data>

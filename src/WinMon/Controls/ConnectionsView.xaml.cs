@@ -108,7 +108,7 @@ public partial class ConnectionsView
 
     internal Action<ContextMenu, ConnectionDisplayRow>? AddAskAiMenuItems { get; set; }
     internal ProcessUsage? SelectedProcessForFixture => SelectedConnection?.Process;
-    internal string? SelectedDetailsForFixture => Rows.SelectedItem is ConnectionDisplayRow row ? Details(row) : null;
+    internal string? SelectedDetailsForFixture => Rows.SelectedItem is ConnectionDisplayRow row ? Details(row, stacked: true) : null;
 
     public double ConnectionRowMinWidth
     {
@@ -681,7 +681,7 @@ public partial class ConnectionsView
         if (e.OriginalSource is Button) return;
         if (e.Key == Key.Enter && Rows.SelectedItem is ConnectionDisplayRow { Connections.Count: > 0 } selected)
         {
-            PropertiesRequested?.Invoke(selected.Name, Details(selected));
+            PropertiesRequested?.Invoke(selected.Name, Details(selected, stacked: true));
             e.Handled = true;
             return;
         }
@@ -771,7 +771,7 @@ public partial class ConnectionsView
         }
 
         if (Rows.SelectedItem is ConnectionDisplayRow { Connections.Count: > 0 } row)
-            PropertiesRequested?.Invoke(row.Name, Details(row));
+            PropertiesRequested?.Invoke(row.Name, Details(row, stacked: true));
     }
 
     private void OnCopyDetails(object sender, RoutedEventArgs e)
@@ -847,7 +847,8 @@ public partial class ConnectionsView
             {
                 var name = row.Name;
                 var text = Details(row);
-                properties.Click += (_, _) => PropertiesRequested?.Invoke(name, text);
+                var propertiesText = Details(row, stacked: true);
+                properties.Click += (_, _) => PropertiesRequested?.Invoke(name, propertiesText);
                 details.Click += (_, _) => CopyRequested?.Invoke(text);
             }
             menu.Items.Add(properties);
@@ -870,8 +871,9 @@ public partial class ConnectionsView
             var name = row.Name;
             var history = _history;
             var seconds = TrafficGraphSeconds;
+            var totals = row.Traffic;
             copy.Click += (_, _) => CopyHistoryRequested?.Invoke(
-                RowHistoryText.Traffic(name, process, history, capture, seconds));
+                RowHistoryText.Traffic(name, process, history, capture, seconds, totals));
         }
 
         menu.Items.Add(copy);
@@ -881,7 +883,7 @@ public partial class ConnectionsView
     private bool CanShowProcesses(IReadOnlyList<ProcessUsage> members) =>
         members.Any(member => CanShowInProcesses?.Invoke(member) ?? true);
 
-    private string Details(ConnectionDisplayRow row)
+    private string Details(ConnectionDisplayRow row, bool stacked = false)
     {
         if (_historical && _capture is not null)
             return CaptureReportText.ConnectionLeaders(_capture, CaptureReportText.AppLimit,
@@ -894,6 +896,15 @@ public partial class ConnectionsView
         text.AppendLine(
             $"PID: {string.Join(", ", row.Connections.Select(connection => connection.ProcessId).Distinct())}");
         AppendProcessPath(text, row.Process);
+        if (_networkEnabled && _network is { FlowTrafficSupported: true } network)
+        {
+            CaptureReportText.AppendEndpoints(text, network, row.Connections, row.Flows, TableMetricText.ConnectionState,
+                stacked: stacked);
+            text.AppendLine(CaptureReportText.TrafficWindow(network));
+            AppendNetworkDetails(text, row.NetworkSummary);
+            return text.ToString();
+        }
+
         text.AppendLine(
             $"PID\t{Strings.ConnectionsProtocol}\t{Strings.ConnectionsLocalEndpoint}\t{Strings.ConnectionsRemoteEndpoint}\t{Strings.ConnectionsState}");
         foreach (var endpoint in row.Connections)
@@ -1004,15 +1015,16 @@ internal sealed class ConnectionDisplayRow(string key) : INotifyPropertyChanged
     internal IReadOnlyList<NetworkConnection> Connections { get; private set; } = [];
     internal IReadOnlyList<ProcessUsage> Members { get; private set; } = [];
     internal ConnectionNetworkSummary NetworkSummary { get; private set; } = ConnectionNetworkSummary.Disabled;
-    private ConnectionTrafficSummary? _traffic;
+    internal IReadOnlyList<ProcessNetworkFlowReading> Flows { get; private set; } = [];
+    internal ConnectionTrafficSummary? Traffic { get; private set; }
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal void UpdateTraffic(ConnectionTrafficTotals? totals)
     {
-        var available = _traffic?.Available == true;
-        var received = available ? UsageText.Bytes(_traffic!.ReceivedBytes) : Strings.MissingReading;
-        var sent = available ? UsageText.Bytes(_traffic!.SentBytes) : Strings.MissingReading;
-        if (available && _traffic!.Incomplete)
+        var available = Traffic?.Available == true;
+        var received = available ? UsageText.Bytes(Traffic!.ReceivedBytes) : Strings.MissingReading;
+        var sent = available ? UsageText.Bytes(Traffic!.SentBytes) : Strings.MissingReading;
+        if (available && Traffic!.Incomplete)
         {
             received = "≈ " + received;
             sent = "≈ " + sent;
@@ -1041,7 +1053,8 @@ internal sealed class ConnectionDisplayRow(string key) : INotifyPropertyChanged
         Connections = group.Connections;
         Members = group.Members;
         NetworkSummary = network;
-        _traffic = group.Traffic;
+        Flows = group.Flows;
+        Traffic = group.Traffic;
         UpdateLabels(status, historical);
         SetNetwork(network);
         UpdateAccessibleName(network);

@@ -2467,6 +2467,15 @@ Restoring throttling also failed: {1}</value></data>
   <data name="RowHistoryTrafficActivity" xml:space="preserve"><value>First active sample {0} · last {1} · peak {2} at {3}</value></data>
   <data name="RowHistoryNoTraffic" xml:space="preserve"><value>No traffic observed</value></data>
   <data name="RowHistoryTrafficTiming" xml:space="preserve"><value>Timestamps refer to samples of delayed five-second rates.</value></data>
+  <data name="RowHistoryAverage" xml:space="preserve"><value>Average {0}</value></data>
+  <data name="RowHistoryTimeline" xml:space="preserve"><value>Timeline (average rates)</value></data>
+  <data name="RowHistoryAddresses" xml:space="preserve"><value>Remote addresses, most traffic first</value></data>
+  <data name="RowHistoryAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="RowHistoryPort" xml:space="preserve"><value>Port</value></data>
+  <data name="RowHistoryFirstSeen" xml:space="preserve"><value>First seen</value></data>
+  <data name="RowHistoryOtherAddresses" xml:space="preserve"><value>Other addresses: {0}</value></data>
+  <data name="RowHistoryUnmatched" xml:space="preserve"><value>Not matched to an address</value></data>
+  <data name="RowHistoryAddressScope" xml:space="preserve"><value>Address totals are minimums: traffic before WinMon first saw a connection is not counted. Address coverage: {0} – {1}.</value></data>
   <data name="PaletteBuiltIn" xml:space="preserve"><value>Built-in palettes</value></data>
   <data name="PaletteNew" xml:space="preserve"><value>New palette…</value></data>
   <data name="PaletteNewTitle" xml:space="preserve"><value>New palette</value></data>
