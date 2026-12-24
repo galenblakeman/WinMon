@@ -211,6 +211,8 @@ internal partial class PopOutMonitorWindow : Window
         Chart.VisibleMetrics = peaks.VisibleMetrics;
         Chart.PopOutScales = peaks.ChartScales;
         Chart.SetResourceData(_chartHistory, seconds, _selection, heldEnd);
+        AutomationProperties.SetName(Chart, PopOutTarget.JoinDetails(Strings.PopOutChart,
+            (_selection ?? end) is { } shown ? DescribeSample(shown).Replace("\n", ", ") : Strings.Unavailable));
         EmptyChart.Visibility = peaks.VisibleMetrics == 0 ? Visibility.Visible : Visibility.Collapsed;
         PauseButton.IsEnabled = _history.Count > 0;
         PauseButton.Content = heldEnd is null ? Strings.PauseChartView : Strings.ReturnToLive;

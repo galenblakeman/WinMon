@@ -150,8 +150,8 @@
   <data name="CPUHistoryOnOneScaleSharedByEveryRowHover" xml:space="preserve">
     <value>所有行使用相同刻度的 CPU 历史。悬停于某行可查看刻度。</value>
   </data>
-  <data name="CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick" xml:space="preserve">
-    <value>CPU、内存、已配置磁盘、网络和 GPU 的叠加历史。单击检查；方向键移动，End 返回实时。</value>
+  <data name="ChartNavigationHelp" xml:space="preserve">
+    <value>单击检查；方向键移动，End 返回实时。</value>
   </data>
   <data name="CPUUnavailableOtherResourcesContinueRecording" xml:space="preserve">
     <value>CPU 不可用；其他资源继续记录。</value>
@@ -1679,9 +1679,9 @@ Windows 健康状态：{2}</value>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>通过颜色强度找出繁忙时段；颜色越浓，活动越多。</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>为每个逻辑处理器显示独立的 CPU 图表（0–100%）。</value></data>
   <data name="ChartTopProcesses" xml:space="preserve"><value>最活跃的进程</value></data>
-  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>按时间堆叠显示最繁忙的五个应用，排名遵循进程排序：CPU、内存、I/O 或 GPU。</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>按时间堆叠显示最繁忙的五个应用，排名遵循进程排序：CPU、内存、I/O、GPU 或 GPU 内存。</value></data>
   <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>此时间范围内没有进程活动</value></data>
-  <data name="ChartFocusHelp" xml:space="preserve"><value>放大一个资源，同时用较小的图表显示其他资源作为参考。</value></data>
+  <data name="ChartFocusHelp" xml:space="preserve"><value>放大一种资源。使用图表旁的齿轮，可在下方的小图表中显示其他资源。</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>按 CPU、内存、GPU 和 I/O 比较正在运行的进程。搜索、分组或固定进程以跟踪繁忙的进程。</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>查看 Windows 服务的状态和资源使用情况，包括宿主进程和工作进程。在允许时启动、停止或重启当前服务。</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>按应用比较自 WinMon 启动或重置统计以来的 CPU 时间、GPU 时间和 I/O 总量，包括已退出的应用。</value></data>

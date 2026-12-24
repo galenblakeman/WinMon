@@ -56,11 +56,15 @@ public sealed partial class CpuGraph : FrameworkElement
     // a redraw from allocating them again and from sending new resources to the render thread.
     private readonly List<Point> _segment = [];
     private readonly List<Point> _binned = [];
+    private readonly List<double> _binLows = [];
     private Point[] _trace = [];
 
     // WPF rasterizes one long busy trace far slower than the same trace in pieces: the cost of a scanline grows
     // with every segment that crosses it. Those traces are drawn in strips about this wide.
     private const double StripWidth = 64;
+
+    // Samples per DIP above which neighboring strokes merge into a solid block.
+    private const double DenseSamplesPerDip = 1.25;
 
     // How far a stroke can reach past its points: half the pen thickness times the default miter limit of 10, rounded up.
     private const double StripReach = 16;
@@ -697,7 +701,8 @@ public sealed partial class CpuGraph : FrameworkElement
                     DrawSeries(dc, main, MetricBrush(focus, accent), focus, true);
                 DrawFocusDetails(dc, plot, main, focus, MetricBrush(focus, accent), MetricTextBrush(focus, accent));
                 DrawSeries(dc, main, MetricBrush(focus, accent), focus,
-                    dashOverride: HasFocusTemperature ? DashStyles.Solid : null);
+                    dashOverride: HasFocusTemperature ? DashStyles.Solid : null,
+                    fillOpacity: focus == 0 ? CpuFocusBandOpacity : null);
                 if (HasFocusTemperature)
                     DrawTemperatureTrace(dc, main, FocusTemperatureBrush(accent), _focusTemperatureMetric!.Value,
                         focus, FocusTemperatureDash, FocusTemperatureThickness);
@@ -868,27 +873,67 @@ public sealed partial class CpuGraph : FrameworkElement
         } : ScaleMaximum;
     }
 
+    /// <summary>Shade each pixel column once, by its highest reading, so a shade means the same at every range.</summary>
     private void DrawHeatmap(DrawingContext dc, Rect lane, int metric, Brush color)
     {
-        var width = Math.Max(1, lane.Width / _seconds);
+        var (scale, offset) = PixelGrid();
+        var pixel = 1 / scale;
+        var half = lane.Width / _seconds / 2;
+        double left = 0, right = 0;
+        var intensity = -1;
+        double? previous = null;
         ResourceSample? previousSource = null;
         for (var sampleIndex = _firstVisible; sampleIndex < _samples.Count; sampleIndex++)
         {
             var sample = _samples[sampleIndex];
+            var moment = Moment(sample);
             // A sample past the newest one, from out-of-order history, would give a negative cell width.
-            if (Moment(sample) is var moment && (moment < _end - _seconds || moment > _end)) continue;
-            var value = SeriesValue(sample, metric);
-            if (!sample.IsGap && value is { } amount &&
-                (previousSource is null || SameSource(previousSource, sample.Resources, metric)))
+            if (moment < _end - _seconds || moment > _end) continue;
+            var sameSource = previousSource is null || SameSource(previousSource, sample.Resources, metric);
+            previousSource = sample.Resources;
+            if (sample.IsGap || !sameSource || SeriesValue(sample, metric) is not { } amount)
             {
-                var intensity = Math.Clamp((int)Math.Ceiling(amount / 100 * 12), 0, 12);
-                dc.DrawRectangle(CachedFill(color, 0.08 + intensity * 0.075), null,
-                    new Rect(Math.Max(lane.Left, X(sample, lane) - width / 2), lane.Top,
-                        Math.Min(width + 0.5, lane.Right - Math.Max(lane.Left, X(sample, lane) - width / 2)),
-                        lane.Height));
+                previous = null;
+                continue;
             }
 
-            previousSource = sample.Resources;
+            var level = Math.Clamp((int)Math.Ceiling(amount / 100 * 12), 0, 12);
+            var x = X(sample, lane);
+            var cellLeft = Snap(Math.Clamp(x - half, lane.Left, lane.Right - pixel));
+            var cellRight = Math.Min(lane.Right, Math.Max(cellLeft + pixel, Snap(x + half)));
+            // Cells meet where a trace would join, so uneven sample times leave no hairline between them.
+            if (previous is not null && moment - previous.Value <= 2.5) cellLeft = right;
+            previous = moment;
+            if (intensity >= 0 && cellRight <= right)
+            {
+                // Another reading in the last column: keep the higher one.
+                if (level <= intensity) continue;
+                var column = Math.Max(left, right - pixel);
+                Flush(column);
+                (left, intensity) = (column, level);
+                continue;
+            }
+
+            if (intensity >= 0) cellLeft = Math.Max(cellLeft, right);
+            if (level == intensity && cellLeft == right)
+            {
+                right = cellRight;
+                continue;
+            }
+
+            Flush(right);
+            (left, right, intensity) = (cellLeft, cellRight, level);
+        }
+
+        Flush(right);
+
+        double Snap(double position) => Math.Round((position + offset) * scale) / scale - offset;
+
+        void Flush(double end)
+        {
+            if (intensity >= 0 && end > left)
+                dc.DrawRectangle(CachedFill(color, 0.08 + intensity * 0.075), null,
+                    new Rect(left, lane.Top, end - left, lane.Height));
         }
     }
 
@@ -975,6 +1020,23 @@ public sealed partial class CpuGraph : FrameworkElement
             shape.Freeze();
             drawingContext.DrawGeometry(Resource(ChartBrushKey(marker.BrushKey), Brushes.LimeGreen),
                 marker.Selected ? CachedPen(text, 2) : CachedPen(surface, 1), shape);
+        }
+    }
+
+    /// <summary>Each shown resource's name and value at <paramref name="sample" />, for the accessible name.</summary>
+    internal string ResourcesSummary(MonitorSample sample)
+    {
+        return string.Join(", ", MetricOrder.Where(metric => (VisibleMetrics & (1 << metric)) != 0)
+            .Select(metric => MetricName(metric) + " " + (Reading(metric) ?? Strings.UnavailableLowercase)));
+
+        string? Reading(int metric)
+        {
+            if (sample.IsGap) return null;
+            if (metric == 3)
+                return NetworkChartScale.BitsPerSecond(sample.Resources) is { } bits ? RateText.Format(bits) : null;
+            return MetricValue(sample, metric) is { } percent
+                ? Strings.Format(Strings.PercentInteger, Math.Round(percent))
+                : null;
         }
     }
 
@@ -1397,7 +1459,11 @@ public sealed partial class CpuGraph : FrameworkElement
         if (points.Count == 0) return;
         var outlined = _picture is not null && !fillOnly && outline != false;
         // Sparklines carry about two samples per pixel; averaging into 2px bins keeps a readable trace instead of a solid block.
-        if (!overlay && points.Count > 1) points = Bin(points, 2, _binned);
+        // Charts with a grid keep each bin's highest reading so a short spike stays visible: Logical processors always,
+        // and resource traces once they are too dense to read. Temperature traces, which never fill, stay whole.
+        var dense = overlay && allowFill && points[^1].X - points[0].X is > 2 and var span &&
+                    points.Count > DenseSamplesPerDip * span;
+        if ((!overlay && points.Count > 1) || dense) points = Bin(points, 2, _binned, ShowGrid);
         if (points.Count == 1)
         {
             if (outlined)
@@ -1411,6 +1477,8 @@ public sealed partial class CpuGraph : FrameworkElement
             DrawSegmentArea(dc, points, baseline, accent, overlay, fillOpacity);
 
         if (fillOnly) return;
+        if (dense && outline != true && !SystemParameters.HighContrast)
+            DrawTrace(dc, points, null, CachedFill(accent, fillOpacity ?? 0.3), null, true);
         var width = thickness ?? (overlay ? 1.7 : 1.2);
         if (outlined) DrawTrace(dc, points, null, null, OutlinePen(width));
         if (outline == true) return;
@@ -1418,24 +1486,25 @@ public sealed partial class CpuGraph : FrameworkElement
             dashOverride ?? SegmentDashStyle(overlay, metric)));
     }
 
-    /// <summary>Draw a line through the points, or the area between them and a baseline.</summary>
-    private void DrawTrace(DrawingContext dc, List<Point> points, double? baseline, Brush? fill, Pen? pen)
+    /// <summary>Draw a line through the points, or the area between them and a baseline or their bins' lowest readings.</summary>
+    private void DrawTrace(DrawingContext dc, List<Point> points, double? baseline, Brush? fill, Pen? pen,
+        bool band = false)
     {
-        // PolyLineTo copies the points, so one buffer serves every trace.
-        if (_trace.Length < points.Count) _trace = new Point[Math.Max(points.Count, _trace.Length * 2)];
+        // PolyLineTo copies the points, so one buffer serves every trace. A band's lower edge follows, right to left.
+        var length = band ? points.Count * 2 : points.Count;
+        if (_trace.Length < length) _trace = new Point[Math.Max(length, _trace.Length * 2)];
         points.CopyTo(_trace);
+        for (var index = 0; band && index < points.Count; index++)
+            _trace[length - 1 - index] = new Point(points[index].X, _binLows[index]);
         // Each strip would restart a dash pattern.
         if (points.Count < StripThreshold || pen?.DashStyle.Dashes.Count > 0 || !IsBusy(points))
         {
-            dc.DrawGeometry(fill, pen, TraceGeometry(0, points.Count - 1, baseline));
+            dc.DrawGeometry(fill, pen, TraceGeometry(0, points.Count - 1, baseline, band ? length : 0));
             return;
         }
 
         // Strip edges sit on device pixels. An edge inside a pixel would blend that column twice.
-        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var offset = PresentationSource.FromVisual(this) is { RootVisual: { } root }
-            ? TransformToAncestor(root).Transform(default).X
-            : 0;
+        var (scale, offset) = PixelGrid();
         var start = Math.Floor((points[0].X - StripReach + offset) * scale) / scale - offset;
         var width = Math.Round(StripWidth * scale) / scale;
         var end = points[^1].X + StripReach;
@@ -1450,9 +1519,18 @@ public sealed partial class CpuGraph : FrameworkElement
             var clip = new RectangleGeometry(new Rect(left, -StripReach, width, ActualHeight + 2 * StripReach));
             clip.Freeze();
             dc.PushClip(clip);
-            dc.DrawGeometry(fill, pen, TraceGeometry(first, last, baseline));
+            dc.DrawGeometry(fill, pen, TraceGeometry(first, last, baseline, band ? length : 0));
             dc.Pop();
         }
+    }
+
+    /// <summary>Device pixels per DIP, and this chart's left edge in its window.</summary>
+    private (double Scale, double Offset) PixelGrid()
+    {
+        return (VisualTreeHelper.GetDpi(this).DpiScaleX,
+            PresentationSource.FromVisual(this) is { RootVisual: { } root }
+                ? TransformToAncestor(root).Transform(default).X
+                : 0);
     }
 
     private bool IsBusy(List<Point> points)
@@ -1462,12 +1540,18 @@ public sealed partial class CpuGraph : FrameworkElement
         return travel > StripTravel * ActualHeight;
     }
 
-    private StreamGeometry TraceGeometry(int first, int last, double? baseline)
+    private StreamGeometry TraceGeometry(int first, int last, double? baseline, int bandLength)
     {
         var geometry = new StreamGeometry();
         using (var context = geometry.Open())
         {
-            if (baseline is { } y)
+            if (bandLength > 0)
+            {
+                context.BeginFigure(_trace[first], true, true);
+                context.PolyLineTo(new ArraySegment<Point>(_trace, first + 1, last - first), true, false);
+                context.PolyLineTo(new ArraySegment<Point>(_trace, bandLength - 1 - last, last - first + 1), true, false);
+            }
+            else if (baseline is { } y)
             {
                 context.BeginFigure(new Point(_trace[first].X, y), true, true);
                 context.PolyLineTo(new ArraySegment<Point>(_trace, first, last - first + 1), true, false);
@@ -1511,21 +1595,25 @@ public sealed partial class CpuGraph : FrameworkElement
         return style;
     }
 
-    private static List<Point> Bin(List<Point> points, double width, List<Point> binned)
+    private List<Point> Bin(List<Point> points, double width, List<Point> binned, bool highest)
     {
         binned.Clear();
+        _binLows.Clear();
         for (var i = 0; i < points.Count;)
         {
             var bin = Math.Floor(points[i].X / width);
-            double x = 0, y = 0;
+            double x = 0, y = 0, top = double.PositiveInfinity, bottom = 0;
             var count = 0;
             for (; i < points.Count && Math.Abs(Math.Floor(points[i].X / width) - bin) < 0.001; i++, count++)
             {
                 x += points[i].X;
                 y += points[i].Y;
+                top = Math.Min(top, points[i].Y);
+                bottom = Math.Max(bottom, points[i].Y);
             }
 
-            binned.Add(new Point(x / count, y / count));
+            binned.Add(new Point(x / count, highest ? top : y / count));
+            if (highest) _binLows.Add(bottom);
         }
 
         return binned;

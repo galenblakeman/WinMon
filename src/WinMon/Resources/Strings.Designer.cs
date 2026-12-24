@@ -610,6 +610,7 @@ public static partial class Strings
     public static string ChartKernel => Get(nameof(ChartKernel));
     public static string ChartLogicalProcessors => Get(nameof(ChartLogicalProcessors));
     public static string ChartLogicalProcessorsHelp => Get(nameof(ChartLogicalProcessorsHelp));
+    public static string ChartNavigationHelp => Get(nameof(ChartNavigationHelp));
     public static string ChartOverlay => Get(nameof(ChartOverlay));
     public static string ChartOverlayHelp => Get(nameof(ChartOverlayHelp));
     public static string ChartPalette => Get(nameof(ChartPalette));
@@ -798,7 +799,6 @@ public static partial class Strings
     public static string CpuAffinityUnavailable => Get(nameof(CpuAffinityUnavailable));
     public static string CPUDetails => Get(nameof(CPUDetails));
     public static string CPUHistoryOnOneScaleSharedByEveryRowHover => Get(nameof(CPUHistoryOnOneScaleSharedByEveryRowHover));
-    public static string CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick => Get(nameof(CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick));
     public static string CpuTemperatureMonitoringActive => Get(nameof(CpuTemperatureMonitoringActive));
     public static string CpuTemperatureMonitoringCancelled => Get(nameof(CpuTemperatureMonitoringCancelled));
     public static string CpuTemperatureMonitoringDisabled => Get(nameof(CpuTemperatureMonitoringDisabled));

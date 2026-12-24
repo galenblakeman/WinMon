@@ -1,3 +1,4 @@
+using System.Windows.Automation;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
@@ -29,6 +30,8 @@ public sealed class PopOutMonitorTests
                     Strings.Format(Strings.PopOutProcessCount, 2))));
                 Assert.That(window.FindName("GpuEngineValue"), Is.Null);
                 Assert.That(window.GpuAdapterValue.Text, Is.EqualTo("Test adapter"));
+                Assert.That(AutomationProperties.GetName(window.Chart), Does.StartWith(Strings.PopOutChart)
+                    .And.Contain(PopOutTarget.JoinDetails(Strings.GPU, TableMetricText.Percent(5))));
             });
             window.Add(new PopOutReading(Sample(), ProcessCount: 0));
             window.Refresh();

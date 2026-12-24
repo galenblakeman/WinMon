@@ -237,6 +237,49 @@ public sealed class CpuTraceCharacterizationTests
         Assert.That(RedPixels(rendered.Pixels), Is.GreaterThan(0));
     }
 
+    [TestCase(ResourceChartType.Overlay)]
+    [TestCase(ResourceChartType.SmallMultiples)]
+    [TestCase(ResourceChartType.Focus)]
+    public void DenseTraceDrawsItsHighestReadingsOverABandToItsLowest(ResourceChartType type)
+    {
+        var graph = Graph(width: 900);
+        graph.ChartType = type;
+        MonitorSample[] samples = [.. Enumerable.Range(0, 3_600)
+            .Select(second => Sample(second, second is >= 1_800 and < 1_803 ? 100 : second % 2 * 10))];
+
+        graph.SetData(samples, 3_600, null);
+        var dense = Render(graph).Drawings;
+        var line = Strokes(dense).SelectMany(Points).ToArray();
+        var band = Points(Bands(dense).Single());
+        graph.SetData(samples, 120, null);
+        var recent = Render(graph).Drawings;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(line.Min(point => point.Y), Is.EqualTo(band.Min(point => point.Y)));
+            // Away from the spike the line follows the 10% readings and the band reaches the 0% ones.
+            var percent = (band.Max(point => point.Y) - band.Min(point => point.Y)) / 100;
+            Assert.That(line.Max(point => point.Y), Is.EqualTo(band.Max(point => point.Y) - 10 * percent).Within(0.001));
+            Assert.That(Bands(recent), Is.Empty);
+        });
+
+        static IEnumerable<GeometryDrawing> Bands(GeometryDrawing[] drawings) => drawings.Where(drawing =>
+            drawing.Brush is SolidColorBrush { Opacity: 0.3 or 0.12 } brush && brush.Color == Colors.Red);
+    }
+
+    [Test]
+    public void LogicalProcessorTraceKeepsAShortSpikeAtItsFullHeight()
+    {
+        var graph = Graph(visible: 1);
+        graph.ChartType = ResourceChartType.LogicalProcessors;
+        graph.SetData([.. Enumerable.Range(0, 3_600).Select(second => Sample(second, 5) with
+            { LogicalProcessorPercents = [second == 1_800 ? 100 : 5] })], 3_600, null);
+
+        var stroke = Strokes(Render(graph).Drawings).Single();
+        Assert.That(Points(stroke).Min(point => point.Y),
+            Is.EqualTo(graph.LogicalProcessorPlotBounds(0)!.Value.Top).Within(0.001));
+    }
+
     [Test]
     public void CompactSamplesCollapsedIntoOneBinPaintADotAtTheirAverage()
     {

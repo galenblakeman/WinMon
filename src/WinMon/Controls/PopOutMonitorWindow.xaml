@@ -90,7 +90,7 @@
         </Border>
         <Grid Grid.Row="2" Margin="5,5,9,0">
             <local:CpuGraph x:Name="Chart" ChartType="SmallMultiples" ShowGrid="True" Focusable="True"
-                AutomationProperties.Name="{Binding [PopOutChart], Source={x:Static r:Strings.Text}}" />
+                AutomationProperties.HelpText="{Binding [ChartNavigationHelp], Source={x:Static r:Strings.Text}}" />
             <TextBlock x:Name="EmptyChart" HorizontalAlignment="Center" VerticalAlignment="Center"
                 Background="{DynamicResource Surface}" Foreground="{DynamicResource Muted}" Padding="8"
                 TextWrapping="Wrap" Text="{Binding [PopOutNoHistory], Source={x:Static r:Strings.Text}}" />

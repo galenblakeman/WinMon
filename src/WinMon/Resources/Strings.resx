@@ -150,8 +150,8 @@ Click to rank processes by {1}.</value>
   <data name="CPUHistoryOnOneScaleSharedByEveryRowHover" xml:space="preserve">
     <value>CPU history on one scale shared by every row. Hover a row for the scale.</value>
   </data>
-  <data name="CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick" xml:space="preserve">
-    <value>CPU, memory, configured disks, network and GPU overlay history. Click to inspect; arrow keys move, End returns to live.</value>
+  <data name="ChartNavigationHelp" xml:space="preserve">
+    <value>Click to inspect; arrow keys move, End returns to live.</value>
   </data>
   <data name="CPUUnavailableOtherResourcesContinueRecording" xml:space="preserve">
     <value>CPU unavailable; other resources continue recording.</value>
@@ -1708,9 +1708,9 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>Spot busy periods by color intensity; stronger color means more activity.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>See a separate CPU graph for each logical processor (0–100%).</value></data>
   <data name="ChartTopProcesses" xml:space="preserve"><value>Top processes</value></data>
-  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>See the five busiest apps stacked over time, ranked by the Processes sort: CPU, memory, I/O or GPU.</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>See the five busiest apps stacked over time, ranked by the Processes sort: CPU, memory, I/O, GPU or GPU memory.</value></data>
   <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>No process activity in this range</value></data>
-  <data name="ChartFocusHelp" xml:space="preserve"><value>Enlarge one resource and keep the others in smaller context graphs.</value></data>
+  <data name="ChartFocusHelp" xml:space="preserve"><value>Enlarge one resource. Use the chart gear to show others in smaller graphs below.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>Compare running processes by CPU, memory, GPU and I/O. Search, group or pin processes to track what is busy.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Check Windows service status and resource use, including hosting and worker processes. Start, stop or restart eligible live services.</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>Compare total CPU time, GPU time and I/O by app since WinMon started or totals were reset, including apps that have exited.</value></data>

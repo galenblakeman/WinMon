@@ -150,8 +150,8 @@
   <data name="CPUHistoryOnOneScaleSharedByEveryRowHover" xml:space="preserve">
     <value>История CPU с общей шкалой для всех строк. Наведите указатель на строку, чтобы увидеть шкалу.</value>
   </data>
-  <data name="CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick" xml:space="preserve">
-    <value>Совмещённая история CPU, памяти, настроенных дисков, сети и GPU. Щелчок — просмотр; стрелки — перемещение, End — возврат к текущим данным.</value>
+  <data name="ChartNavigationHelp" xml:space="preserve">
+    <value>Щелчок — просмотр; стрелки — перемещение, End — возврат к текущим данным.</value>
   </data>
   <data name="CPUUnavailableOtherResourcesContinueRecording" xml:space="preserve">
     <value>CPU недоступен; остальные ресурсы продолжают записываться.</value>
@@ -1679,9 +1679,9 @@ GPU {11} · {12}
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>Более насыщенный цвет означает более высокую активность.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>Отдельный график CPU для каждого логического процессора (0–100%).</value></data>
   <data name="ChartTopProcesses" xml:space="preserve"><value>Самые активные процессы</value></data>
-  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>Пять самых активных приложений, сложенные по времени, в порядке сортировки процессов: CPU, память, ввод-вывод или GPU.</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>Пять самых активных приложений, сложенные по времени, в порядке сортировки процессов: CPU, память, ввод-вывод, GPU или память GPU.</value></data>
   <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>Нет активности процессов за этот период</value></data>
-  <data name="ChartFocusHelp" xml:space="preserve"><value>Увеличьте один ресурс, сохранив остальные на небольших графиках для сравнения.</value></data>
+  <data name="ChartFocusHelp" xml:space="preserve"><value>Увеличьте один ресурс. Через значок шестерёнки можно вывести другие на небольших графиках ниже.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>Сравнивайте запущенные процессы по CPU, памяти, GPU и вводу-выводу. Ищите, группируйте или закрепляйте процессы для отслеживания нагрузки.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Проверяйте состояние и ресурсы служб Windows, включая хост-процессы и рабочие процессы. Запускайте, останавливайте или перезапускайте текущие службы, когда это разрешено.</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>Сравнивайте суммарное время CPU, GPU и ввод-вывод приложений с запуска WinMon или сброса итогов, включая уже завершённые приложения.</value></data>
