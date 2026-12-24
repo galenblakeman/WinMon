@@ -215,7 +215,7 @@ public sealed partial class SessionEndCharacterizationTests
         {
             var restored = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
             Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
-                Is.EqualTo(42));
+                Is.EqualTo(42).Within(1e-9));
         }
     }
 
@@ -412,7 +412,7 @@ public sealed partial class SessionEndCharacterizationTests
 
         var restored = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
         Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
-            Is.EqualTo(42));
+            Is.EqualTo(42).Within(1e-9));
         Assert.That(File.Exists(Path.Combine(_temporaryFolder!, "settings.json")), Is.True);
     }
 

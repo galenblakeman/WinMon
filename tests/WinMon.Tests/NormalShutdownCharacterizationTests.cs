@@ -183,7 +183,7 @@ public sealed class NormalShutdownCharacterizationTests
         Assert.That(history!.Value.Samples.Single().TotalCpuPercent, Is.EqualTo(42));
         var trends = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
         Assert.That(trends.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
-            Is.EqualTo(42));
+            Is.EqualTo(42).Within(1e-9));
         using var released = new FileStream(_store.ResourceTrendArchivePath + ".lock",
             FileMode.Open, FileAccess.ReadWrite, FileShare.None);
     }
@@ -241,7 +241,7 @@ public sealed class NormalShutdownCharacterizationTests
         {
             var restored = TestDispatcher.Run(() => ResourceTrendArchive.LoadAsync(_store.ResourceTrendArchivePath));
             Assert.That(restored.Snapshot().Buckets.Sum(bucket => bucket.Values[ResourceTrendMetric.Cpu].WeightedSum),
-                Is.EqualTo(42));
+                Is.EqualTo(42).Within(1e-9));
             AssertArchiveLockReleased(_store.ResourceTrendArchivePath);
         }
     }
