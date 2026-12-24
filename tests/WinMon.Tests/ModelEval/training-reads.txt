@@ -98,3 +98,20 @@ Which apps kept the graphics card working {day}?|What was the graphics card doin
 How much processor time went to {app} this week?|For how long did {app} work the processor this week? => app_usage metric=cpu usage_period=this_week application={app}
 Which app took the most processor time on {date}?|Processor time per app on {date}? => app_usage metric=cpu usage_date={date}
 Which app moved the most disk data on {date}? => app_usage metric=io usage_date={date}
+Which apps leaned on the graphics card {day}?|Rank apps by GPU use {day}|Which game or app had the GPU {day}? => app_usage metric=gpu usage_period={day}
+Which apps did all the disk work {day}?|Rank apps by disk use {day} => app_usage metric=io usage_period={day}
+Which apps have read and written the most this week?|Rank apps by disk use this week => app_usage metric=io usage_period=this_week
+Rank apps by disk use over the last seven days|Biggest disk users of the last seven days? => app_usage metric=io usage_period=last_seven_days
+Rank apps by processor use over the last seven days|Which apps worked the CPU over the last seven days? => app_usage metric=cpu usage_period=last_seven_days
+Rank apps by GPU use over the last 30 days => app_usage metric=gpu usage_period=last_30_days
+Rank apps by processor use over the last 12 hours => app_usage metric=cpu usage_period=last_12_hours
+How long did {app} have the GPU {day}?|GPU time that {app} used {day}? => app_usage metric=gpu usage_period={day} application={app}
+How much disk traffic did {app} cause {day}? => app_usage metric=io usage_period={day} application={app}
+Rank apps by GPU use on {date}|Which app had the GPU longest on {date}? => app_usage metric=gpu usage_date={date}
+Measure {app} for {sec} seconds|Follow {app} over the next {sec} seconds|Observe {app} for {sec} seconds and report back => sample_performance duration_seconds={sec} application={app}
+How much RAM does the {service} service need?|Memory held by the {service} service? => service_usage metric=memory application={service}
+Is the {service} service working the CPU?|CPU load of the {service} service? => service_usage metric=cpu application={service}
+My PC stuttered at {clock} today, what was behind it?|At {clock} today things ground to a halt, explain => slowdown
+Things ground to a halt yesterday at {clock}, explain => slowdown
+Who was on my connection {small}?|Which apps moved data over the network {small}? => network_traffic metric=network_total
+How long did the second disk take to answer {win}?|Response time of the second disk {win}, at its worst? => history metric=secondary_disk_latency window_minutes={min}

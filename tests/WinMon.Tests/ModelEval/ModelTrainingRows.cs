@@ -26,6 +26,7 @@ internal static class ModelTrainingRows
     // Extra wordings, so questions without a name or period are not outnumbered by those with one.
     private static readonly string[] Wrappers = ["{0}", "Quick one: {0}", "{0} Thanks", "Hi. {0}", "One more thing. {0}", "Please check this. {0}"];
     private static readonly string[] Days = ["today", "yesterday"];
+    private static readonly string[] Services = ["Print Spooler", "Windows Search", "Windows Audio", "DHCP Client", "Task Scheduler", "Windows Defender Firewall"];
     private static readonly string[] Small = ["in the last 10 minutes", "in the past 20 minutes", "in the last hour", "in the past 2 hours"];
 
     // Questions that need a second read chosen from the first one, the first reading, and the second read. {0} is the app it names.
@@ -35,6 +36,9 @@ internal static class ModelTrainingRows
         ("Name the app loading the processor most and tell me who signed it|Which app is top on CPU, and is its signature valid?", "live_cpu", """{"scope":"process_signature","application":"{0}"}""", null),
         ("Find what loads the processor most and list its open ports|Take the top CPU app and show which ports it uses", "live_cpu", """{"scope":"app_ports","application":"{0}"}""", null),
         ("Work out which app loads the processor most, then show its live details|Take the top CPU app and tell me how many threads it runs", "live_cpu", """{"scope":"process_details","application":"{0}"}""", null),
+        ("Pick the top CPU app and measure it for {sec} seconds|See who leads on CPU, then observe that app for {sec} seconds", "live_cpu", """{"scope":"sample_performance","duration_seconds":{sec},"application":"{0}"}""", null),
+        ("Pick the app with the most RAM and measure it for {sec} seconds", "live_memory", """{"scope":"sample_performance","duration_seconds":{sec},"application":"{0}"}""", null),
+        ("Which software fails most, and is it open at the moment?|Name the least stable app and tell me if it is still open", "crashes", """{"scope":"process_details","application":"{0}"}""", null),
         ("Find the app holding the most RAM and tell me whether it has been crashing", "live_memory", """{"scope":"app_crashes","application":"{0}"}""", null),
         ("Find the app holding the most RAM and show its live details|Pick out the biggest RAM hog and show its open handles", "live_memory", """{"scope":"process_details","application":"{0}"}""", null),
         ("Which software fails most, and does it have a valid signature?", "crashes", """{"scope":"process_signature","application":"{0}"}""", null),
@@ -49,7 +53,7 @@ internal static class ModelTrainingRows
     /// <summary>Written rows and the test that WinMon leaves their questions to the model share a seed.</summary>
     internal const int Seed = 20261223;
 
-    internal static async Task<List<ModelTrainingRow>> CreateAsync(int seed = Seed, int answers = 720, int missing = 240, int reads = 400, int steps = 140, int general = 150, int retries = 100)
+    internal static async Task<List<ModelTrainingRow>> CreateAsync(int seed = Seed, int answers = 720, int missing = 240, int reads = 520, int steps = 180, int general = 150, int retries = 100)
     {
         var random = new Random(seed);
         var rows = new List<ModelTrainingRow>();
@@ -107,7 +111,7 @@ internal static class ModelTrainingRows
                 if (pass > 2 && line.Target.StartsWith("history", StringComparison.Ordinal)) continue;
                 var wrapper = Wrappers[pass / line.Questions.Length % Wrappers.Length];
                 var (question, values) = Fill(wrapper.Replace("{0}", line.Questions[pass % line.Questions.Length]), random);
-                var calls = line.Target.Split(" ; ").Select(read => Arguments(values(read))).ToArray();
+                var calls = line.Target.Split(" ; ").Select(read => Arguments(values(read.Replace("{service}", "{service_}")))).ToArray();
                 if (retry && calls.Length > 1 || !seen.Add(kind + question)) continue;
                 var test = new ModelEvalCase(kind, question);
                 foreach (var call in calls)
@@ -130,12 +134,14 @@ internal static class ModelTrainingRows
             var step = Steps[index % Steps.Length];
             var wordings = step.Questions.Split('|');
             var question = Wrappers[random.Next(Wrappers.Length)].Replace("{0}", wordings[index / Steps.Length % wordings.Length]);
+            var seconds = $"{random.Next(2, 13) * 5}";
+            question = question.Replace("{sec}", seconds);
             var pc = new ModelTrainingPc(new Random(random.Next()));
             var reading = await pc.ReadAsync(step.First);
             var facts = new ModelTrainingFacts(pc, reading.Text, random);
             var app = step.First.StartsWith("live", StringComparison.Ordinal) ? facts.Row(0)[0] : pc.Apps[0];
             var call = Read(reading.Arguments, question, retry: false);
-            var next = step.Second.Replace("{0}", app);
+            var next = step.Second.Replace("{0}", app).Replace("{sec}", seconds);
             var test = new ModelEvalCase("step", question);
             if (call.Rejection is not null || test.Meaning(call.Request) is null ||
                 Read(next, question, retry: true) is var second && (second.Rejection is not null || test.Meaning(second.Request, retry: true) is null))
@@ -196,7 +202,7 @@ internal static class ModelTrainingRows
         foreach (var part in parts[1..])
         {
             var (name, value) = (part[..part.IndexOf('=')], part[(part.IndexOf('=') + 1)..]);
-            fields[name] = name == "history_interval" ? true : int.TryParse(value, out var number) ? number : value;
+            fields[name] = name == "application" ? value.Replace('_', ' ') : name == "history_interval" ? true : int.TryParse(value, out var number) ? number : value;
         }
         return fields.ToJsonString();
     }
@@ -204,11 +210,12 @@ internal static class ModelTrainingRows
     private static (string Text, Func<string, string> Values) Fill(string question, Random random)
     {
         var window = Windows[random.Next(Windows.Length)];
+        var service = Services[random.Next(Services.Length)];
         (string Key, string Value)[] values =
         [
             ("{win}", window.Text), ("{min}", $"{window.Minutes}"), ("{day}", Days[random.Next(2)]), ("{small}", Small[random.Next(4)]),
             ("{app}", ModelTrainingPc.AppNames[random.Next(ModelTrainingPc.AppNames.Length)]), ("{pid}", $"{random.Next(300, 7000) * 4}"),
-            ("{date}", $"2026-{random.Next(1, 12):00}-{random.Next(1, 29):00}"), ("{port}", $"{random.Next(1100, 49000)}"), ("{sec}", $"{random.Next(2, 13) * 5}"), ("{size}", $"{random.Next(2, 30) * 5}"), ("{size2}", $"{random.Next(3, 9) * 2}")
+            ("{date}", $"2026-{random.Next(1, 12):00}-{random.Next(1, 29):00}"), ("{clock}", $"{random.Next(1, 13):00}:{random.Next(0, 12) * 5:00}"), ("{service}", service), ("{service_}", service.Replace(' ', '_')), ("{port}", $"{random.Next(1100, 49000)}"), ("{sec}", $"{random.Next(2, 13) * 5}"), ("{size}", $"{random.Next(2, 30) * 5}"), ("{size2}", $"{random.Next(3, 9) * 2}")
         ];
         string Apply(string text) => values.Aggregate(text, (current, value) => current.Replace(value.Key, value.Value));
         return (Apply(question), Apply);

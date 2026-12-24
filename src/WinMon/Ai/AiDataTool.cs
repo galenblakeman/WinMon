@@ -65,6 +65,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "For example, find a peak with history, then read history at its local_time or process_history for the process behind it. " +
         "Answer as soon as the readings are sufficient. " +
         "Use live_performance for live metrics and ranked processes. Use app_usage for recorded per-app totals. " +
+        "Which app used the most over a period, or how much one app used, needs app_usage, including today and yesterday. " +
+        "When the computer peaked, or how high it went, needs history. " +
         "For named app usage, pass the application name or executable as stated by the user. " +
         "For a specific date in an app usage question, send usage_date in YYYY-MM-DD form and omit usage_period. " +
         "Use hardware_info for this computer's hardware specifications, including installed CPU, RAM, graphics, and drives. " +

@@ -24,7 +24,7 @@ public sealed class ModelTrainingTests
         {
             Assert.That(close, Is.Empty, string.Join("\n", close));
             Assert.That(rows.CountBy(row => row.Kind).ToDictionary(), Is.EquivalentTo(new Dictionary<string, int>
-                { ["answer"] = 720, ["missing"] = 240, ["read"] = 400, ["step"] = 140, ["general"] = 150, ["retry"] = 100 }));
+                { ["answer"] = 720, ["missing"] = 240, ["read"] = 520, ["step"] = 180, ["general"] = 150, ["retry"] = 100 }));
         });
     }
 
