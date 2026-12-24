@@ -75,6 +75,24 @@ public sealed class InfoWindowTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void OpenLogsShowsANoticeWhenTheLogFolderIsUnavailable(bool configured)
+    {
+        var missing = Path.Combine(Path.GetTempPath(), "WinMon-logs-" + Guid.NewGuid().ToString("N"));
+        var about = new AboutWindow { ReadLogFolder = () => configured ? missing : null };
+        try
+        {
+            var notices = TestNotices.Capture(() =>
+                about.OpenLogsButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)));
+            Assert.That(notices, Is.EqualTo(new[] { (Strings.OpenLogsFolder, Strings.OpenLogsFolderFailed) }));
+        }
+        finally
+        {
+            about.Close();
+        }
+    }
+
     [Test]
     public void ThirdPartyLicenses_ShowResolvedComponentsForThisBuild()
     {

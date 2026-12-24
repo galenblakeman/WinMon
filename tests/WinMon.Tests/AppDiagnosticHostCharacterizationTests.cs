@@ -11,10 +11,11 @@ namespace WinMon.Tests;
 [Category("Integration")]
 public sealed class AppDiagnosticHostCharacterizationTests
 {
-    [Test]
-    public async Task DiagnosticHostDirectoryFailureStillClosesItsWindowAndShutsDown()
+    [TestCase("gauges")]
+    [TestCase("dashboard")]
+    public async Task DiagnosticHostDirectoryFailureStillClosesItsWindowAndShutsDown(string mode)
     {
-        using var outcome = await Run("gauges");
+        using var outcome = await Run(mode);
         Assert.Multiple(() =>
         {
             Assert.That(outcome.Json.GetProperty("OperationSucceeded").GetBoolean(), Is.False);

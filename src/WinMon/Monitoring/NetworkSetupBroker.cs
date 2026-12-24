@@ -110,7 +110,7 @@ internal sealed class NetworkSetupBroker
         await RunSetupSessionAsync(operation, verify, token).ConfigureAwait(false);
     }
 
-    private async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify,
+    internal async Task RunSetupSessionAsync(string operation, Func<CancellationToken, Task> verify,
         CancellationToken token)
     {
         var install = operation == "install";

@@ -429,18 +429,7 @@ internal sealed partial class AutoCaptureSection : UserControl
 
     private void OpenFolder()
     {
-        try
-        {
-            Directory.CreateDirectory(Folder);
-            Process.Start(new ProcessStartInfo(Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
-                { UseShellExecute = false, Arguments = $"\"{Folder}\"" })?.Dispose();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
-                                       Win32Exception or InvalidOperationException)
-        {
-            MessageDialog.ShowNotice(Window.GetWindow(this), ex.Message, Strings.AutoCaptureFolder);
-        }
+        ExplorerFolder.OpenCaptures(Window.GetWindow(this), Folder);
     }
 
     private static TextBox Number(double value)

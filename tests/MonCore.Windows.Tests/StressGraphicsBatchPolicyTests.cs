@@ -36,6 +36,25 @@ public sealed class StressGraphicsBatchPolicyTests
         Assert.That(called, Is.False);
     }
 
+    [TestCase(1024, 0, 4096)]
+    [TestCase(512, 0, 4096)]
+    [TestCase(511, 0, 2048)]
+    [TestCase(1024, 896, 2048)]
+    [TestCase(32, 0, 1024)]
+    public void WorkTextureUsesAtMostAnEighthOfTheRemainingBudget(int budgetMiB, int usedMiB, int expected)
+    {
+        Assert.That(WindowsStressGraphics.WorkTextureSize((ulong)budgetMiB << 20, (ulong)usedMiB << 20, 4096),
+            Is.EqualTo(expected));
+    }
+
+    [TestCase(31, 0)]
+    [TestCase(100, 200)]
+    public void WorkTextureIsRefusedWhenTooLittleBudgetRemains(int budgetMiB, int usedMiB)
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            WindowsStressGraphics.WorkTextureSize((ulong)budgetMiB << 20, (ulong)usedMiB << 20, 4096));
+    }
+
     [TestCase(8, 8, true, 16)]
     [TestCase(64, 64, true, 64)]
     [TestCase(8, 8, false, 4)]

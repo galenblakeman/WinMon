@@ -430,39 +430,45 @@ internal sealed partial class AskAiController
             var traffic = spike is null ? window.Session.Connections.Captures : spike.Traffic ?? [];
             var probeTrends = spike?.Incident is null ? window._resourceTrends : null;
             string? retainedResources = null;
-            if (spike is null && !HasSamples(samples))
+            if (spike is null && !HasSamples(samples, start, end))
             {
-                var canReadBackground = !window._diagnosticMode && BackgroundTrendReader.Supported;
-                try
-                {
-                    if (canReadBackground && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
-                    {
-                        var recent = await MainWindow.ReadBackgroundRecentSamplesAsync(now,
-                            RecentResourceHistory.RetentionSeconds, operation.Token);
-                        if (HasSamples(recent)) samples = recent;
-                    }
-                    if (!HasSamples(samples) && end - start >= TimeSpan.FromMinutes(1))
-                    {
-                        retainedResources = AiHistorySkill.DescribeSlowdownTrends(window._resourceTrends, start, end, zone, NoteLead);
-                        if (retainedResources is null && (overrides.BackgroundTrends is not null || canReadBackground))
-                        {
-                            var archive = await (overrides.BackgroundTrends ?? MainWindow.LoadBackgroundArchiveAsync)(operation.Token);
-                            if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone, NoteLead) is { } summary)
-                                retainedResources = $"{Strings.BackgroundCollectionTitle}\n{summary}";
-                        }
-                    }
-                }
-                catch (Exception error) when (AiText.IsHistoryReadFailure(error))
-                {
-                    Trace.TraceWarning("Ask AI could not read background slowdown history: {0}", error.GetType().Name);
-                }
+                (var recent, retainedResources) = await ReadRetainedSlowdownAsync(start, end, now, zone);
+                samples = recent ?? samples;
             }
             return RecordSnapshot(AiSlowdown.Correlate(samples, traffic, probeTrends, start, end, selection, retainedResources, NoteLead),
                 history: true);
-
-            bool HasSamples(IReadOnlyList<MonitorSample> readings) =>
-                readings.Any(sample => !sample.IsGap && sample.Timestamp > start && sample.Timestamp <= end);
         }
+
+        /// <summary>Background samples for a period the desktop did not record, or else a summary of its minute trends.</summary>
+        private async Task<(IReadOnlyList<MonitorSample>? Samples, string? Resources)> ReadRetainedSlowdownAsync(
+            DateTimeOffset start, DateTimeOffset end, DateTimeOffset now, TimeZoneInfo zone)
+        {
+            var canReadBackground = !window._diagnosticMode && BackgroundTrendReader.Supported;
+            try
+            {
+                if (canReadBackground && end > now.AddSeconds(-RecentResourceHistory.RetentionSeconds))
+                {
+                    var recent = await MainWindow.ReadBackgroundRecentSamplesAsync(now,
+                        RecentResourceHistory.RetentionSeconds, operation.Token);
+                    if (HasSamples(recent, start, end)) return (recent, null);
+                }
+                if (end - start < TimeSpan.FromMinutes(1)) return default;
+                if (AiHistorySkill.DescribeSlowdownTrends(window._resourceTrends, start, end, zone, NoteLead) is { } desktop)
+                    return (null, desktop);
+                if (overrides.BackgroundTrends is null && !canReadBackground) return default;
+                var archive = await (overrides.BackgroundTrends ?? MainWindow.LoadBackgroundArchiveAsync)(operation.Token);
+                if (AiHistorySkill.DescribeSlowdownTrends(archive, start, end, zone, NoteLead) is { } summary)
+                    return (null, $"{Strings.BackgroundCollectionTitle}\n{summary}");
+            }
+            catch (Exception error) when (AiText.IsHistoryReadFailure(error))
+            {
+                Trace.TraceWarning("Ask AI could not read background slowdown history: {0}", error.GetType().Name);
+            }
+            return default;
+        }
+
+        private static bool HasSamples(IReadOnlyList<MonitorSample> readings, DateTimeOffset start, DateTimeOffset end) =>
+            readings.Any(sample => !sample.IsGap && sample.Timestamp > start && sample.Timestamp <= end);
 
         private string? ReadNetworkReliability(AiQuestionRange range, DateTimeOffset now)
         {

@@ -190,6 +190,12 @@ public partial class App
         PreferenceStore preferenceStore)
     {
         if (!ClaimMonitor(e.Args, mode)) return;
+        if (IsInstaller(mode)) await StartSetupAsync(mode, preferenceStore);
+        else OpenMonitor(e, preferences, preferenceStore);
+    }
+
+    private async Task StartSetupAsync(StartupMode mode, PreferenceStore preferenceStore)
+    {
         switch (mode)
         {
             case StartupMode.InstallNetwork:
@@ -214,9 +220,6 @@ public partial class App
             case StartupMode.UninstallServices:
             case StartupMode.UninstallServicesAndHistory:
                 await StartServiceUninstallerAsync(mode == StartupMode.UninstallServicesAndHistory);
-                break;
-            default:
-                OpenMonitor(e, preferences, preferenceStore);
                 break;
         }
     }

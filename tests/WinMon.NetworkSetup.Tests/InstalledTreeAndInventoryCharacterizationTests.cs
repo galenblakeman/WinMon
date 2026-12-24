@@ -209,7 +209,7 @@ public sealed class InstalledTreeAndInventoryCharacterizationTests
             }, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static void CreateJunction(string link, string target)
+    internal static void CreateJunction(string link, string target)
     {
         var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"))
         {

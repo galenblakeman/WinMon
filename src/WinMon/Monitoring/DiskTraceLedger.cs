@@ -3,6 +3,16 @@ using MonCore.Monitoring;
 
 namespace WinMon.Monitoring;
 
+/// <summary>The part of a trace to report, in QPC ticks. Another thread closes it while the ETW consumer reads it.</summary>
+internal sealed class DiskTraceWindow(long start, long end)
+{
+    private long _end = end;
+
+    internal bool Contains(long timestamp) => timestamp >= start && timestamp <= Volatile.Read(ref _end);
+
+    internal void Close(long timestamp) => Volatile.Write(ref _end, timestamp);
+}
+
 /// <summary>Pairs disk request starts with completions on the single ETW consumer thread.</summary>
 internal sealed class DiskTraceLedger(uint disk, long offset, long length)
 {

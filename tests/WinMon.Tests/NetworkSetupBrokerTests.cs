@@ -19,6 +19,30 @@ public sealed class NetworkSetupBrokerTests
             Assert.ThrowsAsync<InvalidOperationException>(async () => await task());
     }
 
+    [TestCase("network", "install")]
+    [TestCase("network", "remove")]
+    [TestCase("sensor", "install")]
+    [TestCase("collection", "enable")]
+    public void CancelledSetupSessionLeavesNoStagingFolderAndNeverVerifies(string service, string operation)
+    {
+        var broker = service switch
+        {
+            "network" => NetworkSetupBroker.Network,
+            "sensor" => NetworkSetupBroker.Sensor,
+            _ => NetworkSetupBroker.Collection
+        };
+        var pattern = ServiceSetupBatchWire.Describe(service).Item1.SetupPipePrefix + "*";
+        var before = Directory.GetDirectories(Path.GetTempPath(), pattern);
+
+        // An already cancelled token stops the session before it can unpack or elevate a helper.
+        Assert.That(async () => await broker.RunSetupSessionAsync(operation,
+                _ => throw new AssertionException("A cancelled session reached verification."),
+                new CancellationToken(true)),
+            Throws.InstanceOf<OperationCanceledException>());
+
+        Assert.That(Directory.GetDirectories(Path.GetTempPath(), pattern), Is.EquivalentTo(before));
+    }
+
     [TestCase("service", true)]
     [TestCase("bad-phase", false)]
     public async Task ExpectAsync_AcceptsOnlyWhitelistedFailureMetadata(string failurePhase, bool accepted)

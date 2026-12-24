@@ -30,6 +30,36 @@ public sealed class ServiceSetupBatchTests
         finally { parent.Delete(true); }
     }
 
+    [TestCase("network")]
+    [TestCase("sensor")]
+    [Category("Integration")]
+    public void HostRejectsMissingOrRedirectedAssets(string service)
+    {
+        var (_, descriptor) = ServiceSetupBatchWire.Describe(service);
+        var parent = Directory.CreateTempSubdirectory("WinMon-assets-");
+        try
+        {
+            var staged = parent.CreateSubdirectory("staged").FullName;
+            string[] names = [descriptor.HelperFileName, descriptor.ArchiveFileName, descriptor.ManifestFileName,
+                descriptor.SignatureFileName];
+            foreach (var name in names) File.WriteAllText(Path.Combine(staged, name), "");
+            Assert.DoesNotThrow(() => ServiceSetupBatchHost.ValidateAssets(staged, descriptor));
+            foreach (var name in names)
+            {
+                var asset = Path.Combine(staged, name);
+                File.Delete(asset);
+                Assert.Throws<FileNotFoundException>(() => ServiceSetupBatchHost.ValidateAssets(staged, descriptor));
+                InstalledTreeAndInventoryCharacterizationTests.CreateJunction(asset,
+                    parent.CreateSubdirectory("target").FullName);
+                Assert.Throws<UnauthorizedAccessException>(() =>
+                    ServiceSetupBatchHost.ValidateAssets(staged, descriptor));
+                Directory.Delete(asset);
+                File.WriteAllText(asset, "");
+            }
+        }
+        finally { parent.Delete(true); }
+    }
+
     [Test]
     public void BatchArguments_RequireDedicatedPipeAndNonce()
     {

@@ -13,15 +13,7 @@ internal static class AiSkillData
     {
         if (sample is null || !AiCurrentReadings.IsFresh(sample, now)) return null;
         var readings = AiCurrentReadings.Capture(sample, now, viewPaused);
-        var sort = metric switch
-        {
-            AiSkillMetric.Memory => ProcessSort.Memory,
-            AiSkillMetric.Io => ProcessSort.Io,
-            AiSkillMetric.Gpu => ProcessSort.Gpu,
-            AiSkillMetric.Threads => ProcessSort.Threads,
-            AiSkillMetric.Handles => ProcessSort.Handles,
-            _ => ProcessSort.Cpu
-        };
+        var (sort, label, value) = LiveRanking(metric);
         var processes = UsageLedger.IsValid(sample)
             ? ProcessRanking.Rank([sample], sort: sort).Processes
             : [];
@@ -33,32 +25,27 @@ internal static class AiSkillData
         };
         if (processes.Count == 0) return string.Join("\n", lines);
         addLead?.Invoke(new(null, sort == ProcessSort.Cpu ? CaptureMetric.ApplicationCpu : null, processes[0].Name));
-        var label = metric switch
-        {
-            AiSkillMetric.Memory => Strings.ResidentMemory,
-            AiSkillMetric.Io => Strings.ReadWriteIO,
-            AiSkillMetric.Gpu => Strings.GPU,
-            AiSkillMetric.Threads => Strings.Threads,
-            AiSkillMetric.Handles => Strings.Handles,
-            _ => Strings.CPU
-        };
         lines.Add($"{Strings.ProcessesTab} · {Strings.Format(Strings.ActivityTopCountFormat, Top)} · " +
                   Strings.Format(Strings.RankedByMetric, label));
-        lines.AddRange(processes.Take(Top).Select(process =>
-        {
-            var name = ProcessName(process);
-            var value = metric switch
-            {
-                AiSkillMetric.Memory => process.WorkingSetBytes is { } bytes ? UsageText.Bytes(bytes) : Strings.MissingReading,
-                AiSkillMetric.Io => process.IoBytesPerSecond is { } rate ? UsageText.Bytes(rate) + "/s" : Strings.MissingReading,
-                AiSkillMetric.Gpu => Percent(process.GpuPercent),
-                AiSkillMetric.Threads => process.ThreadCount?.ToString("N0", CultureInfo.CurrentCulture) ?? Strings.MissingReading,
-                AiSkillMetric.Handles => process.HandleCount?.ToString("N0", CultureInfo.CurrentCulture) ?? Strings.MissingReading,
-                _ => Percent(process.ObservedCpuPercent)
-            };
-            return $"{PublicName(name)} · {label}: {value}";
-        }));
+        lines.AddRange(processes.Take(Top).Select(process => $"{PublicName(ProcessName(process))} · {label}: {value(process)}"));
         return string.Join("\n", lines);
+    }
+
+    private static (ProcessSort Sort, string Label, Func<ProcessUsage, string> Value) LiveRanking(AiSkillMetric metric)
+    {
+        return metric switch
+        {
+            AiSkillMetric.Memory => (ProcessSort.Memory, Strings.ResidentMemory,
+                process => process.WorkingSetBytes is { } bytes ? UsageText.Bytes(bytes) : Strings.MissingReading),
+            AiSkillMetric.Io => (ProcessSort.Io, Strings.ReadWriteIO,
+                process => process.IoBytesPerSecond is { } rate ? UsageText.Bytes(rate) + "/s" : Strings.MissingReading),
+            AiSkillMetric.Gpu => (ProcessSort.Gpu, Strings.GPU, process => Percent(process.GpuPercent)),
+            AiSkillMetric.Threads => (ProcessSort.Threads, Strings.Threads, process => Count(process.ThreadCount)),
+            AiSkillMetric.Handles => (ProcessSort.Handles, Strings.Handles, process => Count(process.HandleCount)),
+            _ => (ProcessSort.Cpu, Strings.CPU, process => Percent(process.ObservedCpuPercent))
+        };
+
+        static string Count(long? count) => count?.ToString("N0", CultureInfo.CurrentCulture) ?? Strings.MissingReading;
     }
 
     internal static string? AppUsage(UsageLedger ledger, DateTimeOffset? latest, UsageArchive? archive,

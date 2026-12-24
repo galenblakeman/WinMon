@@ -324,9 +324,17 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
         }
     }
 
+    /// <summary>Reserve at most one eighth of the remaining local budget, capped at 64 MiB.</summary>
+    internal static int WorkTextureSize(ulong budget, ulong usage, int size)
+    {
+        var available = budget > usage ? budget - usage : 0;
+        if (available < 32 * 1024 * 1024) throw new InvalidOperationException("Insufficient GPU memory budget.");
+        while (size > 1024 && (ulong)size * (ulong)size * 4 > available / 8) size /= 2;
+        return size;
+    }
+
     private void CreateWorkTexture(string adapterId)
     {
-        // Reserve at most one eighth of the remaining local budget, capped at 64 MiB.
         WindowsGpuMemory.WithStressAdapter(adapterId, adapter =>
         {
             var id = new Guid("645967A4-1392-4310-A798-8053CE3E93FD"); // IDXGIAdapter3
@@ -340,10 +348,7 @@ public sealed unsafe partial class WindowsStressGraphics : IDisposable
                 var query = (delegate* unmanaged[Stdcall]<nint, uint, uint, MemoryBudget*, int>)Slot(adapter3, 14);
                 MemoryBudget budget;
                 Check(query(adapter3, 0, 0, &budget));
-                var available = budget.Budget > budget.CurrentUsage ? budget.Budget - budget.CurrentUsage : 0;
-                while (_textureSize > 1024 && (ulong)_textureSize * (ulong)_textureSize * 4 > available / 8)
-                    _textureSize /= 2;
-                if (available < 32 * 1024 * 1024) throw new InvalidOperationException("Insufficient GPU memory budget.");
+                _textureSize = WorkTextureSize(budget.Budget, budget.CurrentUsage, _textureSize);
             }
             finally { Marshal.Release(adapter3); }
         });

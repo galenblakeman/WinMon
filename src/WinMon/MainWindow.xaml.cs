@@ -936,7 +936,7 @@ public partial class MainWindow
         var gesture = _preferences.ShowGesture;
         try
         {
-            StartMenuShortcut.ClearHotkey();
+            ClearLegacyHotkey();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException
                                        or InvalidOperationException)

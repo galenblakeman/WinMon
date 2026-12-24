@@ -247,6 +247,32 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             .Single(line => line.StartsWith('#') && line.Contains(value, StringComparison.Ordinal)).Split(' ')[0];
     }
 
+    [TestCase("Find saved incidents today", "2026-12-18")]
+    [TestCase("Find saved incidents from yesterday", "2026-12-17")]
+    [TestCase("List incidents on 2026-12-10", "2026-12-10")]
+    [TestCase("List incidents on 2026-12-19", null)]
+    [TestCase("List incidents on 2026-13-40", null)]
+    [TestCase("List incidents page 0", null)]
+    [TestCase("List incidents page 999", null)]
+    public void AskAiIncidentSearchAcceptsOnlyPastDaysAndRealPages(string prompt, string? day)
+    {
+        // 02:00 UTC on December 19 is still December 18 in this zone.
+        var zone = TimeZoneInfo.CreateCustomTimeZone("Incident fixture", TimeSpan.FromHours(-6), "Fixture", "Fixture");
+        var query = AiSavedIncidents.Resolve(prompt, new(2026, 12, 19, 2, 0, 0, TimeSpan.Zero), zone)?.SavedIncidents;
+        Assert.That(query?.Day?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Is.EqualTo(day));
+        Assert.That(query is null, Is.EqualTo(day is null));
+    }
+
+    [Test]
+    public void AskAiReportsAnUnavailableIncidentFolder()
+    {
+        Directory.CreateDirectory(_directory);
+        var file = Path.Combine(_directory, "not-a-folder");
+        File.WriteAllText(file, "");
+        Assert.That(AiSavedIncidents.Read(file, new(5, false, "", null), TimeZoneInfo.Utc, default),
+            Is.EqualTo(new AiSavedIncidentReadout(Strings.SavedIncidentsFolderUnavailable, false)));
+    }
+
     [Test]
     [SetCulture("en-US")]
     public void AskAiStopsReadingSavedIncidentsWrittenBeforeAFullPage()

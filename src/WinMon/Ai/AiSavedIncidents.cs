@@ -93,8 +93,11 @@ internal static partial class AiSavedIncidents
             return pair.IsValid && (!specific.Groups["metric"].Success || metric is not null)
                 ? new(SavedIncidents: new(2, true, "", null, pair, metric)) : null;
         }
-        var match = Query().Match(question);
-        if (!match.Success) return null;
+        return Query().Match(question) is { Success: true } search ? ResolveSearch(search, now, zone) : null;
+    }
+
+    private static AiQuestionRange? ResolveSearch(System.Text.RegularExpressions.Match match, DateTimeOffset now, TimeZoneInfo zone)
+    {
         var compare = match.Groups["compare"].Success;
         var limit = match.Groups["count"].Value.ToLowerInvariant() switch
         {
@@ -113,21 +116,21 @@ internal static partial class AiSavedIncidents
             (compare || !int.TryParse(match.Groups["page"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out page) ||
              page < 1 || (page - 1) * limit >= WinMon.Monitoring.CaptureReports.Keep)) return null;
 
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
-        var date = match.Groups["day"].Value.ToLowerInvariant();
-        DateOnly? day = date switch
-        {
-            "" => null,
-            "today" => today,
-            "yesterday" => today.AddDays(-1),
-            _ when DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
-                out var parsed) && parsed <= today => parsed,
-            _ => null
-        };
+        var date = match.Groups["day"].Value;
+        var day = ReadDay(date, DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime));
         if (date.Length > 0 && day is null) return null;
         return new(SavedIncidents: new(limit, compare, match.Groups["resource"].Value.ToLowerInvariant(), day,
             ComparisonMetric: comparisonMetric, Page: page));
     }
+
+    private static DateOnly? ReadDay(string date, DateOnly today) => date.ToLowerInvariant() switch
+    {
+        "today" => today,
+        "yesterday" => today.AddDays(-1),
+        _ when DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
+            out var parsed) && parsed <= today => parsed,
+        _ => null
+    };
 
     internal static AiSavedIncidentReadout Read(string folder, AiSavedIncidentQuery query, TimeZoneInfo zone,
         CancellationToken token)
@@ -159,6 +162,40 @@ internal static partial class AiSavedIncidents
                 return new(Strings.AiIncidentSelectionUnavailable, false);
         }
 
+        var (matches, unreadable) = FindMatches(candidates, query, zone, token);
+        var incomplete = unreadable > 0 ? "\n" + Strings.Format(Strings.AiIncidentUnreadable, unreadable) : "";
+        if (query.Pair is not null && matches.Count < 2) return new(Strings.AiIncidentSelectionUnavailable + incomplete, false);
+        if (matches.Count == 0) return new(Strings.AiIncidentNone + incomplete, false);
+        if (query.Compare && matches.Count < 2) return new(Strings.AiIncidentNeedTwo + incomplete, false);
+
+        var lines = new List<string> { Strings.SavedIncidents };
+        if (query.Compare)
+        {
+            var needsMetric = query.ComparisonMetric is null &&
+                (matches[0].Metric != matches[1].Metric || matches[0].TriggerMetric != matches[1].TriggerMetric);
+            if (needsMetric || matches.Any(match => match.Summary!.ObservedCount == 0))
+                return ChooseMetric(matches[1], matches[0], incomplete, needsMetric, token);
+            var metric = query.ComparisonMetric ?? matches[0].Metric;
+            lines.Add(CaptureReportText.MetricName(metric, new ResourceSample()));
+            foreach (var match in matches.AsEnumerable().Reverse())
+            {
+                lines.Add(Describe(match));
+                AddComparison(lines, match.Summary!, metric, zone);
+            }
+        }
+        else
+        {
+            lines.AddRange(matches.Select(Describe));
+        }
+        return new(string.Join("\n", lines) + incomplete, true,
+            query.Compare ? new(matches[1].Id, matches[0].Id) : null);
+    }
+
+    /// <summary>The requested page of matches, newest recording first, and how many files could not be read.</summary>
+    private static (List<Match> Matches, int Unreadable) FindMatches(
+        (FlightRecorderWindow.SavedIncidentRow File, string Id)[] candidates, AiSavedIncidentQuery query, TimeZoneInfo zone,
+        CancellationToken token)
+    {
         var matches = new List<Match>();
         var limit = query.Limit * query.Page;
         var unreadable = 0;
@@ -190,33 +227,7 @@ internal static partial class AiSavedIncidents
             matches = matches.OrderByDescending(item => item.At).Take(limit).ToList();
         }
 
-        if (query.Page > 1) matches = matches.Skip((query.Page - 1) * query.Limit).ToList();
-        var incomplete = unreadable > 0 ? "\n" + Strings.Format(Strings.AiIncidentUnreadable, unreadable) : "";
-        if (query.Pair is not null && matches.Count < 2) return new(Strings.AiIncidentSelectionUnavailable + incomplete, false);
-        if (matches.Count == 0) return new(Strings.AiIncidentNone + incomplete, false);
-        if (query.Compare && matches.Count < 2) return new(Strings.AiIncidentNeedTwo + incomplete, false);
-
-        var lines = new List<string> { Strings.SavedIncidents };
-        if (query.Compare)
-        {
-            var needsMetric = query.ComparisonMetric is null &&
-                (matches[0].Metric != matches[1].Metric || matches[0].TriggerMetric != matches[1].TriggerMetric);
-            if (needsMetric || matches.Any(match => match.Summary!.ObservedCount == 0))
-                return ChooseMetric(matches[1], matches[0], incomplete, needsMetric, token);
-            var metric = query.ComparisonMetric ?? matches[0].Metric;
-            lines.Add(CaptureReportText.MetricName(metric, new ResourceSample()));
-            foreach (var match in matches.AsEnumerable().Reverse())
-            {
-                lines.Add(Describe(match));
-                AddComparison(lines, match.Summary!, metric, zone);
-            }
-        }
-        else
-        {
-            lines.AddRange(matches.Select(Describe));
-        }
-        return new(string.Join("\n", lines) + incomplete, true,
-            query.Compare ? new(matches[1].Id, matches[0].Id) : null);
+        return (matches.Skip((query.Page - 1) * query.Limit).ToList(), unreadable);
     }
 
     private static AiSavedIncidentReadout AnalyzeRecording(IncidentRecording recording, string id, CancellationToken token)

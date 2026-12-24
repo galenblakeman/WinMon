@@ -15,6 +15,7 @@ internal sealed partial class AboutWindow : Window
     private bool _updateBusy;
     internal event Func<Task>? CheckForUpdatesRequested;
     internal event Action? UpdateRequested;
+    internal Func<string?> ReadLogFolder { get; set; } = static () => DiagnosticLog.AppFolder;
 
     internal AboutWindow()
     {
@@ -99,7 +100,7 @@ internal sealed partial class AboutWindow : Window
     {
         try
         {
-            var folder = DiagnosticLog.AppFolder;
+            var folder = ReadLogFolder();
             if (folder is null) throw new InvalidOperationException("Logging is unavailable.");
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
         }

@@ -410,6 +410,32 @@ public sealed class AiHistorySkillTests
     }
 
     [Test]
+    public async Task RollingPeaksFillMissingTimeFromBackgroundSamples()
+    {
+        var background = Sample(Target.AddMinutes(-5), 75, new ProcessUsage(1, 1, "MachineApp", 61));
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone, [Sample(Target.AddMinutes(-1), 20)], new(),
+            readBackgroundSamples: _ => Task.FromResult<IReadOnlyList<MonitorSample>>([background]), lookbackMinutes: 10);
+        Assert.That(context, Does.Contain(Strings.BackgroundCollectionTitle)
+            .And.Contain(Strings.Format(Strings.PercentOneDecimal, 75)).And.Not.Contain("MachineApp"));
+    }
+
+    [Test]
+    public async Task RollingPeaksReportAnUnreadableBackgroundHistoryOnlyWhenNothingElseWasRecorded()
+    {
+        Func<CancellationToken, Task<IReadOnlyList<MonitorSample>>> unreadable =
+            _ => Task.FromException<IReadOnlyList<MonitorSample>>(new IOException());
+        var missing = await AiHistorySkill.CaptureAsync(null, Target, Zone, [], new(),
+            readBackgroundSamples: unreadable, lookbackMinutes: 10);
+        var partial = await AiHistorySkill.CaptureAsync(null, Target, Zone, [Sample(Target.AddMinutes(-1), 51)], new(),
+            readBackgroundSamples: unreadable, lookbackMinutes: 10);
+        Assert.That(missing.Context, Is.Null);
+        Assert.That(missing.Status, Does.Contain(Strings.AiHistoryBackgroundReadFailed));
+        Assert.That(partial.Context, Does.Contain(Strings.Format(Strings.PercentOneDecimal, 51))
+            .And.Not.Contain(Strings.BackgroundCollectionTitle));
+        Assert.That(partial.Status, Is.Empty);
+    }
+
+    [Test]
     public async Task KeepsPartialDesktopDataWhenTheBackgroundArchiveCannotBeRead()
     {
         Func<CancellationToken, Task<ResourceTrendArchive>> unreadable =

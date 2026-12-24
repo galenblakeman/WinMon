@@ -18,11 +18,17 @@ internal static class LocalMcpApproval
     {
         if (Environment.GetEnvironmentVariable("WINMON_MCP_DISABLE_LOCAL_APPROVAL") == "1" ||
             !Environment.UserInteractive || !OperatingSystem.IsWindows()) return false;
+        return Ask(operation, static (message, title) =>
+            MessageBoxW(0, message, title, YesNo | Warning | DefaultNo | SetForeground | Topmost));
+    }
+
+    /// <summary>Only an explicit Yes approves; any other answer, or no dialog at all, refuses.</summary>
+    internal static bool Ask(string operation, Func<string, string, int> show)
+    {
         try
         {
             var message = string.Format(CultureInfo.CurrentCulture, Strings.McpSensitiveApprovalPrompt, operation);
-            return MessageBoxW(0, message, Strings.McpSensitiveApprovalTitle,
-                YesNo | Warning | DefaultNo | SetForeground | Topmost) == Yes;
+            return show(message, Strings.McpSensitiveApprovalTitle) == Yes;
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or
                                        TypeInitializationException)

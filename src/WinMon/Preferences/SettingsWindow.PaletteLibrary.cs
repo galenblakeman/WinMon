@@ -14,6 +14,7 @@ public sealed partial class SettingsWindow
         $"{Strings.PaletteFileFilterLabel} (*{ChartPaletteFile.Extension})|*{ChartPaletteFile.Extension}";
 
     internal Func<OpenFileDialog, bool?>? ShowPaletteImportPicker { get; set; }
+    internal Func<SaveFileDialog, bool?>? ShowPaletteExportPicker { get; set; }
     internal Func<string, string, bool>? ConfirmPaletteChange { get; set; }
 
     private bool ConfirmPalette(string message, string title)
@@ -165,7 +166,7 @@ public sealed partial class SettingsWindow
             FileName = "WinMon" + ChartPaletteFile.Extension,
             OverwritePrompt = true
         };
-        if (picker.ShowDialog(this) != true) return;
+        if ((ShowPaletteExportPicker is { } show ? show(picker) : picker.ShowDialog(this)) != true) return;
         try
         {
             ChartPaletteFile.Write(picker.FileName, palettes);

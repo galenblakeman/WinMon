@@ -41,9 +41,7 @@ public sealed partial class InvestigationHistory
         if (archive.Version == 1) return archive.Frames ?? throw new InvalidDataException("Missing investigation frames.");
         if (archive.Frames is not null || archive.UsageOwners is not { Length: <= 2_000_000 } usageOwners ||
             archive.ProcessOwners is not { Length: <= 2_000_000 } processOwners ||
-            archive.EncodedFrames is not { Length: <= 3600 } encoded ||
-            usageOwners.Any(owner => owner is null || !ValidIdentity(owner.Identity) || owner.Key is null || owner.Name is null ||
-                owner.ImagePath is null || owner.AppName is null || owner.Publisher is null) ||
+            archive.EncodedFrames is not { Length: <= 3600 } encoded || !usageOwners.All(ValidUsageOwner) ||
             processOwners.Any(owner => !ValidProcess(owner) || !ValidIdentity(owner.Identity)))
             throw new InvalidDataException("Invalid investigation metadata table.");
         var frames = new Frame[encoded.Length];
@@ -58,11 +56,8 @@ public sealed partial class InvestigationHistory
         for (var at = 0; at < encoded.Length; at++)
         {
             var item = encoded[at];
-            if (item?.Frame is not { } frame || frame.Owners is not null || frame.Usage is not null ||
-                frame.Network is { Owners.Count: not 0 } || frame.Network is not null && item.NetworkOwners is null ||
-                frame.Network is null && item.NetworkOwners is not null ||
-                item.Usage is { Observations: null } || item.Usage?.Observations.Length > 500_000)
-                throw new InvalidDataException("Invalid encoded investigation frame.");
+            if (!ValidEncodedFrame(item)) throw new InvalidDataException("Invalid encoded investigation frame.");
+            var frame = item.Frame;
             entries += (item.Owners?.Length ?? 0) + (item.NetworkOwners?.Length ?? 0) + (item.Usage?.Observations.Length ?? 0);
             if (entries > 2_000_000) throw new InvalidDataException("Investigation observation budget exceeded.");
             UsageHistory.Frame? usage = null;
@@ -79,6 +74,15 @@ public sealed partial class InvestigationHistory
         }
         return frames;
     }
+
+    private static bool ValidUsageOwner(UsageHistory.Owner? owner) => owner is not null && ValidIdentity(owner.Identity) &&
+        owner is { Key: not null, Name: not null, ImagePath: not null, AppName: not null, Publisher: not null };
+
+    /// <summary>Encoded frames keep owners and Usage beside the frame, as references into the metadata tables.</summary>
+    private static bool ValidEncodedFrame(ArchiveFrame? item) =>
+        item?.Frame is { Owners: null, Usage: null } frame && frame.Network is not { Owners.Count: not 0 } &&
+        frame.Network is null == item.NetworkOwners is null &&
+        item.Usage is null or { Observations.Length: <= 500_000 };
 
     /// <summary>Atomically save bounded portable observations, correlated with their resource archive.</summary>
     public void SaveArchive(string path, string correlationId)

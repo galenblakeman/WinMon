@@ -116,15 +116,15 @@ internal static class WindowsIncidentDiskTrace
         var started = DateTimeOffset.UtcNow;
         var start = Stopwatch.GetTimestamp();
         var deadline = start + IncidentDiskTrace.Seconds * Stopwatch.Frequency;
-        var end = deadline;
+        var window = new DiskTraceWindow(start, deadline);
 
-        SubscribeToTraceEvents();
+        SubscribeToTraceEvents(source, ledger, window);
         var reader = Task.Factory.StartNew(source.Process, CancellationToken.None,
             TaskCreationOptions.LongRunning, TaskScheduler.Default);
         var timer = Task.Delay(TimeSpan.FromSeconds(IncidentDiskTrace.Seconds), token);
         var completed = await Task.WhenAny(timer, reader, ledger.Limit.Task).ConfigureAwait(false);
         var ended = Math.Min(deadline, Stopwatch.GetTimestamp());
-        Volatile.Write(ref end, ended);
+        window.Close(ended);
         var lost = unchecked((uint)session.EventsLost);
         if (!await StopTraceReaderAsync(reader, () => session.Stop(true), session.Dispose).ConfigureAwait(false))
             return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.Unavailable);
@@ -134,39 +134,40 @@ internal static class WindowsIncidentDiskTrace
             return IncidentDiskTrace.Missing(volume, IncidentDiskTraceStatus.VolumeUnavailable);
         return ledger.Finish(volume, started, started + Stopwatch.GetElapsedTime(start, ended), lost,
             completed != timer || token.IsCancellationRequested);
+    }
 
-        // Kernel events use the same QPC clock as Stopwatch, including across wall-clock adjustments.
+    // Kernel events use the same QPC clock as Stopwatch, including across wall-clock adjustments.
 #pragma warning disable CS0618
-        void SubscribeToTraceEvents()
-        {
-            source.Kernel.ProcessStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey,
-                data.ImageFileName, data.TimeStampQPC, false);
-            source.Kernel.ProcessDCStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey,
-                data.ImageFileName, data.TimeStampQPC, true);
-            source.Kernel.ProcessStop +=
-                data => ledger.ProcessStopped(data.ProcessID, data.UniqueProcessKey, data.TimeStampQPC);
-            source.Kernel.DiskIOReadInit += data => Issued(data, false);
-            source.Kernel.DiskIOWriteInit += data => Issued(data, true);
-            source.Kernel.DiskIOFlushBuffers += data => ledger.Issued(data.Irp, 0, 0, data.TimeStampQPC, false);
-            source.Kernel.DiskIORead += data => Completed(data, false);
-            source.Kernel.DiskIOWrite += data => Completed(data, true);
-            source.AllEvents += _ => ledger.CountEvent();
-        }
+    private static void SubscribeToTraceEvents(ETWTraceEventSource source, DiskTraceLedger ledger,
+        DiskTraceWindow window)
+    {
+        source.Kernel.ProcessStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey,
+            data.ImageFileName, data.TimeStampQPC, false);
+        source.Kernel.ProcessDCStart += data => ledger.ProcessStarted(data.ProcessID, data.UniqueProcessKey,
+            data.ImageFileName, data.TimeStampQPC, true);
+        source.Kernel.ProcessStop +=
+            data => ledger.ProcessStopped(data.ProcessID, data.UniqueProcessKey, data.TimeStampQPC);
+        source.Kernel.DiskIOReadInit += data => Issued(data, false);
+        source.Kernel.DiskIOWriteInit += data => Issued(data, true);
+        source.Kernel.DiskIOFlushBuffers += data => ledger.Issued(data.Irp, 0, 0, data.TimeStampQPC, false);
+        source.Kernel.DiskIORead += data => Completed(data, false);
+        source.Kernel.DiskIOWrite += data => Completed(data, true);
+        source.AllEvents += _ => ledger.CountEvent();
 
         void Issued(DiskIOInitTraceData data, bool write)
         {
-            if (data.TimeStampQPC >= start && data.TimeStampQPC <= Volatile.Read(ref end))
+            if (window.Contains(data.TimeStampQPC))
                 ledger.Issued(data.Irp, data.ProcessID, data.ThreadID, data.TimeStampQPC, write);
         }
 
         void Completed(DiskIOTraceData data, bool write)
         {
-            if (data.TimeStampQPC >= start && data.TimeStampQPC <= Volatile.Read(ref end))
+            if (window.Contains(data.TimeStampQPC))
                 ledger.Completed(data.Irp, data.ThreadID, unchecked((uint)data.DiskNumber), data.ByteOffset,
                     data.TransferSize, data.TimeStampQPC, data.ElapsedTimeMSec, write);
         }
-#pragma warning restore CS0618
     }
+#pragma warning restore CS0618
 
     internal static async Task<bool> StopTraceReaderAsync(Task reader, Func<bool> stop, Action dispose)
     {

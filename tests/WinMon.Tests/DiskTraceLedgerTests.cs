@@ -102,6 +102,17 @@ public sealed class DiskTraceLedgerTests
         Assert.That(result.ObservedOperations, Is.EqualTo(1));
     }
 
+    [Test]
+    public void TraceWindowIncludesBothEndsAndCanBeClosedEarly()
+    {
+        var window = new DiskTraceWindow(At(10), At(50));
+        Assert.That(new[] { 9, 10, 30, 50, 51 }.Select(time => window.Contains(At(time))),
+            Is.EqualTo(new[] { false, true, true, true, false }));
+        window.Close(At(30));
+        Assert.That(new[] { 10, 30, 31, 50 }.Select(time => window.Contains(At(time))),
+            Is.EqualTo(new[] { true, true, false, false }));
+    }
+
     private static long At(int milliseconds)
     {
         return Stopwatch.Frequency * milliseconds / 1000;

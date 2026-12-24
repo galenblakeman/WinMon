@@ -423,21 +423,7 @@ public partial class MainWindow
         var folder = settings.Folder ?? _preferenceStore.DefaultCaptureFolder;
         var open = ProcessRow.ActionItem(Strings.Format(Strings.AutoCaptureOpenFolderCount, "…"), ButtonIcon.Folder);
         _ = ShowReportCountAsync(open, folder);
-        open.Click += (_, _) =>
-        {
-            try
-            {
-                Directory.CreateDirectory(folder);
-                Process.Start(new ProcessStartInfo(System.IO.Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
-                    { UseShellExecute = false, Arguments = $"\"{folder}\"" })?.Dispose();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
-                                           Win32Exception or InvalidOperationException)
-            {
-                MessageDialog.ShowNotice(this, ex.Message, Strings.AutoCaptureFolder);
-            }
-        };
+        open.Click += (_, _) => ExplorerFolder.OpenCaptures(this, folder);
         menu.Items.Add(open);
         var settingsItem = ProcessRow.ActionItem(Strings.AutoCaptureSettings, ButtonIcon.Settings);
         settingsItem.Click += (_, _) =>

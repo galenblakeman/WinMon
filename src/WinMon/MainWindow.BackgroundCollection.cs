@@ -25,13 +25,17 @@ public partial class MainWindow
             static () => File.Exists(BackgroundCollection.ArchivePath), recorder.ConfigureTrendSources);
     }
 
-    private async Task RestoreBackgroundRecentHistoryAsync()
+    private Task RestoreBackgroundRecentHistoryAsync() =>
+        _diagnosticMode || !BackgroundTrendReader.Supported
+            ? Task.CompletedTask
+            : RestoreBackgroundRecentHistoryAsync(BackgroundCollection.RecentHistoryPath);
+
+    private async Task RestoreBackgroundRecentHistoryAsync(string path)
     {
-        if (_diagnosticMode || !BackgroundTrendReader.Supported) return;
         try
         {
             var now = DateTimeOffset.Now;
-            var machine = await Task.Run(() => RestartHistory.ReadNormal(BackgroundCollection.RecentHistoryPath,
+            var machine = await Task.Run(() => RestartHistory.ReadNormal(path,
                 RestartClock.System, now, _preferences.RetentionSeconds, consume: false), Lifetime.Token);
             if (machine is not { } history) return;
             var merged = RecentResourceHistory.Merge(Session.History.Samples, history.Samples,

@@ -146,6 +146,75 @@ public sealed class CustomPaletteLibraryTests
         }
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ExportWritesTheChosenPaletteOnlyWhenAFileIsSelected(bool selectFile)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        var path = Path.Combine(folder.FullName, "exported" + ChartPaletteFile.Extension);
+        var palette = new NamedChartPalette(Guid.NewGuid(), "Fixture export", ChartPalettes.Copy("Classic", false));
+        var window = new SettingsWindow(new MonitorPreferences(), () => []);
+        try
+        {
+            var pickers = 0;
+            window.ShowPaletteExportPicker = dialog =>
+            {
+                pickers++;
+                Assert.That(dialog.Title, Is.EqualTo(Strings.PaletteExportOne));
+                Assert.That(dialog.OverwritePrompt, Is.True);
+                dialog.FileName = path;
+                return selectFile;
+            };
+            var export = Export(window);
+            export([], Strings.PaletteExportOne);
+            Assert.That(pickers, Is.Zero, "Nothing to export must not open a picker.");
+            export([palette], Strings.PaletteExportOne);
+            Assert.That(pickers, Is.EqualTo(1));
+            Assert.That(File.Exists(path), Is.EqualTo(selectFile));
+            if (!selectFile) return;
+            var read = ChartPaletteFile.Read(path, []).Single();
+            Assert.That((read.Name, read.Colors), Is.EqualTo((palette.Name, palette.Colors)));
+        }
+        finally
+        {
+            window.Close();
+            folder.Delete(true);
+        }
+    }
+
+    [Test]
+    public void ExportFailureNamesTheFileInANotice()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        // A folder at the chosen path makes the write fail without touching permissions.
+        var path = folder.CreateSubdirectory("blocked" + ChartPaletteFile.Extension).FullName;
+        var palette = new NamedChartPalette(Guid.NewGuid(), "Fixture export", ChartPalettes.Copy("Classic", false));
+        var window = new SettingsWindow(new MonitorPreferences(), () => []);
+        try
+        {
+            window.ShowPaletteExportPicker = dialog =>
+            {
+                dialog.FileName = path;
+                return true;
+            };
+            var notices = TestNotices.Capture(() => Export(window)([palette], Strings.PaletteExportOne));
+            Assert.That(notices, Is.EqualTo(new[]
+            {
+                (Strings.PaletteExportOne,
+                    Strings.Format(Strings.PaletteFileError, Path.GetFileName(path), Strings.PaletteFileAccess))
+            }));
+        }
+        finally
+        {
+            window.Close();
+            folder.Delete(true);
+        }
+    }
+
+    private static Action<IReadOnlyList<NamedChartPalette>, string> Export(SettingsWindow window) =>
+        typeof(SettingsWindow).GetMethod("ExportPalettes", PrivateInstance)!
+            .CreateDelegate<Action<IReadOnlyList<NamedChartPalette>, string>>(window);
+
     [Test]
     public void RowButtonsRequestThePaletteTheyWereBoundTo()
     {

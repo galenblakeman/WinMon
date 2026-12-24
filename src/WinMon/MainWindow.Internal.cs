@@ -7,6 +7,7 @@ using MonCore.Windows.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
 using WinMon.Preferences;
+using WinMon.Shortcuts;
 using Forms = System.Windows.Forms;
 
 namespace WinMon;
@@ -31,7 +32,12 @@ public partial class MainWindow
         ApplyTheme();
     }
 
+    /// <summary>Clears the user's Start menu hotkey; fixtures replace it to leave that shortcut alone.</summary>
+    internal Action ClearLegacyHotkey { get; set; } = StartMenuShortcut.ClearHotkey;
+
     internal Task BackgroundRecentCatchupTask => _backgroundRecentCatchup;
+
+    internal Task RestoreBackgroundRecentHistoryForFixtureAsync(string path) => RestoreBackgroundRecentHistoryAsync(path);
 
     internal void QueueBackgroundRecentCatchupForFixture(MonitorSample sample) => QueueBackgroundRecentCatchup(sample);
 

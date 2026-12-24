@@ -37,10 +37,7 @@ internal static class ServiceSetupBatchHost
             token.ThrowIfCancellationRequested();
             var (_, descriptor) = ServiceSetupBatchWire.Describe(request.Service);
             ValidateStagingDirectory(request, stagingParent);
-            foreach (var name in new[] { descriptor.HelperFileName, descriptor.ArchiveFileName,
-                         descriptor.ManifestFileName, descriptor.SignatureFileName })
-                if ((File.GetAttributes(Path.Combine(request.Directory, name)) & FileAttributes.ReparsePoint) != 0)
-                    throw new UnauthorizedAccessException("Untrusted service setup asset.");
+            ValidateAssets(request.Directory, descriptor);
             using var package = NetworkSetupPackage.Open(request.Directory,
                 typeof(Program).Assembly.GetName().Version!.ToString(3), descriptor);
             var start = new ProcessStartInfo(package.HelperStream.Name)
@@ -56,6 +53,15 @@ internal static class ServiceSetupBatchHost
             return Task.FromResult(new ServiceSetupLaunchReply(NetworkSetupWire.Version, child.Id,
                 child.StartTime.ToFileTimeUtc()));
         }
+    }
+
+    /// <summary>Reject a staged asset that redirects elsewhere; a missing asset also fails.</summary>
+    internal static void ValidateAssets(string directory, ProtectedSetupPackageDescriptor descriptor)
+    {
+        foreach (var name in new[] { descriptor.HelperFileName, descriptor.ArchiveFileName,
+                     descriptor.ManifestFileName, descriptor.SignatureFileName })
+            if ((File.GetAttributes(Path.Combine(directory, name)) & FileAttributes.ReparsePoint) != 0)
+                throw new UnauthorizedAccessException("Untrusted service setup asset.");
     }
 
     internal static void ValidateStagingDirectory(ServiceSetupLaunchRequest request, string stagingParent)

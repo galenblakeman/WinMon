@@ -153,6 +153,57 @@ public sealed class PortableInvestigationArchiveTests
         finally { File.Delete(file); }
     }
 
+    [TestCase("ProcessOwners", "metadata table")]
+    [TestCase("UsageOwners/0/Name", "metadata table")]
+    [TestCase("UsageOwners/0/Key", "metadata table")]
+    [TestCase("UsageOwners/0/ImagePath", "metadata table")]
+    [TestCase("UsageOwners/0/AppName", "metadata table")]
+    [TestCase("UsageOwners/0/Publisher", "metadata table")]
+    [TestCase("UsageOwners/0", "metadata table")]
+    [TestCase("EncodedFrames/0", "encoded investigation frame")]
+    [TestCase("EncodedFrames/0/Frame", "encoded investigation frame")]
+    [TestCase("EncodedFrames/0/NetworkOwners", "encoded investigation frame")]
+    [TestCase("EncodedFrames/0/Frame/Network", "encoded investigation frame")]
+    [TestCase("EncodedFrames/0/Usage/Observations", "encoded investigation frame")]
+    [TestCase("EncodedFrames/0/Owners/0=9", "owner index")]
+    [TestCase("EncodedFrames/0/NetworkOwners/0=-1", "owner index")]
+    [Category("Integration")]
+    public void DamagedArchiveSectionsAreRejected(string damage, string reason)
+    {
+        var file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".gz");
+        var key = new SampleKey(Stopwatch.Frequency, DateTimeOffset.UnixEpoch.AddSeconds(1));
+        var process = new ProcessUsage(42, 100, "app", 0) { LifetimeDomain = ProcessLifetimeDomain.UnixMicroseconds, ImagePath = "/App" };
+        var network = new ProcessNetworkFrame(123, Stopwatch.Frequency, ProcessNetworkQuality.Incomplete,
+            [new(42, 100, 10, 20, 1, 2) { LifetimeDomain = process.LifetimeDomain, ImagePath = process.ImagePath }])
+            { ObservationSessionId = Guid.NewGuid(), Owners = [process] };
+        var frame = new InvestigationHistory.Frame(key, null, false, null, [process], network, new UsageHistory.Frame(key, 1, true, 10, 1,
+            [new(new UsageHistory.Owner(process.Identity, "/App", "app", "/App", "", "", true), 1, 2, null)]));
+        try
+        {
+            new InvestigationHistory([frame]).SaveArchive(file, "sha");
+            Assert.That(InvestigationHistory.LoadArchive(file, "sha"), Is.Not.Null);
+            System.Text.Json.Nodes.JsonNode json;
+            using (var compressed = new System.IO.Compression.GZipStream(File.OpenRead(file), System.IO.Compression.CompressionMode.Decompress))
+                json = System.Text.Json.Nodes.JsonNode.Parse(compressed)!;
+            var parts = damage.Split('=');
+            var path = parts[0].Split('/');
+            var parent = path[..^1].Aggregate(json, (node, name) => int.TryParse(name, out var at) ? node[at]! : node[name]!);
+            System.Text.Json.Nodes.JsonNode? value = parts.Length > 1 ? int.Parse(parts[1]) : null;
+            if (parent is System.Text.Json.Nodes.JsonArray array) array[int.Parse(path[^1])] = value;
+            else
+            {
+                Assert.That(parent[path[^1]], Is.Not.Null, "The fixture must damage a value that is present.");
+                parent[path[^1]] = value;
+            }
+            using (var compressed = new System.IO.Compression.GZipStream(File.Create(file), System.IO.Compression.CompressionLevel.Fastest))
+                System.Text.Json.JsonSerializer.Serialize(compressed, json, InvestigationHistory.Json);
+
+            Assert.That(() => InvestigationHistory.LoadArchive(file, "sha"),
+                Throws.InstanceOf<InvalidDataException>().With.Message.Contains(reason));
+        }
+        finally { File.Delete(file); }
+    }
+
     [Test]
     [Category("Integration")]
     public void MetadataTablesPreserveDistinctExactPathsForOneLifetime()

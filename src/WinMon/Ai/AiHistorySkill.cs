@@ -6,7 +6,7 @@ using WinMon.Controls;
 
 namespace WinMon.Ai;
 
-internal static class AiHistorySkill
+internal static partial class AiHistorySkill
 {
     internal const string AnswerGuidance =
         "Give a short summary of the recorded readings. Copy the recorded coverage bounds and peak times exactly. " +
@@ -141,25 +141,18 @@ internal static class AiHistorySkill
         }
 
         var metric = PeakMetric(peakMetric);
-        var peaks = new Dictionary<DateTimeOffset, RollingPeak>();
-        var chartMetric = ChartMetric(metric);
-        var chartRequested = addChart is not null && chartMetric is not null;
-        var isDiskLatency = CaptureRules.IsDiskLatency(metric.Recent);
-        var deviceChart = isDiskLatency || metric.Recent is CaptureMetric.Gpu or CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk;
-        var coverage = new Dictionary<DateTimeOffset, ResourceTrendValue>();
-        var hasDesktopChart = false;
-        var hasBackgroundChart = false;
-        AddSamples(samples, background: false);
-        AddTrends(trends, background: false);
+        var readings = new RollingPeaks(metric, start, end, includeEnd);
+        readings.Add(samples, background: false);
+        readings.Add(trends, background: false);
         var status = Strings.AiHistoryNoReadings;
-        if (MissingSeconds() > 0.01 || peaks.Count == 0)
+        if (readings.Incomplete)
         {
             try
             {
                 if (readBackgroundTrends is not null)
-                    AddTrends(await readBackgroundTrends(token).ConfigureAwait(false), background: true);
-                if (readBackgroundSamples is not null && (MissingSeconds() > 0.01 || peaks.Count == 0))
-                    AddSamples(await readBackgroundSamples(token).ConfigureAwait(false), background: true);
+                    readings.Add(await readBackgroundTrends(token).ConfigureAwait(false), background: true);
+                if (readBackgroundSamples is not null && readings.Incomplete)
+                    readings.Add(await readBackgroundSamples(token).ConfigureAwait(false), background: true);
             }
             catch (Exception error) when (AiText.IsHistoryReadFailure(error))
             {
@@ -168,102 +161,21 @@ internal static class AiHistorySkill
             }
         }
         token.ThrowIfCancellationRequested();
-        var coverageLine = FormatDurationCoverage(end - start, MissingSeconds());
-        if (peaks.Count == 0)
+        var coverageLine = FormatDurationCoverage(end - start, readings.MissingSeconds);
+        if (readings.Peaks.Count == 0)
             return (null,
                 $"{Strings.History} · {metric.Label}\n\n{Strings.Format(Strings.AiHistoryWindow, Stamp(start, zone), Stamp(end, zone))}" +
                 $"\n\n{coverageLine}\n\n{status}");
 
-        if (addChart is not null && chartMetric is { } plotted &&
-            BuildTimelineChart(plotted, start, end, zone, coverage.Values.Sum(minute => minute.ObservedSeconds), hasDesktopChart, hasBackgroundChart,
-                RollingChartPoints(peaks, deviceChart)) is { } chart)
+        if (addChart is not null && ChartMetric(metric) is { } plotted &&
+            BuildTimelineChart(plotted, start, end, zone, readings.ObservedSeconds, readings.HasDesktop, readings.HasBackground,
+                RollingChartPoints(readings.Peaks, IsDeviceChart(metric.Recent))) is { } chart)
             addChart(chart);
-        // Readings from different devices do not share one average. A minute covering a device change has none.
-        var seconds = coverage.Values.Sum(minute => minute.ObservedSeconds);
-        double? average = seconds > 0 && coverage.Values.All(minute => minute.Average is not null) && coverage.Values.Select(minute => minute.DeviceId).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
-            ? coverage.Values.Sum(minute => minute.WeightedSum) / seconds : null;
-        return (FormatRollingPeaks(peaks, start, end, zone, metric, average, coverageLine, addLead), "");
-
-        void AddSamples(IReadOnlyList<MonitorSample> source, bool background)
-        {
-            var sampleCoverage = new ResourceTrendArchive();
-            foreach (var sample in source)
-            {
-                if (sample.IsGap || !InRange(sample.Timestamp) ||
-                    metric.Value(sample) is not { } value || !ValidValue(value))
-                    continue;
-                var device = metric.Recent switch
-                {
-                    CaptureMetric.Gpu or CaptureMetric.GpuThermalLimited => sample.Resources.GpuName,
-                    CaptureMetric.Network => sample.Resources.NetworkName,
-                    CaptureMetric.PrimaryDisk or CaptureMetric.PrimaryDiskLatency or CaptureMetric.PrimaryDiskTemperature => sample.Resources.DiskName,
-                    CaptureMetric.SecondaryDisk or CaptureMetric.SecondaryDiskLatency or CaptureMetric.SecondaryDiskTemperature => sample.Resources.SecondaryDiskName,
-                    _ => ""
-                };
-                Keep(RollingUsageArchive.CompletedMinuteEnd(sample.Timestamp),
-                    new(value, sample.Timestamp, device, background ? null : sample, background,
-                        ThermalMetrics.IsThermal(metric.Recent) ? ThermalMetrics.Identity(metric.Recent, sample.Resources) :
-                        metric.Recent == CaptureMetric.Gpu ? sample.Resources.GpuId :
-                        metric.Recent == CaptureMetric.Network ? sample.Resources.NetworkId : device));
-                if (sample.Timestamp > start)
-                    sampleCoverage.Add(metric.Recent == CaptureMetric.Cpu ? CpuOnly(sample, start) :
-                        sample with
-                        {
-                            TotalCpuPercent = null,
-                            IntervalSeconds = Math.Min(sample.IntervalSeconds, (sample.Timestamp - start).TotalSeconds),
-                            Resources = CoverageResources(sample.Resources, metric.Recent)
-                        });
-            }
-            foreach (var bucket in sampleCoverage.GetBuckets(end, end - start))
-                if (bucket.Values.TryGetValue(metric.Archived, out var reading))
-                    KeepCoverage(bucket.StartUtc, reading);
-        }
-
-        void AddTrends(ResourceTrendArchive archive, bool background)
-        {
-            foreach (var bucket in archive.GetBuckets(end, end - start))
-            {
-                if (!bucket.Values.TryGetValue(metric.Archived, out var reading) ||
-                    reading.Average is null || !ValidValue(reading.Maximum)) continue;
-                DateTimeOffset? at = reading.PeakUtcTicks is { } ticks ? new DateTimeOffset(ticks, TimeSpan.Zero) : null;
-                if (at is { } recordedAt ? !InRange(recordedAt) :
-                    bucket.StartUtc < start || bucket.StartUtc.AddMinutes(1) > end) continue;
-                if (bucket.StartUtc >= start && bucket.StartUtc.AddMinutes(1) <= end)
-                    KeepCoverage(bucket.StartUtc, reading);
-                var minute = at is { } knownTime ? RollingUsageArchive.CompletedMinuteEnd(knownTime) : bucket.StartUtc;
-                Keep(minute, new(reading.Maximum, at, reading.DeviceLabel, null, background, reading.DeviceId, reading.IsBreak));
-            }
-        }
-
-        // Minute archives report duration without its exact placement. Overlapping sources may describe the same samples.
-        void KeepCoverage(DateTimeOffset minute, ResourceTrendValue reading)
-        {
-            if (!coverage.TryGetValue(minute, out var kept) || reading.ObservedSeconds > kept.ObservedSeconds)
-                coverage[minute] = reading;
-        }
-
-        double MissingSeconds() => Math.Max(0, (end - start).TotalSeconds - coverage.Values.Sum(minute => minute.ObservedSeconds));
-
-        void Keep(DateTimeOffset minute, RollingPeak candidate)
-        {
-            if (chartRequested)
-            {
-                hasDesktopChart |= !candidate.Background;
-                hasBackgroundChart |= candidate.Background;
-            }
-            if (!peaks.TryGetValue(minute, out var previous) || candidate.Value > previous.Value ||
-                candidate.Value == previous.Value && candidate.At is not null &&
-                (previous.At is null || candidate.At > previous.At))
-                peaks[minute] = candidate with { StartsSegment = candidate.StartsSegment || previous?.StartsSegment == true };
-            else if (candidate.StartsSegment)
-                peaks[minute] = previous with { StartsSegment = true };
-        }
-
-        bool InRange(DateTimeOffset time) => time >= start && (time < end || includeEnd && time == end);
-
-        bool ValidValue(double value) => double.IsFinite(value) &&
-            value >= 0 && (metric.Unit.Length > 0 || metric.Recent == CaptureMetric.CommitUtilizationPercent || value <= 100);
+        return (FormatRollingPeaks(readings.Peaks, start, end, zone, metric, readings.Average, coverageLine, addLead), "");
     }
+
+    private static bool IsDeviceChart(CaptureMetric metric) => CaptureRules.IsDiskLatency(metric) ||
+        metric is CaptureMetric.Gpu or CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk;
 
     private static Metric PeakMetric(AiSkillMetric peakMetric) => peakMetric switch
     {

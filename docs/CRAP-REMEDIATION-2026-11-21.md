@@ -13,6 +13,41 @@ Completed persistence validation (six original compiled methods), `ProcessNetwor
 
 The latest coverage additionally selects five explicit read-only installed-service/tree/inventory/pipe-identity cases; their contribution is separated from ordinary verification in the native pipe identity/PID batch below.
 
+## Repository rescore and remediation (December 24, 2026)
+
+Scored the same way as December 23, on version 7.1.0. "Before" is the same day's code without these changes.
+
+| Production source methods | December 23 | Before | After |
+|---|---:|---:|---:|
+| Above 30 | 32 | 34 | 18 |
+| Above 50 | 7 | 7 | 1 |
+
+| Method | Before | After | Change |
+|---|---:|---:|---|
+| `NetworkSetupBroker.RunSetupSessionAsync` | 90 | 16.5 | Tests with an already cancelled token, so nothing can elevate |
+| `AiHistorySkill.CaptureRollingPeaksAsync` | 75.2 | 13 | Merging samples and minute archives is now `RollingPeaks`; tests for background samples |
+| `WindowsIncidentDiskTrace.ReadEnabledTraceAsync` | 72 | 20 | The reported part of the trace is now `DiskTraceWindow`, with tests |
+| `WindowsStressGraphics.CreateWorkTexture` | 56 | 12 | Texture budget is now `WorkTextureSize`, with tests |
+| `App.StartMonitorAsync` | 56 | 12 | Setup commands are now `StartSetupAsync` (42, untested) |
+| `App.RunDiagnosticsAsync` | 52 | 46.9 | Test |
+| `MainWindow.ApplyShortcut` | 44.7 | 7 | Tests; fixtures can replace the Start menu hotkey call |
+| `InvestigationHistory.Decode` | 43.3 | 25 | Validation predicates; tests that damage each archive section |
+| `AiSavedIncidents.Read`, `Resolve` | 43.3, 42.4 | 25, 12 | `FindMatches`, `ResolveSearch` and `ReadDay`, with tests |
+| `AutoCaptureSection.OpenFolder` | 42 | 2 | Shares `ExplorerFolder.OpenCaptures` with the captures menu, with tests |
+| `SettingsWindow.ExportPalettes` | 42 | 7 | Tests; fixtures can replace the file picker |
+| `AboutWindow.OnOpenLogs` | 42 | 6 | Tests |
+| `ServiceSetupBatchHost.RunAsync` | 42 | 20 | Asset check is now `ValidateAssets`, with tests |
+| `AiReadings.ReadSlowdownAsync` | 34.3 | 20 | Background fallback is now `ReadRetainedSlowdownAsync` |
+| `AiSkillData.LivePerformance` | 32 | 11 | One choice per metric replaces three |
+| `RestoreBackgroundRecentHistoryAsync` | 30.5 | 3 | Tests |
+| `LocalMcpApproval.Prompt` | 30.1 | 6 | Tests that anything but Yes refuses |
+
+Behavior is unchanged. Retained above 50: `AskAiAsync` (176), for the reason given for December 23 below.
+
+Retained between 30 and 50: `StartSetupAsync` and `RunDiagnosticsAsync` are startup dispatch that installs services or opens the smoke windows. `Responses.Safe`, `AiDataTool.Input`, `CreateMoreMenu`, `GetProcessNetworkTraffic`, `ReadLiveDataAsync`, `HasInvalidReadings`, `RefreshRows`, `WriteConnections`, `Merge`, `PrepareProcessMenu`, `SpeedTestView.RunAsync`, `AiTemperatureHistory.CaptureAsync`, `DrawSegment`, `GetConnections` and `ProcessesView.Update` have at least 91% line coverage and score on complexity alone.
+
+No sampling or drawing code changed, so there is no performance comparison.
+
 ## Repository rescore and remediation (December 23, 2026)
 
 Fresh line coverage from all twelve test projects, scored per source method: lambdas and local functions count toward the method that contains them, and linked copies count once. These figures are not comparable with the MCP section below or the mixed inventory counts above.

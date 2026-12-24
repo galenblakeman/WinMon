@@ -62,6 +62,31 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(retry.StatusText, Is.EqualTo(Strings.AnotherAppIsUsingThisShortcutChooseAnother));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    [Category("Integration")]
+    public void ApplyingTheShortcutRegistersItEvenWhenTheLegacyHotkeyCannotBeCleared(bool cleanupFails)
+    {
+        using var ui = new UpdateUi(_directory, true);
+        using var retry = new ShortcutRetry(ui.Window);
+        retry.Owner.Unregister();
+        ui.Window.Preferences = ui.Window.Preferences with { ShowShortcut = retry.Gesture.ToString() };
+        var cleared = 0;
+        ui.Window.ClearLegacyHotkey = () =>
+        {
+            cleared++;
+            if (cleanupFails) throw new IOException("fixture shortcut failure");
+        };
+
+        typeof(MainWindow).GetMethod("ApplyShortcut", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .CreateDelegate<Action>(ui.Window)();
+
+        Assert.That(cleared, Is.EqualTo(1));
+        Assert.That(retry.Timer.IsEnabled, Is.False, "Applying a shortcut must stop the earlier retry.");
+        Assert.That(retry.Status, Is.EqualTo(HotkeyStatus.Registered));
+        Assert.That(retry.Contender.Current, Is.EqualTo(retry.Gesture));
+    }
+
     [Test]
     [Category("Integration")]
     public void MissingRetryReferencePreservesTheNullableStopGuardDuringClosing()

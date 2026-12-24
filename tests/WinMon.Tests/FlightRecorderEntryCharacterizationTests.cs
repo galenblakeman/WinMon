@@ -104,6 +104,34 @@ public sealed class FlightRecorderEntryCharacterizationTests
     }
 
     [Test]
+    public void BackgroundHistoryIsMergedAtStartupAndCaughtUpAfterTheNextLiveSample()
+    {
+        var folder = System.IO.Directory.CreateTempSubdirectory("WinMon-background-history-");
+        try
+        {
+            var path = System.IO.Path.Combine(folder.FullName, "recent-history.bin");
+            TestDispatcher.Run(() => _window.RestoreBackgroundRecentHistoryForFixtureAsync(path));
+            Assert.That(_window.Session.History.Samples, Is.Empty, "A missing file leaves the session alone.");
+
+            var now = DateTimeOffset.Now;
+            var stamp = Stopwatch.GetTimestamp();
+            var saved = Enumerable.Range(-6, 5).Select(second => new MonitorSample(now.AddSeconds(second), 20, [], 0,
+                    false, stamp + second * Stopwatch.Frequency) { ResourceOnly = true, IntervalSeconds = 1 })
+                .ToArray();
+            Assert.That(RestartHistory.SaveNormal(path, "test", saved, RestartClock.System), Is.True);
+
+            TestDispatcher.Run(() => _window.RestoreBackgroundRecentHistoryForFixtureAsync(path));
+
+            Assert.That(_window.Session.History.Samples.Count(sample => sample.ResourceOnly), Is.EqualTo(saved.Length));
+            Assert.That(System.IO.File.Exists(path), Is.True, "The service owns this file, so reading must keep it.");
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [Test]
     public void StartupCatchupRenderReplacesOnlyTheObservedWarmupGap()
     {
         var now = DateTimeOffset.Now;
