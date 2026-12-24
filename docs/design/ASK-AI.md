@@ -314,6 +314,8 @@ Reads about one named app (`process_details`, `app_ports`, `process_signature` a
 
 A refused call for `process_history`, `app_crashes`, `system_events`, `slowdown`, `network_reliability` or `network_traffic` now says how to send a period, like the refused history reply does, instead of the generic refusal.
 
+A local model's first call no longer fails for carrying a `usage_period` the read does not take, when the question itself gives a usable period. See the [small model plan](ASK-AI-SMALL-MODEL.md#stray-period-arguments-2026-12-23). Local models also get their own refusals for these reads, without the `start` and `end` fields they are not offered.
+
 ### Directly routed questions
 
 Questions that WinMon routes directly still collect their readings first and send one request without tools. This keeps local models without reliable tool calling working, and means those questions do not take follow-up rounds.

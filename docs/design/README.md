@@ -10,6 +10,7 @@
 
 - [Ask AI implementation plan](ASK-AI.md) stages the docked assistant, provider setup, current readings, and reviewed automatic capture rules.
 - [Ask AI local providers](ASK-AI-LOCAL-PROVIDERS.md) covers the grouped picker, local setup, and endpoint-scoped credentials.
+- [Ask AI small model plan](ASK-AI-SMALL-MODEL.md) covers fine-tuning and testing a small local model, starting with Qwen3.5-2B.
 - [Ask AI and MCP capability parity](AI-MCP-CAPABILITY-PARITY.md) tracks the diagnostic evidence parity work and intentional host differences.
 - [Ask AI live regression remediation](ASK-AI-REGRESSION-REMEDIATION.md) records exact-observation history, live-scope isolation, per-disk data, desktop selection context and navigation fixes.
 - [Charts in Ask AI replies](ASK-AI-CHARTS.md) describes inline CPU utilization, CPU and GPU temperature, disk latency, app usage, and app crash charts across all Ask AI providers.
