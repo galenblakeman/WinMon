@@ -171,7 +171,7 @@ public sealed class PortableIdentityTests
             CsvExport.Write(path, CsvExportKind.ProcessSamples,
                 [Sample(Mac(1, 100, "/app") with { CpuAvailable = false })], [], DateTimeOffset.Now, 0, 0);
             var lines = File.ReadAllLines(path);
-            Assert.That(lines[0], Does.EndWith("lifetime_domain,started_at_utc"));
+            Assert.That(lines[0], Does.EndWith("lifetime_domain,started_at_utc,gpu_memory_bytes"));
             Assert.That(lines[1].Split(',')[8], Is.Empty);
             Assert.That(lines[1], Does.Contain(ProcessLifetimeIdentity.UnixMicroseconds.ToString()));
         }
