@@ -1023,6 +1023,23 @@ public sealed partial class CpuGraph : FrameworkElement
         }
     }
 
+    /// <summary>Each shown resource's name and value at <paramref name="sample" />, for the accessible name.</summary>
+    internal string ResourcesSummary(MonitorSample sample)
+    {
+        return string.Join(", ", MetricOrder.Where(metric => (VisibleMetrics & (1 << metric)) != 0)
+            .Select(metric => MetricName(metric) + " " + (Reading(metric) ?? Strings.UnavailableLowercase)));
+
+        string? Reading(int metric)
+        {
+            if (sample.IsGap) return null;
+            if (metric == 3)
+                return NetworkChartScale.BitsPerSecond(sample.Resources) is { } bits ? RateText.Format(bits) : null;
+            return MetricValue(sample, metric) is { } percent
+                ? Strings.Format(Strings.PercentInteger, Math.Round(percent))
+                : null;
+        }
+    }
+
     private double? MarkerX(ChartMarker marker, Rect plot)
     {
         if (marker.Moment < _end - _seconds || marker.Moment > _end + 1) return null;

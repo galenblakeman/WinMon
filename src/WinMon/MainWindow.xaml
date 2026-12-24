@@ -676,7 +676,7 @@
                                 x:Name="OverallGraph"
                                 Grid.Row="1"
                                 Margin="8,0"
-                                AutomationProperties.Name="{Binding [CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                                AutomationProperties.HelpText="{Binding [ChartNavigationHelp], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                                 Focusable="True"
                                 ShowGrid="True"
                                 SizeChanged="OnSnapshotChartSizeChanged" />

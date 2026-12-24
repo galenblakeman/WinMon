@@ -399,9 +399,9 @@ public partial class MainWindow
                     CaptureReportText.MetricName(metric, visible.Resources) + " " + GaugeReadoutText.Temperature(
                         visible.IsGap ? null : ThermalMetrics.Value(metric, visible.Resources),
                         _preferences.TemperatureUnit))));
-        return OverallGraph.FocusTemperatureDescription(visible) is { } temperature
-            ? Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick + " " + temperature
-            : Strings.CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick;
+        return (ChartTypeSelector.SelectedItem as ComboBoxItem)?.Content + " · " +
+               (visible is null ? Strings.Unavailable : OverallGraph.ResourcesSummary(visible)) +
+               (OverallGraph.FocusTemperatureDescription(visible) is { } temperature ? ", " + temperature : "");
     }
 
     private void RefreshPresentedProcesses(IReadOnlyList<MonitorSample> samples, MonitorSample? latest,

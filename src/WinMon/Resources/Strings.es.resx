@@ -150,8 +150,8 @@ Haz clic para ordenar los procesos por {1}.</value>
   <data name="CPUHistoryOnOneScaleSharedByEveryRowHover" xml:space="preserve">
     <value>Historial de CPU con una escala común a todas las filas. Pasa el cursor por una fila para ver la escala.</value>
   </data>
-  <data name="CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick" xml:space="preserve">
-    <value>Historial superpuesto de CPU, memoria, discos configurados, red y GPU. Haz clic para inspeccionar; las flechas desplazan y Fin vuelve al directo.</value>
+  <data name="ChartNavigationHelp" xml:space="preserve">
+    <value>Haz clic para inspeccionar; las flechas desplazan y Fin vuelve al directo.</value>
   </data>
   <data name="CPUUnavailableOtherResourcesContinueRecording" xml:space="preserve">
     <value>CPU no disponible; los demás recursos siguen registrándose.</value>
@@ -1682,9 +1682,9 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>Detecta períodos de mayor actividad por la intensidad del color.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>Muestra un gráfico de CPU por procesador lógico (0–100 %).</value></data>
   <data name="ChartTopProcesses" xml:space="preserve"><value>Procesos principales</value></data>
-  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>Muestra las cinco aplicaciones más activas apiladas en el tiempo, según el orden de Procesos: CPU, memoria, E/S o GPU.</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>Muestra las cinco aplicaciones más activas apiladas en el tiempo, según el orden de Procesos: CPU, memoria, E/S, GPU o memoria de GPU.</value></data>
   <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>No hay actividad de procesos en este intervalo</value></data>
-  <data name="ChartFocusHelp" xml:space="preserve"><value>Amplía un recurso y mantiene los demás en gráficos más pequeños como contexto.</value></data>
+  <data name="ChartFocusHelp" xml:space="preserve"><value>Amplía un recurso. Usa el engranaje del gráfico para mostrar otros en gráficos más pequeños debajo.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>Compara procesos en ejecución por CPU, memoria, GPU y E/S. Busca, agrupa o fija procesos para seguir su actividad.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>Consulta el estado y uso de recursos de los servicios de Windows, incluidos sus procesos anfitriones y de trabajo. Inicia, detén o reinicia servicios actuales cuando esté permitido.</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>Compara el tiempo total de CPU, GPU y E/S por aplicación desde el inicio de WinMon o el último reinicio de los totales, incluidas aplicaciones que ya terminaron.</value></data>

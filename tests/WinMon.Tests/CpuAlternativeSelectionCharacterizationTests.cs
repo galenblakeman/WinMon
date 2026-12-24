@@ -4,6 +4,7 @@ using System.Windows.Media.Imaging;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Controls;
+using WinMon.Monitoring;
 using WinMon.Preferences;
 
 namespace WinMon.Tests;
@@ -253,6 +254,21 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
             return [.. Enumerable.Range((int)plot.Left + 10, (int)plot.Width - 20)
                 .Select(x => pixels[(Height / 2 * Width + x) * 4 + 1]).Distinct()];
         }
+    }
+
+    [Test]
+    public void ResourcesSummaryReadsShownResourcesAndReportsMissingOnes()
+    {
+        var graph = Graph(ResourceChartType.Heatmap, 0b11001);
+        graph.MetricLabels = ["CPU", "Memory", "Disk C:", "Network", "GPU", "Disk D:"];
+        var sample = Sample();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(graph.ResourcesSummary(sample), Is.EqualTo($"CPU 25%, Network {RateText.Format(400_000)}, GPU 80%"));
+            Assert.That(graph.ResourcesSummary(sample with { IsGap = true }),
+                Is.EqualTo("CPU unavailable, Network unavailable, GPU unavailable"));
+        });
     }
 
     [TestCase(ResourceChartType.Focus)]

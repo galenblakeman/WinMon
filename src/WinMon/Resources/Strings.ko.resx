@@ -150,8 +150,8 @@ Windows에서 추가 CPU 사양을 가져올 수 없습니다.</value>
   <data name="CPUHistoryOnOneScaleSharedByEveryRowHover" xml:space="preserve">
     <value>모든 행에 공통 눈금을 사용하는 CPU 기록입니다. 행 위에 마우스를 올리면 눈금을 볼 수 있습니다.</value>
   </data>
-  <data name="CPUMemoryConfiguredDisksNetworkAndGPUOverlayHistoryClick" xml:space="preserve">
-    <value>CPU, 메모리, 설정한 디스크, 네트워크 및 GPU의 겹친 기록입니다. 클릭하여 확인하고 방향키로 이동하며 End로 실시간에 돌아갑니다.</value>
+  <data name="ChartNavigationHelp" xml:space="preserve">
+    <value>클릭하여 확인하고 방향키로 이동하며 End로 실시간에 돌아갑니다.</value>
   </data>
   <data name="CPUUnavailableOtherResourcesContinueRecording" xml:space="preserve">
     <value>CPU를 사용할 수 없습니다. 다른 리소스는 계속 기록됩니다.</value>
@@ -1673,9 +1673,9 @@ Windows 상태: {2}</value>
   <data name="ChartHeatmapHelp" xml:space="preserve"><value>색이 진할수록 사용량이 많아 부하가 높은 시간대를 찾을 수 있습니다.</value></data>
   <data name="ChartLogicalProcessorsHelp" xml:space="preserve"><value>논리 프로세서마다 별도의 CPU 그래프를 표시합니다(0~100%).</value></data>
   <data name="ChartTopProcesses" xml:space="preserve"><value>상위 프로세스</value></data>
-  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>가장 바쁜 앱 5개를 시간에 따라 누적해 표시합니다. 순위는 프로세스 정렬(CPU, 메모리, I/O, GPU)을 따릅니다.</value></data>
+  <data name="ChartTopProcessesHelp" xml:space="preserve"><value>가장 바쁜 앱 5개를 시간에 따라 누적해 표시합니다. 순위는 프로세스 정렬(CPU, 메모리, I/O, GPU, GPU 메모리)을 따릅니다.</value></data>
   <data name="ChartTopProcessesEmpty" xml:space="preserve"><value>이 기간에 프로세스 활동이 없습니다</value></data>
-  <data name="ChartFocusHelp" xml:space="preserve"><value>한 리소스를 확대하고 나머지는 작은 그래프로 표시합니다.</value></data>
+  <data name="ChartFocusHelp" xml:space="preserve"><value>한 리소스를 확대합니다. 차트의 톱니바퀴에서 다른 리소스를 아래의 작은 차트에 표시할 수 있습니다.</value></data>
   <data name="ProcessesTabHelp" xml:space="preserve"><value>실행 중인 프로세스를 CPU, 메모리, GPU, I/O별로 비교합니다. 검색, 그룹화, 고정으로 사용량이 많은 프로세스를 추적합니다.</value></data>
   <data name="ServicesTabHelp" xml:space="preserve"><value>호스트 및 작업 프로세스를 포함한 Windows 서비스의 상태와 리소스 사용량을 확인합니다. 조작 가능한 현재 서비스를 시작, 중지 또는 다시 시작합니다.</value></data>
   <data name="UsageTabHelp" xml:space="preserve"><value>WinMon 시작 또는 합계 초기화 이후의 CPU 시간, GPU 시간, I/O 합계를 앱별로 비교합니다. 종료된 앱도 포함됩니다.</value></data>
