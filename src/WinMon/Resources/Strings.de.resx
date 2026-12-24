@@ -1440,6 +1440,12 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="UsageShowInProcesses" xml:space="preserve"><value>In Prozessen anzeigen</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>Diese App ist nicht mehr im aufgezeichneten Verlauf.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>Keine Apps entsprechen der Suche oder dem Filter.</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>Speicherwachstum</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>Laufende Prozesse, deren privater Speicher über die aufgezeichneten Stunden stetig gewachsen ist, größter Zuwachs zuerst. Ein Cache, der sich noch füllt, sieht genauso aus wie ein Speicherleck. Ein Neustart der App gibt den Speicher frei.</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>Kein laufender Prozess zeigt stetiges Speicherwachstum. WinMon benötigt etwa {0:N0} aufgezeichnete Stunden eines Prozesses und listet Zuwächse ab {1} auf.</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1}): {2} → {3}, +{4} in {5:N0} Std.</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>Der Verlauf des Speicherwachstums wird nicht gespeichert. Möglicherweise verwendet ihn eine andere WinMon-Instanz, oder die Datei konnte nicht gelesen werden. Die vorhandene Datei bleibt erhalten.</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>Laufende Prozesse mit stetig wachsendem Speicher: {0:N0}. Siehe Werkzeuge → Speicherwachstum.</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Prozessorzeit aller ihrer Prozesse. Bei mehreren ausgelasteten Kernen wächst sie schneller als die Uhrzeit.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>CPU-Zeit als Anteil der gesamten ausgelasteten CPU-Zeit des Rechners seit Beginn der Erfassung.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Zeit, in der ihre am stärksten ausgelastete GPU-Engine aktiv war.</value></data>

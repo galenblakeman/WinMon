@@ -6,9 +6,10 @@ namespace WinMon.Controls;
 
 internal sealed class ServicePropertiesWindow : Window
 {
-    internal ServicePropertiesWindow(string name, string detailsText, Action<string> copy, Action? popOut = null)
+    internal ServicePropertiesWindow(string name, string detailsText, Action<string> copy, Action? popOut = null,
+        string? title = null)
     {
-        Title = $"{Strings.Properties} — {name}";
+        Title = title ?? $"{Strings.Properties} — {name}";
         Width = 620;
         Height = 580;
         MinWidth = 380;
@@ -69,7 +70,7 @@ internal sealed class ServicePropertiesWindow : Window
         };
         details.SetResourceReference(BackgroundProperty, "Surface");
         details.SetResourceReference(ForegroundProperty, "Text");
-        AutomationProperties.SetName(details, Strings.Properties);
+        AutomationProperties.SetName(details, title ?? Strings.Properties);
         layout.Children.Add(details);
         Content = layout;
     }

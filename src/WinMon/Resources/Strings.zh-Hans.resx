@@ -1440,6 +1440,12 @@ Windows 健康状态：{2}</value>
   <data name="UsageShowInProcesses" xml:space="preserve"><value>在进程中显示</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>此应用已不在记录的历史中。</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>没有与搜索或筛选匹配的应用。</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>内存增长</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>在已记录的时段内专用内存持续上升的正在运行的进程，按增量从大到小排列。仍在填充的缓存看起来与内存泄漏相同。重新启动应用会释放内存。</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>没有正在运行的进程出现内存持续增长。WinMon 需要每个进程约 {0:N0} 小时的记录，并列出至少 {1} 的增长。</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1})：{2} → {3}，{5:N0} 小时内 +{4}</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>内存增长历史记录未保存。可能有另一个 WinMon 正在使用它，或者无法读取该文件。现有文件会保留。</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>内存持续增长的正在运行的进程：{0:N0}。请参阅“工具”→“内存增长”。</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>其所有进程的处理器时间。多个内核繁忙时，增长速度会快于时钟。</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>CPU 时间占自开始统计以来计算机全部繁忙 CPU 时间的比例。</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>其最繁忙的 GPU 引擎处于繁忙状态的时间。</value></data>

@@ -1440,6 +1440,12 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="UsageShowInProcesses" xml:space="preserve"><value>Pokaż w procesach</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>Tej aplikacji nie ma już w zapisanej historii.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>Żadna aplikacja nie pasuje do wyszukiwania ani filtra.</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>Wzrost pamięci</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>Uruchomione procesy, których pamięć prywatna stale rosła w zarejestrowanych godzinach, od największego wzrostu. Pamięć podręczna, która wciąż się zapełnia, wygląda tak samo jak wyciek. Ponowne uruchomienie aplikacji zwalnia pamięć.</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>Żaden uruchomiony proces nie wykazuje stałego wzrostu pamięci. WinMon potrzebuje około {0:N0} zarejestrowanych godzin procesu i pokazuje wzrosty od {1}.</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1}): {2} → {3}, +{4} w {5:N0} godz.</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>Historia wzrostu pamięci nie jest zapisywana. Może jej używać inna kopia programu WinMon lub nie można było odczytać pliku. Istniejący plik zostaje zachowany.</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>Uruchomione procesy ze stale rosnącą pamięcią: {0:N0}. Zobacz Narzędzia → Wzrost pamięci.</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Czas procesora wszystkich jej procesów. Przy kilku zajętych rdzeniach rośnie szybciej niż zegar.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>Czas CPU jako udział w całym czasie zajętości CPU komputera od początku zliczania.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Czas zajętości jej najbardziej obciążonego silnika GPU.</value></data>

@@ -35,7 +35,7 @@ Ask AI can chart your history, correlate CPU, memory, GPU, disk and process iden
 ### See everything in one place
 CPU, memory, disk, network and GPU on one shared timeline, with temperatures where your hardware supports them. Stack the five busiest apps over time to see what caused a spike. Rank apps by what they’re using, see which ones are on the network, save a week of trends to CSV, get a notification when a drive runs low, an app exits or a service stops, look back over 30 days of crashes, unexpected shutdowns and disk errors, follow Windows services and how each one starts, and check what launches at sign-in, including scheduled tasks and packaged apps.
 
-Usage totals what each app used this session, over the last 12 or 24 hours, on a chosen day, or over 7 or 30 days.
+Usage totals what each app used this session, over the last 12 or 24 hours, on a chosen day, or over 7 or 30 days. **Tools → Memory growth** lists running processes whose memory has kept climbing for hours or days.
 
 Double click a row in Processes, Services, Startup Apps, Usage, or Connections to open its properties. A process's properties name its parent, or say that the parent is no longer running. Switch Processes to **Tree** to see what started what, or end a process together with everything it started.
 

@@ -73,7 +73,10 @@ public partial class MainWindow
 
         var ledger = Session.Usage;
         return new UsageFrame(ledger.Apps, ledger.MachineBusyTicks, ledger.NotAttributedCpuTicks,
-            ledger.Since, (Session.LatestFull ?? Session.Latest)?.Timestamp, false);
+            ledger.Since, (Session.LatestFull ?? Session.Latest)?.Timestamp, false)
+        {
+            GrowingProcesses = _memoryGrowth.Growers.Count
+        };
     }
 
     private UsageFrame ArchivedUsageFrame()

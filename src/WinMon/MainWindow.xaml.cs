@@ -765,6 +765,15 @@ public partial class MainWindow
         new HardwareInfoWindow { Owner = this }.ShowDialog();
     }
 
+    private void OnMemoryGrowth(object sender, RoutedEventArgs e)
+    {
+        if (!IsClosing) CreateMemoryGrowthWindow().ShowDialog();
+    }
+
+    internal Window CreateMemoryGrowthWindow() => new ServicePropertiesWindow(Strings.MemoryGrowth,
+        MemoryGrowthText.Report(_memoryGrowth.Growers, _memoryGrowthWritable), CopyProcessDetails,
+        title: Strings.MemoryGrowth) { Owner = this };
+
     private void OnAboutWinMon(object sender, RoutedEventArgs e)
     {
         if (IsClosing) return;

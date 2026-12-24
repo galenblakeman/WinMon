@@ -61,7 +61,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             "usage-day-Dark", "usage-day-Light", "usage-calendar-Dark", "usage-calendar-Light",
             "usage-calendar-years-Dark", "usage-calendar-years-Light", "usage-week-Dark", "usage-week-Light",
             "usage-month-Dark", "usage-month-Light", "usage-rolling-12-Dark-en", "usage-rolling-24-Light-en",
-            "usage-rolling-24-Dark-de", "usage-week-narrow-en", "usage-week-narrow-ru", "usage-week-narrow-de"
+            "usage-rolling-24-Dark-de", "usage-week-narrow-en", "usage-week-narrow-ru", "usage-week-narrow-de",
+            "memory-growth-Dark", "memory-growth-Dark-usage", "memory-growth-Light", "memory-growth-Light-usage",
+            "memory-growth-none"
         }));
         foreach (var path in images)
         {

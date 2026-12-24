@@ -1440,6 +1440,12 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="UsageShowInProcesses" xml:space="preserve"><value>Show in Processes</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>This app is no longer in the recorded history.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>No apps match the search or filter.</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>Memory growth</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>Running processes whose private memory kept rising over the recorded hours, largest first. A cache that is still filling looks the same as a leak. Restarting the app frees the memory.</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>No running process shows steady memory growth. WinMon needs about {0:N0} recorded hours of a process and lists rises of at least {1}.</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1}): {2} → {3}, +{4} in {5:N0} h</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>Memory growth history is not being saved. Another copy of WinMon may be using it, or the file could not be read. The existing file is kept.</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>Running processes with steadily growing memory: {0:N0}. See Tools → Memory growth.</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Processor time across all its processes. With several busy cores it grows faster than the clock.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>CPU time as a share of all busy machine CPU time since usage started.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Time its busiest GPU engine was busy.</value></data>

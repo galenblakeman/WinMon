@@ -1440,6 +1440,12 @@ GPU {11} · {12}
   <data name="UsageShowInProcesses" xml:space="preserve"><value>Показать в процессах</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>Этого приложения больше нет в записанной истории.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>Нет приложений, соответствующих поиску или фильтру.</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>Рост памяти</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>Запущенные процессы, частная память которых постоянно росла в течение записанных часов, начиная с наибольшего прироста. Кэш, который ещё заполняется, выглядит так же, как утечка. Перезапуск приложения освобождает память.</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>Ни у одного запущенного процесса нет постоянного роста памяти. WinMon требуется около {0:N0} записанных часов работы процесса; показывается прирост от {1}.</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1}): {2} → {3}, +{4} за {5:N0} ч</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>История роста памяти не сохраняется. Возможно, её использует другая копия WinMon или файл не удалось прочитать. Существующий файл сохранён.</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>Запущенные процессы с постоянно растущей памятью: {0:N0}. См. «Инструменты» → «Рост памяти».</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Время процессора всех её процессов. При нескольких занятых ядрах растёт быстрее часов.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>Время ЦП как доля всего времени занятости ЦП компьютера с начала подсчёта.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Время занятости её самого загруженного движка ГП.</value></data>

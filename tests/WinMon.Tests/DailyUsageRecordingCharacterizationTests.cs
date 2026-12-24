@@ -195,6 +195,28 @@ public sealed partial class SessionEndCharacterizationTests
         Assert.That(File.ReadAllBytes(_store.UsageArchivePath), Is.EqualTo(original));
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void MemoryGrowthIsSavedOnExitUnlessItsFileWasUnreadable(bool damaged)
+    {
+        if (damaged) File.WriteAllText(_store.MemoryGrowthPath, "damaged");
+        LoadOwnedDailyArchive();
+        DailyRecorder()(DailySample(DailyStart) with
+        {
+            Processes = [new ProcessUsage(7, 7, "app", 1) { PrivateBytes = 5 }]
+        });
+        TestDispatcher.Run(() => _window.SaveUsageArchiveForFixtureAsync());
+
+        if (damaged)
+        {
+            Assert.That(File.ReadAllText(_store.MemoryGrowthPath), Is.EqualTo("damaged"));
+            return;
+        }
+
+        var saved = TestDispatcher.Run(() => MemoryGrowth.LoadAsync(_store.MemoryGrowthPath, CancellationToken.None));
+        Assert.That(saved.Export().Processes.Single().Hours.Single().Bytes, Is.EqualTo(5));
+    }
+
     [TestCase(-1L)]
     [TestCase(0L)]
     [TestCase(1L)]

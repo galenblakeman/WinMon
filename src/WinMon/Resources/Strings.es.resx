@@ -1440,6 +1440,12 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="UsageShowInProcesses" xml:space="preserve"><value>Mostrar en Procesos</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>Esta aplicación ya no está en el historial registrado.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>Ninguna aplicación coincide con la búsqueda o el filtro.</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>Crecimiento de memoria</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>Procesos en ejecución cuya memoria privada no ha dejado de aumentar durante las horas registradas, de mayor a menor aumento. Una caché que aún se está llenando se ve igual que una fuga. Reiniciar la aplicación libera la memoria.</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>Ningún proceso en ejecución muestra un crecimiento constante de memoria. WinMon necesita unas {0:N0} horas registradas de un proceso y muestra aumentos de al menos {1}.</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1}): {2} → {3}, +{4} en {5:N0} h</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>El historial de crecimiento de memoria no se está guardando. Puede que otra copia de WinMon lo esté usando o que no se haya podido leer el archivo. El archivo existente se conserva.</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>Procesos en ejecución con memoria en crecimiento constante: {0:N0}. Consulte Herramientas → Crecimiento de memoria.</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Tiempo de procesador de todos sus procesos. Con varios núcleos ocupados crece más rápido que el reloj.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>Tiempo de CPU como proporción de todo el tiempo de CPU ocupado del equipo desde que empezó el registro.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Tiempo en que su motor de GPU más ocupado estuvo activo.</value></data>

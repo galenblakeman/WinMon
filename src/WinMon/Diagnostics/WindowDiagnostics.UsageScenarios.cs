@@ -227,7 +227,57 @@ internal sealed partial class WindowDiagnostics
         await CaptureNarrowUsageToolbarAsync(fixture, output, cancellationToken);
         await CaptureRollingUsageAsync(fixture, output, cancellationToken);
         view.ArchiveScope.SelectedIndex = 0;
+        await CaptureMemoryGrowthAsync(fixture, output, cancellationToken);
     }
+
+    private static async Task CaptureMemoryGrowthAsync(MainWindow fixture, string output,
+        CancellationToken cancellationToken)
+    {
+        var chrome = SavedGrowth(12000, "chrome", "Google Chrome", 420, 38);
+        var code = SavedGrowth(12003, "Code", "Visual Studio Code", 610, 6);
+        var (theme, culture) = (fixture.Preferences.Theme, Strings.Culture);
+        try
+        {
+            foreach (var (name, language, processes) in new (string, string, MemoryGrowth.SavedProcess[])[]
+                     { ("Dark", "en", [code, chrome]), ("Light", "de", [code, chrome]), ("Dark", "en", []) })
+            {
+                fixture.Preferences = fixture.Preferences with { Theme = name };
+                fixture.ApplyTheme();
+                Strings.SetCulture(CultureInfo.GetCultureInfo(language));
+                fixture.SetMemoryGrowthForFixture(MemoryGrowth.Restore(new MemoryGrowth.State(1, processes)));
+                fixture.RefreshVisiblePresentation();
+                var expected = processes.Length == 0 ? "" : Strings.Format(Strings.UsageMemoryGrowth, processes.Length);
+                if (fixture.UsageView.Notice.Text != expected)
+                    throw new InvalidOperationException("Live Usage must say when memory keeps growing, and only then.");
+                var file = $"memory-growth-{(processes.Length == 0 ? "none" : name)}";
+                if (processes.Length > 0)
+                    await CaptureServiceWindowAsync(fixture, Path.Combine(output, file + "-usage.png"), cancellationToken);
+                var details = fixture.CreateMemoryGrowthWindow();
+                try
+                {
+                    details.Show();
+                    await CaptureServiceWindowAsync(details, Path.Combine(output, file + ".png"), cancellationToken);
+                }
+                finally
+                {
+                    details.Close();
+                }
+            }
+        }
+        finally
+        {
+            Strings.SetCulture(culture);
+            fixture.Preferences = fixture.Preferences with { Theme = theme };
+            fixture.ApplyTheme();
+        }
+    }
+
+    private static MemoryGrowth.SavedProcess SavedGrowth(int id, string name, string appName, long mebibytes,
+        long perHour) => new(id, id, ProcessLifetimeIdentity.WindowsFileTime, name, appName,
+    [
+        .. Enumerable.Range(0, 70).Select(hour =>
+            new MemoryGrowth.HourlyLow(495_000 + hour, (mebibytes + hour * perHour) * 1024 * 1024))
+    ]);
 
     /// <summary>Seven recorded hours in the last day, five of them in the last 12 hours.</summary>
     private static async Task CaptureRollingUsageAsync(MainWindow fixture, string output,

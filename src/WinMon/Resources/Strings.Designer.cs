@@ -1359,6 +1359,11 @@ public static partial class Strings
     public static string MegabitsPerSecond => Get(nameof(MegabitsPerSecond));
     public static string MegabytesPerSecond => Get(nameof(MegabytesPerSecond));
     public static string Memory => Get(nameof(Memory));
+    public static string MemoryGrowth => Get(nameof(MemoryGrowth));
+    public static string MemoryGrowthHelp => Get(nameof(MemoryGrowthHelp));
+    public static string MemoryGrowthNone => Get(nameof(MemoryGrowthNone));
+    public static string MemoryGrowthNotSaved => Get(nameof(MemoryGrowthNotSaved));
+    public static string MemoryGrowthRow => Get(nameof(MemoryGrowthRow));
     public static string MemoryLowercase => Get(nameof(MemoryLowercase));
     public static string MemoryModule => Get(nameof(MemoryModule));
     public static string MemoryModules => Get(nameof(MemoryModules));
@@ -2165,6 +2170,7 @@ public static partial class Strings
     public static string UsageGpuTimeHelp => Get(nameof(UsageGpuTimeHelp));
     public static string UsageIoHelp => Get(nameof(UsageIoHelp));
     public static string UsageLastActive => Get(nameof(UsageLastActive));
+    public static string UsageMemoryGrowth => Get(nameof(UsageMemoryGrowth));
     public static string UsageMonthScope => Get(nameof(UsageMonthScope));
     public static string UsageNoAppsMatch => Get(nameof(UsageNoAppsMatch));
     public static string UsageNotAttributed => Get(nameof(UsageNotAttributed));

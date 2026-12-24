@@ -1440,6 +1440,12 @@ Windows の正常性状態: {2}</value>
   <data name="UsageShowInProcesses" xml:space="preserve"><value>プロセスに表示</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>このアプリは記録された履歴にもうありません。</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>検索またはフィルターに一致するアプリはありません。</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>メモリの増加</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>記録された時間を通じてプライベート メモリが増え続けた実行中のプロセスを、増加量の多い順に表示します。まだ増えている途中のキャッシュも、メモリ リークと同じように見えます。アプリを再起動するとメモリは解放されます。</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>メモリが増え続けている実行中のプロセスはありません。WinMon は 1 つのプロセスにつき約 {0:N0} 時間の記録を必要とし、{1} 以上の増加を表示します。</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1}): {2} → {3}、{5:N0} 時間で +{4}</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>メモリの増加の履歴は保存されていません。別の WinMon が使用しているか、ファイルを読み取れませんでした。既存のファイルは保持されます。</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>メモリが増え続けている実行中のプロセス: {0:N0}。[ツール] → [メモリの増加] を参照してください。</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>すべてのプロセスのプロセッサ時間です。複数のコアがビジーな場合は、実時間より速く増えます。</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>使用状況の記録開始以降のマシン全体のビジー CPU 時間に対する割合です。</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>最もビジーな GPU エンジンがビジーだった時間です。</value></data>

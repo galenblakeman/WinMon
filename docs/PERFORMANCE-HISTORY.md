@@ -1,5 +1,21 @@
 # WinMon performance history
 
+## Slow memory growth (December 24, 2026)
+
+`MemoryGrowth` measured alone in a win-x64 Release process with 850 synthetic
+processes and the full 168 hours each. Values are medians.
+
+| Work | When | Cost |
+| --- | --- | ---: |
+| Skipped sample | every tick | 0.1 µs |
+| Recorded sample | once a minute | 106 µs, 41 B |
+| Finding growers | once an hour, and after a process exits | 3.0 ms |
+| Copying for a save | once an hour and on exit | 0.19 ms |
+| Writing the file | same, off the UI thread | 47 ms, 982 KiB |
+
+The benchmark's live frame was not rerun: it records no samples through this
+path, and the frame itself gained only a cached count in Usage.
+
 ## GPU memory per process (December 24, 2026)
 
 The live-frame workload (`--live-only`), compared with commit 94437376.

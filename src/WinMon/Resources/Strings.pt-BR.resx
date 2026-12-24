@@ -1440,6 +1440,12 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="UsageShowInProcesses" xml:space="preserve"><value>Mostrar em Processos</value></data>
   <data name="UsageNotInHistory" xml:space="preserve"><value>Este aplicativo não está mais no histórico registrado.</value></data>
   <data name="UsageNoAppsMatch" xml:space="preserve"><value>Nenhum aplicativo corresponde à pesquisa ou ao filtro.</value></data>
+  <data name="MemoryGrowth" xml:space="preserve"><value>Crescimento de memória</value></data>
+  <data name="MemoryGrowthHelp" xml:space="preserve"><value>Processos em execução cuja memória privada continuou aumentando nas horas registradas, do maior aumento para o menor. Um cache que ainda está enchendo se parece com um vazamento. Reiniciar o aplicativo libera a memória.</value></data>
+  <data name="MemoryGrowthNone" xml:space="preserve"><value>Nenhum processo em execução mostra crescimento constante de memória. O WinMon precisa de cerca de {0:N0} horas registradas de um processo e lista aumentos de pelo menos {1}.</value></data>
+  <data name="MemoryGrowthRow" xml:space="preserve"><value>{0} (PID {1}): {2} → {3}, +{4} em {5:N0} h</value></data>
+  <data name="MemoryGrowthNotSaved" xml:space="preserve"><value>O histórico de crescimento de memória não está sendo salvo. Outra cópia do WinMon pode estar usando-o ou não foi possível ler o arquivo. O arquivo existente é mantido.</value></data>
+  <data name="UsageMemoryGrowth" xml:space="preserve"><value>Processos em execução com memória em crescimento constante: {0:N0}. Consulte Ferramentas → Crescimento de memória.</value></data>
   <data name="UsageCpuTimeHelp" xml:space="preserve"><value>Tempo de processador de todos os seus processos. Com vários núcleos ocupados, cresce mais rápido que o relógio.</value></data>
   <data name="UsageShareHelp" xml:space="preserve"><value>Tempo de CPU como proporção de todo o tempo de CPU ocupado da máquina desde o início da contagem.</value></data>
   <data name="UsageGpuTimeHelp" xml:space="preserve"><value>Tempo em que seu mecanismo de GPU mais ocupado esteve ativo.</value></data>

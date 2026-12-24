@@ -366,6 +366,14 @@ The local archive contains executable paths and app metadata. WinMon preserves a
 
 The CLI can also [read the desktop archive](CLI.md#read-the-desktop-usage-archive).
 
+### Find slow memory growth
+
+**Tools → Memory growth** lists running processes whose private memory kept climbing, largest rise first. Each line gives the process ID, the typical memory near the start and end of the period, the rise and the hours between them. While there are any, the live **Usage** tab shows how many below the table.
+
+WinMon checks memory once a minute and keeps the lowest value of each hour for up to 168 recorded hours (7 days), so short peaks do not count. A process appears after about 14 recorded hours, once it has risen steadily by at least 100 MiB and 25%. One sudden jump, or memory that is given back along the way, does not count. Growth is not always a fault: a cache that is still filling looks the same as a leak. Restarting the app frees the memory, and a process leaves the list a few minutes after it exits.
+
+The hourly values are in `memory-growth.json.gz` beside settings, saved about once an hour and on exit, so they continue after WinMon restarts. Hours when WinMon was closed are absent. If the file cannot be read, WinMon keeps it, stops saving, and says so in the window. To start again, close WinMon and delete the file.
+
 ## Export readings as CSV
 
 In Full view, choose **File → Export CSV…**. The dialog starts with Processes, Services, Connections or Usage according to the active tab, and also offers resource history. Resource, process, service and connection exports can use all retained history or the current chart range. Live Usage totals cover the period since WinMon started or you last pressed Reset. While inspecting Capture, Usage exports cover the recorded period ending at the selected moment, using the chart-range duration. A normal Windows Save dialog lets you choose the destination.

@@ -300,6 +300,8 @@
                             <MenuItem x:Name="HardwareInfoMenuItem" Click="OnHardwareInfo" InputGestureText="Ctrl+Shift+I"
                                       AutomationProperties.AcceleratorKey="Ctrl+Shift+I"
                                       Header="{Binding [MenuHardwareInfo], Source={x:Static resources:Strings.Text}}" />
+                            <MenuItem x:Name="MemoryGrowthMenuItem" Click="OnMemoryGrowth"
+                                      Header="{Binding [MemoryGrowth], Source={x:Static resources:Strings.Text}}" />
                             <MenuItem x:Name="PerformanceTestsMenuItem" Click="OnPerformanceTests"
                                       Header="{Binding [PerformanceTestsMenu], Source={x:Static resources:Strings.Text}}" />
                         </MenuItem>

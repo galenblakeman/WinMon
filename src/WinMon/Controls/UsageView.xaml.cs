@@ -39,6 +39,9 @@ internal sealed record UsageFrame(
     bool Available = true)
 {
     public string? Notice { get; init; }
+
+    /// <summary>Running processes with steady memory growth; only the live session sets it.</summary>
+    public int GrowingProcesses { get; init; }
     public bool Archived { get; init; }
 
     /// <summary>
@@ -409,7 +412,8 @@ public partial class UsageView
         ResetUsage.IsEnabled = frame is { Available: true, Capturing: false };
         Notice.Text = frame is null ? "" :
             frame.Capturing ? UsageText.PeriodNote(frame) :
-            _rows.Count == 0 ? Strings.UsageNoAppsMatch : "";
+            _rows.Count == 0 ? Strings.UsageNoAppsMatch :
+            frame.GrowingProcesses > 0 ? Strings.Format(Strings.UsageMemoryGrowth, frame.GrowingProcesses) : "";
         Notice.Visibility = Notice.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 

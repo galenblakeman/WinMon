@@ -75,6 +75,11 @@ public partial class MainWindow
         get => _rollingUsage;
         set => _rollingUsage = value;
     }
+    internal void SetMemoryGrowthForFixture(MemoryGrowth growth)
+    {
+        _memoryGrowth = growth;
+        _memoryGrowthWritable = true;
+    }
     internal CpuTemperatureReading? HeldCpuTemperatureForFixture { get; set; }
     internal double? CpuPackageWattsForFixture { get; set; }
     internal IReadOnlyList<HardwareSensorReading> HardwareSensorsForFixture { get; set; } = [];

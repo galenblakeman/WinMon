@@ -9,6 +9,9 @@ public partial class MainWindow
     internal UsageArchive? _usageArchive;
     internal RollingUsageArchive _rollingUsage = new();
     private bool _rollingUsageWritable = true;
+    private MemoryGrowth _memoryGrowth = new();
+    private bool _memoryGrowthWritable;
+    private bool _memoryGrowthDue;
     private FileStream? _usageArchiveLock;
     private Task _usageArchiveWrite = Task.CompletedTask;
     private long? _lastUsageArchiveWrite;
@@ -45,6 +48,20 @@ public partial class MainWindow
             Trace.TraceError("Daily usage archive could not be loaded; existing file preserved: {0}", ex);
         }
         await LoadRollingUsageAsync();
+        await LoadMemoryGrowthAsync();
+    }
+
+    private async Task LoadMemoryGrowthAsync()
+    {
+        try
+        {
+            _memoryGrowth = await MemoryGrowth.LoadAsync(_preferenceStore.MemoryGrowthPath, Lifetime.Token);
+            _memoryGrowthWritable = true;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+        {
+            Trace.TraceError("Memory growth history could not be loaded; existing file preserved: {0}", ex);
+        }
     }
 
     private async Task LoadRollingUsageAsync()
@@ -62,7 +79,9 @@ public partial class MainWindow
 
     private void RecordDailyUsage(MonitorSample? sample)
     {
-        if (_diagnosticMode || _usageArchiveLock is null || sample is null) return;
+        if (_diagnosticMode || sample is null) return;
+        _memoryGrowthDue |= _memoryGrowth.Observe(sample);
+        if (_usageArchiveLock is null) return;
         _usageArchive?.Add(sample);
         var now = UsageArchiveClock.GetTimestamp();
         if ((_lastUsageArchiveWrite is { } last &&
@@ -83,7 +102,8 @@ public partial class MainWindow
 
         var state = _usageArchive?.Export();
         var rolling = CaptureRollingUsage();
-        _usageArchiveWrite = Task.Run(() => SaveUsageCheckpointsAsync(state, rolling));
+        var growth = CaptureMemoryGrowth();
+        _usageArchiveWrite = Task.Run(() => SaveUsageCheckpointsAsync(state, rolling, growth));
     }
 
     private async Task SaveUsageArchiveAsync()
@@ -105,6 +125,7 @@ public partial class MainWindow
         var previous = _usageArchiveWrite;
         var state = _usageArchive?.Export();
         var rolling = CaptureRollingUsage(final: true);
+        var growth = CaptureMemoryGrowth(final: true);
         _usageArchiveWrite = Task.Run(async () =>
         {
             try
@@ -116,7 +137,7 @@ public partial class MainWindow
                 Trace.TraceError("Usage archive checkpoint failed: {0}", ex);
             }
 
-            await SaveUsageCheckpointsAsync(state, rolling).ConfigureAwait(false);
+            await SaveUsageCheckpointsAsync(state, rolling, growth).ConfigureAwait(false);
         });
         return _usageArchiveWrite;
     }
@@ -135,7 +156,15 @@ public partial class MainWindow
         return state;
     }
 
-    private async Task SaveUsageCheckpointsAsync(UsageArchiveState? daily, RollingUsageArchive.State? rolling)
+    private MemoryGrowth.State? CaptureMemoryGrowth(bool final = false)
+    {
+        if (!_memoryGrowthWritable || !final && !_memoryGrowthDue) return null;
+        _memoryGrowthDue = false;
+        return _memoryGrowth.Export();
+    }
+
+    private async Task SaveUsageCheckpointsAsync(UsageArchiveState? daily, RollingUsageArchive.State? rolling,
+        MemoryGrowth.State? growth)
     {
         try
         {
@@ -145,6 +174,20 @@ public partial class MainWindow
         finally
         {
             await SaveRollingUsageAsync(rolling).ConfigureAwait(false);
+            await SaveMemoryGrowthAsync(growth).ConfigureAwait(false);
+        }
+    }
+
+    private async Task SaveMemoryGrowthAsync(MemoryGrowth.State? growth)
+    {
+        if (growth is not { Processes.Length: > 0 }) return;
+        try
+        {
+            await MemoryGrowth.SaveAsync(_preferenceStore.MemoryGrowthPath, growth).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            Trace.TraceError("Memory growth history checkpoint failed: {0}", ex);
         }
     }
 

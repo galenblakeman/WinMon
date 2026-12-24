@@ -51,6 +51,7 @@ public sealed class PreferenceStore
 
     internal string UsageArchivePath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "usage-history.json");
     internal string RollingUsageArchivePath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "usage-rolling.json.gz");
+    internal string MemoryGrowthPath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "memory-growth.json.gz");
 
     internal string AiHistoryPath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "ask-ai-history.json");
 
