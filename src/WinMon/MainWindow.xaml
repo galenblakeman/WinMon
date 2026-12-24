@@ -337,6 +337,12 @@
                     <Border Background="Transparent" />
                 </DockPanel>
             </Border>
+            <!-- The optional background picture; the views above tint it with their own surfaces. -->
+            <Border
+                x:Name="PictureLayer"
+                Grid.Row="1"
+                IsHitTestVisible="False"
+                Visibility="Collapsed" />
             <Grid
                 x:Name="CompactStrip"
                 Grid.Row="1"

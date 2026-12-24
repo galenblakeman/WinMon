@@ -687,6 +687,8 @@ public sealed partial class SettingsWindow : Window
             GpuFanChannels = settings.GpuFanChannels,
             StartupView = settings.StartupView,
             Theme = settings.Theme,
+            BackgroundPicture = settings.BackgroundPicture,
+            BackgroundPictureOpacity = settings.BackgroundPictureOpacity,
             Language = settings.Language,
             ChartPalette = settings.ChartPalette,
             CustomPalette = settings.CustomPalette,
@@ -1238,6 +1240,8 @@ public sealed partial class SettingsWindow : Window
             themeAndCharts.Children.Add(field);
         }
 
+        AddPictureFields(themeAndCharts);
+
         var gauges = new StackPanel();
         gauges.Children.Add(Field(Strings.SettingsGaugeStyle, _gaugeSelector));
         gauges.Children.Add(Field(Strings.GaugePeakWindow, _gaugePeakWindowSelector));
@@ -1590,6 +1594,8 @@ public sealed partial class SettingsWindow : Window
     internal async Task SaveAsync()
     {
         if (ServiceSaveInProgress) return;
+        await _pictureImport;
+        if (_closed) return;
         if (!_aiSettings.Validate(out var invalidAi, out var aiError))
         {
             Reject(SettingsSection.Ai, invalidAi, aiError!, Strings.AskAi);
@@ -1680,6 +1686,8 @@ public sealed partial class SettingsWindow : Window
             GpuFanChannels = _gpuFanDraft,
             StartupView = _startupViewSelector.SelectedValue as StartupViewMode? ?? StartupViewMode.LastUsed,
             Theme = (_themeSelector.SelectedItem as ThemeChoice)?.Name ?? "Dark",
+            BackgroundPicture = _pictureRemoved ? null : _initialPreferences.BackgroundPicture,
+            BackgroundPictureOpacity = (int)_pictureOpacity.Value,
             Language = LanguageSelector.SelectedValue as string ?? AppLanguages.SystemDefault,
             ChartPalette = SelectedChartPalette,
             CustomPalettes = _paletteDraft.ToArray(),

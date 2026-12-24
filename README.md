@@ -49,7 +49,7 @@ Live readings keep updating while WinMon loads friendly app names and version de
 Pop out a small always-on-top monitor for a single app or service from its row or Properties dialog while you game, build or render. Connections and Startup Apps offer it when the row identifies a monitorable executable. [Try Pop-out Monitor](docs/example/README.md#watch-one-app-in-a-pop-out-monitor)
 
 ### Make it yours
-Switch to a compact always-on-top view, or pick from more than a dozen themes, including translucent glass finishes, and chart palettes you can create and share. [Explore layouts and themes](docs/example/README.md#appearance-examples)
+Switch to a compact always-on-top view, or pick from more than a dozen themes, including translucent glass finishes, and chart palettes you can create and share. Put your own picture behind the window at the opacity you like. [Explore layouts and themes](docs/example/README.md#appearance-examples)
 
 ![WinMon Compact view with live gauges](docs/example/example_compact.png)
 

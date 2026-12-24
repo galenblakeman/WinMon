@@ -3173,4 +3173,11 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>サービスの停止</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>アプリの応答なし</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows は、約 5 秒間入力を処理していないウィンドウを「応答なし」と判断します。ルールの秒数はその時点から数えます。WinMon で一時停止したアプリは対象外です。</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>背景画像</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>選択…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>削除</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>画像の不透明度</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>画像</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>グラフにはこの不透明度で画像が表示されます。ゲージと一覧では、文字が読みやすいように薄く表示されます。</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>この画像を開けませんでした。JPEG や PNG など、別のファイルを選択してください。</value></data>
 </root>

@@ -137,6 +137,26 @@ public sealed partial class CpuGraph : FrameworkElement
     /// <summary>Use line patterns as an additional resource cue for the colorblind palette.</summary>
     internal bool UseSeriesPatterns { get; set; }
 
+    private PlotPicture? _picture;
+    private Rect _pictureViewport;
+    private ImageBrush? _pictureBrush;
+    private Rect _labelBacking;
+    private (Brush Surface, double Thickness, Pen Pen)? _outline;
+
+    /// <summary>Optional picture behind the plot. Traces and labels gain a backing while it is set.</summary>
+    internal PlotPicture? Picture
+    {
+        get => _picture;
+        set
+        {
+            if (_picture is null && value is not null) LayoutUpdated += OnPictureLayoutUpdated;
+            else if (_picture is not null && value is null) LayoutUpdated -= OnPictureLayoutUpdated;
+            _picture = value;
+            _pictureBrush = null;
+            InvalidateVisual();
+        }
+    }
+
     private DateTimeOffset? _heldEndTime;
     internal bool IsDashboardChart { get; set; }
 
@@ -231,6 +251,7 @@ public sealed partial class CpuGraph : FrameworkElement
         UpdateRenderScales();
         var plot = Plot();
         if (plot.Width < 2 || plot.Height < 2) return;
+        _labelBacking = _picture is null ? Rect.Empty : plot;
         var accent = Resource("Accent", Brushes.LimeGreen);
         var line = Resource("Line", Brushes.DimGray);
         var muted = Resource("Muted", Brushes.Gray);
@@ -256,6 +277,55 @@ public sealed partial class CpuGraph : FrameworkElement
         if (ShowGrid && _process is null) DrawMarkers(drawingContext, plot);
 
         DrawNetworkScaleLabel(drawingContext, plot, network, alternative);
+    }
+
+    /// <summary>Follow the window when a splitter or resize moves the chart between samples.</summary>
+    private void OnPictureLayoutUpdated(object? sender, EventArgs e)
+    {
+        var viewport = PictureViewport();
+        if (viewport == _pictureViewport) return;
+        _pictureViewport = viewport;
+        InvalidateVisual();
+    }
+
+    /// <summary>The whole picture's bounds in this chart's coordinates.</summary>
+    private Rect PictureViewport()
+    {
+        var host = _picture!.Host;
+        return new Rect(host.TranslatePoint(default, this), new Size(host.ActualWidth, host.ActualHeight));
+    }
+
+    private void DrawPlotSurface(DrawingContext dc, Rect plot)
+    {
+        dc.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
+        // A heatmap encodes its values as shades, which a picture would change.
+        if (_picture is not { } picture || ChartType == ResourceChartType.Heatmap) return;
+        _pictureViewport = PictureViewport();
+        if (_pictureViewport.Width <= 0 || _pictureViewport.Height <= 0) return;
+        if (_pictureBrush is null || _pictureBrush.Viewport != _pictureViewport)
+        {
+            _pictureBrush = new ImageBrush(picture.Image)
+            {
+                Stretch = Stretch.UniformToFill, ViewportUnits = BrushMappingMode.Absolute,
+                Viewport = _pictureViewport, Opacity = picture.Opacity
+            };
+            _pictureBrush.Freeze();
+        }
+
+        dc.DrawRectangle(_pictureBrush, null, plot);
+    }
+
+    /// <summary>A plot-colored edge that keeps a trace visible over any picture.</summary>
+    private Pen OutlinePen(double thickness)
+    {
+        var surface = Resource("PlotSurface", Brushes.Black);
+        if (_outline is { } outline && ReferenceEquals(outline.Surface, surface) && outline.Thickness.Equals(thickness))
+            return outline.Pen;
+        // Round joins keep the wider stroke within StripReach.
+        var pen = new Pen(CachedFill(surface, 0.85), thickness + 3) { LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+        _outline = (surface, thickness, pen);
+        return pen;
     }
 
     private void UpdateRenderScales()
@@ -295,7 +365,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
         if (ChartType != ResourceChartType.LogicalProcessors) return false;
 
-        drawingContext.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
+        DrawPlotSurface(drawingContext, plot);
         var count = LogicalProcessorCount(_firstVisible);
         DrawLogicalProcessors(drawingContext, plot, accent, line, muted, count);
         if (SelectionInPlot) DrawLogicalProcessorSelection(drawingContext, plot, muted, count);
@@ -340,9 +410,14 @@ public sealed partial class CpuGraph : FrameworkElement
                 for (var metric = 0; metric < 6; metric++)
                     if ((VisibleMetrics & (1 << metric)) != 0)
                         DrawSeries(drawingContext, plot, MetricBrush(metric, accent), metric, true);
+            // Every outline goes under every trace, so one resource's outline cannot hide another's line.
+            if (_picture is not null)
+                for (var metric = 0; metric < 6; metric++)
+                    if ((VisibleMetrics & (1 << metric)) != 0)
+                        DrawSeries(drawingContext, plot, MetricBrush(metric, accent), metric, outline: true);
             for (var metric = 0; metric < 6; metric++)
                 if ((VisibleMetrics & (1 << metric)) != 0)
-                    DrawSeries(drawingContext, plot, MetricBrush(metric, accent), metric);
+                    DrawSeries(drawingContext, plot, MetricBrush(metric, accent), metric, outline: false);
         }
     }
 
@@ -370,7 +445,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
     private void DrawGraphGuides(DrawingContext drawingContext, Rect plot, Brush line, Brush muted, bool alternative)
     {
-        drawingContext.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
+        DrawPlotSurface(drawingContext, plot);
         if (!alternative || ChartType == ResourceChartType.Focus)
             for (var i = 0; i <= 4; i++)
             {
@@ -950,7 +1025,7 @@ public sealed partial class CpuGraph : FrameworkElement
     private bool FocusesNetworkDirections => ChartType == ResourceChartType.Focus && FocusedResource() == 3;
 
     private void DrawSeries(DrawingContext drawingContext, Rect plot, Brush accent, int metric, bool fillOnly = false,
-        DashStyle? dashOverride = null, double? fillOpacity = null)
+        DashStyle? dashOverride = null, double? fillOpacity = null, bool? outline = null)
     {
         _segment.Clear();
         var source = SeriesSource(metric);
@@ -966,7 +1041,7 @@ public sealed partial class CpuGraph : FrameworkElement
                 (previousSource is not null && !SameSource(previousSource, sample.Resources, source)))
             {
                 DrawSegment(drawingContext, _segment, plot.Bottom, accent, ShowGrid, metric, fillOnly,
-                    dashOverride: dashOverride, fillOpacity: fillOpacity);
+                    dashOverride: dashOverride, fillOpacity: fillOpacity, outline: outline);
                 _segment.Clear();
             }
 
@@ -978,7 +1053,7 @@ public sealed partial class CpuGraph : FrameworkElement
         }
 
         DrawSegment(drawingContext, _segment, plot.Bottom, accent, ShowGrid, metric, fillOnly,
-            dashOverride: dashOverride, fillOpacity: fillOpacity);
+            dashOverride: dashOverride, fillOpacity: fillOpacity, outline: outline);
         _segment.Clear();
     }
 
@@ -1256,6 +1331,10 @@ public sealed partial class CpuGraph : FrameworkElement
 
         var offset = new TranslateTransform(origin.X - label.Width * align, origin.Y);
         offset.Freeze();
+        // Labels inside the plot would otherwise sit directly on the picture.
+        if (_picture is not null && _labelBacking.Contains(new Point(offset.X + label.Width / 2, origin.Y + 8)))
+            dc.DrawRectangle(CachedFill(Resource("PlotSurface", Brushes.Black), 0.85), null,
+                new Rect(offset.X - 2, origin.Y, label.Width + 4, 16));
         dc.PushTransform(offset);
         dc.DrawDrawing(label.Glyphs);
         dc.Pop();
@@ -1313,23 +1392,29 @@ public sealed partial class CpuGraph : FrameworkElement
 
     private void DrawSegment(DrawingContext dc, List<Point> points, double baseline, Brush accent, bool overlay,
         int metric, bool fillOnly, bool allowFill = true, DashStyle? dashOverride = null, double? fillOpacity = null,
-        double? thickness = null)
+        double? thickness = null, bool? outline = null)
     {
         if (points.Count == 0) return;
+        var outlined = _picture is not null && !fillOnly && outline != false;
         // Sparklines carry about two samples per pixel; averaging into 2px bins keeps a readable trace instead of a solid block.
         if (!overlay && points.Count > 1) points = Bin(points, 2, _binned);
         if (points.Count == 1)
         {
-            if (!fillOnly) dc.DrawEllipse(accent, null, points[0], 1.5, 1.5);
+            if (outlined)
+                dc.DrawEllipse(CachedFill(Resource("PlotSurface", Brushes.Black), 0.85), null, points[0], 3, 3);
+            if (!fillOnly && outline != true) dc.DrawEllipse(accent, null, points[0], 1.5, 1.5);
             return;
         }
 
         // Faint washes add depth while keeping the grid and crossing traces readable.
-        if (allowFill && (!overlay || fillOnly) && (TileMetric is null || !SystemParameters.HighContrast))
+        if (allowFill && outline != true && (!overlay || fillOnly) && (TileMetric is null || !SystemParameters.HighContrast))
             DrawSegmentArea(dc, points, baseline, accent, overlay, fillOpacity);
 
         if (fillOnly) return;
-        DrawTrace(dc, points, null, null, CachedPen(accent, thickness ?? (overlay ? 1.7 : 1.2),
+        var width = thickness ?? (overlay ? 1.7 : 1.2);
+        if (outlined) DrawTrace(dc, points, null, null, OutlinePen(width));
+        if (outline == true) return;
+        DrawTrace(dc, points, null, null, CachedPen(accent, width,
             dashOverride ?? SegmentDashStyle(overlay, metric)));
     }
 

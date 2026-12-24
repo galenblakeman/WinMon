@@ -1,5 +1,22 @@
 # WinMon performance history
 
+## Background picture (December 23, 2026)
+
+The live-frame workload (`--live-only`), compared with commit 6148dd82.
+Win-x64 Release processes ran four times each, reversing the order every
+round. The picture run adds `--background-picture`, a 2,560×1,440 picture at
+35%.
+
+| Live frame | Median (ms) | Range (ms) | Allocated |
+| --- | ---: | ---: | ---: |
+| Before | 3.447 | 3.426–3.465 | 546,567 B |
+| After, no picture | 3.439 | 3.378–3.506 | 546,567 B |
+| After, with a picture | 3.633 | 3.525–3.692 | 558,983 B |
+
+Without a picture the rendered pixels match the earlier build. A picture
+adds about 5% per live frame, for blending it into the panels and plot and
+outlining each trace. GPU composition and private memory were not measured.
+
 ## History saves copy unchanged chunks (December 23, 2026)
 
 Each minute's desktop history save encoded the whole retained hour again. On a host's file, ten investigation chunks took 363-1,000 ms to serialize (201 MB of JSON), about 193 ms to compress and 38 ms to checksum. `RestartHistory.SavedChunks` now keeps the 60-sample boundaries between saves and copies unchanged chunks from the previous file.

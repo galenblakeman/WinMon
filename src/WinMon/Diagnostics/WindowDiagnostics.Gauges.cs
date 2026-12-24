@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -80,6 +81,7 @@ internal sealed partial class WindowDiagnostics
         VerifyUnavailableGauges();
         await CaptureSavedSettingsAsync();
         await CaptureTemperatureStatesAsync();
+        await CaptureBackgroundPicturesAsync();
 
         await File.WriteAllTextAsync(Path.Combine(output, "gauges.json"), JsonSerializer.Serialize(new
         {
@@ -322,6 +324,76 @@ internal sealed partial class WindowDiagnostics
 
             await File.WriteAllTextAsync(Path.Combine(output, "backdrops.json"),
                 JsonSerializer.Serialize(backdropResults), cancellationToken);
+        }
+
+        async Task CaptureBackgroundPicturesAsync()
+        {
+            // Hard black and white edges are the least readable picture a user could choose.
+            var pixels = new byte[640 * 400 * 4];
+            for (var y = 0; y < 400; y++)
+            for (var x = 0; x < 640; x++)
+            {
+                var offset = (y * 640 + x) * 4;
+                var white = (x / 80 + y / 80) % 2 == 0;
+                pixels[offset] = white ? (byte)255 : (byte)(x * 255 / 640);
+                pixels[offset + 1] = white ? (byte)255 : (byte)0;
+                pixels[offset + 2] = white ? (byte)255 : (byte)(y * 255 / 400);
+                pixels[offset + 3] = 255;
+            }
+
+            var picture = BitmapSource.Create(640, 400, 96, 96, PixelFormats.Bgra32, null, pixels, 640 * 4);
+            picture.Freeze();
+            var original = fixture.Preferences;
+            // Rows paint their own background, so an empty list would not show whether they hide the picture.
+            var last = fixture.Session.History.Samples[^1];
+            fixture.Session.History.Add(last with
+            {
+                Timestamp = last.Timestamp.AddSeconds(1),
+                MonotonicTimestamp = last.MonotonicTimestamp + Stopwatch.Frequency,
+                Processes = [.. Enumerable.Range(1, 8).Select(i =>
+                    new ProcessUsage(i, i, $"fixture-{i}", 9 - i, (ulong)i << 28, i * 1_000))]
+            });
+            try
+            {
+                foreach (var theme in new[] { "Dark", "Light", "Copper", "Slate" })
+                {
+                    fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                    fixture.ShowBackgroundPictureForFixture(picture);
+                    Draw(1000, 840);
+                    if (fixture.PictureLayer.Visibility != Visibility.Visible || fixture.BackdropActive)
+                        throw new InvalidOperationException($"{theme} did not show the background picture.");
+                    if (fixture.Processes.Rows.FirstOrDefault(row => row.IsVisible || row.ActualHeight > 0) is not
+                        { Background: SolidColorBrush { Color.A: 0 } })
+                        throw new InvalidOperationException($"{theme} process rows hide the background picture.");
+                    await CaptureVisualAsync(visual, Path.Combine(output, $"picture-{theme.ToLowerInvariant()}.png"),
+                        1, cancellationToken);
+                }
+
+                fixture.SetCompactView(true);
+                Draw(fixture.Width, fixture.Height);
+                await CaptureVisualAsync(visual, Path.Combine(output, "picture-compact.png"), 1, cancellationToken);
+                fixture.SetCompactView(false);
+
+                var settings = new SettingsWindow(fixture.Preferences with { Theme = "Dark" }, () => [],
+                    captureFolder: Path.Combine(output, "Captures")) { Left = 40, Top = 40 };
+                try
+                {
+                    settings.ShowBackgroundPicture(picture);
+                    settings.Show();
+                    settings.ShowSection(SettingsSection.Appearance);
+                    await CaptureVisualAsync((FrameworkElement)settings.Content,
+                        Path.Combine(output, "picture-settings.png"), 1, cancellationToken);
+                }
+                finally
+                {
+                    settings.Close();
+                }
+            }
+            finally
+            {
+                fixture.Preferences = original;
+                fixture.ShowBackgroundPictureForFixture(null);
+            }
         }
 
         void VerifyUnavailableGauges()

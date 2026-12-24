@@ -3173,4 +3173,11 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>服务停止</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>应用无响应</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>窗口约 5 秒未处理输入后，Windows 会将其标记为无响应。规则的秒数从此时开始计算。在 WinMon 中暂停的应用不计入。</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>背景图片</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>选择…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>移除</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>图片不透明度</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>图片</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>图表以此不透明度显示图片。仪表和列表会显示得更淡，以保持文字清晰可读。</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon 无法打开此图片。请选择其他文件，例如 JPEG 或 PNG。</value></data>
 </root>

@@ -3173,4 +3173,11 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Служба останавливается</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>Приложение не отвечает</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows считает, что окно не отвечает, если оно около 5 секунд не обрабатывало ввод. Секунды правила отсчитываются с этого момента. Приложения, приостановленные в WinMon, не учитываются.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Фоновое изображение</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Выбрать…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Удалить</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Непрозрачность изображения</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Изображения</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>График показывает изображение с этой непрозрачностью. На индикаторах и в списках оно бледнее, чтобы текст оставался читаемым.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon не удалось открыть это изображение. Выберите другой файл, например JPEG или PNG.</value></data>
 </root>

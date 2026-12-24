@@ -3173,4 +3173,11 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Usługa zostanie zatrzymana</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>Aplikacja nie odpowiada</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>System Windows uznaje, że okno nie odpowiada, gdy przez około 5 sekund nie obsłużyło danych wejściowych. Sekundy reguły liczą się od tej chwili. Aplikacje wstrzymane w WinMon nie są uwzględniane.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Obraz tła</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Wybierz…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Usuń</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Krycie obrazu</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Obrazy</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>Wykres pokazuje obraz z tym kryciem. Wskaźniki i listy pokazują go słabiej, aby tekst pozostał czytelny.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>Program WinMon nie mógł otworzyć tego obrazu. Wybierz inny plik, na przykład JPEG lub PNG.</value></data>
 </root>

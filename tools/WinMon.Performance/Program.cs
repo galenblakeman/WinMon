@@ -172,6 +172,15 @@ internal static partial class Program
             window.RefreshPresentation();
             Flush();
         }
+        if (args.Contains("--background-picture"))
+        {
+            var picturePixels = new byte[2560 * 1440 * 4];
+            for (var i = 0; i < picturePixels.Length; i++) picturePixels[i] = i % 4 == 3 ? (byte)255 : (byte)(i / 4 % 2560 / 10);
+            var picture = BitmapSource.Create(2560, 1440, 96, 96, PixelFormats.Bgra32, null, picturePixels, 2560 * 4);
+            picture.Freeze();
+            window.ShowBackgroundPictureForFixture(picture);
+            Flush();
+        }
         if (performanceEnabled && !recorder.StartAsync().GetAwaiter().GetResult())
             throw new InvalidOperationException("The benchmark could not start performance recording.");
         try

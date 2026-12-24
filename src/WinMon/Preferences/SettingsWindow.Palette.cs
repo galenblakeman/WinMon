@@ -129,6 +129,6 @@ public sealed partial class SettingsWindow
         var theme = showGauges ? _initialPreferences.Theme : _themeSelector.SelectedValue as string ?? "Dark";
         _appearancePreview.Update(theme, palette, SelectedGaugeStyle, custom,
             !showGauges && _paletteFocusPreview.IsChecked == true, unit,
-            !showGauges, showGauges);
+            !showGauges, showGauges, showGauges ? null : _picture, _pictureOpacity.Value / 100);
     }
 }

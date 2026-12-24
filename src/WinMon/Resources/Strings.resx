@@ -3209,4 +3209,11 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Service stops</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>App not responding</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows marks a window as not responding after it has handled no input for about 5 seconds. The rule’s seconds count from then. Apps you suspend in WinMon do not count.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Background picture</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Choose…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Picture opacity</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Pictures</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>The chart shows the picture at this opacity. Gauges and lists show it fainter so their text stays readable.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon could not open this picture. Choose another file, such as a JPEG or PNG.</value></data>
 </root>

@@ -3173,4 +3173,11 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>서비스 중지</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>앱이 응답하지 않음</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows는 약 5초 동안 입력을 처리하지 않은 창을 응답하지 않는 것으로 표시합니다. 규칙의 초는 그때부터 계산합니다. WinMon에서 일시 중단한 앱은 제외됩니다.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>배경 그림</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>선택…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>제거</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>그림 불투명도</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>그림</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>차트에는 이 불투명도로 그림이 표시됩니다. 게이지와 목록에는 텍스트를 읽기 쉽도록 더 흐리게 표시됩니다.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>이 그림을 열 수 없습니다. JPEG 또는 PNG와 같은 다른 파일을 선택하세요.</value></data>
 </root>

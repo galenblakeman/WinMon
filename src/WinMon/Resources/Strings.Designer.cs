@@ -504,6 +504,13 @@ public static partial class Strings
     public static string BackgroundCollectionStarting => Get(nameof(BackgroundCollectionStarting));
     public static string BackgroundCollectionTitle => Get(nameof(BackgroundCollectionTitle));
     public static string BackgroundCollectionUnavailable => Get(nameof(BackgroundCollectionUnavailable));
+    public static string BackgroundPicture => Get(nameof(BackgroundPicture));
+    public static string BackgroundPictureChoose => Get(nameof(BackgroundPictureChoose));
+    public static string BackgroundPictureFiles => Get(nameof(BackgroundPictureFiles));
+    public static string BackgroundPictureNote => Get(nameof(BackgroundPictureNote));
+    public static string BackgroundPictureOpacity => Get(nameof(BackgroundPictureOpacity));
+    public static string BackgroundPictureRemove => Get(nameof(BackgroundPictureRemove));
+    public static string BackgroundPictureUnreadable => Get(nameof(BackgroundPictureUnreadable));
     public static string BackgroundTrafficApp => Get(nameof(BackgroundTrafficApp));
     public static string BackgroundTrafficBusiest => Get(nameof(BackgroundTrafficBusiest));
     public static string BackgroundTrafficCoverage => Get(nameof(BackgroundTrafficCoverage));
