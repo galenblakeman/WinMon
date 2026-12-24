@@ -338,4 +338,34 @@ Q8_0 and Q4_K_M both passed all three runs. The final questions were run once, o
 - One final answer gave the computer's GPU load as one app's. The number was in the reading, so the grader does not count it as invented.
 - Any further change to a model needs new final questions.
 
+### Lessons learned, 2026-12-23
+
+What worked:
+
+- **Baseline first.** It showed that no stock model passed, not even 9B, and it exposed WinMon problems such as refusing a read over a stray period.
+- **Rows in the exact request format the app sends.** Right reads on the development questions went from 69 for stock 4B to 96–99 for the second trained 4B.
+- **Final questions kept back.** They showed 92% where the development questions showed 96–99%.
+
+What went wrong:
+
+- **Lopsided rows teach the wrong rule.** Most rows with the reading inside the question said the value was missing, so the first 2B denied values it could see. A unit test now checks the balance.
+- **Choosing topics from development failures inflates development scores**, even when no question is copied.
+- **Coverage was not checked before training.** Services by name and slowdowns at a clock time had no rows until the last round.
+- **The final set was small.** With 66 read questions, two answers separated a pass from a miss.
+- **The grader has blind spots.** It accepts a real number given to the wrong app. Its first version rejected correct sums.
+
+Practical points:
+
+- Settle the tool instructions before training. Changing them afterwards made one question worse on the trained 4B.
+- Unsloth changes the base to int8 by default on this GPU and trains every assistant turn. Check both.
+- The first 5 to 10 training steps are slow while Unsloth compiles. That is not a fault.
+- Score every exported file. Q4_K_M lost several points on 2B and none on the last 4B's reads.
+
+Before another round:
+
+1. Try the current 4B in WinMon, to see whether its remaining mistakes matter in use.
+2. Write at least 200 new final read questions, ideally from real use.
+3. List every request type and check that each has enough rows.
+4. Freeze the tool instructions, then train once.
+
 No model has been chosen. Record later scores and departures from this plan here.
