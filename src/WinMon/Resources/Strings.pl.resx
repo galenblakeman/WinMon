@@ -1575,13 +1575,16 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="GaugePeakDownload" xml:space="preserve"><value>Odbiór</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Przepustowość dysku</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>Używany RAM</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>Ciemna linia oznacza najwyższe użycie w oknie szczytu.</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>Ciemna linia oznacza najwyższe użycie w oknie szczytu. Wskaźniki historii pokazują to samo okno.</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Wskazówka</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Misa</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Łuk segmentowy</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>Pasek po lewej</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>Pasek u dołu</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>Pasek segmentowy</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>Linia historii</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>Słupki historii</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>Historia w tle</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>Miedź</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>Grafit</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>Porcelana</value></data>
@@ -3170,4 +3173,11 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Usługa zostanie zatrzymana</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>Aplikacja nie odpowiada</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>System Windows uznaje, że okno nie odpowiada, gdy przez około 5 sekund nie obsłużyło danych wejściowych. Sekundy reguły liczą się od tej chwili. Aplikacje wstrzymane w WinMon nie są uwzględniane.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Obraz tła</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Wybierz…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Usuń</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Krycie obrazu</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Obrazy</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>Wykres pokazuje obraz z tym kryciem. Wskaźniki i listy pokazują go słabiej, aby tekst pozostał czytelny.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>Program WinMon nie mógł otworzyć tego obrazu. Wybierz inny plik, na przykład JPEG lub PNG.</value></data>
 </root>

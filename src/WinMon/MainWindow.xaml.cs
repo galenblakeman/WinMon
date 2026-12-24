@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -1005,7 +1006,7 @@ public partial class MainWindow
             UpdateActivityTopAvailability();
             Processes.RankingEnabled = false;
             _settingsWriteTask = ApplyPreferencesAsync(result, dialog.ResetChartPreferencesRequested,
-                dialog.AiCredentialChanges);
+                dialog.AiCredentialChanges, dialog.NewBackgroundPicture);
             await _settingsWriteTask;
             ConfigureBackgroundTrendSource(_flightRecorder);
             if (dialog.PerformanceRecordingRequested is { } recording)
@@ -1079,6 +1080,7 @@ public partial class MainWindow
             Owner = this,
             GetGpuSample = () => Session.LatestFull?.Resources
         };
+        dialog.ShowBackgroundPicture(LoadBackgroundPicture());
         var gpuAtOpen = Session.LatestFull?.Resources;
         dialog.ConfigureFanSelection(gpuAtOpen,
             () => (_cpuTemperature?.Fans ?? [], _cpuTemperature?.HardwareSensors ?? []));
@@ -1096,16 +1098,19 @@ public partial class MainWindow
     }
 
     internal async Task ApplyPreferencesAsync(MonitorPreferences result, bool resetChartPreferences = false,
-        Ai.AiCredentialChanges? aiCredentialChanges = null)
+        Ai.AiCredentialChanges? aiCredentialChanges = null, BitmapSource? newBackgroundPicture = null)
     {
         var oldAi = _preferences.Ai;
-        var saved = await SavePreferencesAsync(result, oldAi, aiCredentialChanges);
+        var saved = await SavePreferencesAsync(result, oldAi, aiCredentialChanges, newBackgroundPicture);
         await ApplySavedPreferencesAsync(saved, oldAi, resetChartPreferences);
     }
 
     private async Task<MonitorPreferences> SavePreferencesAsync(MonitorPreferences result, AiPreferences oldAi,
-        Ai.AiCredentialChanges? aiCredentialChanges)
+        Ai.AiCredentialChanges? aiCredentialChanges, BitmapSource? newBackgroundPicture)
     {
+        var oldPicture = _preferences.BackgroundPicture;
+        var pictureFolder = _preferenceStore.BackgroundPictureFolder;
+        string? newPicture = null;
         var wasEnabled = !_diagnosticMode && StartupRegistration.IsEnabled;
         var startupChanged = !_diagnosticMode && wasEnabled != result.StartWithWindows;
         var credentials = new List<(AiProvider Provider, Guid? Id)>();
@@ -1118,6 +1123,12 @@ public partial class MainWindow
                 result = result with { Ai = result.Ai.WithCredential(provider, id) };
             }
 
+            if (newBackgroundPicture is not null)
+            {
+                newPicture = await Task.Run(() => BackgroundPicture.Save(newBackgroundPicture, pictureFolder));
+                result = result with { BackgroundPicture = newPicture };
+            }
+
             if (startupChanged) StartupRegistration.SetEnabled(result.StartWithWindows);
             await _preferenceStore.SaveAsync(result, Lifetime.Token);
         }
@@ -1125,6 +1136,7 @@ public partial class MainWindow
         {
             foreach (var (provider, id) in credentials)
                 Ai.AiCredentials.Delete(provider, id);
+            BackgroundPicture.Delete(newPicture, pictureFolder);
             if (!startupChanged) throw;
             try
             {
@@ -1140,6 +1152,7 @@ public partial class MainWindow
 
         foreach (var (provider, _) in credentials)
             Ai.AiCredentials.Delete(provider, oldAi.SavedCredentialId(provider));
+        if (oldPicture != result.BackgroundPicture) BackgroundPicture.Delete(oldPicture, pictureFolder);
         return result;
     }
 
@@ -1206,12 +1219,66 @@ public partial class MainWindow
         var (light, finish) = ApplicationTheme.Resolve(_preferences);
         ApplyGaugeStyle();
         if (Application.Current is null) return;
-        BackdropActive = backdropActive ??
-                         WindowTheme.SetBackdrop(this, finish?.Backdrop ?? ThemeFinishes.BackdropKind.None);
+        // The picture covers the desktop, so it replaces a glass finish's system backdrop.
+        var picture = highContrast ?? SystemParameters.HighContrast ? null : LoadBackgroundPicture();
+        var backdrop = picture is null && finish is not null ? finish.Backdrop : ThemeFinishes.BackdropKind.None;
+        BackdropActive = backdropActive ?? WindowTheme.SetBackdrop(this, backdrop);
         OverallGraph.UseSeriesPatterns = _preferences.ChartPalette == "Colorblind";
         ApplicationTheme.Apply(light, finish, BackdropActive, highContrast, () => _preferences);
+        ApplyBackgroundPicture(picture, light, finish);
         foreach (var row in Processes.Rows) row.InvalidateVisual();
         OverallGraph.InvalidateVisual();
+    }
+
+    private (string Name, BitmapSource? Image)? _loadedPicture;
+
+    /// <summary>Read the stored picture once per file; a missing or damaged one leaves the plain theme.</summary>
+    private BitmapSource? LoadBackgroundPicture()
+    {
+        if (_preferences.BackgroundPicture is not { } name)
+        {
+            _loadedPicture = null;
+            return null;
+        }
+
+        if (_loadedPicture is { } loaded && loaded.Name == name) return loaded.Image;
+        BitmapSource? image = null;
+        try
+        {
+            image = BackgroundPicture.Read(Path.Combine(_preferenceStore.BackgroundPictureFolder, name));
+        }
+        catch (Exception ex) when (BackgroundPicture.IsReadError(ex))
+        {
+            Trace.TraceWarning("WinMon could not read its background picture: {0}", ex.Message);
+        }
+
+        _loadedPicture = (name, image);
+        return image;
+    }
+
+    private void ApplyBackgroundPicture(BitmapSource? picture, bool light, ThemeFinishes.Finish? finish)
+    {
+        PictureLayer.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
+        PictureLayer.Background = picture is null ? null : BackgroundPicture.Fill(picture);
+        var opacity = _preferences.BackgroundPictureOpacity / 100d;
+        OverallGraph.Picture = picture is null ? null : new PlotPicture(picture, opacity, PictureLayer);
+        var (panel, header) = ApplicationTheme.PictureSurfaces(light, finish, opacity);
+        // Scoped to the two views, so menus, dialogs and the title bar keep their solid theme surfaces.
+        foreach (var view in new FrameworkElement[] { FullView, CompactStrip })
+            if (picture is null)
+            {
+                view.Resources.Remove("PanelSurface");
+                view.Resources.Remove("SectionHeaderSurface");
+            }
+            else
+            {
+                view.Resources["PanelSurface"] = panel;
+                view.Resources["SectionHeaderSurface"] = header;
+            }
+
+        // Process rows paint the window surface themselves, which would hide the picture.
+        if (picture is null) Processes.ProcessRows.Resources.Remove("Surface");
+        else Processes.ProcessRows.Resources["Surface"] = Brushes.Transparent;
     }
 
     internal static bool IsSystemLight()

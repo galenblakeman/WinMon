@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using MonCore.Monitoring;
 using WinMon.Controls;
 using WinMon.Monitoring;
@@ -42,7 +43,7 @@ public sealed partial class AppearancePreview : UserControl
 
     internal void Update(string theme, string palette, GaugeStyle style, CustomChartPalette? custom = null,
         bool cpuFocus = false, TemperatureUnit unit = TemperatureUnit.Celsius, bool showChart = true,
-        bool showGauges = true)
+        bool showGauges = true, BitmapSource? picture = null, double pictureOpacity = 0)
     {
         var finish = ThemeFinishes.IsFinish(theme) ? ThemeFinishes.For(theme) : null;
         var light = theme == "Light" || (theme == "System" && MainWindow.IsSystemLight()) ||
@@ -60,8 +61,18 @@ public sealed partial class AppearancePreview : UserControl
         else
             Resources.Remove("TemperatureOverlayAccent");
 
+        UpdatePicture(highContrast ? null : picture, pictureOpacity, light, finish);
         UpdateGauges(style);
         UpdateChart(palette, cpuFocus, unit, showChart, showGauges);
+    }
+
+    private void UpdatePicture(BitmapSource? picture, double opacity, bool light, ThemeFinishes.Finish? finish)
+    {
+        PictureLayer.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
+        PictureLayer.Background = picture is null ? null : BackgroundPicture.Fill(picture);
+        Chart.Picture = picture is null ? null : new PlotPicture(picture, opacity, PictureLayer);
+        if (picture is not null)
+            Resources["PanelSurface"] = ApplicationTheme.PictureSurfaces(light, finish, opacity).Panel;
     }
 
     private void UpdateGauges(GaugeStyle style)
@@ -73,7 +84,14 @@ public sealed partial class AppearancePreview : UserControl
                  })
         {
             readout.GaugeStyle = style;
-            readout.ShowGauge(value, 68, 100);
+            readout.ShowGauge(value, 68, 100, history: History(value), windowSeconds: 120);
+        }
+
+        // A spike to the sample peak, then back to the shown value.
+        static GaugePoint[] History(double value)
+        {
+            return [.. Enumerable.Range(0, 121).Select(i => new GaugePoint(i,
+                (value + (68 - value) * Math.Exp(-Math.Pow((i - 87) / 7d, 2))) / 100))];
         }
     }
 

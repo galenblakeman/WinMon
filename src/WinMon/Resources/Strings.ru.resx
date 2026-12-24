@@ -1575,13 +1575,16 @@ GPU {11} · {12}
   <data name="GaugePeakDownload" xml:space="preserve"><value>Получение</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Пропускная способность диска</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>Используемая ОЗУ</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>Тёмная линия отмечает наибольшую загрузку в окне пика.</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>Тёмная линия отмечает наибольшую загрузку в окне пика. Индикаторы истории показывают тот же период.</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Стрелка</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Чаша</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Сегментная дуга</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>Полоса слева</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>Полоса снизу</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>Сегментная полоса</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>Линия истории</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>Столбцы истории</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>Фон с историей</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>Медь</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>Графит</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>Фарфор</value></data>
@@ -3170,4 +3173,11 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Служба останавливается</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>Приложение не отвечает</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows считает, что окно не отвечает, если оно около 5 секунд не обрабатывало ввод. Секунды правила отсчитываются с этого момента. Приложения, приостановленные в WinMon, не учитываются.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Фоновое изображение</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Выбрать…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Удалить</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Непрозрачность изображения</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Изображения</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>График показывает изображение с этой непрозрачностью. На индикаторах и в списках оно бледнее, чтобы текст оставался читаемым.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon не удалось открыть это изображение. Выберите другой файл, например JPEG или PNG.</value></data>
 </root>

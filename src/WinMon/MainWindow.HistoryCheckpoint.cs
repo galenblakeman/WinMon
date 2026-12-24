@@ -7,6 +7,7 @@ namespace WinMon;
 public partial class MainWindow
 {
     private Task _historyWrite = Task.CompletedTask;
+    private readonly RestartHistory.SavedChunks _savedHistoryChunks = new();
     private long _lastHistoryCheckpoint = Stopwatch.GetTimestamp();
 
     internal Task CheckpointDetailedHistory(long? timestamp = null)
@@ -32,7 +33,8 @@ public partial class MainWindow
         return QueueHistoryFileWork(() =>
         {
             var saveStarted = generation == 0 ? 0 : Stopwatch.GetTimestamp();
-            var saved = RestartHistory.SaveNormal(path, AppInfo.Version, samples, RestartClock.System, investigation);
+            var saved = RestartHistory.SaveNormal(path, AppInfo.Version, samples, RestartClock.System, investigation,
+                _savedHistoryChunks);
             if (generation == 0) return;
             var completed = Stopwatch.GetTimestamp();
             _performanceRecorder.Record(new CheckpointPerformanceObservation(generation, completed, started,

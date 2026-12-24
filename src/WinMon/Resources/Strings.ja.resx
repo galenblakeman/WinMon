@@ -1575,13 +1575,16 @@ Windows の正常性状態: {2}</value>
   <data name="GaugePeakDownload" xml:space="preserve"><value>受信</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>ディスク スループット</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>使用中の RAM</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>暗い線は、ピーク期間内の最高使用率を示します。</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>暗い線は、ピーク期間内の最高使用率を示します。履歴メーターも同じ期間を表示します。</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>針</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>ボウル</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>分割アーク</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>左バー</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>下バー</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>分割バー</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>履歴ライン</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>履歴バー</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>背景に履歴</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>銅</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>ガンメタル</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>ポーセリン</value></data>
@@ -3170,4 +3173,11 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>サービスの停止</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>アプリの応答なし</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows は、約 5 秒間入力を処理していないウィンドウを「応答なし」と判断します。ルールの秒数はその時点から数えます。WinMon で一時停止したアプリは対象外です。</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>背景画像</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>選択…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>削除</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>画像の不透明度</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>画像</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>グラフにはこの不透明度で画像が表示されます。ゲージと一覧では、文字が読みやすいように薄く表示されます。</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>この画像を開けませんでした。JPEG や PNG など、別のファイルを選択してください。</value></data>
 </root>

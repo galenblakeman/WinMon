@@ -12,8 +12,7 @@ public partial class MainWindow
 {
     private (string Title, TourStep[] Steps) BuildGuidedTour(TourTopic topic)
     {
-        TourStep gauge = new(Strings.TourReadGauge, () => _preferences.GaugeStyle is
-            GaugeStyle.Bowl or GaugeStyle.Needle or GaugeStyle.SegmentedArc
+        TourStep gauge = new(Strings.TourReadGauge, () => _preferences.GaugeStyle.HasPeakLabel()
                 ? Strings.TourReadGaugeBody : Strings.TourGaugeDetailBody, () => CpuMetricHost);
         TourStep range = new(Strings.TourChartRange, () => Strings.TourChartRangeBody, () => RangeSelector,
             () => SetChartPanelCollapsed(false));
@@ -100,6 +99,8 @@ public partial class MainWindow
             (GaugeStyle.Bowl, Strings.GaugeBowl), (GaugeStyle.Needle, Strings.GaugeNeedle),
             (GaugeStyle.SegmentedArc, Strings.GaugeSegmentedArc), (GaugeStyle.LeftBar, Strings.GaugeLeftBar),
             (GaugeStyle.BottomBar, Strings.GaugeBottomBar), (GaugeStyle.SegmentedBar, Strings.GaugeSegmentedBar),
+            (GaugeStyle.HistoryLine, Strings.GaugeHistoryLine), (GaugeStyle.HistoryBars, Strings.GaugeHistoryBars),
+            (GaugeStyle.HistoryBackdrop, Strings.GaugeHistoryBackdrop),
             (GaugeStyle.None, Strings.None)
         ];
         return TourChoice(choices, _preferences.GaugeStyle, Strings.SettingsGaugeStyle, style =>

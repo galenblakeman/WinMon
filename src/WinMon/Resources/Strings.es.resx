@@ -1575,13 +1575,16 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="GaugePeakDownload" xml:space="preserve"><value>Recepción</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Rendimiento de disco</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>RAM usada</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>La línea oscura marca la lectura de utilización más alta en el intervalo de pico.</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>La línea oscura marca la lectura de utilización más alta en el intervalo de pico. Los indicadores de historial muestran el mismo intervalo.</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Aguja</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Cuenco</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Arco segmentado</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>Barra izquierda</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>Barra inferior</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>Barra segmentada</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>Línea de historial</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>Barras de historial</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>Historial de fondo</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>Cobre</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>Grafito</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>Porcelana</value></data>
@@ -3182,4 +3185,11 @@ Puede perderse el trabajo sin guardar. Se finalizarán todos los procesos de la 
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Se detiene un servicio</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>Una aplicación no responde</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows considera que una ventana no responde cuando lleva unos 5 segundos sin procesar entradas. Los segundos de la regla cuentan desde ese momento. Las aplicaciones que suspendas en WinMon no cuentan.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Imagen de fondo</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Elegir…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Opacidad de la imagen</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Imágenes</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>El gráfico muestra la imagen con esta opacidad. Los medidores y las listas la muestran más tenue para que el texto siga siendo legible.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon no pudo abrir esta imagen. Elija otro archivo, por ejemplo JPEG o PNG.</value></data>
 </root>

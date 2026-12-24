@@ -111,6 +111,19 @@ internal static class ApplicationTheme
         }
     }
 
+    /// <summary>Panel and section header brushes that let a background picture show faintly through them.</summary>
+    internal static (Brush Panel, Brush Header) PictureSurfaces(bool light, ThemeFinishes.Finish? finish,
+        double chartOpacity)
+    {
+        var panel = ColorOf(finish?.Surface ?? (light ? "#F0F5FA" : "#15191E"));
+        var muted = ColorOf(finish?.Muted ?? (light ? "#465D78" : "#B3BDC8"));
+        // Headers sit on the panel, so half their color keeps the picture continuous beneath them.
+        return (BackgroundPicture.Tint(panel, BackgroundPicture.PanelOpacity(chartOpacity, light, panel, muted)),
+            BackgroundPicture.Tint(ColorOf(finish?.Header ?? (light ? "#E5EEF7" : "#252A31")), 0.5));
+
+        static Color ColorOf(string color) => (Color)ColorConverter.ConvertFromString(color);
+    }
+
     private static void ApplyThemeSelection(bool light, ThemeFinishes.Finish? finish)
     {
         var (surface, selected, selectedText, segment, chipText) = light

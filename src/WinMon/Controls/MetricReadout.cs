@@ -83,6 +83,8 @@ public sealed class MetricReadout : Grid
     internal bool PeakIconVisible => _peakIcon.Visibility == Visibility.Visible;
     internal bool LimitIconInHeader => _limitIcon.Parent is not null && _limitIcon.Visibility == Visibility.Visible;
     private readonly Grid _bowl = new();
+    private readonly ValueRow _valueRow = new();
+    private string? _accentKey;
     private GaugeStyle _style = GaugeStyle.Bowl;
     private bool _valid;
     private bool _peakLabel;
@@ -157,16 +159,19 @@ public sealed class MetricReadout : Grid
         }
     }
 
-    private bool IsArc => _style is GaugeStyle.Needle or GaugeStyle.Bowl or GaugeStyle.SegmentedArc;
+    private bool IsArc => _style.IsArc();
 
     /// <param name="current">The live reading, or <see langword="null"/> when it is unavailable.</param>
     /// <param name="peak">The highest reading in the configured peak window.</param>
     /// <param name="maximum">The physical value at the top of the scale.</param>
-    /// <param name="scale">Context beside an arc's resource name; hidden for non-arc styles.</param>
+    /// <param name="scale">Context beside the resource name; bar styles hide it.</param>
     /// <param name="shortScale">A shorter version for narrow tiles.</param>
     /// <param name="peakLabel">Show the peak indicator with the corner label.</param>
+    /// <param name="history">The peak window's levels as fractions of the scale, for history styles.</param>
+    /// <param name="windowSeconds">The time the history spans.</param>
     public void ShowGauge(double? current, double? peak, double maximum, string? scale = null,
-        string? shortScale = null, bool peakLabel = false)
+        string? shortScale = null, bool peakLabel = false, IReadOnlyList<GaugePoint>? history = null,
+        double windowSeconds = 0)
     {
         _peakLabel = peakLabel;
         _valid = current is { } value && peak is { } high && maximum > 0 &&
@@ -177,7 +182,7 @@ public sealed class MetricReadout : Grid
         ShowParts();
         // The gauge always draws fractions of its scale; the caller supplies the physical maximum.
         Gauge.Show(_valid ? Math.Clamp(current!.Value / maximum, 0, 1) : null,
-            _valid ? Math.Clamp(peak!.Value / maximum, 0, 1) : 0);
+            _valid ? Math.Clamp(peak!.Value / maximum, 0, 1) : 0, history, windowSeconds);
     }
 
     private void UpdateCornerLabel()
@@ -216,8 +221,8 @@ public sealed class MetricReadout : Grid
     private void ShowParts()
     {
         Gauge.Visibility = _valid && _style != GaugeStyle.None ? Visibility.Visible : Visibility.Hidden;
-        // Arcs keep the label's space on every readout so all arcs share one size and position.
-        ScaleLabel.Visibility = !IsArc ? Visibility.Collapsed
+        // Styles with a corner label keep its space on every readout so their gauges share one size and position.
+        ScaleLabel.Visibility = !_style.HasPeakLabel() ? Visibility.Collapsed
             : _valid && (!_peakLabel || !_hidePeakLabel) && ScaleLabel.Text.Length > 0
                 ? Visibility.Visible : Visibility.Hidden;
         _corner.Visibility = ScaleLabel.Visibility;
@@ -235,6 +240,7 @@ public sealed class MetricReadout : Grid
         _gaugeColumn.Children.Clear();
         _toggleRow.Children.Clear();
         _bowl.Children.Clear();
+        _valueRow.Children.Clear();
         RowDefinitions.Clear();
         ColumnDefinitions.Clear();
         Toggle.Margin = _showSeriesToggle ? new Thickness(0, 0, 0, 5) : new Thickness();
@@ -248,6 +254,7 @@ public sealed class MetricReadout : Grid
         Gauge.Margin = new Thickness();
         _bowl.Margin = new Thickness();
         Gauge.Width = Gauge.Height = double.NaN;
+        SetValueColor();
         switch (_style)
         {
             case GaugeStyle.Needle:
@@ -291,6 +298,36 @@ public sealed class MetricReadout : Grid
                 SetRow(Gauge, 1);
                 Children.Add(Gauge);
                 break;
+            case GaugeStyle.HistoryLine or GaugeStyle.HistoryBars:
+                RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                RowDefinitions.Add(new RowDefinition());
+                AddNameRow();
+                DetailLabel.Margin = new Thickness();
+                _valueRow.Children.Add(ValueLabel);
+                _valueRow.Children.Add(DetailLabel);
+                SetRow(_valueRow, 1);
+                Children.Add(_valueRow);
+                Gauge.Margin = new Thickness(0, 4, 0, 0);
+                SetRow(Gauge, 2);
+                Children.Add(Gauge);
+                break;
+            case GaugeStyle.HistoryBackdrop:
+                RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                RowDefinitions.Add(new RowDefinition());
+                // First, so the text draws over it.
+                SetRow(Gauge, 0);
+                SetRowSpan(Gauge, 3);
+                Children.Add(Gauge);
+                AddNameRow();
+                ValueLabel.Margin = new Thickness(0, 4, 0, 0);
+                SetRow(ValueLabel, 1);
+                Children.Add(ValueLabel);
+                DetailLabel.VerticalAlignment = VerticalAlignment.Top;
+                SetRow(DetailLabel, 2);
+                Children.Add(DetailLabel);
+                break;
             case GaugeStyle.None:
                 AddLabels();
                 break;
@@ -320,7 +357,7 @@ public sealed class MetricReadout : Grid
             return _labels;
         }
 
-        // Arc styles print a short metric context at the right of the resource name.
+        // Arc and history styles print a short metric context at the right of the resource name.
         void AddNameRow()
         {
             Toggle.Margin = new Thickness();
@@ -344,11 +381,12 @@ public sealed class MetricReadout : Grid
         // circle the most height that way, and a bowl's value fits inside a nearly round arc.
         // Before the first layout there is no width to fit; the larger sizes stand until then.
         var width = ActualWidth > 0 ? ActualWidth : double.PositiveInfinity;
-        var narrow = IsArc || width - 27 < 118;
+        var compactRow = _style is GaugeStyle.HistoryLine or GaugeStyle.HistoryBars;
+        var narrow = IsArc || compactRow || width - 27 < 118;
         var tight = width < 92;
-        ValueLabel.FontSize = tight ? (_style == GaugeStyle.LeftBar ? 16 : IsArc ? 18 : 20) : narrow ? 22 : 27;
+        ValueLabel.FontSize = tight ? (_style == GaugeStyle.LeftBar ? 16 : IsArc || compactRow ? 18 : 20) : narrow ? 22 : 27;
         _unit.FontSize = tight && _style == GaugeStyle.LeftBar ? 10 : tight ? 11 : narrow ? 13 : 16;
-        DetailLabel.FontSize = tight ? 11 : narrow ? 13 : 14;
+        DetailLabel.FontSize = tight || compactRow ? 11 : narrow ? 13 : 14;
         switch (_style)
         {
             case GaugeStyle.LeftBar:
@@ -357,6 +395,11 @@ public sealed class MetricReadout : Grid
                 break;
             case GaugeStyle.BottomBar or GaugeStyle.SegmentedBar:
                 Gauge.Height = 8;
+                break;
+            case GaugeStyle.HistoryBackdrop:
+                // Reach the tile's edges through the readout's margin, but leave the divider on the right visible.
+                Gauge.Margin = new Thickness(-Margin.Left, -Margin.Top, Math.Min(0, 1 - Margin.Right),
+                    -Margin.Bottom);
                 break;
         }
     }
@@ -426,8 +469,52 @@ public sealed class MetricReadout : Grid
         {
             Toggle.SetResourceReference(Control.ForegroundProperty, value);
             _plainName.SetResourceReference(TextBlock.ForegroundProperty, value);
-            ValueLabel.SetResourceReference(TextBlock.ForegroundProperty, value);
+            _accentKey = value;
+            SetValueColor();
             Gauge.SetResourceReference(MetricGauge.FillProperty, value);
+        }
+    }
+
+    private void SetValueColor()
+    {
+        // Over its own chart, the resource color would be hard to read.
+        if (_accentKey is { } accent)
+            ValueLabel.SetResourceReference(TextBlock.ForegroundProperty,
+                _style == GaugeStyle.HistoryBackdrop ? "Text" : accent);
+    }
+
+    /// <summary>
+    /// The value at the left and the detail at the right on one baseline. A detail that does not fit is left to the
+    /// tile's tooltip, which always carries it, rather than cut to a misleading part of a reading.
+    /// </summary>
+    private sealed class ValueRow : Panel
+    {
+        private const double Gap = 6;
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            var size = new Size();
+            foreach (UIElement child in InternalChildren)
+            {
+                child.Measure(new Size(double.PositiveInfinity, availableSize.Height));
+                size = new Size(size.Width + child.DesiredSize.Width, Math.Max(size.Height, child.DesiredSize.Height));
+            }
+
+            return new Size(Math.Min(size.Width, availableSize.Width), size.Height);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            if (InternalChildren is not [TextBlock value, TextBlock detail]) return finalSize;
+            value.Arrange(new Rect(value.DesiredSize));
+            var width = detail.DesiredSize.Width;
+            var fits = value.DesiredSize.Width + Gap + width <= finalSize.Width;
+            // Off the row rather than collapsed, which would start another layout pass.
+            detail.Arrange(fits
+                ? new Rect(new Point(finalSize.Width - width, value.BaselineOffset - detail.BaselineOffset),
+                    detail.DesiredSize)
+                : new Rect());
+            return finalSize;
         }
     }
 

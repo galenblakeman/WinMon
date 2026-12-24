@@ -47,7 +47,7 @@ public sealed record RestartContents(
 /// Samples keep their monotonic timestamps, which stay valid because the update handshake guarantees the same
 /// boot; see docs/design/UPDATE-RESTART-HISTORY.md.
 /// </remarks>
-public static class RestartHistory
+public static partial class RestartHistory
 {
     public const string FileName = "restart-history.bin";
     public const string NormalFileName = "history.bin";
@@ -97,12 +97,12 @@ public static class RestartHistory
         UsageLedgerState? usage, RestartClock clock, Func<string, Stream>? createTemporary = null,
         long maxBytes = long.MaxValue, InvestigationHistory? investigation = null)
     {
-        return Save(path, token, appVersion, samples, usage, clock, createTemporary, maxBytes, investigation, false);
+        return Save(path, token, appVersion, samples, usage, clock, createTemporary, maxBytes, investigation, false, null);
     }
 
     private static bool Save(string path, string token, string appVersion, IReadOnlyList<MonitorSample> samples,
         UsageLedgerState? usage, RestartClock clock, Func<string, Stream>? createTemporary, long maxBytes,
-        InvestigationHistory? investigation, bool keepNewestThatFit)
+        InvestigationHistory? investigation, bool keepNewestThatFit, SavedChunks? reuse)
     {
         if (HasUnsupportedMetadata(samples, usage)) return false;
         var start = clock.Timestamp();
@@ -112,9 +112,11 @@ public static class RestartHistory
         {
             using (var stream = (createTemporary ?? CreateTemporary)(temporary))
             {
-                WriteHistory(stream, token, appVersion, samples, usage, clock, start, maxBytes, investigation,
-                    keepNewestThatFit);
+                WriteHistory(stream, path, token, appVersion, samples, usage, clock, start, maxBytes, investigation,
+                    keepNewestThatFit, reuse);
             }
+
+            reuse?.End();
 
             if (clock.SecondsSince(start) > Budget.TotalSeconds)
             {
@@ -124,22 +126,25 @@ public static class RestartHistory
             }
 
             File.Move(temporary, path, true);
+            reuse?.Commit();
             return true;
         }
         catch (Exception ex)
         {
+            reuse?.End();
             Trace.TraceError("WinMon could not save restart history: {0}", ex);
             TryDelete(temporary);
             return false;
         }
     }
 
-    private static void WriteHistory(Stream stream, string token, string appVersion,
+    private static void WriteHistory(Stream stream, string path, string token, string appVersion,
         IReadOnlyList<MonitorSample> samples,
         UsageLedgerState? usage, RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation,
-        bool keepNewestThatFit)
+        bool keepNewestThatFit, SavedChunks? reuse)
     {
         var header = Header(token, appVersion, clock);
+        reuse?.Begin(path, header);
         stream.Write(header);
         // Resource-only chunks carry no process inventory and need far less staging space.
         var compressionBufferBytes = samples.Count > 0 && samples.All(sample => sample.ResourceOnly)
@@ -151,7 +156,7 @@ public static class RestartHistory
         {
             TryWriteChunk(stream, buffer, LedgerChunk, writer => WriteUsage(writer, usage));
             chunks = 1 + WriteSampleChunks(stream, buffer, samples, clock, start, maxBytes, investigation,
-                keepNewestThatFit, compressionBufferBytes);
+                keepNewestThatFit, compressionBufferBytes, reuse);
         }
         finally
         {
@@ -165,23 +170,27 @@ public static class RestartHistory
         BinaryPrimitives.WriteUInt32LittleEndian(trailer[8..], Crc32.Compute(header));
         stream.Write(trailer);
         CheckSavedSize(stream, maxBytes);
+        reuse?.Finish(stream.Position);
         if (stream is FileStream file) file.Flush(true);
         else stream.Flush();
     }
 
     private static int WriteSampleChunks(Stream stream, MemoryStream buffer, IReadOnlyList<MonitorSample> samples,
         RestartClock clock, long start, long maxBytes, InvestigationHistory? investigation, bool keepNewestThatFit,
-        int compressionBufferBytes)
+        int compressionBufferBytes, SavedChunks? reuse)
     {
         var chunks = 0;
+        // Full chunks keep their place between saves; only the ends hold fewer samples.
+        var phase = reuse?.Phase(samples) ?? samples.Count % ChunkSamples;
         var saved = samples.Count;
         for (; saved > 0 && clock.SecondsSince(start) < StopChunksAfterSeconds;
-             saved = Math.Max(0, saved - ChunkSamples))
+             saved = ChunkStart(saved, phase))
         {
-            var first = Math.Max(0, saved - ChunkSamples);
+            var first = ChunkStart(saved, phase);
             var last = saved;
             if (!TryWriteSampleChunk(stream, buffer, SampleChunk, writer => WriteSamples(writer, samples, first, last),
-                    maxBytes, keepNewestThatFit, compressionBufferBytes)) break;
+                    maxBytes, keepNewestThatFit, compressionBufferBytes, reuse,
+                    reuse is null ? null : SavedChunks.Describe(samples, first, last, null))) break;
             chunks++;
         }
 
@@ -192,13 +201,14 @@ public static class RestartHistory
         using var json = new JsonSegments();
         for (var end = samples.Count;
              investigation is not null && end > saved && clock.SecondsSince(start) < StopChunksAfterSeconds;
-             end -= ChunkSamples)
+             end = ChunkStart(end, phase))
         {
-            var first = Math.Max(0, end - ChunkSamples);
+            var first = ChunkStart(end, phase);
             var last = end;
             if (TryWriteSampleChunk(stream, buffer, InvestigationChunk,
                     writer => WriteInvestigation(writer, samples, first, last, investigation, json), maxBytes,
-                    keepNewestThatFit, InvestigationBufferBytes))
+                    keepNewestThatFit, InvestigationBufferBytes, reuse,
+                    reuse is null ? null : SavedChunks.Describe(samples, first, last, investigation)))
                 chunks++;
         }
 
@@ -207,11 +217,19 @@ public static class RestartHistory
         return chunks;
     }
 
-    private static bool TryWriteSampleChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> write,
-        long maxBytes, bool keepNewestThatFit, int compressionBufferBytes = CompressionBufferBytes)
+    private static int ChunkStart(int end, int phase)
     {
-        var written = TryWriteChunk(stream, buffer, kind, write,
-            keepNewestThatFit ? Math.Max(TrailerLength, maxBytes) - TrailerLength : null, compressionBufferBytes);
+        return end <= phase ? 0 : end - 1 - (end - 1 - phase) % ChunkSamples;
+    }
+
+    private static bool TryWriteSampleChunk(Stream stream, MemoryStream buffer, byte kind, Action<BinaryWriter> write,
+        long maxBytes, bool keepNewestThatFit, int compressionBufferBytes, SavedChunks? reuse,
+        (SampleKey Key, int Shape)[]? content)
+    {
+        long? maximumEnd = keepNewestThatFit ? Math.Max(TrailerLength, maxBytes) - TrailerLength : null;
+        if (reuse?.TryCopy(stream, kind, content!, maximumEnd ?? long.MaxValue) is { } copied) return copied;
+        var written = TryWriteChunk(stream, buffer, kind, write, maximumEnd, compressionBufferBytes);
+        reuse?.Add(stream, kind, content!, buffer.GetBuffer().AsSpan(0, (int)buffer.Length), written);
         if (!keepNewestThatFit) CheckSavedSize(stream, maxBytes);
         return written;
     }
@@ -303,13 +321,21 @@ public static class RestartHistory
         return SaveNormal(path, appVersion, samples, clock, investigation, 64L * 1024 * 1024);
     }
 
+    /// <summary>Save the current retention window, copying chunks that have not changed since the last save.</summary>
     internal static bool SaveNormal(string path, string appVersion, IReadOnlyList<MonitorSample> samples,
-        RestartClock clock, InvestigationHistory? investigation, long maxBytes)
+        RestartClock clock, InvestigationHistory? investigation, SavedChunks reuse)
+    {
+        return SaveNormal(path, appVersion, samples, clock, investigation, 64L * 1024 * 1024, reuse);
+    }
+
+    internal static bool SaveNormal(string path, string appVersion, IReadOnlyList<MonitorSample> samples,
+        RestartClock clock, InvestigationHistory? investigation, long maxBytes, SavedChunks? reuse = null)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-            return Save(path, NormalToken, appVersion, samples, null, clock, null, maxBytes, investigation, true);
+            return Save(path, NormalToken, appVersion, samples, null, clock, null, maxBytes, investigation, true,
+                reuse);
         }
         catch (Exception ex)
         {
@@ -763,12 +789,7 @@ public static class RestartHistory
 
         if (maximumEnd is { } end && stream.Position > end - buffer.Length - FrameLength) return false;
         var payload = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
-        Span<byte> frame = stackalloc byte[FrameLength];
-        frame[0] = kind;
-        BinaryPrimitives.WriteInt32LittleEndian(frame[1..], payload.Length);
-        BinaryPrimitives.WriteUInt32LittleEndian(frame[5..], Crc32.Compute(payload));
-        stream.Write(frame);
-        stream.Write(payload);
+        WriteFrame(stream, kind, payload, Crc32.Compute(payload));
         return true;
     }
 

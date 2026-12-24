@@ -125,7 +125,7 @@ public sealed partial class CpuGraph
 
     private void DrawTemperatures(DrawingContext dc, Rect plot, Brush line, Brush muted)
     {
-        dc.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
+        DrawPlotSurface(dc, plot);
         DrawTemperatureTicks(plot, TemperatureAxisStep, DrawTick);
 
         void DrawTick(int value)

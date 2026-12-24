@@ -264,6 +264,12 @@ public sealed record MonitorPreferences
     /// <summary>Gets the selected application theme identifier.</summary>
     public string Theme { get; init; } = "Dark";
 
+    /// <summary>File name of the stored background picture beside the settings file, or null for none.</summary>
+    public string? BackgroundPicture { get; init; }
+
+    /// <summary>Background picture opacity behind the chart, in percent; gauges and lists show it fainter.</summary>
+    public int BackgroundPictureOpacity { get; init; } = Controls.BackgroundPicture.DefaultOpacity;
+
     /// <summary>UI language identifier, or System to follow the Windows display language on startup.</summary>
     public string Language { get; init; } = AppLanguages.SystemDefault;
 

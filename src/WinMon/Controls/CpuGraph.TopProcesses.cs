@@ -257,7 +257,7 @@ public sealed partial class CpuGraph
             peak = Math.Max(peak, _topStacks[top]);
         _topScale = TopScale(peak, TopSort);
 
-        dc.DrawRectangle(Resource("PlotSurface", Brushes.Transparent), null, plot);
+        DrawPlotSurface(dc, plot);
         for (var i = 0; i <= 4; i++)
         {
             var y = plot.Top + plot.Height * i / 4;

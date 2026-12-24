@@ -136,6 +136,12 @@ internal static partial class Program
         // Stop the real sampler, then replace anything it recorded with synthetic history.
         window.StopForFixtureAsync().Wait();
         Flush();
+        // Showing the window loads its preferences, so the style is set afterwards.
+        if (args.SkipWhile(arg => arg != "--gauge-style").Skip(1).FirstOrDefault() is { } gaugeStyle)
+        {
+            window.Preferences = window.Preferences with { GaugeStyle = Enum.Parse<GaugeStyle>(gaugeStyle) };
+            window.ApplyGaugeStyle();
+        }
         history.Resize(1);
         history.Resize(600);
         for (var i = 0; i < 600; i++) AddSample();
@@ -164,6 +170,15 @@ internal static partial class Program
             };
             window.ApplyTheme();
             window.RefreshPresentation();
+            Flush();
+        }
+        if (args.Contains("--background-picture"))
+        {
+            var picturePixels = new byte[2560 * 1440 * 4];
+            for (var i = 0; i < picturePixels.Length; i++) picturePixels[i] = i % 4 == 3 ? (byte)255 : (byte)(i / 4 % 2560 / 10);
+            var picture = BitmapSource.Create(2560, 1440, 96, 96, PixelFormats.Bgra32, null, picturePixels, 2560 * 4);
+            picture.Freeze();
+            window.ShowBackgroundPictureForFixture(picture);
             Flush();
         }
         if (performanceEnabled && !recorder.StartAsync().GetAwaiter().GetResult())

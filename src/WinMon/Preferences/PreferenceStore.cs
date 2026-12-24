@@ -46,6 +46,9 @@ public sealed class PreferenceStore
     /// <summary>Where automatic capture reports go unless another folder is chosen: beside the settings file.</summary>
     internal string DefaultCaptureFolder => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "Captures");
 
+    /// <summary>Where the copied background picture is stored: beside the settings file.</summary>
+    internal string BackgroundPictureFolder => Path.GetDirectoryName(_settingsPath) ?? ".";
+
     internal string UsageArchivePath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "usage-history.json");
     internal string RollingUsageArchivePath => Path.Combine(Path.GetDirectoryName(_settingsPath) ?? ".", "usage-rolling.json.gz");
 
@@ -203,6 +206,9 @@ public sealed class PreferenceStore
             Left = ValidateCoordinate(preferences.Left),
             Top = ValidateCoordinate(preferences.Top),
             Theme = NormalizeTheme(preferences.Theme),
+            BackgroundPicture = Controls.BackgroundPicture.NormalizeName(preferences.BackgroundPicture),
+            BackgroundPictureOpacity = Math.Clamp(preferences.BackgroundPictureOpacity,
+                Controls.BackgroundPicture.MinimumOpacity, Controls.BackgroundPicture.MaximumOpacity),
             Language = AppLanguages.Normalize(preferences.Language),
             TemperatureUnit = NormalizeEnum(preferences.TemperatureUnit, TemperatureUnit.Celsius),
             ChartPalette = chartPalette,

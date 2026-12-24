@@ -71,6 +71,9 @@ public sealed class AppearancePreviewCharacterizationTests
     [TestCase(GaugeStyle.LeftBar)]
     [TestCase(GaugeStyle.BottomBar)]
     [TestCase(GaugeStyle.SegmentedBar)]
+    [TestCase(GaugeStyle.HistoryLine)]
+    [TestCase(GaugeStyle.HistoryBars)]
+    [TestCase(GaugeStyle.HistoryBackdrop)]
     [TestCase(GaugeStyle.None)]
     public void EachGaugeStyleUpdatesAllSixReadoutsWithoutReplacingControlsOrStaticSampleText(GaugeStyle style)
     {

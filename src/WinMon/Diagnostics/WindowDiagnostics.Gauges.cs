@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -80,6 +81,7 @@ internal sealed partial class WindowDiagnostics
         VerifyUnavailableGauges();
         await CaptureSavedSettingsAsync();
         await CaptureTemperatureStatesAsync();
+        await CaptureBackgroundPicturesAsync();
 
         await File.WriteAllTextAsync(Path.Combine(output, "gauges.json"), JsonSerializer.Serialize(new
         {
@@ -176,10 +178,10 @@ internal sealed partial class WindowDiagnostics
         void VerifyGaugePeakLabels(GaugeStyle style, double width)
         {
             var scaled = fixture.NetworkMetric.ScaleLabel;
-            var visible = arcs.Contains(style) && width >= MainWindow.NarrowDashboardWidth;
+            var visible = style.HasPeakLabel() && width >= MainWindow.NarrowDashboardWidth;
             if (visible != (scaled.Visibility == Visibility.Visible) ||
-                (arcs.Contains(style) && scaled.Text != RateText.Short(64_009_520)) ||
-                (arcs.Contains(style) && scaled.Text == "100M"))
+                (style.HasPeakLabel() && scaled.Text != RateText.Short(64_009_520)) ||
+                (style.HasPeakLabel() && scaled.Text == "100M"))
                 throw new InvalidOperationException($"{style} showed the network peak wrongly.");
             (MetricReadout Readout, string Text)[] corners =
             [
@@ -324,6 +326,76 @@ internal sealed partial class WindowDiagnostics
                 JsonSerializer.Serialize(backdropResults), cancellationToken);
         }
 
+        async Task CaptureBackgroundPicturesAsync()
+        {
+            // Hard black and white edges are the least readable picture a user could choose.
+            var pixels = new byte[640 * 400 * 4];
+            for (var y = 0; y < 400; y++)
+            for (var x = 0; x < 640; x++)
+            {
+                var offset = (y * 640 + x) * 4;
+                var white = (x / 80 + y / 80) % 2 == 0;
+                pixels[offset] = white ? (byte)255 : (byte)(x * 255 / 640);
+                pixels[offset + 1] = white ? (byte)255 : (byte)0;
+                pixels[offset + 2] = white ? (byte)255 : (byte)(y * 255 / 400);
+                pixels[offset + 3] = 255;
+            }
+
+            var picture = BitmapSource.Create(640, 400, 96, 96, PixelFormats.Bgra32, null, pixels, 640 * 4);
+            picture.Freeze();
+            var original = fixture.Preferences;
+            // Rows paint their own background, so an empty list would not show whether they hide the picture.
+            var last = fixture.Session.History.Samples[^1];
+            fixture.Session.History.Add(last with
+            {
+                Timestamp = last.Timestamp.AddSeconds(1),
+                MonotonicTimestamp = last.MonotonicTimestamp + Stopwatch.Frequency,
+                Processes = [.. Enumerable.Range(1, 8).Select(i =>
+                    new ProcessUsage(i, i, $"fixture-{i}", 9 - i, (ulong)i << 28, i * 1_000))]
+            });
+            try
+            {
+                foreach (var theme in new[] { "Dark", "Light", "Copper", "Slate" })
+                {
+                    fixture.Preferences = fixture.Preferences with { Theme = theme, GaugeStyle = GaugeStyle.Bowl };
+                    fixture.ShowBackgroundPictureForFixture(picture);
+                    Draw(1000, 840);
+                    if (fixture.PictureLayer.Visibility != Visibility.Visible || fixture.BackdropActive)
+                        throw new InvalidOperationException($"{theme} did not show the background picture.");
+                    if (fixture.Processes.Rows.FirstOrDefault(row => row.IsVisible || row.ActualHeight > 0) is not
+                        { Background: SolidColorBrush { Color.A: 0 } })
+                        throw new InvalidOperationException($"{theme} process rows hide the background picture.");
+                    await CaptureVisualAsync(visual, Path.Combine(output, $"picture-{theme.ToLowerInvariant()}.png"),
+                        1, cancellationToken);
+                }
+
+                fixture.SetCompactView(true);
+                Draw(fixture.Width, fixture.Height);
+                await CaptureVisualAsync(visual, Path.Combine(output, "picture-compact.png"), 1, cancellationToken);
+                fixture.SetCompactView(false);
+
+                var settings = new SettingsWindow(fixture.Preferences with { Theme = "Dark" }, () => [],
+                    captureFolder: Path.Combine(output, "Captures")) { Left = 40, Top = 40 };
+                try
+                {
+                    settings.ShowBackgroundPicture(picture);
+                    settings.Show();
+                    settings.ShowSection(SettingsSection.Appearance);
+                    await CaptureVisualAsync((FrameworkElement)settings.Content,
+                        Path.Combine(output, "picture-settings.png"), 1, cancellationToken);
+                }
+                finally
+                {
+                    settings.Close();
+                }
+            }
+            finally
+            {
+                fixture.Preferences = original;
+                fixture.ShowBackgroundPictureForFixture(null);
+            }
+        }
+
         void VerifyUnavailableGauges()
         {
             if (heights.Count != 1 || Math.Abs(heights.Single() - MetricReadout.LayoutHeight) > 0.001)
@@ -365,6 +437,14 @@ internal sealed partial class WindowDiagnostics
                 settings.GaugeSelector.SelectedValue = GaugeStyle.Needle;
                 await CaptureVisualAsync((FrameworkElement)settings.Content,
                     Path.Combine(output, "settings-appearance-porcelain.png"), 1, cancellationToken);
+                settings.AppearanceTabs.SelectedIndex = 1;
+                foreach (var style in Enum.GetValues<GaugeStyle>().Where(style => style.IsHistory()))
+                {
+                    settings.GaugeSelector.SelectedValue = style;
+                    await CaptureVisualAsync((FrameworkElement)settings.Content,
+                        Path.Combine(output, $"settings-gauges-{style.ToString().ToLowerInvariant()}.png"), 1,
+                        cancellationToken);
+                }
             }
             finally
             {
@@ -804,10 +884,10 @@ internal sealed partial class WindowDiagnostics
     // Named diagnostic seam: tests must not depend on a compiler-generated lambda ordinal.
     internal static bool InvalidGaugeCorner(GaugeStyle style, (MetricReadout Readout, string Text) corner)
     {
-        var arc = style is GaugeStyle.Bowl or GaugeStyle.Needle or GaugeStyle.SegmentedArc;
-        var visible = arc && !corner.Readout.HidePeakLabel;
-        return corner.Readout.ScaleLabel.Text != (arc ? corner.Text : "") ||
-               (arc && !ReferenceEquals(corner.Readout.ScaleLabel.ToolTip, corner.Readout.ToolTip)) ||
+        var labeled = style.HasPeakLabel();
+        var visible = labeled && !corner.Readout.HidePeakLabel;
+        return corner.Readout.ScaleLabel.Text != (labeled ? corner.Text : "") ||
+               (labeled && !ReferenceEquals(corner.Readout.ScaleLabel.ToolTip, corner.Readout.ToolTip)) ||
                corner.Readout.ScaleLabel.Visibility == Visibility.Visible != visible ||
                corner.Readout.PeakIconVisible != visible;
     }

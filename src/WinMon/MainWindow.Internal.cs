@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -18,6 +19,18 @@ namespace WinMon;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>Show a picture without storing it in the settings folder; null returns to the plain theme.</summary>
+    internal void ShowBackgroundPictureForFixture(BitmapSource? picture, int opacity = BackgroundPicture.DefaultOpacity)
+    {
+        const string name = "fixture";
+        _loadedPicture = picture is null ? null : (name, picture);
+        _preferences = _preferences with
+        {
+            BackgroundPicture = picture is null ? null : name, BackgroundPictureOpacity = opacity
+        };
+        ApplyTheme();
+    }
+
     internal Task BackgroundRecentCatchupTask => _backgroundRecentCatchup;
 
     internal void QueueBackgroundRecentCatchupForFixture(MonitorSample sample) => QueueBackgroundRecentCatchup(sample);

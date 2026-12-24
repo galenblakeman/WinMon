@@ -1575,13 +1575,16 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="GaugePeakDownload" xml:space="preserve"><value>Receive</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Disk throughput</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>RAM used</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>The dark line marks the highest utilization reading in the peak window.</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>The dark line marks the highest utilization reading in the peak window. History gauges chart the same window.</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Needle</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Bowl</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Segmented arc</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>Left bar</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>Bottom bar</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>Segmented bar</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>History line</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>History bars</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>History backdrop</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>Copper</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>Gunmetal</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>Porcelain</value></data>
@@ -3206,4 +3209,11 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Service stops</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>App not responding</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows marks a window as not responding after it has handled no input for about 5 seconds. The rule’s seconds count from then. Apps you suspend in WinMon do not count.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Background picture</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Choose…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Picture opacity</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Pictures</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>The chart shows the picture at this opacity. Gauges and lists show it fainter so their text stays readable.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon could not open this picture. Choose another file, such as a JPEG or PNG.</value></data>
 </root>

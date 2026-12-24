@@ -262,6 +262,9 @@ public sealed class ThemeApplicationCharacterizationTests
     [TestCase(GaugeStyle.LeftBar)]
     [TestCase(GaugeStyle.BottomBar)]
     [TestCase(GaugeStyle.SegmentedBar)]
+    [TestCase(GaugeStyle.HistoryLine)]
+    [TestCase(GaugeStyle.HistoryBars)]
+    [TestCase(GaugeStyle.HistoryBackdrop)]
     [TestCase(GaugeStyle.None)]
     public void ThemeApplicationForwardsTheGaugeStyleToFullAndCompactReadouts(GaugeStyle style)
     {

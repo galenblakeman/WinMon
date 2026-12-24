@@ -1575,13 +1575,16 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="GaugePeakDownload" xml:space="preserve"><value>Empfang</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>Datenträgerdurchsatz</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>Verwendeter RAM</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>Die dunkle Linie markiert die höchste Auslastung im Spitzenzeitraum.</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>Die dunkle Linie markiert die höchste Auslastung im Spitzenzeitraum. Verlaufsanzeigen stellen denselben Zeitraum dar.</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>Nadel</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>Schale</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>Segmentbogen</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>Balken links</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>Balken unten</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>Segmentbalken</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>Verlaufslinie</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>Verlaufsbalken</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>Verlauf im Hintergrund</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>Kupfer</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>Rotguss</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>Porzellan</value></data>
@@ -3182,4 +3185,11 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>Dienst hält an</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>App reagiert nicht</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>Windows meldet, dass ein Fenster nicht reagiert, wenn es etwa 5 Sekunden lang keine Eingaben verarbeitet hat. Die Sekunden der Regel zählen ab dann. In WinMon angehaltene Apps zählen nicht.</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>Hintergrundbild</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>Auswählen…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>Deckkraft des Bildes</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>Bilder</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>Das Diagramm zeigt das Bild mit dieser Deckkraft. Anzeigen und Listen zeigen es schwächer, damit ihr Text lesbar bleibt.</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon konnte dieses Bild nicht öffnen. Wählen Sie eine andere Datei, zum Beispiel JPEG oder PNG.</value></data>
 </root>

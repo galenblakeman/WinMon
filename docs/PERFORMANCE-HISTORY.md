@@ -1,5 +1,68 @@
 # WinMon performance history
 
+## Background picture (December 23, 2026)
+
+The live-frame workload (`--live-only`), compared with commit 6148dd82.
+Win-x64 Release processes ran four times each, reversing the order every
+round. The picture run adds `--background-picture`, a 2,560×1,440 picture at
+35%.
+
+| Live frame | Median (ms) | Range (ms) | Allocated |
+| --- | ---: | ---: | ---: |
+| Before | 3.447 | 3.426–3.465 | 546,567 B |
+| After, no picture | 3.439 | 3.378–3.506 | 546,567 B |
+| After, with a picture | 3.633 | 3.525–3.692 | 558,983 B |
+
+Without a picture the rendered pixels match the earlier build. A picture
+adds about 5% per live frame, for blending it into the panels and plot and
+outlining each trace. GPU composition and private memory were not measured.
+
+## History saves copy unchanged chunks (December 23, 2026)
+
+Each minute's desktop history save encoded the whole retained hour again. On a host's file, ten investigation chunks took 363-1,000 ms to serialize (201 MB of JSON), about 193 ms to compress and 38 ms to checksum. `RestartHistory.SavedChunks` now keeps the 60-sample boundaries between saves and copies unchanged chunks from the previous file.
+
+Release probe on a copy of a host's `history.bin` (3,465 samples, 900 with investigation data). Six saves of a 3,160-sample window that moves 61 samples each time, two alternating runs of each build against `6148dd82`. The second case repeats the 900 investigation frames across the hour. Ranges cover saves 3-6 of both runs:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Recorded file, save time | 559-769 ms | 157-256 ms |
+| Recorded file, CPU per save | 625-828 ms | 156-266 ms |
+| Recorded file, allocated per save | 14-30 MiB | 2-23 MiB |
+| Full hour of investigation data, save time | 1,224-1,268 ms | 228-550 ms |
+| Full hour of investigation data, CPU per save | 1,219-1,297 ms | 234-547 ms |
+
+- With the full hour, the old build stopped at its 1.2-second cut-off or near the 64 MiB limit, and the samples saved with investigation data varied from 1,200 to 1,620. The new build reaches the size limit by the second save and stays there.
+- The first save after a start still encodes everything.
+- Each save still writes the whole file, so disk writes do not fall. They rise on hosts where the cut-off used to keep the file below the limit.
+- Not measured: the running app, slower disks, and the UI benchmark. Only the background file writer changed.
+
+## History gauges (December 23, 2026)
+
+`WinMon.Performance --live-only`, win-x64 Release, compared with commit
+6148dd82. Each figure is the median of four alternating runs. The two
+tables come from separate sessions and should not be compared.
+
+| Default Bowl style | UI thread per frame | Allocated per frame |
+| --- | ---: | ---: |
+| Before | 4.91 ms | 542 KB |
+| After | 4.67 ms | 544 KB |
+
+All eight runs rendered identical pixels. The history styles, selected
+with `--gauge-style`, against Bowl in the same build:
+
+| Style | UI thread per frame | Allocated per frame |
+| --- | ---: | ---: |
+| Bowl | 4.02 ms | 543 KB |
+| History line | 4.52 ms | 627 KB |
+| History bars | 4.31 ms | 618 KB |
+| History backdrop | 4.03 ms | 617 KB |
+
+Runs varied from 3.7 to 5.3 ms for Bowl, with one 8.0 ms and one 9.4 ms
+outlier among the history styles, so the time differences are within the
+noise. The 74 to 84 KB of extra allocation is consistent: the history styles
+rebuild six charts each second. Only the 2-minute window was measured,
+and render-thread cost was not.
+
 ## MCP CRAP remediation (December 23, 2026)
 
 Extracting helpers from five MCP tool files, compared with commit 68820827.

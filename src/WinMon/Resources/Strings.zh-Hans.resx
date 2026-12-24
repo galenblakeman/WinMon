@@ -1575,13 +1575,16 @@ Windows 健康状态：{2}</value>
   <data name="GaugePeakDownload" xml:space="preserve"><value>接收</value></data>
   <data name="GaugePeakDiskThroughput" xml:space="preserve"><value>磁盘吞吐量</value></data>
   <data name="GaugePeakRamUsed" xml:space="preserve"><value>已用内存</value></data>
-  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>深色线条标记峰值时段内最高的利用率读数。</value></data>
+  <data name="GaugePeakWindowExplanation" xml:space="preserve"><value>深色线条标记峰值时段内最高的利用率读数。历史仪表显示相同时段。</value></data>
   <data name="GaugeNeedle" xml:space="preserve"><value>指针</value></data>
   <data name="GaugeBowl" xml:space="preserve"><value>碗形</value></data>
   <data name="GaugeSegmentedArc" xml:space="preserve"><value>分段弧</value></data>
   <data name="GaugeLeftBar" xml:space="preserve"><value>左侧条</value></data>
   <data name="GaugeBottomBar" xml:space="preserve"><value>底部条</value></data>
   <data name="GaugeSegmentedBar" xml:space="preserve"><value>分段条</value></data>
+  <data name="GaugeHistoryLine" xml:space="preserve"><value>历史折线</value></data>
+  <data name="GaugeHistoryBars" xml:space="preserve"><value>历史柱形</value></data>
+  <data name="GaugeHistoryBackdrop" xml:space="preserve"><value>历史背景</value></data>
 <data name="ThemeCopper" xml:space="preserve"><value>铜</value></data>
 <data name="ThemeGunmetal" xml:space="preserve"><value>枪灰</value></data>
 <data name="ThemePorcelain" xml:space="preserve"><value>瓷白</value></data>
@@ -3170,4 +3173,11 @@ Q退出。Ctrl+C取消。固定的程序和服务会在下次启动时保留。<
   <data name="AlertWhenServiceStops" xml:space="preserve"><value>服务停止</value></data>
   <data name="CaptureAppNotResponding" xml:space="preserve"><value>应用无响应</value></data>
   <data name="CaptureAppNotRespondingHelp" xml:space="preserve"><value>窗口约 5 秒未处理输入后，Windows 会将其标记为无响应。规则的秒数从此时开始计算。在 WinMon 中暂停的应用不计入。</value></data>
+  <data name="BackgroundPicture" xml:space="preserve"><value>背景图片</value></data>
+  <data name="BackgroundPictureChoose" xml:space="preserve"><value>选择…</value></data>
+  <data name="BackgroundPictureRemove" xml:space="preserve"><value>移除</value></data>
+  <data name="BackgroundPictureOpacity" xml:space="preserve"><value>图片不透明度</value></data>
+  <data name="BackgroundPictureFiles" xml:space="preserve"><value>图片</value></data>
+  <data name="BackgroundPictureNote" xml:space="preserve"><value>图表以此不透明度显示图片。仪表和列表会显示得更淡，以保持文字清晰可读。</value></data>
+  <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon 无法打开此图片。请选择其他文件，例如 JPEG 或 PNG。</value></data>
 </root>
