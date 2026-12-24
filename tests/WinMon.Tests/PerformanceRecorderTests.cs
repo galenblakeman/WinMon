@@ -175,7 +175,8 @@ public sealed class PerformanceRecorderTests
                 blocked.TrySetResult();
                 if (!release.Wait(TimeSpan.FromSeconds(10))) throw new IOException("Writer fixture timed out.");
             }),
-            finalizationBudget: TimeSpan.FromMilliseconds(50));
+            // Starting shares this budget, so it must cover creating the file on a busy machine.
+            finalizationBudget: TimeSpan.FromSeconds(1));
 
         Assert.That(await recorder.StartAsync(), Is.True);
         try
