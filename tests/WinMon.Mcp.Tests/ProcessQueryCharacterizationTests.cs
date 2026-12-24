@@ -179,6 +179,16 @@ public sealed class ProcessQueryCharacterizationTests
         Assert.That(json.GetProperty("truncated").GetBoolean(), Is.EqualTo(truncated));
     }
 
+    [Test]
+    public async Task SlightlyOversizedProcessListsKeepMostRows()
+    {
+        await using var harness = await Harness.Create();
+        await harness.Publish(ManyRows(200).Select(p => p with { Name = new string('n', 64) }).ToArray());
+        var json = (await harness.Tools.ListProcesses(limit: 200)).StructuredContent!.Value;
+        Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.InRange(150, 199));
+        Assert.That(json.GetProperty("truncated").GetBoolean(), Is.True);
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task LargeProcessNamesRespectTheCompleteProtocolByteBudget(bool escaped)

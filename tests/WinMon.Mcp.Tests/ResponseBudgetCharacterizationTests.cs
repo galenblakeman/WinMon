@@ -96,9 +96,9 @@ public sealed class ResponseBudgetCharacterizationTests
     }
 
     [TestCaseSource(nameof(LargeCases))]
-    public void OversizedPayloadHalvesExactlyAndKeepsMetadata(string shape, int count)
+    public void OversizedPayloadTrimsExactlyAndKeepsMetadata(string shape, int count)
     {
-        AssertTrim(shape, count, 20_000, count / 2);
+        AssertTrim(shape, count, 20_000, shape == "array" ? 6 : count / 2);
     }
 
     [TestCase("usage")]
@@ -108,9 +108,9 @@ public sealed class ResponseBudgetCharacterizationTests
     [TestCase("connections")]
     [TestCase("traffic")]
     [TestCase("array")]
-    public void RepeatedHalvingPreservesPrefixOrNewestHistory(string shape)
+    public void RepeatedTrimmingPreservesPrefixOrNewestHistory(string shape)
     {
-        AssertTrim(shape, 65, 12_000, 8);
+        AssertTrim(shape, 65, 12_000, shape == "array" ? 10 : 8);
     }
 
     [Test]
@@ -269,9 +269,10 @@ public sealed class ResponseBudgetCharacterizationTests
         var values = Enumerable.Range(0, 50_000).ToArray();
         var result = Responses.Result(Envelope(values));
         var json = result.StructuredContent!.Value;
-        Assert.That(json.GetProperty("returnedCount").GetInt32(), Is.EqualTo(12_500));
+        var returned = json.GetProperty("returnedCount").GetInt32();
+        Assert.That(returned, Is.GreaterThan(12_500).And.LessThan(50_000));
         Assert.That(json.GetProperty("data").EnumerateArray().Select(value => value.GetInt32()),
-            Is.EqualTo(Enumerable.Range(0, 12_500)));
+            Is.EqualTo(Enumerable.Range(0, returned)));
         Assert.That(values, Is.EqualTo(Enumerable.Range(0, 50_000)));
         AssertWire(result);
     }

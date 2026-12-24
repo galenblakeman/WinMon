@@ -91,9 +91,16 @@ internal static class Responses
                 traffic with { Processes = traffic.Processes.Take(traffic.Processes.Length / 2).ToArray() },
                 traffic.Processes.Length / 2),
             CrashListResult crashes => TrimCrash(crashes),
-            Array entries => (entries.Cast<object>().Take(entries.Length / 2).ToArray(), entries.Length / 2),
+            Array entries => TrimList(entries),
             _ => (null, 0)
         };
+    }
+
+    // Plain lists have no page cursor to fetch dropped rows, so drop a sixteenth at a time instead of half.
+    private static (object Data, int Count) TrimList(Array entries)
+    {
+        var count = Math.Max(0, entries.Length - Math.Max(1, entries.Length / 16));
+        return (entries.Cast<object>().Take(count).ToArray(), count);
     }
 
     private static (ResourceTrendsResult Data, int Count) TrimTrends(ResourceTrendsResult source)
