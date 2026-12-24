@@ -155,7 +155,7 @@ public sealed class AiHistorySkillTests
                 "2026-12-17 14:05:20 -06:00", "2026-12-17 14:15:20 -06:00"))
             .And.Contain($"HighestPeakApp · {Strings.Format(Strings.PercentOneDecimal, 71)}")
             .And.Contain($"BoundaryApp · {Strings.Format(Strings.PercentOneDecimal, 62)}")
-            .And.Contain($"{Strings.Format(Strings.AiHistoryCpuApps, "2026-12-17 14:15:20 -06:00")}\n{Strings.Unavailable}")
+            .And.Contain($"{Strings.Format(Strings.AiHistoryCpuApps, "2026-12-17 14:15:20 -06:00")} · {Strings.Unavailable}")
             .And.Not.Contain("BeforeWindow").And.Not.Contain("SameMinuteApp").And.Not.Contain("GapApp")
             .And.Not.Contain("ResourceOnlyApp").And.Not.Contain("FutureApp").And.Not.Contain(@"C:\private"));
     }
@@ -194,8 +194,8 @@ public sealed class AiHistorySkillTests
         var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone,
             [Sample(archived.Timestamp.AddSeconds(1), 20, new ProcessUsage(2, 1, "NearbyApp", 12)), detailed],
             trends, lookbackMinutes: 1440);
-        Assert.That(context, Does.Contain($"{Strings.CPU} · {Strings.Format(Strings.PercentOneDecimal, 99)} (2026-12-16 18:15:00 -06:00)")
-            .And.Contain($"{Strings.Format(Strings.AiHistoryCpuApps, "2026-12-16 18:15:00 -06:00")}\n{Strings.Unavailable}")
+        Assert.That(context, Does.Contain($"{Strings.CPU} · {Strings.Format(Strings.GaugePeakValue, Strings.Format(Strings.PercentOneDecimal, 99))} (2026-12-16 18:15:00 -06:00)")
+            .And.Contain($"{Strings.Format(Strings.AiHistoryCpuApps, "2026-12-16 18:15:00 -06:00")} · {Strings.Unavailable}")
             .And.Contain($"RetainedApp · {Strings.Format(Strings.PercentOneDecimal, 61)}")
             .And.Not.Contain("NearbyApp"));
     }
@@ -238,11 +238,27 @@ public sealed class AiHistorySkillTests
         var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone, samples, new(), lookbackMinutes: 60);
 
         string Percent(double value) => Strings.Format(Strings.PercentOneDecimal, value);
+        string Peak(double value) => Strings.Format(Strings.GaugePeakValue, Percent(value));
         Assert.That(context, Does.Contain(Strings.Format(Strings.AiHistorySpikeSpan, "2026-12-17 13:25:00 -06:00",
             "2026-12-17 13:28:00 -06:00", UsageText.Duration(TimeSpan.FromMinutes(3)), Percent(50))));
-        Assert.That(context, Does.Contain($"{Strings.CPU} · {Percent(70)}").And.Contain($"{Strings.CPU} · {Percent(62)}")
-            .And.Not.Contain($"{Strings.CPU} · {Percent(61)}").And.Not.Contain($"{Strings.CPU} · {Percent(45)}"));
-        Assert.That(context!.Split('\n').Count(line => line.StartsWith($"{Strings.CPU} · ")), Is.EqualTo(5));
+        Assert.That(context, Does.Contain($"{Strings.CPU} · {Peak(70)}").And.Contain($"{Strings.CPU} · {Peak(62)}")
+            .And.Not.Contain($"{Strings.CPU} · {Peak(61)}").And.Not.Contain($"{Strings.CPU} · {Peak(45)}"));
+        Assert.That(context!.Split('\n').Count(line => line.StartsWith($"{Strings.CPU} · {Peak(0)[..2]}")), Is.EqualTo(5));
+    }
+
+    [Test]
+    public async Task RollingPeaksGiveOneTimeWeightedAverage()
+    {
+        // The same minute from both sources must count once.
+        var low = Sample(Target.AddMinutes(-10), 10) with { IntervalSeconds = 3 };
+        var high = Sample(Target.AddMinutes(-5), 70);
+        var trends = new ResourceTrendArchive();
+        trends.Add(low);
+        trends.Add(high);
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone, [low, high], trends, lookbackMinutes: 60);
+
+        string Percent(double value) => Strings.Format(Strings.PercentOneDecimal, value);
+        Assert.That(context, Does.Contain($"{Strings.CPU} · {Strings.Format(Strings.AiHistoryMetric, Percent(25), Percent(70))}"));
     }
 
     [Test]
@@ -260,7 +276,7 @@ public sealed class AiHistorySkillTests
             lookbackMinutes: 60, peakMetric: AiSkillMetric.SecondaryIo, addChart: plots.Add);
         Assert.That(plots.Single().Metric, Is.EqualTo(AiChartMetric.SecondaryDiskActivity));
         Assert.That(plots.Single().Points.Single().Value, Is.EqualTo(77));
-        Assert.That(context, Does.Contain($"{Strings.FlightRecorderTrendSecondaryDisk} · D: · {Strings.Format(Strings.PercentOneDecimal, 77)}")
+        Assert.That(context, Does.Contain($"{Strings.FlightRecorderTrendSecondaryDisk} · D: · {Strings.Format(Strings.GaugePeakValue, Strings.Format(Strings.PercentOneDecimal, 77))}")
             .And.Contain("IoLeader").And.Not.Contain(Strings.Format(Strings.PercentOneDecimal, 12)));
 
         using var block = JsonDocument.Parse("""

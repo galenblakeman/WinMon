@@ -10,8 +10,10 @@ internal static class AiHistorySkill
 {
     internal const string AnswerGuidance =
         "Give a short summary of the recorded readings. Copy the recorded coverage bounds and peak times exactly. " +
-        "For temperature and disk latency history, state the requested window and the recorded and missing durations. " +
-        "For temperature history, report the time-weighted average, the change across observed periods, and the listed gaps. " +
+        "State the requested window, and the recorded and missing durations when the reading lists them. " +
+        "Report an average only when the reading labels one. " +
+        "When the reading lists a change across periods or gaps, report them. " +
+        "Discuss only the metric in the reading. " +
         "For each listed peak, report its time and value, and include leading processes when the snapshot lists them. " +
         "Rolling peaks list up to five separate spikes, highest first. A spike's span is the run of recorded minutes " +
         "at or above halfway between the window's median minute peak and that spike's peak, to the minute. " +
@@ -144,7 +146,7 @@ internal static class AiHistorySkill
         var chartRequested = addChart is not null && chartMetric is not null;
         var isDiskLatency = CaptureRules.IsDiskLatency(metric.Recent);
         var deviceChart = isDiskLatency || metric.Recent is CaptureMetric.Gpu or CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk;
-        var coverage = new Dictionary<DateTimeOffset, double>();
+        var coverage = new Dictionary<DateTimeOffset, ResourceTrendValue>();
         var hasDesktopChart = false;
         var hasBackgroundChart = false;
         AddSamples(samples, background: false);
@@ -173,10 +175,14 @@ internal static class AiHistorySkill
                 $"\n\n{coverageLine}\n\n{status}");
 
         if (addChart is not null && chartMetric is { } plotted &&
-            BuildTimelineChart(plotted, start, end, zone, coverage.Values.Sum(), hasDesktopChart, hasBackgroundChart,
+            BuildTimelineChart(plotted, start, end, zone, coverage.Values.Sum(minute => minute.ObservedSeconds), hasDesktopChart, hasBackgroundChart,
                 RollingChartPoints(peaks, deviceChart)) is { } chart)
             addChart(chart);
-        return (FormatRollingPeaks(peaks, start, end, zone, metric, coverageLine, addLead), "");
+        // Readings from different devices do not share one average.
+        var seconds = coverage.Values.Sum(minute => minute.ObservedSeconds);
+        double? average = seconds > 0 && coverage.Values.Select(minute => minute.DeviceId).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
+            ? coverage.Values.Sum(minute => minute.WeightedSum) / seconds : null;
+        return (FormatRollingPeaks(peaks, start, end, zone, metric, average, coverageLine, addLead), "");
 
         void AddSamples(IReadOnlyList<MonitorSample> source, bool background)
         {
@@ -210,7 +216,7 @@ internal static class AiHistorySkill
             }
             foreach (var bucket in sampleCoverage.GetBuckets(end, end - start))
                 if (bucket.Values.TryGetValue(metric.Archived, out var reading))
-                    KeepCoverage(bucket.StartUtc, reading.ObservedSeconds);
+                    KeepCoverage(bucket.StartUtc, reading);
         }
 
         void AddTrends(ResourceTrendArchive archive, bool background)
@@ -223,19 +229,20 @@ internal static class AiHistorySkill
                 if (at is { } recordedAt ? !InRange(recordedAt) :
                     bucket.StartUtc < start || bucket.StartUtc.AddMinutes(1) > end) continue;
                 if (bucket.StartUtc >= start && bucket.StartUtc.AddMinutes(1) <= end)
-                    KeepCoverage(bucket.StartUtc, reading.ObservedSeconds);
+                    KeepCoverage(bucket.StartUtc, reading);
                 var minute = at is { } knownTime ? RollingUsageArchive.CompletedMinuteEnd(knownTime) : bucket.StartUtc;
                 Keep(minute, new(reading.Maximum, at, reading.DeviceLabel, null, background, reading.DeviceId, reading.IsBreak));
             }
         }
 
         // Minute archives report duration without its exact placement. Overlapping sources may describe the same samples.
-        void KeepCoverage(DateTimeOffset minute, double seconds)
+        void KeepCoverage(DateTimeOffset minute, ResourceTrendValue reading)
         {
-            coverage[minute] = Math.Max(seconds, coverage.GetValueOrDefault(minute));
+            if (!coverage.TryGetValue(minute, out var kept) || reading.ObservedSeconds > kept.ObservedSeconds)
+                coverage[minute] = reading;
         }
 
-        double MissingSeconds() => Math.Max(0, (end - start).TotalSeconds - coverage.Values.Sum());
+        double MissingSeconds() => Math.Max(0, (end - start).TotalSeconds - coverage.Values.Sum(minute => minute.ObservedSeconds));
 
         void Keep(DateTimeOffset minute, RollingPeak candidate)
         {
@@ -361,7 +368,7 @@ internal static class AiHistorySkill
     }
 
     private static string FormatRollingPeaks(Dictionary<DateTimeOffset, RollingPeak> peaks, DateTimeOffset start,
-        DateTimeOffset end, TimeZoneInfo zone, Metric metric, string? coverage, Action<AiLead>? addLead)
+        DateTimeOffset end, TimeZoneInfo zone, Metric metric, double? average, string? coverage, Action<AiLead>? addLead)
     {
         var first = peaks.Keys.Min();
         var last = peaks.Keys.Max().AddMinutes(1);
@@ -384,6 +391,9 @@ internal static class AiHistorySkill
         }
         if (metric.Recent is CaptureMetric.PrimaryDisk or CaptureMetric.SecondaryDisk || CaptureRules.IsDiskLatency(metric.Recent))
             lines.Add(Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations);
+        // Without a labelled average, models present one of the peaks as the average.
+        if (average is { } mean)
+            lines.Add($"{metric.Label} · {Strings.Format(Strings.AiHistoryMetric, Format(metric, mean), Format(metric, peaks.Values.Max(peak => peak.Value)))}");
         AiLead? lead = null;
         foreach (var spike in Spikes(peaks))
         {
@@ -392,7 +402,7 @@ internal static class AiHistorySkill
                 ? Stamp(timestamp, zone)
                 : $"{Stamp(minute, zone)} – {Stamp(minute.AddMinutes(1), zone)}";
             var device = string.IsNullOrWhiteSpace(peak.Device) ? "" : $" · {AiSkillData.PublicName(peak.Device)}";
-            lines.Add($"{metric.Label}{device} · {Format(metric, peak.Value)} ({at})");
+            lines.Add($"{metric.Label}{device} · {Strings.Format(Strings.GaugePeakValue, Format(metric, peak.Value))} ({at})");
             var spikeEnd = spike.Last.AddMinutes(1);
             lines.Add(Strings.Format(Strings.AiHistorySpikeSpan, Stamp(spike.First, zone), Stamp(spikeEnd, zone),
                 UsageText.Duration(spikeEnd - spike.First), Format(metric, spike.Threshold)));
@@ -588,9 +598,10 @@ internal static class AiHistorySkill
                 return $"{AiSkillData.PublicName(name)} · {reading}";
             }).ToArray();
         if (apps.Length == 0 && !showMissing) return null;
-        lines.Add(metric == CaptureMetric.Cpu ? Strings.Format(Strings.AiHistoryCpuApps, at) : $"{Strings.ProcessesTab} · {at}");
-        if (apps.Length == 0) lines.Add(Strings.Unavailable);
-        else lines.AddRange(apps);
+        var heading = metric == CaptureMetric.Cpu ? Strings.Format(Strings.AiHistoryCpuApps, at) : $"{Strings.ProcessesTab} · {at}";
+        // On its own line, models read past "Unavailable" and credit a later spike's process.
+        lines.Add(apps.Length == 0 ? $"{heading} · {Strings.Unavailable}" : heading);
+        lines.AddRange(apps);
         return leaders.Length > 0 ? leaders[0].Process.Name : null;
     }
 

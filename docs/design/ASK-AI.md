@@ -220,6 +220,14 @@ Other tweaks in the same change:
 
 What landed matches this design. The spike threshold is relative to the window, so a window that is busy throughout reports long spans; the guidance tells the model how the span is defined.
 
+### Averages and full rankings in answers
+
+Models called one of the listed CPU spikes the average. The history guidance asked for a time-weighted average for temperature, was sent for every metric, and rolling peaks carried neither an average nor a peak label.
+
+Rolling peaks now start with the metric's time-weighted average and highest peak, and each spike's value is labelled as a peak. The average uses the same minute records as the coverage line. It is left out when the window covers more than one device. When a spike has no process readings, the heading says so on the same line. The guidance allows an average only when the reading labels one. Network traffic guidance asks for every supplied row unless the question asks only for the leader, and app rankings are to keep the order given.
+
+What landed matches this design. A small model can still credit a later spike's process to the highest peak, and does not always list every network row.
+
 ### Open ports for a named app
 
 “What ports is Codex listening on?” went to the model, which had no skill that returns endpoints. Port lookup works only from a port number, and Live performance ranks processes without their sockets, so the model answered from a general snapshot.

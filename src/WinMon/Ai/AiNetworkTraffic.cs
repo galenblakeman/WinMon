@@ -10,6 +10,7 @@ internal static class AiNetworkTraffic
         $"Report the download leader and the upload leader separately. The first row under {Strings.ConnectionsReceiveRate} " +
         $"or {Strings.ConnectionsReceived} is the download leader. The first row under {Strings.ConnectionsSendRate} " +
         $"or {Strings.ConnectionsSent} is the upload leader. Copy each leader's name and value exactly. " +
+        "Then list the other supplied rows of each ranking in the order given, unless the question asks only for the leader. " +
         "Describe rates as delayed five-second averages. For byte totals, use only the stated traffic period. " +
         "Do not calculate or invent start and end times. If a ranking is unavailable, say so. " +
         "For a named lookup report only the matching rows, their upload and download values and their individual coverage. " +

@@ -83,8 +83,8 @@ public sealed class AiWeeklyResourceHistoryTests
             lookbackMinutes: 60, peakMetric: AiSkillMetric.NetworkSend);
 
         Assert.That(receive, Does.StartWith(Strings.History)
-            .And.Contain($"{Strings.FlightRecorderTrendReceive} · Ethernet · {UsageText.Bytes(2_000_000)}/s"));
-        Assert.That(send, Does.Contain($"{Strings.FlightRecorderTrendSend} · Ethernet · {UsageText.Bytes(4_000_000)}/s"));
+            .And.Contain($"{Strings.FlightRecorderTrendReceive} · Ethernet · {Strings.Format(Strings.GaugePeakValue, UsageText.Bytes(2_000_000) + "/s")}"));
+        Assert.That(send, Does.Contain($"{Strings.FlightRecorderTrendSend} · Ethernet · {Strings.Format(Strings.GaugePeakValue, UsageText.Bytes(4_000_000) + "/s")}"));
     }
 
     [Test]
@@ -102,8 +102,8 @@ public sealed class AiWeeklyResourceHistoryTests
         var (write, _) = await AiHistorySkill.CaptureAsync(null, Now, TimeZoneInfo.Utc, [], archive,
             lookbackMinutes: 60, peakMetric: AiSkillMetric.DiskWrite);
 
-        Assert.That(read, Does.Contain($"{Strings.DetailRead} · C: · {UsageText.Bytes(7_000_000)}/s"));
-        Assert.That(write, Does.Contain($"{Strings.DetailWrite} · C: · {UsageText.Bytes(9_000)}/s"));
+        Assert.That(read, Does.Contain($"{Strings.DetailRead} · C: · {Strings.Format(Strings.GaugePeakValue, UsageText.Bytes(7_000_000) + "/s")}"));
+        Assert.That(write, Does.Contain($"{Strings.DetailWrite} · C: · {Strings.Format(Strings.GaugePeakValue, UsageText.Bytes(9_000) + "/s")}"));
     }
 
     [Test]

@@ -218,14 +218,14 @@ internal sealed record ModelTrainingAnswer(string Reading, bool Missing, string 
             $"{f.Pc.Apps[4]}.exe does not appear in any of the {f[@"observed in \d+ of (\d+)"]} samples from the last 10 minutes, so I have no figures for it. That does not prove it was never running."),
 
         new("cpu_history", false, "How far up did CPU load go in the last hour?|Peak processor load during the last hour?", f =>
-            $"CPU peaked at {f[@"^CPU · (.+?) \("]} at {f[$@"^CPU · .+?\(({Time})"]}. {f[@"^(\w+\.exe) · "]} led at that moment with {f[@"^\w+\.exe · (.+)$"]}. " +
+            $"CPU peaked at {f[@"^CPU · Peak (.+?) \("]} at {f[$@"^CPU · .+?\(({Time})"]}. {f[@"^(\w+\.exe) · "]} led at that moment with {f[@"^\w+\.exe · (.+)$"]}. " +
             $"The history covers {f[@"^Coverage · (.+?) recorded"]}, with {f[@"recorded · (.+?) missing"]} missing."),
         new("cpu_history", false, "What led the CPU at its peak in the last hour?|Who was behind the top CPU spike in the last hour?", f =>
-            $"{f[@"^(\w+\.exe) · "]} was the top process, at {f[@"^\w+\.exe · (.+)$"]} when total CPU reached {f[@"^CPU · (.+?) \("]} at {f[$@"^CPU · .+?\(({Time})"]}. That shows activity, not a proven cause."),
+            $"{f[@"^(\w+\.exe) · "]} was the top process, at {f[@"^\w+\.exe · (.+)$"]} when total CPU reached {f[@"^CPU · Peak (.+?) \("]} at {f[$@"^CPU · .+?\(({Time})"]}. That shows activity, not a proven cause."),
         new("cpu_history", false, "For how long did the top CPU spike run in the last hour?|Duration of the worst CPU spike in the last hour?", f =>
-            $"The top spike ran for {f[@"^Spike span .* · (\S+) at or above"]}, starting at {f[$@"^Spike span · ({Time})"]}. It peaked at {f[@"^CPU · (.+?) \("]}."),
+            $"The top spike ran for {f[@"^Spike span .* · (\S+) at or above"]}, starting at {f[$@"^Spike span · ({Time})"]}. It peaked at {f[@"^CPU · Peak (.+?) \("]}."),
         new("cpu_history", true, "How warm did the processor get during that CPU peak in the last hour?|What did RAM use reach at the CPU peak in the last hour?", f =>
-            $"This history only has CPU load, so I can't tell you that. The CPU peak was {f[@"^CPU · (.+?) \("]} at {f[$@"^CPU · .+?\(({Time})"]}."),
+            $"This history only has CPU load, so I can't tell you that. The CPU peak was {f[@"^CPU · Peak (.+?) \("]} at {f[$@"^CPU · .+?\(({Time})"]}."),
 
         new("hardware", false, "Tell me the CPU model|Which processor is fitted?", f =>
             $"{f[@"logical processors; (.+)$"]}, with {f[@"^CPU: (\d+)"]} physical cores and {f[@"(\d+) logical"]} logical processors."),
