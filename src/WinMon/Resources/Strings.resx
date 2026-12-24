@@ -3216,4 +3216,9 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>Pictures</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>The chart shows the picture at this opacity. Gauges and lists show it fainter so their text stays readable.</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon could not open this picture. Choose another file, such as a JPEG or PNG.</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>GPU mem</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>GPU memory</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>Latest memory in use on the GPU shown in the GPU gauge; grouped rows sum current members. On integrated graphics this is system memory. Can differ from Task Manager.</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>No GPU memory readings available.</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>Most GPU memory (live)</value></data>
 </root>

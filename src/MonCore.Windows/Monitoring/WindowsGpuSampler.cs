@@ -84,6 +84,7 @@ internal sealed class WindowsGpuSampler : IDisposable
         }
 
         sample = sample with { Resources = sample.Resources with { GpuThermals = _thermals.Read() } };
+        _memory.ProcessBytes.Clear();
         try
         {
             Check(_collectEngineData());
@@ -95,7 +96,7 @@ internal sealed class WindowsGpuSampler : IDisposable
             _timestamp = now;
             // Formatting a rate before its second collection can fail. Keep the query
             // alive so that failure cannot turn every pass into another first sample.
-            if (!validInterval) return KeepSelection(sample, trendsOnly);
+            if (!validInterval) return WithoutEngines(sample, trendsOnly);
             var counters = _readStressCounters is null
                 ? ReadCounters(_counter, _instances, _engineBuffer ??= new())
                 : new ArraySegment<EngineCounter>(_readStressCounters());
@@ -135,16 +136,32 @@ internal sealed class WindowsGpuSampler : IDisposable
             var perProcess = _aggregation.ByProcess(readings);
             return attached with
             {
-                Processes = AttachProcesses(sample.Processes, perProcess, intervalStart, ReadCreationTime)
+                Processes = AttachProcesses(sample.Processes, perProcess, intervalStart, ReadCreationTime,
+                    _memory.ProcessBytes)
             };
         }
         catch (Win32Exception ex)
         {
             Trace.TraceWarning("GPU counters unavailable: {0}", ex.Message);
             ResetEngineQuery();
-            return KeepSelection(sample, trendsOnly);
+            return WithoutEngines(sample, trendsOnly);
         }
     }
+
+    /// <summary>Keep the selection and its memory readings when this pass has no engine loads.</summary>
+    private MonitorSample WithoutEngines(MonitorSample sample, bool trendsOnly)
+    {
+        _memory.ProcessBytes.Clear();
+        var kept = KeepSelection(sample, trendsOnly);
+        return _memory.ProcessBytes.Count == 0
+            ? kept
+            : kept with
+            {
+                Processes = AttachProcesses(kept.Processes, NoLoads, 0, ReadCreationTime, _memory.ProcessBytes)
+            };
+    }
+
+    private static readonly Dictionary<int, GpuUsage?> NoLoads = [];
 
     private GpuUsage? SelectAutomatically(List<EngineReading> readings)
     {
@@ -443,7 +460,8 @@ internal sealed class WindowsGpuSampler : IDisposable
     }
 
     public static IReadOnlyList<ProcessUsage> AttachProcesses(IReadOnlyList<ProcessUsage> processes,
-        IReadOnlyDictionary<int, GpuUsage?> readings, long intervalStart, Func<int, long?> creationTime)
+        IReadOnlyDictionary<int, GpuUsage?> readings, long intervalStart, Func<int, long?> creationTime,
+        Dictionary<int, ulong>? memory = null)
     {
         return
         [
@@ -452,9 +470,19 @@ internal sealed class WindowsGpuSampler : IDisposable
                 // No engine instance is not proof of idle. Only attribute counters when this
                 // process lifetime spans the baseline and still owns the PID after collection.
                 var gpu = readings.GetValueOrDefault(process.ProcessId);
-                if (gpu is null || process.CreationTicks > intervalStart ||
-                    creationTime(process.ProcessId) != process.CreationTicks) return process;
-                return process with { GpuPercent = gpu.Percent, GpuEngine = gpu.Engine, GpuId = gpu.Adapter };
+                if (process.CreationTicks > intervalStart) gpu = null;
+                ulong? bytes = memory?.TryGetValue(process.ProcessId, out var used) == true ? used : null;
+                if (gpu is null && bytes is null) return process;
+                var created = creationTime(process.ProcessId);
+                if (created != process.CreationTicks) gpu = null;
+                // Memory is a current level, so it needs no baseline. An unreadable creation time still counts:
+                // dwm and csrss cannot be opened without elevation, and dwm is often among the largest users.
+                if (created is not null && created != process.CreationTicks) bytes = null;
+                if (gpu is null) return bytes is null ? process : process with { GpuMemoryBytes = bytes };
+                return process with
+                {
+                    GpuPercent = gpu.Percent, GpuEngine = gpu.Engine, GpuId = gpu.Adapter, GpuMemoryBytes = bytes
+                };
             })
         ];
     }

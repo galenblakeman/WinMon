@@ -155,7 +155,9 @@ public sealed class RestartHistoryTests
             foreach (var property in SettablePersistedResources())
                 Assert.That(property.GetValue(sample.Resources), Is.Not.EqualTo(Default(property.PropertyType)),
                     property.Name);
-            foreach (var property in Settable(typeof(ProcessUsage)))
+            // Numbered last so fixtures written before format 9 keep their values.
+            foreach (var property in Settable(typeof(ProcessUsage))
+                         .OrderBy(property => property.Name == nameof(ProcessUsage.GpuMemoryBytes)))
                 Assert.That(property.GetValue(sample.Processes[0]), Is.Not.EqualTo(Default(property.PropertyType)),
                     property.Name);
         });
@@ -558,8 +560,23 @@ public sealed class RestartHistoryTests
         var path = Path.Combine(_directory, RestartHistory.FileName);
         File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "restart-history-v8.bin"), path);
         var restored = RestartHistory.Read(path, Token, Later(10));
-        Assert.That(Json(restored!.Samples.Skip(1)), Is.EqualTo(Json(Samples(75).Skip(1))));
+        Assert.That(Json(restored!.Samples.Skip(1)), Is.EqualTo(Json(Samples(75).Skip(1).Select(sample => sample with
+        {
+            Processes = [.. sample.Processes.Select(process => process with { GpuMemoryBytes = null })]
+        }))));
         Assert.That(restored.Samples[1].Processes.Select(process => process.NotResponding), Is.All.True);
+        Assert.That(restored.Samples[1].Processes.Select(process => process.GpuMemoryBytes), Is.All.Null);
+    }
+
+    [Test]
+    public void Fixture_FormatVersion9RetainsProcessGpuMemory()
+    {
+        var path = Path.Combine(_directory, RestartHistory.FileName);
+        File.Copy(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "restart-history-v9.bin"), path);
+        var restored = RestartHistory.Read(path, Token, Later(10));
+        Assert.That(restored!.Samples[1].Processes.Select(process => process.GpuMemoryBytes),
+            Is.All.EqualTo(3UL << 30));
+        Assert.That(Json(restored.Samples.Skip(2)), Is.EqualTo(Json(Samples(75).Skip(2))));
     }
 
     // Regenerates the checked-in fixture. Run it only when deliberately introducing a new format version.
@@ -580,6 +597,10 @@ public sealed class RestartHistoryTests
             {
                 NetworkProbe = new("router.example", NetworkProbeOutcome.Reply, 23)
             }
+        };
+        samples[1] = samples[1] with
+        {
+            Processes = [.. samples[1].Processes.Select(process => process with { GpuMemoryBytes = 3UL << 30 })]
         };
         Assert.That(RestartHistory.Save(path, Token, "fixture", samples, ledger.Export(), Fixed()), Is.True);
     }
@@ -667,7 +688,8 @@ public sealed class RestartHistoryTests
                 var process = new ProcessUsage(p + 1, p + 10, "", 0);
                 var m = 0;
                 foreach (var property in Settable(typeof(ProcessUsage))
-                             .Where(property => property.Name != nameof(ProcessUsage.NotResponding)))
+                             .Where(property => property.Name is not
+                                 (nameof(ProcessUsage.NotResponding) or nameof(ProcessUsage.GpuMemoryBytes))))
                     property.SetValue(process, Value(property, i * 10 + p, ++m));
                 return process;
             })
@@ -698,7 +720,9 @@ public sealed class RestartHistoryTests
             {
                 var process = new ProcessUsage(p + 1, p + 10, "", 0);
                 var m = 0;
-                foreach (var property in Settable(typeof(ProcessUsage)))
+                // Numbered last so fixtures written before format 9 keep their values.
+                foreach (var property in Settable(typeof(ProcessUsage))
+                             .OrderBy(property => property.Name == nameof(ProcessUsage.GpuMemoryBytes)))
                     property.SetValue(process, Value(property, i * 10 + p, ++m));
                 return process;
             })

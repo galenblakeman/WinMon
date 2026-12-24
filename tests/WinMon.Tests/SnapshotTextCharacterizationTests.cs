@@ -13,6 +13,7 @@ public sealed class SnapshotTextCharacterizationTests
 {
     private static readonly ProcessUsage Process = new(42, 1, "executable", 12.5, 1UL << 20, 1_234_567)
     {
+        GpuMemoryBytes = 4UL << 20,
         GpuPercent = 7.5, PrivateBytes = 2UL << 20, ThreadCount = 12, HandleCount = 34, ImagePath = "C:\\synthetic.exe"
     };
 
@@ -33,7 +34,7 @@ public sealed class SnapshotTextCharacterizationTests
     {
         var row = Rows(Report(Process with { AppName = app!, ProductName = product! })).Single();
         Assert.That(row,
-            Is.EqualTo(new[] { expected, "42", "12.5", "7.5", "1.0", "1.23", "12", "34", "C:\\synthetic.exe" }));
+            Is.EqualTo(new[] { expected, "42", "12.5", "7.5", "1.0", "4.0", "1.23", "12", "34", "C:\\synthetic.exe" }));
     }
 
     [TestCase(false, 0, false, "1.0", "42")]
@@ -81,14 +82,14 @@ public sealed class SnapshotTextCharacterizationTests
             {
                 "executable ×3 · gone", "42", Strings.MissingReading, Strings.MissingReading,
                 Strings.MissingReading, Strings.MissingReading, Strings.MissingReading, Strings.MissingReading,
-                "C:\\synthetic.exe"
+                Strings.MissingReading, "C:\\synthetic.exe"
             }));
         else
             Assert.That(rows[0],
                 Is.EqualTo(new[]
-                    { "executable ×3", "42, 7", "12.5", "7.5", "2.0", "1.23", "12", "34", "C:\\synthetic.exe" }));
+                    { "executable ×3", "42, 7", "12.5", "7.5", "2.0", "4.0", "1.23", "12", "34", "C:\\synthetic.exe" }));
         Assert.That(rows[1],
-            Is.EqualTo(new[] { "second", "99", "12.5", "7.5", "2.0", "1.23", "12", "34", "C:\\synthetic.exe" }));
+            Is.EqualTo(new[] { "second", "99", "12.5", "7.5", "2.0", "4.0", "1.23", "12", "34", "C:\\synthetic.exe" }));
     }
 
     [TestCase(false)]
@@ -98,24 +99,25 @@ public sealed class SnapshotTextCharacterizationTests
         var missing = Process with
         {
             WorkingSetBytes = null, PrivateBytes = null, IoBytesPerSecond = null,
-            GpuPercent = null, ThreadCount = null, HandleCount = null, ImagePath = ""
+            GpuPercent = null, GpuMemoryBytes = null, ThreadCount = null, HandleCount = null, ImagePath = ""
         };
         var zero = Process with
         {
             CpuPercent = 0, GpuPercent = 0, WorkingSetBytes = 0, PrivateBytes = 0,
-            IoBytesPerSecond = 0, ThreadCount = 0, HandleCount = 0
+            GpuMemoryBytes = 0, IoBytesPerSecond = 0, ThreadCount = 0, HandleCount = 0
         };
         var rows = Rows(Report(missing, zero) with { Grouped = grouped });
         Assert.That(rows[0], Is.EqualTo(new[]
         {
             "executable", "42", "12.5", Strings.MissingReading, Strings.MissingReading,
-            Strings.MissingReading, Strings.MissingReading, Strings.MissingReading, Strings.ExecutablePathUnavailable
+            Strings.MissingReading, Strings.MissingReading, Strings.MissingReading, Strings.MissingReading,
+            Strings.ExecutablePathUnavailable
         }));
         Assert.That(rows[1],
-            Is.EqualTo(new[] { "executable", "42", "0.0", "0.0", "0.0", "0.00", "0", "0", "C:\\synthetic.exe" }));
+            Is.EqualTo(new[] { "executable", "42", "0.0", "0.0", "0.0", "0.0", "0.00", "0", "0", "C:\\synthetic.exe" }));
         var state = Rows(Report(missing) with { ProcessStates = ["not recorded"] }).Single();
         Assert.That(state[0], Is.EqualTo("executable · not recorded"));
-        Assert.That(state[8], Is.EqualTo(Strings.ExecutablePathUnavailable));
+        Assert.That(state[9], Is.EqualTo(Strings.ExecutablePathUnavailable));
     }
 
     [TestCase(false)]
@@ -173,7 +175,7 @@ public sealed class SnapshotTextCharacterizationTests
         Assert.That(row, Is.EqualTo(new[]
         {
             Strings.Format(grouped ? Strings.OtherExecutables : Strings.OtherProcesses, 4), "", "3.3",
-            Strings.MissingReading, Strings.MissingReading, io ? "1.50" : Strings.MissingReading,
+            Strings.MissingReading, Strings.MissingReading, Strings.MissingReading, io ? "1.50" : Strings.MissingReading,
             Strings.MissingReading, Strings.MissingReading, Strings.MissingReading
         }));
     }
@@ -183,7 +185,7 @@ public sealed class SnapshotTextCharacterizationTests
     {
         var report = Report();
         var text = SnapshotText.Format(report);
-        Assert.That(Header(text), Has.Length.EqualTo(9));
+        Assert.That(Header(text), Has.Length.EqualTo(10));
         Assert.That(Rows(text), Is.Empty);
         Assert.That(text.EndsWith(Environment.NewLine, StringComparison.Ordinal), Is.False);
     }
@@ -244,9 +246,9 @@ public sealed class SnapshotTextCharacterizationTests
         var text = SnapshotText.Format(report);
         var rows = Rows(text);
         Assert.That(rows[0][0], Is.EqualTo("=name line  next"));
-        Assert.That(rows[0][8], Is.EqualTo("C:\\path line  "));
-        Assert.That(rows[1][8], Is.EqualTo(remainder ? "C:\\path line  " : "C:\\path line"));
-        Assert.That(rows.All(row => row.Length == 9), Is.True);
+        Assert.That(rows[0][9], Is.EqualTo("C:\\path line  "));
+        Assert.That(rows[1][9], Is.EqualTo(remainder ? "C:\\path line  " : "C:\\path line"));
+        Assert.That(rows.All(row => row.Length == 10), Is.True);
         Assert.That(text.EndsWith(Environment.NewLine, StringComparison.Ordinal), Is.False);
     }
 
@@ -255,7 +257,7 @@ public sealed class SnapshotTextCharacterizationTests
     public void ProcessNumbersFollowTheCurrentCultureWithUnchangedColumnOrder()
     {
         Assert.That(Rows(Report(Process)).Single(),
-            Is.EqualTo(new[] { "executable", "42", "12,5", "7,5", "1,0", "1,23", "12", "34", "C:\\synthetic.exe" }));
+            Is.EqualTo(new[] { "executable", "42", "12,5", "7,5", "1,0", "4,0", "1,23", "12", "34", "C:\\synthetic.exe" }));
     }
 
     [Test]

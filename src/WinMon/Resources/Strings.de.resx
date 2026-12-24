@@ -3192,4 +3192,9 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>Bilder</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>Das Diagramm zeigt das Bild mit dieser Deckkraft. Anzeigen und Listen zeigen es schwächer, damit ihr Text lesbar bleibt.</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon konnte dieses Bild nicht öffnen. Wählen Sie eine andere Datei, zum Beispiel JPEG oder PNG.</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>GPU-Sp.</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>GPU-Speicher</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>Zuletzt belegter Speicher auf der in der GPU-Anzeige gezeigten GPU; Gruppen summieren aktuelle Prozesse. Bei integrierter Grafik ist dies Systemspeicher. Kann vom Task-Manager abweichen.</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>Keine Messwerte zum GPU-Speicher verfügbar.</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>Meister GPU-Speicher (live)</value></data>
 </root>

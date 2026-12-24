@@ -98,25 +98,36 @@ public partial class ProcessesView
     private bool _loadingSettings;
     private bool _narrowColumns;
     private bool _treeColumns;
+    private bool _crowdedColumns;
+    private bool _gpuMemorySorted;
     private ProcessSelection? _liveSelection;
     private readonly SuspendedProcessTracker _suspended = new();
     private readonly Dictionary<(int ProcessId, long CreationTicks), bool?> _observedSuspensions = [];
     private readonly ProcessActionDependencies? _actionDependencies;
     internal bool IsHistorical => _frame?.Selected is not null;
 
-    internal void UseNarrowColumns(bool narrow)
+    /// <param name="narrow">Use the smaller column widths.</param>
+    /// <param name="crowded">GPU memory does not fit beside every other column.</param>
+    internal void UseNarrowColumns(bool narrow, bool crowded)
     {
-        if (_narrowColumns != narrow) ArrangeColumns(narrow, _treeColumns);
+        if (_narrowColumns == narrow && _crowdedColumns == crowded) return;
+        _narrowColumns = narrow;
+        _crowdedColumns = crowded;
+        ArrangeColumns();
     }
 
-    private void ArrangeColumns(bool narrow, bool tree)
+    private void ArrangeColumns()
     {
-        _narrowColumns = narrow;
-        _treeColumns = tree;
-        ProcessRow.SetColumnWidths(ProcessColumns, narrow, tree);
-        foreach (var row in _rows) ProcessRow.SetColumnWidths(row, narrow, tree);
-        foreach (var row in _pinnedRows) ProcessRow.SetColumnWidths(row, narrow, tree);
-        ProcessRow.SetColumnWidths(OtherRow, narrow, tree);
+        SetColumnWidths(ProcessColumns);
+        foreach (var row in _rows) SetColumnWidths(row);
+        foreach (var row in _pinnedRows) SetColumnWidths(row);
+        SetColumnWidths(OtherRow);
+    }
+
+    private void SetColumnWidths(Grid grid)
+    {
+        ProcessRow.SetColumnWidths(grid, _narrowColumns, _treeColumns, !_crowdedColumns || _gpuMemorySorted,
+            !_crowdedColumns || !_gpuMemorySorted);
     }
 
     public ProcessesView() : this(null)
@@ -309,7 +320,10 @@ public partial class ProcessesView
                     ? visible?.CompactedProcesses ?? 0
                     : 0),
                 rest.Sum(p => p.CpuPercent),
-                rest.Any(p => p.IoBytesPerSecond is not null) ? rest.Sum(p => p.IoBytesPerSecond ?? 0) : null);
+                rest.Any(p => p.IoBytesPerSecond is not null) ? rest.Sum(p => p.IoBytesPerSecond ?? 0) : null,
+                rest.Any(p => p.GpuMemoryBytes is not null)
+                    ? rest.Aggregate(0UL, (sum, p) => sum + (p.GpuMemoryBytes ?? 0))
+                    : null);
         UpdateRemainderRow(remainder, grouped);
         UpdateViewStatus(displayed, visible, selected, latest, appsOnly, query, processSort, pinnedOnly, frame,
             ranking);
@@ -392,7 +406,14 @@ public partial class ProcessesView
                 }
             };
         if (_settings != frame.Settings) Load(frame.Settings, Pins.Snapshot());
-        if (_treeColumns != frame.Settings.Tree) ArrangeColumns(_narrowColumns, frame.Settings.Tree);
+        var gpuMemorySorted = frame.Settings.Sort == ProcessSort.GpuMemory;
+        if (_treeColumns != frame.Settings.Tree || _gpuMemorySorted != gpuMemorySorted)
+        {
+            _treeColumns = frame.Settings.Tree;
+            _gpuMemorySorted = gpuMemorySorted;
+            ArrangeColumns();
+        }
+
         GroupedChip.IsEnabled = IndividualChip.IsEnabled = TreeChip.IsEnabled = PinnedOnlyCheckBox.IsEnabled =
             frame.Selected is null;
         _frame = frame;
@@ -430,6 +451,7 @@ public partial class ProcessesView
             ProcessSort.Io => grouped ? Strings.SummedIO : Strings.IO,
             ProcessSort.Threads => Strings.Threads,
             ProcessSort.Handles => Strings.Handles,
+            ProcessSort.GpuMemory => Strings.GpuMemory,
             _ => grouped ? Strings.SummedCPU : Strings.CPU
         };
         ProcessHistoryHeader.ToolTip = Strings.Format(Strings.HistoryOnOneScaleSharedByEveryRowHoverA, historyMetric);
@@ -446,7 +468,8 @@ public partial class ProcessesView
     {
         OtherRow.Visibility = remainder is null ? Visibility.Collapsed : Visibility.Visible;
         if (remainder is not null)
-            OtherRow.ShowRemainder(remainder.Count, remainder.CpuPercent, remainder.IoBytesPerSecond, grouped);
+            OtherRow.ShowRemainder(remainder.Count, remainder.CpuPercent, remainder.IoBytesPerSecond, grouped,
+                remainder.GpuMemoryBytes);
     }
 
     private void UpdateViewStatus(ProcessUsage[] displayed, MonitorSample? visible, MonitorSample? selected,
@@ -480,6 +503,7 @@ public partial class ProcessesView
             ProcessSort.Memory => Strings.NoMemoryReadingsAmongAccessibleProcesses,
             ProcessSort.Io => Strings.NoMeasurableIOAmongAccessibleProcessesInThisWindow,
             ProcessSort.Threads or ProcessSort.Handles => Strings.NoProcessCountReadings,
+            ProcessSort.GpuMemory => Strings.NoProcessGpuMemoryReadings,
             _ => Strings.NoMeasurableActiveProcessesInThisWindow
         };
     }
@@ -580,7 +604,8 @@ public partial class ProcessesView
 
     private static string[] SortNames()
     {
-        return [Strings.CPU, Strings.GPU, Strings.Memory, Strings.IO, Strings.Threads, Strings.Handles];
+        return [Strings.CPU, Strings.GPU, Strings.Memory, Strings.IO, Strings.Threads, Strings.Handles,
+            Strings.GpuMemory];
     }
 
     /// <summary>Summarize CPU that the measured processes do not cover, without inventing a process for it.</summary>
@@ -635,7 +660,8 @@ public partial class ProcessesView
     [
         (CpuHeader, ProcessSort.Cpu, Strings.CPU), (GpuHeader, ProcessSort.Gpu, Strings.GPU),
         (MemoryHeader, ProcessSort.Memory, Strings.Memory), (IoHeader, ProcessSort.Io, Strings.IO),
-        (ThreadsHeader, ProcessSort.Threads, Strings.Threads), (HandlesHeader, ProcessSort.Handles, Strings.Handles)
+        (ThreadsHeader, ProcessSort.Threads, Strings.Threads), (HandlesHeader, ProcessSort.Handles, Strings.Handles),
+        (GpuMemoryHeader, ProcessSort.GpuMemory, Strings.GpuMemoryColumn)
     ];
 
     private void UpdateSortHeaders()
@@ -656,6 +682,7 @@ public partial class ProcessesView
                 ProcessSort.Io => Strings.ProcessReadWriteIOIncludesFileNetworkAndDevice,
                 ProcessSort.Threads => Strings.ProcessThreadsExplanation,
                 ProcessSort.Handles => Strings.ProcessHandlesExplanation,
+                ProcessSort.GpuMemory => Strings.ProcessGpuMemoryExplanation,
                 _ => Strings.AverageOverTheLast5SecondsWindowsCountsProcessCPU
             };
             header.ToolTip = Strings.Format(Strings.ClickToRankProcessesBy, description, text);
@@ -707,7 +734,7 @@ public partial class ProcessesView
 
     private void EnableRowActions(ProcessRow row)
     {
-        if (_narrowColumns) ProcessRow.SetColumnWidths(row, true, _treeColumns);
+        SetColumnWidths(row);
         row.AddAskAiMenuItems = AddAskAiMenuItems;
         row.PopOutRequested = PopOutRequested;
         row.EnableProcessActions(CanEndProcess, EndProcess);

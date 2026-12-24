@@ -856,6 +856,7 @@ public static partial class Strings
     public static string DetailLive => Get(nameof(DetailLive));
     public static string DetailMemoryDefinition => Get(nameof(DetailMemoryDefinition));
     public static string DetailModified => Get(nameof(DetailModified));
+    public static string DetailMostGpuMemory => Get(nameof(DetailMostGpuMemory));
     public static string DetailMotherboardSensors => Get(nameof(DetailMotherboardSensors));
     public static string DetailNetworkDefinition => Get(nameof(DetailNetworkDefinition));
     public static string DetailNoPerformanceLimit => Get(nameof(DetailNoPerformanceLimit));
@@ -1154,6 +1155,8 @@ public static partial class Strings
     public static string GpuDeviceUnavailable => Get(nameof(GpuDeviceUnavailable));
     public static string GpuDeviceUnavailableNote => Get(nameof(GpuDeviceUnavailableNote));
     public static string GpuDiscoveryFailed => Get(nameof(GpuDiscoveryFailed));
+    public static string GpuMemory => Get(nameof(GpuMemory));
+    public static string GpuMemoryColumn => Get(nameof(GpuMemoryColumn));
     public static string GPUPercentagesRepresentDifferentEnginesAndCannotBeSummed => Get(nameof(GPUPercentagesRepresentDifferentEnginesAndCannotBeSummed));
     public static string GpuSelectionNote => Get(nameof(GpuSelectionNote));
     public static string GPUUtilizationUnavailableForThisProcessNoValidCounterOr => Get(nameof(GPUUtilizationUnavailableForThisProcessNoValidCounterOr));
@@ -1451,6 +1454,7 @@ public static partial class Strings
     public static string NoPinnedServicesMatch => Get(nameof(NoPinnedServicesMatch));
     public static string NoPresentNetworkAdaptersReported => Get(nameof(NoPresentNetworkAdaptersReported));
     public static string NoProcessCountReadings => Get(nameof(NoProcessCountReadings));
+    public static string NoProcessGpuMemoryReadings => Get(nameof(NoProcessGpuMemoryReadings));
     public static string NoProcessors => Get(nameof(NoProcessors));
     public static string NoRankedProcessesMatchYourSearch => Get(nameof(NoRankedProcessesMatchYourSearch));
     public static string NoSampleInThisInterval => Get(nameof(NoSampleInThisInterval));
@@ -1636,6 +1640,7 @@ public static partial class Strings
     public static string ProcessFileSignedByLabel => Get(nameof(ProcessFileSignedByLabel));
     public static string ProcessFileVersionLabel => Get(nameof(ProcessFileVersionLabel));
     public static string ProcessFullDump => Get(nameof(ProcessFullDump));
+    public static string ProcessGpuMemoryExplanation => Get(nameof(ProcessGpuMemoryExplanation));
     public static string ProcessGrouping => Get(nameof(ProcessGrouping));
     public static string ProcessHandlesExplanation => Get(nameof(ProcessHandlesExplanation));
     public static string ProcessHistoricalView => Get(nameof(ProcessHistoricalView));

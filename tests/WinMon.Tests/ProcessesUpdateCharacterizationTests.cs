@@ -63,7 +63,7 @@ public sealed class ProcessesUpdateCharacterizationTests
             1_000_000)
         {
             PrivateBytes = (ulong)(2_000_000 - index * 1000), ThreadCount = 20 + index,
-            HandleCount = 100 + index, GpuPercent = 5 + index, HasAppWindow = true,
+            HandleCount = 100 + index, GpuMemoryBytes = (ulong)(500_000 - index * 1000), GpuPercent = 5 + index, HasAppWindow = true,
             ImagePath = $@"C:\Fixtures\fixture-{index}.exe"
         };
     }
@@ -105,6 +105,26 @@ public sealed class ProcessesUpdateCharacterizationTests
             .Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().First().Text;
     }
 
+    [TestCase(false, false, false, 84, 66)]
+    [TestCase(false, false, true, 84, 66)]
+    [TestCase(false, true, false, 0, 66)]
+    [TestCase(false, true, true, 84, 0)]
+    [TestCase(true, true, false, 0, 66)]
+    [TestCase(true, true, true, 76, 0)]
+    public void CrowdedColumnsShowGpuMemoryInPlaceOfHandlesOnlyWhileSortingByIt(bool narrow, bool crowded,
+        bool sorted, double gpuMemory, double handles)
+    {
+        _view.UseNarrowColumns(narrow, crowded);
+        var sort = sorted ? ProcessSort.GpuMemory : ProcessSort.Cpu;
+        var sample = Sample(1, Process(0, 50) with { GpuMemoryBytes = 600 });
+        _view.Update(Frame(sample, new(5, sort, false, false, false)));
+        foreach (var grid in new Grid[] { _view.ProcessColumns, VisibleRows[0] })
+        {
+            Assert.That(grid.ColumnDefinitions[5].Width.Value, Is.EqualTo(gpuMemory));
+            Assert.That(grid.ColumnDefinitions[8].Width.Value, Is.EqualTo(handles));
+        }
+    }
+
     private static IEnumerable<TestCaseData> Headers()
     {
         foreach (var grouped in new[] { false, true })
@@ -120,7 +140,9 @@ public sealed class ProcessesUpdateCharacterizationTests
                      (ProcessSort.Io, grouped ? nameof(Strings.SummedIO) : nameof(Strings.IO), "IoHeader",
                          nameof(Strings.IO)),
                      (ProcessSort.Threads, nameof(Strings.Threads), "ThreadsHeader", nameof(Strings.Threads)),
-                     (ProcessSort.Handles, nameof(Strings.Handles), "HandlesHeader", nameof(Strings.Handles))
+                     (ProcessSort.Handles, nameof(Strings.Handles), "HandlesHeader", nameof(Strings.Handles)),
+                     (ProcessSort.GpuMemory, nameof(Strings.GpuMemory), "GpuMemoryHeader",
+                         nameof(Strings.GpuMemoryColumn))
                  })
             yield return new TestCaseData(sort, grouped, history, header, label)
                 .SetName($"HistoryHeaderKeepsSortAndGroupingMeaning_{sort}_{grouped}");
@@ -510,7 +532,7 @@ public sealed class ProcessesUpdateCharacterizationTests
             Assert.That(RowName(_view.OtherRow),
                 Is.EqualTo(Strings.Format(grouped ? Strings.OtherExecutables : Strings.OtherProcesses, expectedCount)));
             Assert.That(Cell(_view.OtherRow, 2).Text, Is.EqualTo("78.0%"));
-            Assert.That(Cell(_view.OtherRow, 5).Text, Is.EqualTo("12.0 MB/s"));
+            Assert.That(Cell(_view.OtherRow, 6).Text, Is.EqualTo("12.0 MB/s"));
         });
     }
 
@@ -533,7 +555,7 @@ public sealed class ProcessesUpdateCharacterizationTests
             Assert.That(report.Remainder.CpuPercent, Is.EqualTo(28));
             Assert.That(report.Remainder.IoBytesPerSecond,
                 Is.EqualTo(reading < 0 ? (double?)null : reading * 7_000_000));
-            Assert.That(Cell(_view.OtherRow, 5).Text,
+            Assert.That(Cell(_view.OtherRow, 6).Text,
                 Is.EqualTo(reading < 0 ? Strings.MissingReading : reading == 0 ? "0 B/s" : "7.0 MB/s"));
         });
     }
@@ -562,7 +584,8 @@ public sealed class ProcessesUpdateCharacterizationTests
                      (ProcessSort.Memory, nameof(Strings.NoMemoryReadingsAmongAccessibleProcesses)),
                      (ProcessSort.Io, nameof(Strings.NoMeasurableIOAmongAccessibleProcessesInThisWindow)),
                      (ProcessSort.Threads, nameof(Strings.NoProcessCountReadings)),
-                     (ProcessSort.Handles, nameof(Strings.NoProcessCountReadings))
+                     (ProcessSort.Handles, nameof(Strings.NoProcessCountReadings)),
+                     (ProcessSort.GpuMemory, nameof(Strings.NoProcessGpuMemoryReadings))
                  })
             yield return new TestCaseData("sort", sort, expected).SetName(
                 $"EmptyFrameKeepsTheOriginalReasonPrecedence_{sort}");

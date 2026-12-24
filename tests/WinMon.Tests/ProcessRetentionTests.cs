@@ -53,6 +53,17 @@ public sealed class ProcessRetentionTests
     }
 
     [Test]
+    public void Compact_KeepsIdleProcessesHoldingGpuMemory()
+    {
+        var sample = new MonitorSample(DateTimeOffset.UtcNow, 10,
+        [
+            Usage(1, memory: 900), Usage(2, memory: 800), Usage(3, memory: 10) with { GpuMemoryBytes = 500 },
+            Usage(4, memory: 10) with { GpuMemoryBytes = 0 }
+        ], 0);
+        Assert.That(ProcessRetention.Compact(sample, 2).Processes.Select(p => p.ProcessId), Is.EqualTo([1, 2, 3]));
+    }
+
+    [Test]
     public void Compact_KeepsEveryProcessTiedAtTheMemoryCutOff()
     {
         var sample = new MonitorSample(DateTimeOffset.UtcNow, 10,

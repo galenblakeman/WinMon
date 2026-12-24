@@ -44,6 +44,25 @@ public sealed class ProcessCountTests
         });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GpuMemorySort_UsesTheLatestReadingAndSumsCurrentMembers(bool grouped)
+    {
+        var a = new ProcessUsage(1, 10, "a", 50) { GpuMemoryBytes = 600 };
+        var b = new ProcessUsage(2, 20, "group", 0) { GpuMemoryBytes = 500 };
+        var c = b with { ProcessId = 3, CreationTicks = 30, GpuMemoryBytes = 400 };
+        var unread = b with { ProcessId = 4, CreationTicks = 40, GpuMemoryBytes = null };
+        var exited = a with { ProcessId = 5, CreationTicks = 50, Name = "exited", GpuMemoryBytes = 9000 };
+        var zero = a with { ProcessId = 6, CreationTicks = 60, Name = "zero", GpuMemoryBytes = 0 };
+        MonitorSample[] history =
+            [Sample(1, a with { GpuMemoryBytes = 8000 }, b, c, exited), Sample(2, a, b, c, unread, zero)];
+        var ranked = ProcessRanking.Rank(history, sort: ProcessSort.GpuMemory, grouped: grouped).Processes;
+        Assert.That(ranked.Select(p => p.GpuMemoryBytes),
+            Is.EqualTo(grouped ? new ulong?[] { 900, 600 } : [600, 500, 400]));
+        var graph = ProcessGraphData.Build([history[1]], 120, [b], true, ProcessSort.GpuMemory);
+        Assert.That(graph[0].Values, Is.EqualTo(new double?[] { 900 }));
+    }
+
     [TestCase(ProcessSort.Threads)]
     [TestCase(ProcessSort.Handles)]
     public void GroupGraph_MissingCountDoesNotBecomePartialTotal(ProcessSort sort)
@@ -158,23 +177,28 @@ public sealed class ProcessCountTests
     {
         var row = new ProcessRow();
         row.Update(new ProcessUsage(1, 10, "example", 2, 16UL * 1_048_576, 4_000_000)
-            { ThreadCount = 47, HandleCount = 1234 }, [], 120, true, null);
-        row.Measure(new Size(788, 36));
-        row.Arrange(new Rect(0, 0, 788, 36));
-        var threads = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 6);
-        var handles = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 7);
+            { ThreadCount = 47, HandleCount = 1234, GpuMemoryBytes = 3UL << 30 }, [], 120, true, null);
+        row.Measure(new Size(872, 36));
+        row.Arrange(new Rect(0, 0, 872, 36));
+        var threads = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 7);
+        var handles = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 8);
         var memory = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 4);
-        var io = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 5);
+        var io = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 6);
+        var gpuMemory = row.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 5);
         Assert.Multiple(() =>
         {
             Assert.That(memory.Text, Is.EqualTo("16.0 MiB"));
+            Assert.That(gpuMemory.Text, Is.EqualTo("3.0 GiB"));
             Assert.That(io.Text, Is.EqualTo("4.0 MB/s"));
             Assert.That(threads.Text, Is.EqualTo("47"));
             Assert.That(handles.Text, Is.EqualTo(1234.ToString("N0")));
             Assert.That(row.ColumnDefinitions[0].ActualWidth, Is.GreaterThanOrEqualTo(200));
             Assert.That(row.ColumnDefinitions[1].ActualWidth, Is.EqualTo(160));
         });
+        row.ShowRemainder(3, 1, 0, gpuMemoryBytes: 2UL << 30);
+        Assert.That(gpuMemory.Text, Is.EqualTo("2.0 GiB"));
         row.ShowRemainder(3, 1, 0);
+        Assert.That(gpuMemory.Text, Is.EqualTo(Strings.MissingReading));
         Assert.That(new[] { threads.Text, handles.Text }, Is.All.Empty);
         Assert.That(io.Text, Is.EqualTo("0 B/s"));
         row.Update(new ProcessUsage(1, 10, "example", 2), [], 120, true, null);

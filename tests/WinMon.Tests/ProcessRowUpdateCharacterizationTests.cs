@@ -24,6 +24,7 @@ public sealed class ProcessRowUpdateCharacterizationTests
         {
             AppName = "Friendly", ProductName = "Product", Publisher = "Publisher", PrivateBytes = 8UL * 1_048_576,
             GpuPercent = 25, GpuEngine = "3D", GpuId = "gpu0", ThreadCount = 47, HandleCount = 1234,
+            GpuMemoryBytes = 32UL * 1_048_576,
             HasAppWindow = true, MemberCount = grouped ? 3 : 1, MemberIds = grouped ? [41, 42, 43] : []
         };
     }
@@ -64,7 +65,7 @@ public sealed class ProcessRowUpdateCharacterizationTests
 
     private static string[] Readings(ProcessRow row)
     {
-        return Enumerable.Range(2, 6).Select(column => Cell(row, column).Text).ToArray();
+        return Enumerable.Range(2, 7).Select(column => Cell(row, column).Text).ToArray();
     }
 
     [Test]
@@ -76,7 +77,7 @@ public sealed class ProcessRowUpdateCharacterizationTests
             usage = usage with
             {
                 WorkingSetBytes = null, PrivateBytes = null, GpuPercent = null, IoBytesPerSecond = null,
-                ThreadCount = null, HandleCount = null
+                ThreadCount = null, HandleCount = null, GpuMemoryBytes = null
             };
         var row = Row();
         row.Update(usage, History(usage), 120, true, null, grouped);
@@ -84,15 +85,19 @@ public sealed class ProcessRowUpdateCharacterizationTests
             ? new[]
             {
                 "12.5%", Strings.MissingReading, Strings.MissingReading, Strings.MissingReading, Strings.MissingReading,
-                Strings.MissingReading
+                Strings.MissingReading, Strings.MissingReading
             }
-            : new[] { "12.5%", "25.0%", grouped ? "8.0 MiB" : "16.0 MiB", "4.0 MB/s", "47", "1,234" }));
+            : new[]
+            {
+                "12.5%", "25.0%", grouped ? "8.0 MiB" : "16.0 MiB", "32.0 MiB", "4.0 MB/s", "47", "1,234"
+            }));
         Assert.That(Cell(row, 4).ToolTip, Is.EqualTo(grouped
             ? Strings.PrivateBytesSummedAcrossThisExecutableSCurrentProcesses
             : Strings.ResidentWorkingSetIncludingSharedPagesDoesNotSumTo));
-        Assert.That(Cell(row, 5).ToolTip, Is.EqualTo(Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations));
-        Assert.That(Cell(row, 6).ToolTip, Is.EqualTo(Strings.ProcessThreadsExplanation));
-        Assert.That(Cell(row, 7).ToolTip, Is.EqualTo(Strings.ProcessHandlesExplanation));
+        Assert.That(Cell(row, 5).ToolTip, Is.EqualTo(Strings.ProcessGpuMemoryExplanation));
+        Assert.That(Cell(row, 6).ToolTip, Is.EqualTo(Strings.ReadWriteIOIncludesFileNetworkAndDeviceOperations));
+        Assert.That(Cell(row, 7).ToolTip, Is.EqualTo(Strings.ProcessThreadsExplanation));
+        Assert.That(Cell(row, 8).ToolTip, Is.EqualTo(Strings.ProcessHandlesExplanation));
         Assert.That(Cell(row, 3).ToolTip, Is.EqualTo(missing
             ? Strings.GPUUtilizationUnavailableForThisProcessNoValidCounterOr
             : Strings.Format(Strings.BusiestEnginePerIntervalAveragedOverReadableIntervalsInThe, "3D", "gpu0")));
@@ -106,11 +111,11 @@ public sealed class ProcessRowUpdateCharacterizationTests
         var usage = Usage(grouped) with
         {
             CpuPercent = 0, GpuPercent = 0, WorkingSetBytes = 0, PrivateBytes = 0,
-            IoBytesPerSecond = 0, ThreadCount = 0, HandleCount = 0
+            IoBytesPerSecond = 0, ThreadCount = 0, HandleCount = 0, GpuMemoryBytes = 0
         };
         var row = Row();
         row.Update(usage, History(usage), 120, true, null, grouped);
-        Assert.That(Readings(row), Is.EqualTo(new[] { "0.0%", "0.0%", "0 B", "0 B/s", "0", "0" }));
+        Assert.That(Readings(row), Is.EqualTo(new[] { "0.0%", "0.0%", "0 B", "0 B", "0 B/s", "0", "0" }));
     }
 
     [Test]
@@ -195,21 +200,24 @@ public sealed class ProcessRowUpdateCharacterizationTests
         row.Update(usage, History(usage), 120, true, null, grouped);
         Assert.That(calls, Is.EqualTo(2));
         Assert.That(Readings(row),
-            Is.EqualTo(new[] { "12.5%", "25.0%", grouped ? "8.0 MiB" : "16.0 MiB", "4.0 MB/s", "47", "1,234" }));
+            Is.EqualTo(new[]
+            {
+                "12.5%", "25.0%", grouped ? "8.0 MiB" : "16.0 MiB", "32.0 MiB", "4.0 MB/s", "47", "1,234"
+            }));
         Assert.That(Labels(row)[0].Foreground, Is.SameAs(Brushes.Black));
     }
 
     [Test]
     public void SuppliedHistoryKeepsSortSpecificScaleAndGroupMeaning(
         [Values(ProcessSort.Cpu, ProcessSort.Gpu, ProcessSort.Memory, ProcessSort.Io,
-            ProcessSort.Threads, ProcessSort.Handles)]
+            ProcessSort.Threads, ProcessSort.Handles, ProcessSort.GpuMemory)]
         ProcessSort sort, [Values(false, true)] bool grouped)
     {
         var usage = Usage(grouped);
         var history = History(usage);
         var scale = sort switch
         {
-            ProcessSort.Memory => 64 * 1_048_576d, ProcessSort.Io => 64_000_000d,
+            ProcessSort.Memory or ProcessSort.GpuMemory => 64 * 1_048_576d, ProcessSort.Io => 64_000_000d,
             ProcessSort.Threads or ProcessSort.Handles => 1234, _ => 64
         };
         var data = new ProcessGraphData(history, [32], scale, sort);
@@ -222,6 +230,7 @@ public sealed class ProcessRowUpdateCharacterizationTests
             ProcessSort.Io => (grouped ? "Summed read/write I/O" : "Read/write I/O") + " history\n0–64 MB/s",
             ProcessSort.Threads => "Threads history: 0–1,234.",
             ProcessSort.Handles => "Handles history: 0–1,234.",
+            ProcessSort.GpuMemory => "GPU memory history\n0–64 MiB",
             _ => (grouped ? "Summed CPU" : "CPU") + " history\n0–64.0% of total machine CPU"
         };
         Assert.That(row.Children.OfType<CpuGraph>().Single().ScaleMaximum, Is.EqualTo(scale));

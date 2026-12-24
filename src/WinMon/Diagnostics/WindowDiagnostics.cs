@@ -105,7 +105,8 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
         foreach (var (sort, header) in new[]
                  {
                      (ProcessSort.Threads, window.Processes.ThreadsHeader),
-                     (ProcessSort.Handles, window.Processes.HandlesHeader)
+                     (ProcessSort.Handles, window.Processes.HandlesHeader),
+                     (ProcessSort.GpuMemory, window.Processes.GpuMemoryHeader)
                  })
         {
             window.Processes.ProcessSortSelector.SelectedIndex = (int)sort;
@@ -1061,18 +1062,21 @@ internal sealed partial class WindowDiagnostics(MainWindow window, TimeProvider 
                 new ProcessUsage(100, 1, "chrome", 8.4, 1_303_379_968, 18_600_000)
                 {
                     HasAppWindow = true, GpuPercent = 12.4, GpuEngine = "3D", GpuId = "fixture",
-                    PrivateBytes = 900_000_000
+                    GpuMemoryBytes = 1_288_490_188, PrivateBytes = 900_000_000
                 },
                 new ProcessUsage(106, 7, "chrome", 1.0, 400_000_000, 500_000)
                     { HasAppWindow = false, PrivateBytes = 250_000_000 },
                 new ProcessUsage(101, 2, "devenv", 4.1, 1_914_699_776, 6_400_000)
-                    { HasAppWindow = true, GpuPercent = 1.2 },
+                    { HasAppWindow = true, GpuPercent = 1.2, GpuMemoryBytes = 181_403_648 },
                 new ProcessUsage(102, 3, "MsMpEng", 3.6, 306_184_192, 12_800_000) { HasAppWindow = false },
                 new ProcessUsage(4, 4, "System", 2.9, 188_743_680, 4_100_000) { HasAppWindow = false },
                 new ProcessUsage(103, 5, "WinMon", 1.8, 97_517_568, 1_600_000)
-                    { HasAppWindow = true, GpuPercent = 0.5 },
+                    { HasAppWindow = true, GpuPercent = 0.5, GpuMemoryBytes = 66_060_288 },
                 new ProcessUsage(104, 6, "gpu-worker", 0, 200_000_000, 0)
-                    { HasAppWindow = false, GpuPercent = 65, GpuEngine = "Compute", GpuId = "fixture" }
+                    {
+                        HasAppWindow = false, GpuPercent = 65, GpuMemoryBytes = 5_368_709_120, GpuEngine = "Compute",
+                        GpuId = "fixture"
+                    }
             ], 0, false, Stopwatch.Frequency * (i + 1))
             {
                 LogicalProcessorPercents = Enumerable.Range(0, 16).Select(processor => (double?)Math.Clamp(

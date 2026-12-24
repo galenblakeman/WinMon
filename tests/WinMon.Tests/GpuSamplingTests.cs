@@ -297,6 +297,27 @@ public sealed class GpuSamplingTests
     }
 
     [Test]
+    public void ProcessMemoryAttribution_RejectsOnlyAKnownDifferentLifetime()
+    {
+        ProcessUsage[] processes =
+        [
+            new(1, 10, "stable", 1), new(2, 20, "reused", 1), new(3, 110, "new", 1),
+            new(4, 40, "protected", 1), new(5, 50, "no counter", 1)
+        ];
+        var loads = Enumerable.Range(1, 4).ToDictionary(i => i,
+            i => (WindowsGpuSampler.GpuUsage?)new WindowsGpuSampler.GpuUsage("adapter", "3D", i * 10));
+        var memory = Enumerable.Range(1, 4).ToDictionary(i => i, i => (ulong)i * 100);
+        var result = WindowsGpuSampler.AttachProcesses(processes, loads, 100,
+            pid => pid switch { 1 => 10, 2 => 99, 3 => 110, _ => null }, memory);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Select(p => p.GpuMemoryBytes),
+                Is.EqualTo(new ulong?[] { 100, null, 300, 400, null }));
+            Assert.That(result.Select(p => p.GpuPercent), Is.EqualTo(new double?[] { 10, null, null, null, null }));
+        });
+    }
+
+    [Test]
     public void History_RetainsGpuValuesAndIdentity_AndExposesThemInGraphAndTooltip()
     {
         var first = new MonitorSample(DateTimeOffset.UnixEpoch, 10, [], 0)

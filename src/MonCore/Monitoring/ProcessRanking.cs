@@ -23,11 +23,14 @@ public enum ProcessSort
     Threads,
 
     /// <summary>Latest open handle count of processes present in the newest sample.</summary>
-    Handles
+    Handles,
+
+    /// <summary>Latest memory in use on the monitored GPU; only processes present in the newest sample.</summary>
+    GpuMemory
 }
 
 /// <summary>
-/// Ranks processes by CPU, GPU, memory, I/O, threads or handles over a short window ending at one sample.
+/// Ranks processes by CPU, GPU, memory, I/O, threads, handles or GPU memory over a short window ending at one sample.
 /// </summary>
 /// <remarks>
 /// Windows charges process CPU time in clock ticks (about 15.6 ms), so in any single one-second
@@ -270,12 +273,12 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     {
         return (sort != ProcessSort.Cpu || cpuAvailable) &&
                Listed(sort, cpu, io, gpu, latest.WorkingSetBytes, IsPointInTimeSort(sort) && newest.Contains(key),
-                   latest.ThreadCount, latest.HandleCount);
+                   latest.ThreadCount, latest.HandleCount, latest.GpuMemoryBytes);
     }
 
     private static bool IsPointInTimeSort(ProcessSort sort)
     {
-        return sort is ProcessSort.Memory or ProcessSort.Threads or ProcessSort.Handles;
+        return sort is ProcessSort.Memory or ProcessSort.Threads or ProcessSort.Handles or ProcessSort.GpuMemory;
     }
 
     private static Dictionary<string, List<Member>> GetGroupScratch(ProcessIdentityPolicy policy)
@@ -303,7 +306,8 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         // Groups sum private bytes (working sets share pages); a grouped row is current if any member is.
         var ranked = (groups is not null
                 ? Group(groups).Where(p => includeInactive || Listed(sort, p.CpuPercent, p.IoBytesPerSecond,
-                    p.GpuPercent, p.PrivateBytes, true, p.ThreadCount, p.HandleCount))
+                    p.GpuPercent, p.PrivateBytes, true, p.ThreadCount, p.HandleCount,
+                    p.GpuMemoryBytes))
                 : individual)
             .OrderByDescending(p => sort switch
             {
@@ -312,6 +316,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
                 ProcessSort.Io => p.IoBytesPerSecond ?? 0,
                 ProcessSort.Threads => p.ThreadCount ?? 0,
                 ProcessSort.Handles => p.HandleCount ?? 0,
+                ProcessSort.GpuMemory => p.GpuMemoryBytes ?? 0,
                 _ => p.ObservedCpuPercent ?? double.NegativeInfinity
             })
             .ThenBy(p => p.ProcessId)
@@ -447,7 +452,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
 
     /// <summary>Whether a process or group has a reading in the sort column; missing readings never become zero.</summary>
     private static bool Listed(ProcessSort sort, double cpu, double? io, double? gpu, ulong? memory, bool current,
-        long? threads, long? handles)
+        long? threads, long? handles, ulong? gpuMemory)
     {
         return sort switch
         {
@@ -456,6 +461,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             ProcessSort.Io => io > 0,
             ProcessSort.Threads => threads is not null && current,
             ProcessSort.Handles => handles is not null && current,
+            ProcessSort.GpuMemory => gpuMemory > 0 && current,
             _ => cpu > 0
         };
     }
@@ -482,7 +488,8 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
         bool CpuAvailable);
 
     /// <summary>Combine window averages by executable. CPU and I/O add up; GPU members may use different
-    /// engines, so a group reports its busiest member; memory sums the private bytes of current members.</summary>
+    /// engines, so a group reports its busiest member; memory sums the private bytes, and GPU memory
+    /// the readings, of current members.</summary>
     /// <remarks>Members keep window order, so ties pick the same busiest member as a stable maximum.</remarks>
     private static List<ProcessUsage> Group(Dictionary<string, List<Member>> groups)
     {
@@ -551,6 +558,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
                 GpuId = _gpu?.GpuId ?? "",
                 WorkingSetBytes = _current.WorkingSet,
                 PrivateBytes = _current.PrivateBytes,
+                GpuMemoryBytes = _current.GpuMemory,
                 ThreadCount = _current.ThreadCount,
                 HandleCount = _current.HandleCount,
                 MemberCount = ids.Length,
@@ -564,9 +572,9 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     // Point-in-time fields exclude exited members but retain checked sums even after an unknown reading.
     private struct CurrentGroupReadings
     {
-        private ulong _workingSet, _privateBytes;
+        private ulong _workingSet, _privateBytes, _gpuMemory;
         private long _threads, _handles;
-        private bool _hasWorkingSet, _hasPrivate, _allThreads = true, _allHandles = true;
+        private bool _hasWorkingSet, _hasPrivate, _hasGpuMemory, _allThreads = true, _allHandles = true;
         public int Count;
         private bool _anyApp;
         private bool _allBackground = true;
@@ -578,6 +586,7 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
 
         public readonly ulong? WorkingSet => _hasWorkingSet ? _workingSet : null;
         public readonly ulong? PrivateBytes => _hasPrivate ? _privateBytes : null;
+        public readonly ulong? GpuMemory => _hasGpuMemory ? _gpuMemory : null;
         public readonly long? ThreadCount => Count > 0 && _allThreads ? _threads : null;
         public readonly long? HandleCount => Count > 0 && _allHandles ? _handles : null;
 
@@ -604,6 +613,12 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
             {
                 _privateBytes = checked(_privateBytes + committed);
                 _hasPrivate = true;
+            }
+
+            if (process.GpuMemoryBytes is { } gpu)
+            {
+                _gpuMemory = checked(_gpuMemory + gpu);
+                _hasGpuMemory = true;
             }
 
             if (process.ThreadCount is { } count) _threads = checked(_threads + count);

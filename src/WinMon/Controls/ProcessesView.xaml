@@ -125,6 +125,7 @@
                 <ColumnDefinition Width="55" />
                 <ColumnDefinition Width="62" />
                 <ColumnDefinition Width="90" />
+                <ColumnDefinition Width="84" />
                 <ColumnDefinition Width="95" />
                 <ColumnDefinition Width="60" />
                 <ColumnDefinition Width="66" />
@@ -199,8 +200,17 @@
                 Text="{Binding [Memory], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
                 ToolTip="{Binding [ResidentWorkingSetIncludingSharedPages], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
             <TextBlock
-                x:Name="IoHeader"
+                x:Name="GpuMemoryHeader"
                 Grid.Column="5"
+                HorizontalAlignment="Right"
+                AutomationProperties.HelpText="{Binding [GpuMemory], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                FontSize="12"
+                Foreground="{DynamicResource Muted}"
+                Text="{Binding [GpuMemoryColumn], Source={x:Static resources:Strings.Text}, Mode=OneWay}"
+                ToolTip="{Binding [ProcessGpuMemoryExplanation], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
+            <TextBlock
+                x:Name="IoHeader"
+                Grid.Column="6"
                 Margin="0,0,8,0"
                 HorizontalAlignment="Right"
                 FontSize="12"
@@ -209,7 +219,7 @@
                 ToolTip="{Binding [ProcessReadWriteIOIncludesFileNetworkAndDevice], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
             <TextBlock
                 x:Name="ThreadsHeader"
-                Grid.Column="6"
+                Grid.Column="7"
                 HorizontalAlignment="Right"
                 FontSize="12"
                 Foreground="{DynamicResource Muted}"
@@ -217,7 +227,7 @@
                 ToolTip="{Binding [ProcessThreadsExplanation], Source={x:Static resources:Strings.Text}, Mode=OneWay}" />
             <TextBlock
                 x:Name="HandlesHeader"
-                Grid.Column="7"
+                Grid.Column="8"
                 HorizontalAlignment="Right"
                 FontSize="12"
                 Foreground="{DynamicResource Muted}"

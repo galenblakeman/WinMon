@@ -20,7 +20,7 @@ public partial class MainWindow
     private void OnActivityHeaderSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (!e.WidthChanged || e.NewSize.Width <= 0) return;
-        Processes.UseNarrowColumns(e.NewSize.Width < 720);
+        Processes.UseNarrowColumns(e.NewSize.Width < 720, e.NewSize.Width < 810);
         var narrow = e.NewSize.Width < NarrowDashboardWidth;
         if (_narrowDashboard == narrow) return;
         _narrowDashboard = narrow;

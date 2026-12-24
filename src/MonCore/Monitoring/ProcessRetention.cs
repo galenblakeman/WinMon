@@ -2,7 +2,7 @@ namespace MonCore.Monitoring;
 
 /// <summary>Bound history memory by keeping only the process entries that ranking and sparklines can use.</summary>
 /// <remarks>
-/// A sample lists about a thousand processes, but in any one second most read zero CPU, I/O and GPU.
+/// A sample lists about a thousand processes, but in any one second most read zero CPU, I/O, GPU and GPU memory.
 /// Those are dropped and counted in <see cref="MonitorSample.CompactedProcesses"/>, except the largest working
 /// sets and largest thread/handle counts, which point-in-time ranking needs.
 /// Averages treat a dropped process as zero for that interval.
@@ -39,7 +39,8 @@ public static class ProcessRetention
     private static bool HasActivity(ProcessUsage process)
     {
         return process.HasHadAppWindow || process.HasAppWindow == true || !process.CpuAvailable ||
-               process.CpuPercent > 0 || process.GpuPercent is not null || process.IoBytesPerSecond > 0 ||
+               process.CpuPercent > 0 || process.GpuPercent is not null || process.GpuMemoryBytes > 0 ||
+               process.IoBytesPerSecond > 0 ||
                (process.IoBytesPerSecond is null && (process.ReadIoBytesPerSecond > 0 || process.WriteIoBytesPerSecond > 0));
     }
 

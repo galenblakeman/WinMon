@@ -935,6 +935,7 @@ internal static partial class Program
                 GpuPercent = i % 40 == 0 ? (i + second) % 30 : null,
                 GpuEngine = i % 40 == 0 ? "3D" : "",
                 GpuId = i % 40 == 0 ? "luid_0x0_0x1/0" : "",
+                GpuMemoryBytes = i % 40 == 0 ? (ulong)(5_000_000 + i * 104729L) : null,
                 ImagePath = $@"C:\Program Files\Fixture\fixture-{i % 120}.exe",
                 AppName = i % 3 == 0 ? $"Fixture App {i % 120}" : "",
                 HasAppWindow = i % 9 == 0

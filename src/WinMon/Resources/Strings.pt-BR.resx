@@ -3180,4 +3180,9 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>Imagens</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>O gráfico mostra a imagem com esta opacidade. Os medidores e as listas a mostram mais fraca para que o texto continue legível.</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>O WinMon não conseguiu abrir esta imagem. Escolha outro arquivo, como JPEG ou PNG.</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>Mem. GPU</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>Memória da GPU</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>Última memória em uso na GPU mostrada no medidor de GPU; os grupos somam os processos atuais. Em gráficos integrados, é memória do sistema. Pode diferir do Gerenciador de Tarefas.</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>Nenhuma leitura de memória da GPU disponível.</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>Mais memória da GPU (ao vivo)</value></data>
 </root>

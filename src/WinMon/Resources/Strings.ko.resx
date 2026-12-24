@@ -3180,4 +3180,9 @@ Q 종료. Ctrl+C 취소. 실행 파일과 서비스 고정은 다음 실행에�
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>그림</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>차트에는 이 불투명도로 그림이 표시됩니다. 게이지와 목록에는 텍스트를 읽기 쉽도록 더 흐리게 표시됩니다.</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>이 그림을 열 수 없습니다. JPEG 또는 PNG와 같은 다른 파일을 선택하세요.</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>GPU 메모리</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>GPU 메모리</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>GPU 게이지에 표시된 GPU에서 최근 사용 중인 메모리입니다. 그룹 행은 현재 프로세스의 합계입니다. 통합 그래픽에서는 시스템 메모리입니다. 작업 관리자와 다를 수 있습니다.</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>GPU 메모리 측정값이 없습니다.</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>GPU 메모리 최다 사용(실시간)</value></data>
 </root>

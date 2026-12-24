@@ -62,7 +62,7 @@ public sealed partial class CpuGraph
     }
 
     /// <summary>Aggregate a sample by executable as the Processes list does: CPU and I/O add, GPU takes the busiest
-    /// member and memory sums private bytes.</summary>
+    /// member, memory sums private bytes and GPU memory adds.</summary>
     private SampleGroups Groups(MonitorSample sample)
     {
         var sort = TopSort;
@@ -104,6 +104,7 @@ public sealed partial class CpuGraph
         var value = sort switch
         {
             ProcessSort.Memory => process.PrivateBytes,
+            ProcessSort.GpuMemory => process.GpuMemoryBytes,
             ProcessSort.Io => process.IoBytesPerSecond ??
                               (process.ReadIoBytesPerSecond is null && process.WriteIoBytesPerSecond is null
                                   ? null
@@ -168,7 +169,8 @@ public sealed partial class CpuGraph
     /// <summary>The next <see cref="TopScaleSteps" /> multiple of a power of ten, at most 100% for CPU.</summary>
     internal static double TopScale(double peak, ProcessSort sort)
     {
-        if (peak <= 0 || !double.IsFinite(peak)) return sort is ProcessSort.Memory or ProcessSort.Io ? 1_000_000 : 1;
+        if (peak <= 0 || !double.IsFinite(peak))
+            return sort is ProcessSort.Memory or ProcessSort.GpuMemory or ProcessSort.Io ? 1_000_000 : 1;
         var magnitude = Math.Pow(10, Math.Floor(Math.Log10(peak)));
         var scale = TopScaleSteps.Select(step => step * magnitude).First(value => value >= peak);
         return sort == ProcessSort.Cpu ? Math.Min(scale, 100) : scale;
@@ -178,7 +180,7 @@ public sealed partial class CpuGraph
     {
         return TopSort switch
         {
-            ProcessSort.Memory => UsageText.Bytes(value),
+            ProcessSort.Memory or ProcessSort.GpuMemory => UsageText.Bytes(value),
             ProcessSort.Io => Strings.Format(Strings.TablePerSecond, UsageText.Bytes(value)),
             _ => Strings.Format(Strings.PercentOneDecimal, value)
         };
@@ -188,7 +190,7 @@ public sealed partial class CpuGraph
     {
         return TopSort switch
         {
-            ProcessSort.Memory or ProcessSort.Io => TopProcessText(value),
+            ProcessSort.Memory or ProcessSort.GpuMemory or ProcessSort.Io => TopProcessText(value),
             _ => value == Math.Floor(value)
                 ? Strings.Format(Strings.PercentInteger, value)
                 : Strings.Format(Strings.PercentOneDecimal, value)
@@ -198,6 +200,7 @@ public sealed partial class CpuGraph
     private string TopSortName => TopSort switch
     {
         ProcessSort.Memory => Strings.Memory,
+        ProcessSort.GpuMemory => Strings.GpuMemory,
         ProcessSort.Io => Strings.IO,
         ProcessSort.Gpu => Strings.GPU,
         _ => Strings.CPU
@@ -208,7 +211,9 @@ public sealed partial class CpuGraph
     private Rect TopProcessesPlot()
     {
         // Sized for the widest tick, not the current scale: the scale comes from columns laid out in this plot.
-        var widest = TopSort is ProcessSort.Memory or ProcessSort.Io ? 1000.5 * 1024 * 1024 : 99.5;
+        var widest = TopSort is ProcessSort.Memory or ProcessSort.GpuMemory or ProcessSort.Io
+            ? 1000.5 * 1024 * 1024
+            : 99.5;
         var left = Math.Ceiling(LabelWidth(TopAxisText(widest)) + 12);
         var top = TopLegend(null, Brushes.Transparent, Brushes.Transparent) == 2 ? 46 : 28;
         return new Rect(left, top, Math.Max(0, ActualWidth - left - 6), Math.Max(0, ActualHeight - top - 25));

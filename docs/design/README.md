@@ -1,5 +1,7 @@
 # WinMon design assets
 
+- [GPU memory per process](GPU-PROCESS-MEMORY.md) adds a sortable GPU mem column, and explains which Windows counter it reads.
+
 - [WinGet submissions](WINGET-SUBMISSIONS.md) describes publication timing and retry behavior.
 
 - [Pop-out Monitor](POP-OUT-MONITOR.md) covers target identity, attributed readings, and the detached history chart.

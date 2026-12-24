@@ -107,6 +107,7 @@ internal sealed record ProcessDetailsSnapshot(
         Add(text, "CPU", Available ? Strings.Format(Strings.PercentOneDecimal, Process.CpuPercent) : null);
         Add(text, "GPU",
             Available && Process.GpuPercent is { } gpu ? Strings.Format(Strings.PercentOneDecimal, gpu) : null);
+        Add(text, Strings.GpuMemory, Available ? Bytes(Process.GpuMemoryBytes) : null);
         Add(text, Strings.ProcessWorkingSetLabel, !Grouped && Available ? Bytes(Process.WorkingSetBytes) : null);
         Add(text, Strings.ProcessPrivateMemoryLabel, Available ? Bytes(Process.PrivateBytes) : null);
         Add(text, Strings.ProcessIoLabel,

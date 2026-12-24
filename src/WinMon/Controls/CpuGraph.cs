@@ -393,7 +393,7 @@ public sealed partial class CpuGraph : FrameworkElement
         {
             var key = _processSort switch
             {
-                ProcessSort.Gpu => "GpuChartAccent", ProcessSort.Memory => "MemoryChartAccent",
+                ProcessSort.Gpu or ProcessSort.GpuMemory => "GpuChartAccent", ProcessSort.Memory => "MemoryChartAccent",
                 ProcessSort.Io => "DiskChartAccent", _ => "CpuChartAccent"
             };
             DrawSeries(drawingContext, plot, Resource(SparklineAccentKey ?? key, accent), 0);

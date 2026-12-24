@@ -3180,4 +3180,9 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>Obrazy</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>Wykres pokazuje obraz z tym kryciem. Wskaźniki i listy pokazują go słabiej, aby tekst pozostał czytelny.</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>Program WinMon nie mógł otworzyć tego obrazu. Wybierz inny plik, na przykład JPEG lub PNG.</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>Pam. GPU</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>Pamięć GPU</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>Ostatnio używana pamięć na GPU widocznym na wskaźniku GPU; grupy sumują bieżące procesy. W zintegrowanej grafice jest to pamięć systemowa. Może różnić się od Menedżera zadań.</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>Brak odczytów pamięci GPU.</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>Najwięcej pamięci GPU (na żywo)</value></data>
 </root>

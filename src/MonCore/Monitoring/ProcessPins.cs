@@ -139,7 +139,8 @@ public sealed class ProcessPins(ProcessIdentityPolicy? identityPolicy = null)
     {
         return usage with
         {
-            CpuPercent = 0, CpuAvailable = false, GpuPercent = null, WorkingSetBytes = null, PrivateBytes = null,
+            CpuPercent = 0, CpuAvailable = false, GpuPercent = null, GpuMemoryBytes = null,
+            WorkingSetBytes = null, PrivateBytes = null,
             IoBytesPerSecond = null, ReadIoBytesPerSecond = null, WriteIoBytesPerSecond = null,
             ThreadCount = null, HandleCount = null
         };

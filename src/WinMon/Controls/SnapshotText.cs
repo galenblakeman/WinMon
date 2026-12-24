@@ -21,7 +21,8 @@ internal sealed record SnapshotReport(
     internal bool TriggerIncludedOutsideTop { get; init; }
 }
 
-internal sealed record SnapshotRemainder(int Count, double CpuPercent, double? IoBytesPerSecond);
+internal sealed record SnapshotRemainder(int Count, double CpuPercent, double? IoBytesPerSecond,
+    ulong? GpuMemoryBytes = null);
 
 internal static class SnapshotText
 {
@@ -99,8 +100,8 @@ internal static class SnapshotText
     private static void AppendProcessTable(StringBuilder text, SnapshotReport report)
     {
         AppendRow(text, Strings.ProcessColumn, "PID", $"{Strings.CPU} (%)", $"{Strings.GPU} (%)",
-            $"{(report.Grouped ? Strings.Private : Strings.Memory)} (MiB)", Strings.IOMBS, Strings.Threads,
-            Strings.Handles, Strings.ProcessPathLabel);
+            $"{(report.Grouped ? Strings.Private : Strings.Memory)} (MiB)", $"{Strings.GpuMemory} (MiB)", Strings.IOMBS,
+            Strings.Threads, Strings.Handles, Strings.ProcessPathLabel);
         for (var index = 0; index < report.Processes.Count; index++)
         {
             var p = report.Processes[index];
@@ -110,7 +111,7 @@ internal static class SnapshotText
             {
                 AppendRow(text, $"{name} · {state}", p.ProcessId.ToString(CultureInfo.CurrentCulture),
                     Strings.MissingReading, Strings.MissingReading, Strings.MissingReading, Strings.MissingReading,
-                    Strings.MissingReading, Strings.MissingReading,
+                    Strings.MissingReading, Strings.MissingReading, Strings.MissingReading,
                     p.ImagePath.Length > 0 ? p.ImagePath : Strings.ExecutablePathUnavailable);
                 continue;
             }
@@ -122,6 +123,7 @@ internal static class SnapshotText
             AppendRow(text,
                 Strings.Format(report.Grouped ? Strings.OtherExecutables : Strings.OtherProcesses, rest.Count), "",
                 Number(rest.CpuPercent), Strings.MissingReading, Strings.MissingReading,
+                Number(rest.GpuMemoryBytes / 1_048_576d),
                 Number(rest.IoBytesPerSecond / 1_000_000d, "0.00"), Strings.MissingReading, Strings.MissingReading,
                 Strings.MissingReading);
     }
@@ -134,6 +136,7 @@ internal static class SnapshotText
                 : process.ProcessId.ToString(CultureInfo.CurrentCulture),
             Number(process.CpuPercent), Number(process.GpuPercent),
             Number((grouped ? process.PrivateBytes : process.WorkingSetBytes) / 1_048_576d),
+            Number(process.GpuMemoryBytes / 1_048_576d),
             Number(process.IoBytesPerSecond / 1_000_000d, "0.00"), Count(process.ThreadCount),
             Count(process.HandleCount),
             process.ImagePath.Length > 0 ? process.ImagePath : Strings.ExecutablePathUnavailable);

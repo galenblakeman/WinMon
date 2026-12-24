@@ -52,7 +52,7 @@ public static partial class RestartHistory
     public const string FileName = "restart-history.bin";
     public const string NormalFileName = "history.bin";
     private const string NormalToken = "normal-exit";
-    public const int FormatVersion = 8;
+    public const int FormatVersion = 9;
 
     // Added to the app-window byte from version 8, so a frozen app takes no extra space.
     private const int NotRespondingFlag = 4;
@@ -888,6 +888,7 @@ public static partial class RestartHistory
             writer.Write(strings[process.GpuEngine]);
             writer.Write(strings[process.GpuId]);
             Write(writer, process.PrivateBytes);
+            Write(writer, process.GpuMemoryBytes);
             writer.Write(strings[process.ImagePath]);
             writer.Write(strings[process.AppName]);
             writer.Write(strings[process.ProductName]);
@@ -935,6 +936,7 @@ public static partial class RestartHistory
             var gpuEngine = table[reader.ReadInt32()];
             var gpuId = table[reader.ReadInt32()];
             var privateBytes = ReadUInt64(reader);
+            var gpuMemoryBytes = version >= 9 ? ReadUInt64(reader) : null;
             var imagePath = table[reader.ReadInt32()];
             var appName = table[reader.ReadInt32()];
             var productName = table[reader.ReadInt32()];
@@ -959,6 +961,7 @@ public static partial class RestartHistory
                 GpuEngine = gpuEngine,
                 GpuId = gpuId,
                 PrivateBytes = privateBytes,
+                GpuMemoryBytes = gpuMemoryBytes,
                 ImagePath = imagePath,
                 AppName = appName,
                 ProductName = productName,

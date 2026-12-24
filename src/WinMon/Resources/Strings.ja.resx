@@ -3180,4 +3180,9 @@ Qで終了。Ctrl+Cでキャンセル。実行ファイルとサービスのピ�
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>画像</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>グラフにはこの不透明度で画像が表示されます。ゲージと一覧では、文字が読みやすいように薄く表示されます。</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>この画像を開けませんでした。JPEG や PNG など、別のファイルを選択してください。</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>GPU メモリ</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>GPU メモリ</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>GPU ゲージに表示されている GPU の最新の使用メモリ。グループ行は現在のプロセスの合計です。統合グラフィックスではシステムメモリです。タスク マネージャーの値と異なる場合があります。</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>GPU メモリの測定値がありません。</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>GPU メモリ使用量が最大（ライブ）</value></data>
 </root>

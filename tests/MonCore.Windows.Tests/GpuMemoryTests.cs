@@ -75,6 +75,46 @@ public sealed class GpuMemoryTests
         });
     }
 
+    [Test]
+    public void ProcessMemory_KeepsValidReadingsOfTheSelectedAdapterOnly()
+    {
+        var counters = new FakeCounters
+        {
+            Processes =
+            [
+                new("pid_12_" + Instance, 700), new("pid_16_" + Instance, 0),
+                new("pid_12_luid_0x00000000_0x00005678_phys_0", 900),
+                new("pid_20_luid_0x00000000_0x00001234_phys_1", 900),
+                new("pid_24_" + Instance, 5, 2), new("pid_28_" + Instance, double.NaN),
+                new("pid_32_" + Instance, -1), new("unexpected", 5)
+            ]
+        };
+        using var memory = CreateMemory(() => counters);
+        var input = new ResourceSample { GpuId = Adapter };
+        memory.Attach(input);
+        Assert.That(memory.ProcessBytes, Is.EquivalentTo(new Dictionary<int, ulong> { [12] = 700, [16] = 0 }));
+
+        counters.Processes = [new("pid_16_" + Instance, 40)];
+        memory.Attach(input);
+        Assert.That(memory.ProcessBytes, Is.EquivalentTo(new Dictionary<int, ulong> { [16] = 40 }),
+            "An exited process must not keep its last reading.");
+    }
+
+    [Test]
+    public void ProcessMemoryFailure_KeepsAdapterMemoryAndTheQuery()
+    {
+        var counters = new FakeCounters { FailProcesses = true, Processes = [new("pid_12_" + Instance, 700)] };
+        using var memory = CreateMemory(() => counters);
+        var input = new ResourceSample { GpuId = Adapter };
+        var failed = memory.Attach(input);
+        Assert.That(failed.GpuMemoryUsedBytes, Is.EqualTo(200));
+        Assert.That(memory.ProcessBytes, Is.Empty);
+        counters.FailProcesses = false;
+        memory.Attach(input);
+        Assert.That(memory.ProcessBytes[12], Is.EqualTo(700));
+        Assert.That(counters.Disposals, Is.Zero);
+    }
+
     private static WindowsGpuMemory CreateMemory(Func<WindowsGpuMemory.ICounters> open)
     {
         return new WindowsGpuMemory(open, names =>
@@ -87,6 +127,8 @@ public sealed class GpuMemoryTests
     private sealed class FakeCounters : WindowsGpuMemory.ICounters
     {
         public bool FailShared { get; set; }
+        public bool FailProcesses { get; set; }
+        public WindowsGpuSampler.EngineCounter[] Processes { get; set; } = [];
         public bool MissingShared { get; init; }
         public bool FailDedicated { get; init; }
         public int SharedReads { get; private set; }
@@ -110,6 +152,12 @@ public sealed class GpuMemoryTests
             SharedReads++;
             if (FailShared) throw new Win32Exception(13);
             return MissingShared ? [] : [new(Instance, 300)];
+        }
+
+        public WindowsGpuSampler.EngineCounter[] ReadProcesses(
+            Dictionary<string, WindowsGpuSampler.EngineInstance?> known)
+        {
+            return FailProcesses ? throw new Win32Exception(13) : Processes;
         }
 
         public void Dispose()

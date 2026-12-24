@@ -267,13 +267,15 @@ public sealed class ProcessRankingTests
     {
         var first = Usage(1, 1, 20, 2) with
         {
-            ImagePath = @"C:\one.exe", PrivateBytes = 20, GpuPercent = 2, ThreadCount = 0, HandleCount = 0
+            ImagePath = @"C:\one.exe", PrivateBytes = 20, GpuPercent = 2, GpuMemoryBytes = 2,
+            ThreadCount = 0, HandleCount = 0
         };
         var second = first with { ProcessId = 2, CreationTicks = 20, ImagePath = @"C:\two.exe" };
         var missing = Usage(3, 99) with { ImagePath = @"C:\missing.exe", CpuAvailable = false };
         var zero = Usage(4, 0, 0, 0) with
         {
-            ImagePath = @"C:\zero.exe", PrivateBytes = 0, GpuPercent = 0, ThreadCount = 0, HandleCount = 0
+            ImagePath = @"C:\zero.exe", PrivateBytes = 0, GpuPercent = 0, GpuMemoryBytes = 0,
+            ThreadCount = 0, HandleCount = 0
         };
         var history = new[] { Sample(1, 40, second, missing, zero, first) };
         var result = ProcessRanking.Rank(history, sort: sort, grouped: grouped, includeInactive: includeInactive);

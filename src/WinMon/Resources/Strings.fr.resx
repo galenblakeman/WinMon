@@ -3192,4 +3192,9 @@ Le travail non enregistré peut être perdu. Tous les processus de la liste ci-d
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>Images</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>Le graphique affiche l’image avec cette opacité. Les jauges et les listes l’affichent plus faiblement afin que leur texte reste lisible.</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon n’a pas pu ouvrir cette image. Choisissez un autre fichier, par exemple JPEG ou PNG.</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>Mém. GPU</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>Mémoire GPU</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>Dernière mémoire utilisée sur le GPU affiché dans la jauge GPU ; les groupes additionnent les processus actuels. Avec un circuit graphique intégré, il s’agit de la mémoire système. Peut différer du Gestionnaire des tâches.</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>Aucune mesure de mémoire GPU disponible.</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>Plus grande mémoire GPU (direct)</value></data>
 </root>

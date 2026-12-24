@@ -22,7 +22,9 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         {
             "process-search-empty.png", "process-search-idle.png", "process-search-wide.png",
             "process-sort-Threads-live.png", "process-sort-Threads-grouped.png", "process-sort-Threads-history.png",
-            "process-sort-Handles-live.png", "process-sort-Handles-grouped.png", "process-sort-Handles-history.png"
+            "process-sort-Handles-live.png", "process-sort-Handles-grouped.png", "process-sort-Handles-history.png",
+            "process-sort-GpuMemory-live.png", "process-sort-GpuMemory-grouped.png",
+            "process-sort-GpuMemory-history.png"
         };
         Assert.That(Directory.GetFiles(_directory, "*.png").Select(Path.GetFileName), Is.EquivalentTo(expected));
         foreach (var file in expected)

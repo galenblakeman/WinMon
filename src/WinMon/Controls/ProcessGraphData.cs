@@ -158,6 +158,7 @@ internal sealed record ProcessGraphData(
             ProcessSort.Io => process.IoBytesPerSecond,
             ProcessSort.Threads => process.ThreadCount,
             ProcessSort.Handles => process.HandleCount,
+            ProcessSort.GpuMemory => process.GpuMemoryBytes,
             _ => process.ObservedCpuPercent
         };
         return value is { } measured && double.IsFinite(measured) ? Math.Max(0, measured) : null;

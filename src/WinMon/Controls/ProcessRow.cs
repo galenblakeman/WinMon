@@ -23,6 +23,7 @@ public sealed class ProcessRow : Grid
     private readonly TextBlock _memory = Cell();
     private readonly TextBlock _io = Cell();
     private readonly TextBlock _gpu = Cell();
+    private readonly TextBlock _gpuMemory = Cell();
     private readonly TextBlock _threads = Cell();
     private readonly TextBlock _handles = Cell();
 
@@ -464,17 +465,18 @@ public sealed class ProcessRow : Grid
         };
         _selection.SetResourceReference(Border.BorderBrushProperty, "Accent");
         _selection.SetResourceReference(Border.BackgroundProperty, "Raised");
-        SetColumnSpan(_selection, 8);
+        SetColumnSpan(_selection, 9);
         Children.Add(_selection);
         var separator = new Border { BorderThickness = new Thickness(0, 0, 0, 1), IsHitTestVisible = false };
         separator.SetResourceReference(Border.BorderBrushProperty, "Line");
-        SetColumnSpan(separator, 8);
+        SetColumnSpan(separator, 9);
         Children.Add(separator);
         ColumnDefinitions.Add(new ColumnDefinition());
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(55) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(62) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
@@ -499,14 +501,16 @@ public sealed class ProcessRow : Grid
         SetColumn(_gpu, 3);
         Children.Add(_memory);
         SetColumn(_memory, 4);
+        Children.Add(_gpuMemory);
+        SetColumn(_gpuMemory, 5);
         _io.Margin = new Thickness(0, 0, 8, 0);
         Children.Add(_io);
-        SetColumn(_io, 5);
+        SetColumn(_io, 6);
         Children.Add(_threads);
-        SetColumn(_threads, 6);
+        SetColumn(_threads, 7);
         Children.Add(_handles);
-        SetColumn(_handles, 7);
-        foreach (var text in new[] { _name, _value, _gpu, _memory, _io, _threads, _handles })
+        SetColumn(_handles, 8);
+        foreach (var text in new[] { _name, _value, _gpu, _memory, _gpuMemory, _io, _threads, _handles })
             text.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         _pid.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         _memory.ToolTip = Strings.ResidentWorkingSetIncludingSharedPagesDoesNotSumTo;
@@ -514,13 +518,17 @@ public sealed class ProcessRow : Grid
     }
 
     /// <summary>Size the shared columns. A narrow tree gives the history column's space to the indented names.</summary>
-    internal static void SetColumnWidths(Grid grid, bool narrow, bool tree = false)
+    /// <param name="gpuMemory">Show GPU memory, which has no room beside every other column in a small window.</param>
+    /// <param name="handles">Show handles, which give their space to GPU memory when a small window sorts by it.</param>
+    internal static void SetColumnWidths(Grid grid, bool narrow, bool tree, bool gpuMemory, bool handles)
     {
         grid.ColumnDefinitions[1].Width = new GridLength(narrow ? tree ? 0 : 64 : 160);
         grid.ColumnDefinitions[2].Width = new GridLength(narrow ? 45 : 55);
         grid.ColumnDefinitions[3].Width = new GridLength(narrow ? 46 : 62);
         grid.ColumnDefinitions[4].Width = new GridLength(narrow ? 76 : 90);
-        grid.ColumnDefinitions[5].Width = new GridLength(narrow ? 83 : 95);
+        grid.ColumnDefinitions[5].Width = new GridLength(gpuMemory ? narrow ? 76 : 84 : 0);
+        grid.ColumnDefinitions[6].Width = new GridLength(narrow ? 83 : 95);
+        grid.ColumnDefinitions[8].Width = new GridLength(handles ? 66 : 0);
     }
 
     internal void Update(ProcessUsage usage, IReadOnlyList<MonitorSample> samples, int seconds, bool showPid,
@@ -637,6 +645,7 @@ public sealed class ProcessRow : Grid
                 grouped ? Strings.SummedReadWriteIO : Strings.ReadWriteIO, scale / 1_000_000d),
             ProcessSort.Threads => Strings.Format(Strings.HistoryCount, Strings.Threads, scale),
             ProcessSort.Handles => Strings.Format(Strings.HistoryCount, Strings.Handles, scale),
+            ProcessSort.GpuMemory => Strings.Format(Strings.History0MiB, Strings.GpuMemory, scale / 1_048_576d),
             _ => Strings.Format(Strings.History0OfTotalMachineCPU, grouped ? Strings.SummedCpuTitle : Strings.CPU,
                 scale)
         };
@@ -662,6 +671,8 @@ public sealed class ProcessRow : Grid
         _memory.ToolTip = grouped
             ? Strings.PrivateBytesSummedAcrossThisExecutableSCurrentProcesses
             : Strings.ResidentWorkingSetIncludingSharedPagesDoesNotSumTo;
+        _gpuMemory.Text = GpuMemoryText(usage.GpuMemoryBytes);
+        _gpuMemory.ToolTip = Strings.ProcessGpuMemoryExplanation;
         _io.Text = usage.IoBytesPerSecond is { } rate
             ? TableMetricText.IoRate(rate)
             : Strings.MissingReading;
@@ -671,11 +682,16 @@ public sealed class ProcessRow : Grid
         _handles.ToolTip = Strings.ProcessHandlesExplanation;
     }
 
+    private static string GpuMemoryText(ulong? bytes)
+    {
+        return bytes is { } used ? TableMetricText.Memory(used) : Strings.MissingReading;
+    }
+
     private void ShowUnavailable(int processId, PinnedProcessState state)
     {
         var status = StateText(state);
         _pid.Text = $"{Strings.Format(Strings.PID, processId)} · {status}";
-        foreach (var text in new[] { _value, _gpu, _memory, _io, _threads, _handles })
+        foreach (var text in new[] { _value, _gpu, _memory, _gpuMemory, _io, _threads, _handles })
             text.Text = Strings.MissingReading;
         _gpu.ToolTip = status;
     }
@@ -688,7 +704,7 @@ public sealed class ProcessRow : Grid
                 members
                     ? Strings.Format(Strings.Processes, usage.MemberCount)
                     : Strings.Format(Strings.Process, usage.ProcessId), _value.Text, _gpu.Text, _memory.Text,
-                _io.Text) + $" · {kind} · {Strings.Threads}: {_threads.Text} · {Strings.Handles}: {_handles.Text}");
+                _io.Text) + $" · {kind} · {Strings.Threads}: {_threads.Text} · {Strings.Handles}: {_handles.Text} · {Strings.GpuMemory}: {_gpuMemory.Text}");
         if (_unavailable)
             AutomationProperties.SetName(this,
                 AutomationProperties.GetName(this) + $" · {StateText(state)}");
@@ -741,7 +757,9 @@ public sealed class ProcessRow : Grid
     /// <param name="cpuPercent">Their summed CPU as a percentage of total machine capacity.</param>
     /// <param name="ioBytesPerSecond">Their summed read/write I/O, if any was readable.</param>
     /// <param name="grouped">Whether the count represents executable groups.</param>
-    internal void ShowRemainder(int count, double cpuPercent, double? ioBytesPerSecond, bool grouped = false)
+    /// <param name="gpuMemoryBytes">Their summed GPU memory, if any was readable.</param>
+    internal void ShowRemainder(int count, double cpuPercent, double? ioBytesPerSecond, bool grouped = false,
+        ulong? gpuMemoryBytes = null)
     {
         _icon.Visibility = Visibility.Hidden;
         _graph.Visibility = Visibility.Hidden;
@@ -751,6 +769,7 @@ public sealed class ProcessRow : Grid
             _remainderMuted = true;
             _value.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
             _io.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+            _gpuMemory.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         }
         SetResourceKey(ref _nameForeground, _name, TextBlock.ForegroundProperty, "Muted");
         _name.Text = grouped
@@ -760,6 +779,8 @@ public sealed class ProcessRow : Grid
         _nameTipParts = default;
         _value.Text = Strings.Format(Strings.PercentOneDecimal, cpuPercent);
         _memory.Text = "";
+        _gpuMemory.Text = GpuMemoryText(gpuMemoryBytes);
+        _gpuMemory.ToolTip = Strings.ProcessGpuMemoryExplanation;
         _threads.Text = "";
         _handles.Text = "";
         _gpu.Text = Strings.MissingReading;

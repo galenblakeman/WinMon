@@ -151,7 +151,7 @@ public sealed class MetricDetailsCharacterizationTests
             "disk" => ["12.5%", "1.3 MB/s", "2.5 MB/s", "2.5 ms", "1.4", "3.0 GiB / 10.0 GiB"],
             "secondary" => ["25.0%", "5.0 MB/s", "7.0 MB/s", "4.0 ms", "2.4", "7.0 GiB / 20.0 GiB"],
             "network" => ["fixture adapter", "1 Gbps", "20.0%", "↓25 MB/s / ↑10 MB/s", "↓2.0 GiB / ↑512.0 MiB"],
-            "gpu" => ["fixture GPU", "3D", "2.0 GiB / 6.0 GiB", "256.0 MiB", Dash],
+            "gpu" => ["fixture GPU", "3D", "2.0 GiB / 6.0 GiB", "256.0 MiB", Dash, Dash],
             _ => throw new ArgumentOutOfRangeException(nameof(metric))
         };
     }
@@ -182,13 +182,13 @@ public sealed class MetricDetailsCharacterizationTests
         _window.OpenDetails(_window.GpuMetric);
         Assert.Multiple(() =>
         {
-            Assert.That(Details(_window.GpuMetric).Rows[5].Value, Is.EqualTo("60 °C"));
-            Assert.That(Details(_window.GpuMetric).Rows[6].Value, Is.EqualTo("950 RPM"));
-            Assert.That(Details(_window.GpuMetric).Rows[6].Visibility, Is.EqualTo(Visibility.Visible));
-            Assert.That(Details(_window.GpuMetric).Rows[10].Value, Is.EqualTo("1,860 MHz"));
-            Assert.That(Details(_window.GpuMetric).Rows[8].Value, Is.EqualTo(
+            Assert.That(Details(_window.GpuMetric).Rows[6].Value, Is.EqualTo("60 °C"));
+            Assert.That(Details(_window.GpuMetric).Rows[7].Value, Is.EqualTo("950 RPM"));
+            Assert.That(Details(_window.GpuMetric).Rows[7].Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(Details(_window.GpuMetric).Rows[11].Value, Is.EqualTo("1,860 MHz"));
+            Assert.That(Details(_window.GpuMetric).Rows[9].Value, Is.EqualTo(
                 Strings.Format(Strings.TemperaturePeakAt, "65 °C", Start.ToLocalTime())));
-            Assert.That(Details(_window.GpuMetric).Rows[9].Value, Does.Contain("First GPU: 95 °C"));
+            Assert.That(Details(_window.GpuMetric).Rows[10].Value, Does.Contain("First GPU: 95 °C"));
         });
     }
 
@@ -201,7 +201,7 @@ public sealed class MetricDetailsCharacterizationTests
         _window.Session.Record(gap, gap);
         Record(Filled with { GpuId = thermal.AdapterId, GpuThermals = [thermal with { TemperatureCelsius = 55 }] }, 2);
         _window.OpenDetails(_window.GpuMetric);
-        Assert.That(Details(_window.GpuMetric).Rows[8].Value, Is.EqualTo(
+        Assert.That(Details(_window.GpuMetric).Rows[9].Value, Is.EqualTo(
             Strings.Format(Strings.TemperaturePeakAt, "55 °C", Start.AddSeconds(2).ToLocalTime())));
     }
 
@@ -379,7 +379,7 @@ public sealed class MetricDetailsCharacterizationTests
                                                                  row.Label == Strings.DetailSystemThermalZones)
             .Select(row => row.Visibility).ToList(), Has.Count.EqualTo(4).And.All.EqualTo(Visibility.Collapsed));
         _window.OpenDetails(_window.GpuMetric);
-        Assert.That(Details(_window.GpuMetric).Rows.Skip(5).Select(row => row.Visibility),
+        Assert.That(Details(_window.GpuMetric).Rows.Skip(6).Select(row => row.Visibility),
             Is.All.EqualTo(Visibility.Collapsed));
     }
 
@@ -590,7 +590,7 @@ public sealed class MetricDetailsCharacterizationTests
     {
         Record(Filled with { GpuName = "", GpuEngine = "", GpuMemoryTotalBytes = null, GpuSharedMemoryUsedBytes = 0 });
         _window.OpenDetails(_window.GpuMetric);
-        Assert.That(Values(_window.GpuMetric), Is.EqualTo(new[] { Dash, Dash, Dash, "0.0 MiB", Dash }));
+        Assert.That(Values(_window.GpuMetric), Is.EqualTo(new[] { Dash, Dash, Dash, "0.0 MiB", Dash, Dash }));
     }
 
     [TestCase("cpu", "cpu owner  80.0%")]
@@ -598,12 +598,13 @@ public sealed class MetricDetailsCharacterizationTests
     [TestCase("gpu", "memory owner  30.0%")]
     public void BusiestRowsUseTheirOwnMetricAndTheFullProcessSample(string name, string expected)
     {
-        var cpu = new ProcessUsage(987654, 1, "cpu owner", 80, GiB) { GpuPercent = 5 };
+        var cpu = new ProcessUsage(987654, 1, "cpu owner", 80, GiB) { GpuPercent = 5, GpuMemoryBytes = 4 * GiB };
         var memory = new ProcessUsage(987658, 2, "memory owner", 20, 3 * GiB) { GpuPercent = 30 };
         var compacted = Sample(0, Filled, cpu);
         _window.Session.Record(compacted, compacted with { Processes = [cpu, memory] });
         _window.OpenDetails(Metric(name));
         Assert.That(Values(Metric(name))[name == "memory" ? 10 : 4], Is.EqualTo(expected));
+        if (name == "gpu") Assert.That(Values(_window.GpuMetric)[5], Is.EqualTo("cpu owner  4.0 GiB"));
     }
 
     [Test]

@@ -29,7 +29,7 @@ public partial class MainWindow
             var count = metric == CpuMetric ? 14 :
                 metric == MemoryMetric ? 11 :
                 metric == NetworkMetric ? 5 :
-                metric == GpuMetric ? 12 : 7;
+                metric == GpuMetric ? 13 : 7;
             for (var i = 0; i < count; i++)
                 details.Rows.Add(new DetailRow
                 {
@@ -99,7 +99,8 @@ public partial class MainWindow
                             ?
                             [
                                 "DetailAdapterName", "DetailBusiestEngine", "DetailDedicatedMemory",
-                                "DetailSharedMemory", "DetailBusiestProcess", "DetailTemperature", "DetailFanSpeed",
+                                "DetailSharedMemory", "DetailBusiestProcess", "DetailMostGpuMemory",
+                                "DetailTemperature", "DetailFanSpeed",
                                 "DetailPower", "DetailTemperaturePeak", "DetailOtherGpuAdapters", "DetailClockSpeed",
                                 "DetailGpuHardwareSensors"
                             ]
@@ -223,8 +224,9 @@ public partial class MainWindow
         rows[2].Value = PairBytes(resource?.GpuMemoryUsedBytes, resource?.GpuMemoryTotalBytes);
         rows[3].Value = Bytes(resource?.GpuSharedMemoryUsedBytes);
         rows[4].Value = Busiest(GpuMetric, ProcessSort.Gpu);
+        rows[5].Value = Busiest(GpuMetric, ProcessSort.GpuMemory);
         FillGpuThermalDetails(rows, resource, latest);
-        FillGpuHardwareDetails(rows[11], resource);
+        FillGpuHardwareDetails(rows[12], resource);
     }
 
     private void FillCpuSensorDetails(ObservableCollection<DetailRow> rows, ResourceSample? resource,
@@ -250,16 +252,16 @@ public partial class MainWindow
         var thermal = PairedGpuThermal(resource);
         var showTemperature = thermal?.TemperatureCelsius is not null;
         var gpuPower = GpuPowerDetails(resource, thermal);
-        rows[5].Value = showTemperature ? GpuTemperatureText(thermal) : Dash;
-        rows[6].Value = thermal?.FanRpm is { } fan ? Strings.Format(Strings.TemperatureFanRpmValue, fan) : Dash;
-        rows[7].Value = gpuPower ?? Dash;
+        rows[6].Value = showTemperature ? GpuTemperatureText(thermal) : Dash;
+        rows[7].Value = thermal?.FanRpm is { } fan ? Strings.Format(Strings.TemperatureFanRpmValue, fan) : Dash;
+        rows[8].Value = gpuPower ?? Dash;
         var peak = showTemperature && latest is not null ? GpuThermalPeak(latest, thermal!.AdapterId) : null;
-        rows[8].Value = peak is { } item ? TemperaturePeakText(item) : Dash;
-        rows[9].Value = OtherGpuTemperatures(resource, thermal);
+        rows[9].Value = peak is { } item ? TemperaturePeakText(item) : Dash;
+        rows[10].Value = OtherGpuTemperatures(resource, thermal);
         SetGpuDetailVisibility(rows, resource, thermal, showTemperature, gpuPower is not null, peak is not null);
         var clock = GaugeReadoutText.GpuClock(resource?.GpuGraphicsClockMhz);
-        rows[10].Value = clock ?? Dash;
-        rows[10].Visibility = clock is not null ? Visibility.Visible : Visibility.Collapsed;
+        rows[11].Value = clock ?? Dash;
+        rows[11].Visibility = clock is not null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static void SetGpuDetailVisibility(ObservableCollection<DetailRow> rows, ResourceSample? resource,
@@ -268,19 +270,19 @@ public partial class MainWindow
         var pairedVisible = showTemperature ||
                             thermal?.FanRpm is not null ||
                             thermal?.PowerPercent is not null;
-        rows[5].Visibility = showTemperature
+        rows[6].Visibility = showTemperature
             ? Visibility.Visible
             : Visibility.Collapsed;
-        rows[6].Visibility = thermal?.FanRpm is not null
+        rows[7].Visibility = thermal?.FanRpm is not null
             ? Visibility.Visible
             : Visibility.Collapsed;
-        rows[7].Visibility = hasPower
+        rows[8].Visibility = hasPower
             ? Visibility.Visible
             : Visibility.Collapsed;
-        rows[8].Visibility = hasPeak
+        rows[9].Visibility = hasPeak
             ? Visibility.Visible
             : Visibility.Collapsed;
-        rows[9].Visibility = resource?.GpuThermals.Any(item => item.AdapterId != thermal?.AdapterId &&
+        rows[10].Visibility = resource?.GpuThermals.Any(item => item.AdapterId != thermal?.AdapterId &&
                                                                item.TemperatureCelsius is not null) == true ||
                              pairedVisible
             ? Visibility.Visible
@@ -433,6 +435,7 @@ public partial class MainWindow
         {
             ProcessSort.Memory => Bytes(process.WorkingSetBytes),
             ProcessSort.Gpu => TableMetricText.Percent(process.GpuPercent),
+            ProcessSort.GpuMemory => Bytes(process.GpuMemoryBytes),
             _ => TableMetricText.Percent(process.CpuPercent)
         };
         return F("{0}  {1}", process.Name, value);

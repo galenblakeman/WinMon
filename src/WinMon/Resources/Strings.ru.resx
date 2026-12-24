@@ -3180,4 +3180,9 @@ Q — выход. Ctrl+C — отмена. Закреплённые програ
   <data name="BackgroundPictureFiles" xml:space="preserve"><value>Изображения</value></data>
   <data name="BackgroundPictureNote" xml:space="preserve"><value>График показывает изображение с этой непрозрачностью. На индикаторах и в списках оно бледнее, чтобы текст оставался читаемым.</value></data>
   <data name="BackgroundPictureUnreadable" xml:space="preserve"><value>WinMon не удалось открыть это изображение. Выберите другой файл, например JPEG или PNG.</value></data>
+  <data name="GpuMemoryColumn" xml:space="preserve"><value>Пам. GPU</value></data>
+  <data name="GpuMemory" xml:space="preserve"><value>Память GPU</value></data>
+  <data name="ProcessGpuMemoryExplanation" xml:space="preserve"><value>Последний объём используемой памяти GPU, показанного на индикаторе GPU; группы суммируют текущие процессы. Для встроенной графики это системная память. Может отличаться от диспетчера задач.</value></data>
+  <data name="NoProcessGpuMemoryReadings" xml:space="preserve"><value>Нет данных о памяти GPU.</value></data>
+  <data name="DetailMostGpuMemory" xml:space="preserve"><value>Больше всего памяти GPU (сейчас)</value></data>
 </root>

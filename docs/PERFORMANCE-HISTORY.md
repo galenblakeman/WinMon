@@ -1,5 +1,20 @@
 # WinMon performance history
 
+## GPU memory per process (December 24, 2026)
+
+The live-frame workload (`--live-only`), compared with commit 94437376.
+Win-x64 Release processes ran four times each, reversing the order every
+round.
+
+| Live frame | Median (ms) | Range (ms) | Allocated |
+| --- | ---: | ---: | ---: |
+| Before | 3.442 | 3.389–4.604 | 546,567 B |
+| After | 3.455 | 3.425–3.500 | 554,765 B |
+
+Frame time is unchanged within noise. The extra column adds about 8 KB per
+frame. Reading the counter took a median of 0.08 ms more per sample in a
+separate 60-pass probe before the build. Private memory was not measured.
+
 ## Background picture (December 23, 2026)
 
 The live-frame workload (`--live-only`), compared with commit 6148dd82.

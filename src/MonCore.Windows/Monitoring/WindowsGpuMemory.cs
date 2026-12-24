@@ -15,6 +15,10 @@ internal sealed class WindowsGpuMemory : IDisposable
     private IReadOnlyDictionary<string, ulong> _capacities = new Dictionary<string, ulong>();
     private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
     private long _capacitiesRead;
+    private readonly Dictionary<string, WindowsGpuSampler.EngineInstance?> _instances = new(StringComparer.Ordinal);
+
+    /// <summary>GPU memory by process ID on the adapter of the last <see cref="Attach"/>.</summary>
+    public Dictionary<int, ulong> ProcessBytes { get; } = [];
 
     public WindowsGpuMemory() : this(() => new NativeCounters(), names => ReadCapacities(names))
     {
@@ -29,6 +33,7 @@ internal sealed class WindowsGpuMemory : IDisposable
 
     public ResourceSample Attach(ResourceSample sample)
     {
+        ProcessBytes.Clear();
         try
         {
             var now = Stopwatch.GetTimestamp();
@@ -57,6 +62,15 @@ internal sealed class WindowsGpuMemory : IDisposable
                 // Keep the counter: a transient formatting failure must not disable future reads.
             }
 
+            try
+            {
+                ReadProcessBytes(_counters.ReadProcesses(_instances), sample.GpuId);
+            }
+            catch (Win32Exception ex)
+            {
+                Trace.TraceWarning("Process GPU memory reading unavailable: {0}", ex.Message);
+            }
+
             return sample with
             {
                 GpuMemoryUsedBytes = capacity == 0 ? null : used,
@@ -69,6 +83,21 @@ internal sealed class WindowsGpuMemory : IDisposable
             Trace.TraceWarning("GPU memory unavailable: {0}", ex.Message);
             Dispose();
             return sample;
+        }
+    }
+
+    private void ReadProcessBytes(WindowsGpuSampler.EngineCounter[] counters, string adapter)
+    {
+        // Names recur every second, so parse each once; drop the names of exited processes now and then.
+        if (_instances.Count > 2 * counters.Length + 64) _instances.Clear();
+        foreach (var counter in counters)
+        {
+            if (!_instances.TryGetValue(counter.Name, out var instance))
+                _instances[counter.Name] = instance =
+                    WindowsGpuSampler.ParseInstance(counter.Name + "_eng_0_engtype_Memory");
+            if (instance?.ProcessId is { } id && instance.Adapter == adapter && counter.Status is 0 or 1 &&
+                double.IsFinite(counter.Value) && counter.Value is >= 0 and < ulong.MaxValue)
+                ProcessBytes[id] = (ulong)counter.Value;
         }
     }
 
@@ -210,12 +239,15 @@ internal sealed class WindowsGpuMemory : IDisposable
         void Collect();
         WindowsGpuSampler.EngineCounter[] ReadDedicated();
         WindowsGpuSampler.EngineCounter[] ReadShared();
+
+        /// <param name="known">Instance names from earlier passes, whose strings are reused.</param>
+        WindowsGpuSampler.EngineCounter[] ReadProcesses(Dictionary<string, WindowsGpuSampler.EngineInstance?> known);
     }
 
     private sealed class NativeCounters : ICounters
     {
         private readonly PdhNative.Query _query;
-        private readonly IntPtr _dedicated, _shared;
+        private readonly IntPtr _dedicated, _shared, _processes;
 
         public NativeCounters()
         {
@@ -230,6 +262,15 @@ internal sealed class WindowsGpuMemory : IDisposable
                 {
                     Trace.TraceWarning("GPU shared-memory counter unavailable: 0x{0:X8}", status);
                     _shared = IntPtr.Zero;
+                }
+
+                // Not Dedicated Usage: summed over processes it can exceed the memory the adapter has.
+                status = PdhAddEnglishCounterW(_query, @"\GPU Process Memory(*)\Local Usage", UIntPtr.Zero,
+                    out _processes);
+                if (status != 0)
+                {
+                    Trace.TraceWarning("Process GPU memory counter unavailable: 0x{0:X8}", status);
+                    _processes = IntPtr.Zero;
                 }
             }
             catch
@@ -254,6 +295,14 @@ internal sealed class WindowsGpuMemory : IDisposable
             return _shared == IntPtr.Zero
                 ? []
                 : WindowsGpuSampler.ReadCounters(_shared);
+        }
+
+        public WindowsGpuSampler.EngineCounter[] ReadProcesses(
+            Dictionary<string, WindowsGpuSampler.EngineInstance?> known)
+        {
+            return _processes == IntPtr.Zero
+                ? []
+                : WindowsGpuSampler.ReadCounters(_processes, known);
         }
 
         public void Dispose()

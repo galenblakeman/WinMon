@@ -53,6 +53,11 @@ public sealed record ProcessUsage(
     public string GpuEngine { get; init; } = "";
     public string GpuId { get; init; } = "";
 
+    /// <summary>Memory in use on the monitored GPU at the latest observation, or null when unavailable.</summary>
+    /// <remarks>On integrated graphics this is system memory.</remarks>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ulong? GpuMemoryBytes { get; init; }
+
     /// <summary>Private committed memory; summed for groups because shared pages make working sets overlap.</summary>
     public ulong? PrivateBytes { get; init; }
 

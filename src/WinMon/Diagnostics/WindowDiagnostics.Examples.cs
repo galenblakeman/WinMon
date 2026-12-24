@@ -209,6 +209,7 @@ internal sealed partial class WindowDiagnostics
             {
                 AppName = app, HasAppWindow = true, PrivateBytes = memoryMiB * 800_000,
                 ThreadCount = threads, HandleCount = handles, GpuPercent = cpu / 2,
+                GpuMemoryBytes = memoryMiB * 400_000,
                 ImagePath = $@"C:\Apps\{name}.exe", Publisher = "Example publisher"
             };
         }
