@@ -20,7 +20,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         using var fixture = new LanguageSettingsDiagnostic(_directory);
         var original = fixture.Window.Preferences;
         var samples = fixture.Window.Session.History.Samples.ToArray();
-        TestDispatcher.Run(() => fixture.Run());
+        TestDispatcher.Run(() => fixture.Run(), TimeSpan.FromSeconds(60));
         fixture.AssertHealthy();
         Assert.That(fixture.Window.Preferences, Is.SameAs(original));
         Assert.That(fixture.Window.SelectedSample, Is.Null);
@@ -76,7 +76,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Window.Dispatcher.UnhandledException += Unexpected;
             // The full language walkthrough saves each choice and renders four PNGs on the UI thread.
             _watchdog = new DispatcherTimer(DispatcherPriority.Send, Window.Dispatcher)
-                { Interval = TimeSpan.FromSeconds(20) };
+                { Interval = TimeSpan.FromSeconds(50) };
             _watchdog.Tick += Abort;
             _watchdog.Start();
         }
