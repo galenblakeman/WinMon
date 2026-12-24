@@ -57,6 +57,44 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         Assert.That(saved.Usage, Is.EqualTo(new AiTokenUsage(30, 6, 3, 3)));
     }
 
+    [TestCase("Render Studio", true)]
+    [TestCase("Missing App", false)]
+    [SetCulture("en-US")]
+    public void AskAiWatchesOnlyTheNamedAppsProcesses(string application, bool running)
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        var before = new MonitorSample(DateTimeOffset.UtcNow, 60, [Studio(41, 1, 5), Studio(42, 1, 40), new(43, 1, "Other.exe", 15)], 0) { IntervalSeconds = 1 };
+        window.Session.Record(before, before);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads($$"""{"scope":"sample_performance","duration_seconds":10,"application":"{{application}}"}"""), Says("Done."));
+        using var http = new HttpClient(provider);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var clock = new DiagnosticClock();
+
+        var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", requestClock: clock);
+        if (running)
+        {
+            TestDispatcher.Run(() => clock.WaitForDelayAsync(TimeSpan.FromSeconds(10), timeout.Token, 1));
+            // PID 41 now belongs to a different process of the same app.
+            RaiseLiveSample(window.Session, new MonitorSample(DateTimeOffset.UtcNow, 70,
+                [Studio(41, 2, 7), Studio(42, 1, 50), new(43, 1, "Other.exe", 13)], 0) { IntervalSeconds = 1 });
+            clock.Advance(TimeSpan.FromSeconds(10));
+        }
+        TestDispatcher.PumpUntil(() => pending.IsCompleted || panel.ReadingPreview.Visibility == Visibility.Visible);
+        if (!pending.IsCompleted) Click(panel.ApproveReadings);
+        TestDispatcher.Run(() => pending);
+
+        var data = panel.Lines[^1].WinMonData;
+        Assert.That(data, Does.Contain(application).And.Not.Contain("Other"), panel.Status.Text);
+        if (running) Assert.That(data, Does.Contain("PID 42").And.Contain("50.0%").And.Not.Contain("PID 41"));
+        else Assert.That(data, Does.Contain(Strings.CliNoMatches));
+
+        static ProcessUsage Studio(int pid, long started, double cpu) => new(pid, started, "rs.exe", cpu) { AppName = "Render Studio" };
+    }
+
     [Test]
     public void AskAiReplaysEveryClaudeTurnAndStopsAfterThreeRounds()
     {

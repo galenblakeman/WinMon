@@ -80,6 +80,7 @@ internal sealed class AiMetricSelectionTests
     [TestCase(AiDataSources.PortOwner, """{"scope":"port_owner","port":8009}""")]
     [TestCase(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30,"pid":42}""")]
     [TestCase(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30}""")]
+    [TestCase(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30,"application":"Codex"}""")]
     [TestCase(AiDataSources.AppCrashes, """{"scope":"app_crashes","application":"Codex"}""")]
     [TestCase(AiDataSources.NetworkTraffic, """{"scope":"network_traffic","metric":"network_total","application":"Codex"}""")]
     [TestCase(AiDataSources.NetworkTraffic, """{"scope":"network_traffic","metric":"network_rate"}""")]

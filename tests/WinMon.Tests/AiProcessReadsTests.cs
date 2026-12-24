@@ -31,6 +31,9 @@ public sealed class AiProcessReadsTests
             Is.EqualTo(new AiSkillRequest(AiDataSources.SamplePerformance, ProcessId: 42, DurationSeconds: 30)));
         Assert.That(Call(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":61}""").Rejection, Is.Not.Null);
         Assert.That(Call(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30,"pid":0}""").Rejection, Is.Not.Null);
+        Assert.That(Call(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30,"application":" "}""").Rejection, Is.Not.Null);
+        Assert.That(Call(AiDataSources.SamplePerformance, """{"scope":"sample_performance","duration_seconds":30,"pid":42,"application":"Codex"}""").Rejection,
+            Is.Not.Null);
         Assert.That(Call(AiDataSources.RecorderStatus, """{"scope":"recorder_status","duration_seconds":30}""").Rejection, Is.Not.Null);
         Assert.That(Parse(AiDataSources.RecorderStatus, """{"scope":"recorder_status"}""").Sources, Is.EqualTo(AiDataSources.RecorderStatus));
         Assert.That(AiDataIntent.Identify("Sample PID 42 for 30 seconds"), Is.EqualTo(

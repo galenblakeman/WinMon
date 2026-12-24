@@ -343,14 +343,17 @@ internal sealed partial class AskAiController
             var token = operation.Token;
             var start = operation.Clock.GetUtcNow();
             var end = start.AddSeconds(request.DurationSeconds.Value);
-            ProcessLifetimeIdentity? identity = null;
-            if (request.ProcessId is { } pid)
+            // The processes to watch, busiest first. Fixed at the start, so a reused PID is never mistaken for one of them.
+            ProcessLifetimeIdentity[]? targets = null;
+            if (request.ProcessId is not null || request.Application is not null)
             {
                 var current = window.Session.LatestFull;
-                var process = current is not null && AiCurrentReadings.IsFresh(current, start)
-                    ? current.Processes.FirstOrDefault(row => row.ProcessId == pid && row.CreationTicks > 0) : null;
-                if (process is null) return null;
-                identity = process.Identity;
+                if (current is null || !AiCurrentReadings.IsFresh(current, start)) return null;
+                targets = AiSkillData.MatchProcesses(request.Application, request.ProcessId, current.Processes)
+                    .Where(process => process.CreationTicks > 0).OrderByDescending(process => process.ObservedCpuPercent)
+                    .Select(process => process.Identity).ToArray();
+                if (targets.Length == 0)
+                    return request.Application is { } name ? $"{AiSkillData.PublicName(name)}\n{Strings.CliNoMatches}" : null;
             }
             var samples = new List<MonitorSample>();
             var startedAt = operation.Clock.GetTimestamp();
@@ -358,9 +361,11 @@ internal sealed partial class AskAiController
             {
                 if (sample.Timestamp <= start || sample.Timestamp > end || token.IsCancellationRequested ||
                     operation.Clock.GetElapsedTime(startedAt) >= TimeSpan.FromSeconds(request.DurationSeconds.Value)) return;
-                samples.Add(identity is { } lifetime
-                    ? sample with { Processes = sample.Processes.Where(process => process.Identity == lifetime).ToArray() }
-                    : sample);
+                samples.Add(targets is null ? sample : sample with
+                {
+                    Processes = sample.Processes.Where(process => targets.Contains(process.Identity))
+                        .OrderBy(process => Array.IndexOf(targets, process.Identity)).ToArray()
+                });
             }
             window.Session.LiveSampleRecorded += Observe;
             try
@@ -372,9 +377,9 @@ internal sealed partial class AskAiController
                 window.Session.LiveSampleRecorded -= Observe;
             }
             token.ThrowIfCancellationRequested();
-            if (identity.HasValue)
-                return AiProcessHistory.Capture(new(AiDataSources.ProcessHistory, ProcessId: request.ProcessId),
-                    start, end, samples, NoteLead);
+            if (targets is not null)
+                return AiProcessHistory.Capture(new(AiDataSources.ProcessHistory, ProcessId: request.ProcessId, Application: request.Application),
+                    start, end, samples, NoteLead, matched: true);
             return AiSlowdown.Capture(samples, start, end, addLead: NoteLead);
         }
 

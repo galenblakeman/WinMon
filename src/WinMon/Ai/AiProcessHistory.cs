@@ -36,8 +36,9 @@ internal static partial class AiProcessHistory
         text.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
         !text.Any(character => char.IsControl(character) || character is '/' or '\\' or ':');
 
+    /// <param name="matched">The samples already hold only the requested processes, which may have been found by display name.</param>
     internal static string Capture(AiSkillRequest request, DateTimeOffset start, DateTimeOffset end,
-        IReadOnlyList<MonitorSample> samples, Action<AiLead>? addLead = null)
+        IReadOnlyList<MonitorSample> samples, Action<AiLead>? addLead = null, bool matched = false)
     {
         var window = samples.Where(sample => sample.Timestamp >= start && sample.Timestamp <= end)
             .OrderBy(sample => sample.Timestamp).ToArray();
@@ -51,7 +52,7 @@ internal static partial class AiProcessHistory
         AddCoverage(lines, detailed, window.Count(sample => sample.IsGap), start, end);
 
         var observations = detailed.SelectMany(sample => sample.Processes
-            .Where(process => Matches(request, process)).Select(process => new Observation(sample.Timestamp, process))).ToArray();
+            .Where(process => matched || Matches(request, process)).Select(process => new Observation(sample.Timestamp, process))).ToArray();
         lines.Add(Strings.Format(Strings.AiProcessHistoryObservationCount, observations.Select(row => row.At).Distinct().Count(),
             detailed.Length));
         var lifetimes = observations.Where(row => row.Process.CreationTicks > 0)

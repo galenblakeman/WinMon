@@ -100,7 +100,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use process_signature to check whether a running app or PID has a valid digital signature and who signed it. Pass application or pid. " +
         "Use capture_rules for the automatic capture rules the user has set and whether automatic captures are on. " +
         "Use recorder_status for retained desktop and background resource history coverage. " +
-        "Use sample_performance only when the user requests fresh monitoring over a duration. Send duration_seconds from 1 to 60 and optionally pid; for a named app first resolve its PID with process_details. " +
+        "Use sample_performance only when the user requests fresh monitoring over a duration. Send duration_seconds from 1 to 60. To watch one app or process, also send application or pid. " +
         "Use process_details for live CPU, GPU, memory, I/O, threads, handles and parent process of a named running app or a PID, " +
         "including apps that are not among the top processes. Pass application or pid. " +
         "Use port_owner to find which running process uses a local TCP or UDP port. Pass port. " +
@@ -145,7 +145,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Process Signature verifies the executable signature of matching running processes, up to five. Send scope with application or pid. " +
         "Capture Rules reads the saved automatic capture switch, cooldown and enabled rules. For capture_rules send only scope. " +
         "Recorder Status reports recent archive observations and coverage. Send only scope. " +
-        "Sample Performance observes new readings for 1-60 seconds; send scope and duration_seconds, optionally pid for one process lifetime. " +
+        "Sample Performance observes new readings for 1-60 seconds; send scope and duration_seconds, optionally application or pid to watch one app or process. " +
         "Process Details reads live measurements for matching running processes, or one PID in detail. Send scope with application or pid. " +
         "Port Owner reads the processes using one local port, with protocol and state. Send scope and port. " +
         "App Ports reads a running app's listening TCP ports, bound UDP ports, and other TCP connections by state. Send scope with application or pid. " +
@@ -308,11 +308,11 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                     description = "History only. Rolling minutes ending now. Omit local_time." },
                 ["history_interval"] = new { type = "boolean",
                     description = "History only. True for an explicit clock interval from the question. Omit local_time and window_minutes." },
-                ["pid"] = new { type = "integer", minimum = 1, description = "Process History, Process Details, Process Signature or App Ports only. Use pid or application." },
+                ["pid"] = new { type = "integer", minimum = 1, description = "Process History, Process Details, Process Signature, App Ports or Sample Performance only. Use pid or application." },
                 ["port"] = new { type = "integer", minimum = 1, maximum = 65535, description = "Port Owner only. The local port number." },
                 ["duration_seconds"] = new { type = "integer", minimum = 1, maximum = 60, description = "Sample Performance only. Explicit requested sampling duration." },
                 ["application"] = new { type = "string", maxLength = 120,
-                    description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the process or executable name. For service_usage use the service name or display name. For app_ports, process_details, or process_signature use the app name or executable." }
+                    description = "App name or executable for app_usage, app_crashes, or network_traffic. For process_history use the process or executable name. For service_usage use the service name or display name. For app_ports, process_details, process_signature, or sample_performance use the app name or executable." }
             };
             if (explicitRanges)
             {
@@ -386,6 +386,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
             AiDataSources.PortOwner => new { scope, port = selection.Port },
             AiDataSources.SamplePerformance when selection.ProcessId is { } sampledPid =>
                 new { scope, duration_seconds = selection.DurationSeconds, pid = sampledPid },
+            AiDataSources.SamplePerformance when selection.Application is { } sampledApp =>
+                new { scope, duration_seconds = selection.DurationSeconds, application = sampledApp },
             AiDataSources.SamplePerformance => new { scope, duration_seconds = selection.DurationSeconds },
             AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage when selection.Application is { } target =>
                 new { scope, metric, application = target },
@@ -575,6 +577,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (propertyCount == 3 && root.TryGetProperty("pid", out var value) &&
             value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var pid) && pid > 0)
             return new(AiDataSources.SamplePerformance, ProcessId: pid, DurationSeconds: seconds);
+        if (propertyCount == 3 && ReadApplication(root, AiDataSources.SamplePerformance) is { } application)
+            return new(AiDataSources.SamplePerformance, Application: application, DurationSeconds: seconds);
         throw new AiException(AiFailure.Response);
     }
 
@@ -672,7 +676,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         if (root.TryGetProperty("application", out _) &&
             (sources is not (AiDataSources.AppUsage or AiDataSources.AppCrashes or AiDataSources.NetworkTraffic or AiDataSources.ServiceUsage
                  or AiDataSources.AppPorts or AiDataSources.ProcessDetails or AiDataSources.ProcessSignature
-                 or AiDataSources.ProcessHistory) ||
+                 or AiDataSources.ProcessHistory or AiDataSources.SamplePerformance) ||
              application is not { Length: > 0 and <= 120 } || application.Any(char.IsControl)))
             throw new AiException(AiFailure.Response);
         return application;

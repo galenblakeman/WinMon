@@ -163,7 +163,7 @@
   {"id":"step-008","question":"Check whether a disk is slow, and if so find the process doing the I/O","prior":["health"],"calls":[[{"scope":"live_performance","metric":"io"}]]},
   {"id":"step-009","question":"Is the machine low on memory? If it is, name the biggest users","final":true,"prior":["memory"],"calls":[[{"scope":"live_performance","metric":"memory"}]]},
   {"id":"step-010","question":"Did the PC shut down unexpectedly in the last 24 hours? If so, did any apps crash in that time too?","prior":["events"],"calls":[[{"scope":"app_crashes"}]]},
-  {"id":"step-011","question":"Find the busiest process and watch it for 10 seconds","prior":["live_cpu"],"calls":[[{"scope":"process_details","application":"Renderbox"}],[{"scope":"sample_performance","duration_seconds":10}]]},
+  {"id":"step-011","question":"Find the busiest process and watch it for 10 seconds","prior":["live_cpu"],"calls":[[{"scope":"process_details","application":"Renderbox"}],[{"scope":"sample_performance","duration_seconds":10}],[{"scope":"sample_performance","duration_seconds":10,"application":"Renderbox"}]]},
   {"id":"step-012","question":"Check my drives for space, and if one is nearly full see which app is writing the most","final":true,"prior":["capacity"],"calls":[[{"scope":"live_performance","metric":"io"}],[{"scope":"app_usage","metric":"io","usage_period":"session"}],[{"scope":"app_usage","metric":"io","usage_period":"today"}]]},
   {"id":"none-001","question":"What is a good CPU temperature?","calls":[[]]},
   {"id":"none-002","question":"What is the difference between RAM and VRAM?","calls":[[]]},

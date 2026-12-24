@@ -247,7 +247,11 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
 
     private static void AddRecordingSample(MonitorSession session, DateTimeOffset time, double cpu)
     {
-        var sample = new MonitorSample(time, cpu, [], 0);
+        RaiseLiveSample(session, new MonitorSample(time, cpu, [], 0));
+    }
+
+    private static void RaiseLiveSample(MonitorSession session, MonitorSample sample)
+    {
         session.Record(sample, sample);
         // A fixture writes the same history and raises the same post-record event as a live drain.
         var recorded = typeof(MonitorSession).GetField(nameof(MonitorSession.LiveSampleRecorded),
