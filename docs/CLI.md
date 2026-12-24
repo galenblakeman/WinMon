@@ -47,7 +47,7 @@ Release publishing defaults to a self-contained Windows x64 single executable, w
 
 ![WinMon CLI watch in the Processes tab, with live CPU, memory, disk, network and GPU panels above the ranked table](example/example_cli_processes.png)
 
-This live Windows Terminal capture shows WinMon CLI 6.0.2 on December 6, 2026. Process names and readings reflect the capture machine.
+This live Windows Terminal capture shows WinMon CLI 6.0.2 on December 6, 2026, before the **GPU mem** column was added. Process names and readings reflect the capture machine.
 
 Use **1–7** to sort in Processes, or **1–6** in other tabs; each sortable column heading shows its digit. Use **/** to edit the current tab's filter (Enter applies; Esc cancels or clears), **Up/Down/Page/Home/End** to select rows, and **Left/Right** to reveal additional columns. Numeric watch-table columns align to the right. The filter line appears only while a filter is being edited or is set. A column-navigation hint appears on the status line when columns are hidden. The first column takes the spare width, grouped processes show their member count (for example `×12`; Enter lists the PIDs), and the status line and key hints stay at the bottom of the terminal. The active tab has a `>` marker, including without color. The selected sort metric is brought into view automatically. **Enter** opens details; arrows/Page keys scroll, Left/Right pan long lines, and Esc returns. Each tab retains its own controls and selection.
 

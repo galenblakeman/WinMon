@@ -15,19 +15,24 @@
 - [Get an alert when something stops or fills up](#get-an-alert-when-something-stops-or-fills-up)
 - [Check for crashes and disk errors](#check-for-crashes-and-disk-errors)
 - [Find which app is sending data](#find-which-app-is-sending-data)
+- [See where an app’s traffic went](#see-where-an-apps-traffic-went)
 - [Compare RAM use with committed memory](#compare-ram-use-with-committed-memory)
+- [See what is using GPU memory](#see-what-is-using-gpu-memory)
+- [Find memory that keeps climbing](#find-memory-that-keeps-climbing)
 - [See whether a service's workers are busy](#see-whether-a-services-workers-are-busy)
 - [See what used CPU after an app closed](#see-what-used-cpu-after-an-app-closed)
 - [See what started a process](#see-what-started-a-process)
 - [Keep an app in view as rankings change](#keep-an-app-in-view-as-rankings-change)
 - [Watch one app in a Pop-out Monitor](#watch-one-app-in-a-pop-out-monitor)
 - [Keep live readings visible in less space](#keep-live-readings-visible-in-less-space)
+- [Chart recent history in the gauges](#chart-recent-history-in-the-gauges)
 - [Show a cooling pump or fan under a meter](#show-a-cooling-pump-or-fan-under-a-meter)
 - [Check CPU and GPU performance under load](#check-cpu-and-gpu-performance-under-load)
 - [Compare memory and disk speed](#compare-memory-and-disk-speed)
 - [Measure your internet connection](#measure-your-internet-connection)
 - [Record a slowdown from the command line](#record-a-slowdown-from-the-command-line)
 - [Investigate an incident with a coding agent](#investigate-an-incident-with-a-coding-agent)
+- [Put a picture behind the window](#put-a-picture-behind-the-window)
 - [Appearance examples](#appearance-examples)
 
 ## Take the guided tour
@@ -52,7 +57,7 @@ If the spike is still on the main chart, [click it to inspect that moment](examp
 
 ## See which apps made up a spike
 
-1. In **Processes**, set **Sort by** to the resource you want to break down, such as **CPU** or **Memory**.
+1. In **Processes**, set **Sort by** to the resource you want to break down, such as **CPU**, **Memory** or **GPU memory**.
 2. Choose **Top processes** in the **Chart** menu. The chart stacks the five busiest apps, combining processes that share an executable, and puts the rest in **Other processes**.
 3. Hover over the spike to read each app's value, or click it to inspect that interval. [Chart options](../APP.md#your-system-at-a-glance)
 
@@ -137,11 +142,29 @@ To revisit an earlier upload spike, open **History → Longer trends**, choose *
 
 To investigate traffic from LocalSystem or another service account, run WinMon as administrator with per-process monitoring enabled. If an older service limits collection to your Windows account, update it with **Preferences → Process traffic → Repair**.
 
+## See where an app’s traffic went
+
+1. Open **Connections** with **Monitor network traffic by process** on, and choose a traffic period.
+2. Right-click the app and choose **Copy traffic history**, then paste it into a text editor. It lists the app's totals, a timeline of average rates and its busiest remote IP addresses.
+3. Read the address totals as minimums, because traffic before WinMon first saw a connection is not counted. The copy contains remote IP addresses, so review it before sharing. [Connection and traffic measurements](../APP.md#see-which-apps-have-network-connections)
+
 ## Compare RAM use with committed memory
 
 1. Choose **Focus: Memory** in the **Chart** menu.
 2. Follow the filled trace for physical RAM in use and the dashed trace for committed memory. Use the smaller resource lanes below to see whether CPU or disk activity changed at the same time.
 3. Click an interval to inspect its process readings. Sort **Processes** by **Memory** to see which apps used the most RAM at that point.
+
+## See what is using GPU memory
+
+1. In **Processes**, click the **GPU mem** heading, or set **Sort by** to **GPU memory**. The list ranks processes by the memory they hold on the GPU shown in the GPU tile. Choose **Grouped** to combine processes from the same app.
+2. Choose **Top processes** in the **Chart** menu to see how the five largest users changed over time.
+3. To ask instead, enable WinMon data in Ask AI and send **“What is using my VRAM?”** Values can differ from Task Manager, which can count shared memory more than once. [How GPU memory is measured](../APP.md#find-the-process-you-need)
+
+## Find memory that keeps climbing
+
+1. Leave WinMon running while you work. A process needs about 14 recorded hours before it can be listed. The readings carry over when WinMon restarts.
+2. Open **Tools → Memory growth**. Each line shows a process's typical memory near the start and end of the period, how much it rose and over how many hours. The live **Usage** tab also shows how many processes are listed.
+3. Restart the app to free the memory, then check again after another day of use. A cache that is still filling looks the same as a leak, so one listing is not proof of a fault. [What counts as growth](../APP.md#find-slow-memory-growth)
 
 ## See whether a service's workers are busy
 
@@ -193,6 +216,12 @@ When you need a specific PID, switch to **Individual**. See [search with App onl
 
 In Full view, use the [live dashboard](example_individual.png) to compare the current readings with recent history. Choose [Small multiples](example_small_multiples.png) to give each resource its own scale on a shared timeline. [Chart options](../APP.md#your-system-at-a-glance).
 
+## Chart recent history in the gauges
+
+1. Open **Preferences → Appearance → Gauges** and choose **History line**, **History bars** or **History backdrop**. The preview shows all six gauges in the selected style.
+2. Set **Gauge peak marker** to 1, 2, 5 or 10 minutes. The history styles chart the same period.
+3. Choose **Save**. The styles work in Full and Compact views. [Gauge styles](../APP.md#make-it-yours)
+
 ## Show a cooling pump or fan under a meter
 
 1. In Full view, choose **Focus: CPU**. If **Enable sensors** appears, use it to open **Preferences → Hardware sensors**, enable hardware sensors, and choose **Save**. WinMon requests administrator approval if it needs to install the service. If you want to skip setup, dismiss the banner with its close button and return to **Preferences → Hardware sensors** later.
@@ -238,11 +267,17 @@ Open the same file in the desktop app through **History → Open incident…**. 
 
 With WinMon MCP registered, ask the agent to use `read_incident_bundle` with the saved incident's absolute path and summarize the process readings around the selected time. Approve the Windows dialog that names the tool; WinMon asks for each call. To put the incident in context, ask it to use `get_resource_trends` for the matching resource and time window. Longer trends come from the desktop's saved archive. [MCP setup and tool reference](../MCP.md#available-tools).
 
+## Put a picture behind the window
+
+1. Open **Preferences → Appearance** and select **Choose…** next to **Background picture**.
+2. Set **Picture opacity** from 5% to 40%, then choose **Save**. The chart shows the picture at that opacity. Gauges and lists show it fainter so their text stays readable.
+3. To go back, select **Remove** and save. WinMon deletes its own copy and leaves your original file alone. [Customize WinMon](../APP.md#make-it-yours)
+
 ## About these examples
 
 Click any preview to open the full-size image. The windows show illustrative identities and measurements. The process dashboard, History, chart and Compact views share one recording. Services, Usage and Connections use separate fixtures. Connections uses synthetic traffic. The captures include the Windows-composed caption buttons and use installed app icons where available.
 
-The dashboard, appearance, Services, Usage and Connections examples were captured December 22, 2026, with **WinMon 7.0.0** on Windows build **26300**, x64. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`. The interrupted M-Lab example uses simulated traffic in the desktop network smoke and was not recaptured for 7.0.0.
+The dashboard, appearance, Usage and Connections examples were captured December 24, 2026, with **WinMon 7.1.0** on Windows build **26300**, x64. The Services example was captured December 22, 2026, with **WinMon 7.0.0**. The Store Preferences image comes from an unpackaged build with `StoreBuild=true`. The interrupted M-Lab example uses simulated traffic in the desktop network smoke and was not recaptured for 7.1.0.
 
 [Regenerate and verify the examples](REGENERATING.md).
 

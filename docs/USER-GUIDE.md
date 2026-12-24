@@ -11,17 +11,15 @@ Choose the product you use. Each has a separate installer and update path.
 
 [Download WinMon](../README.md) · [Migration from bundled releases](INSTALLER-MIGRATION.md) · [Examples](example/README.md)
 
-## In version 7.0.0
+## In version 7.1.0
 
-- [See which process started another](example/README.md#see-what-started-a-process) and end a process tree.
-- [Stack the busiest apps on the chart](example/README.md#see-which-apps-made-up-a-spike).
-- [Record an app that freezes](example/README.md#record-an-app-that-freezes).
-- [Get an alert](example/README.md#get-an-alert-when-something-stops-or-fills-up) for low disk space, an app that exits or a service that stops.
-- [Review crashes, unexpected shutdowns and disk errors](example/README.md#check-for-crashes-and-disk-errors).
-- [Rank apps over 12 hours to 30 days](APP.md#usage-over-longer-periods) and [export Longer trends to CSV](APP.md#read-longer-trends).
-- [Browse background app traffic in Connections](example/README.md#review-activity-while-winmon-was-closed).
-- [Review scheduled tasks and packaged apps that start at sign-in](APP.md#review-startup-apps).
-- [Approve sensitive MCP requests](MCP.md#available-tools) in a local Windows dialog.
+- [See which apps use the most GPU memory](example/README.md#see-what-is-using-gpu-memory).
+- [Find memory that keeps climbing](example/README.md#find-memory-that-keeps-climbing) over hours or days.
+- [Copy an app's traffic history](example/README.md#see-where-an-apps-traffic-went) with its busiest remote IP addresses.
+- [Spot short spikes on long chart ranges](APP.md#your-system-at-a-glance).
+- [Chart recent history inside the gauges](example/README.md#chart-recent-history-in-the-gauges).
+- [Put a picture behind the window](example/README.md#put-a-picture-behind-the-window).
+- [Sort by GPU memory in the CLI](CLI.md#interactive-monitor) and [in MCP requests](MCP.md#available-tools).
 
 New to WinMon? [Take the guided tour](example/README.md#take-the-guided-tour) to learn the dashboard using your own readings.
 

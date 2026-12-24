@@ -28,12 +28,13 @@ Type a question and get an answer based on your PC’s own readings:
 - *“Did my PC shut down unexpectedly this week?”*
 - *“CPU temperature over the last week”*
 - *“What process is using port 8080?”*
+- *“What is using my VRAM?”*
 - *“Record the next 60 seconds”*
 
 Ask AI can chart your history, correlate CPU, memory, GPU, disk and process identity at one exact retained sample, compare current activity for both monitored disks, identify the selected desktop row, find and compare saved incidents, and take you straight to the right spot in History or Processes. Use a free local model (Ollama, LM Studio, Jan, Unsloth Desktop or llama.cpp) or connect OpenAI or Claude. [Try Ask AI](docs/example/README.md#chart-recorded-readings-with-ask-ai) · [Set up Ask AI](docs/APP.md#ask-ai)
 
 ### See everything in one place
-CPU, memory, disk, network and GPU on one shared timeline, with temperatures where your hardware supports them. Stack the five busiest apps over time to see what caused a spike. Rank apps by what they’re using, see which ones are on the network, save a week of trends to CSV, get a notification when a drive runs low, an app exits or a service stops, look back over 30 days of crashes, unexpected shutdowns and disk errors, follow Windows services and how each one starts, and check what launches at sign-in, including scheduled tasks and packaged apps.
+CPU, memory, disk, network and GPU on one shared timeline, with temperatures where your hardware supports them. Stack the five busiest apps over time to see what caused a spike. Rank apps by what they’re using, including GPU memory, see which ones are on the network, save a week of trends to CSV, get a notification when a drive runs low, an app exits or a service stops, look back over 30 days of crashes, unexpected shutdowns and disk errors, follow Windows services and how each one starts, and check what launches at sign-in, including scheduled tasks and packaged apps.
 
 Usage totals what each app used this session, over the last 12 or 24 hours, on a chosen day, or over 7 or 30 days. **Tools → Memory growth** lists running processes whose memory has kept climbing for hours or days.
 
@@ -49,7 +50,7 @@ Live readings keep updating while WinMon loads friendly app names and version de
 Pop out a small always-on-top monitor for a single app or service from its row or Properties dialog while you game, build or render. Connections and Startup Apps offer it when the row identifies a monitorable executable. [Try Pop-out Monitor](docs/example/README.md#watch-one-app-in-a-pop-out-monitor)
 
 ### Make it yours
-Switch to a compact always-on-top view, or pick from more than a dozen themes, including translucent glass finishes, and chart palettes you can create and share. Put your own picture behind the window at the opacity you like. [Explore layouts and themes](docs/example/README.md#appearance-examples)
+Switch to a compact always-on-top view, or pick from more than a dozen themes, including translucent glass finishes, and chart palettes you can create and share. Choose gauges that chart recent history, or put your own picture behind the window at the opacity you like. [Explore layouts and themes](docs/example/README.md#appearance-examples)
 
 ![WinMon Compact view with live gauges](docs/example/example_compact.png)
 
@@ -64,17 +65,16 @@ Stress-test your CPU and GPU, and benchmark memory, disk and internet speed from
 
 [Privacy policy](docs/PRIVACY.md)
 
-## New in 7.0.0
+## New in 7.1.0
 
-- **See what started what:** switch Processes to **Tree**, find a process's parent in its properties, or end a process together with everything it started.
-- **See which apps caused a spike:** the **Top processes** chart stacks the five busiest apps over time.
-- **Catch freezes and get alerts:** record the moment an app stops responding, or get a notification when a drive runs low, an app exits or a service stops.
-- **Check your PC's reliability:** **History → Reliability** lists up to 30 days of crashes, hangs, unexpected shutdowns and disk errors.
-- **Look back further:** rank apps over the last 12 or 24 hours or 30 days in Usage, browse background app traffic in Connections, and export Longer trends to CSV.
-- **Find more of what starts with Windows:** Startup Apps adds scheduled tasks and packaged apps, and Services shows how each service starts.
-- **Approve sensitive agent requests:** WinMon MCP asks in a local Windows dialog before it shares network endpoints, hardware identifiers or saved reports and incidents, or records an incident.
+- **See what fills your graphics card:** sort Processes by **GPU mem**, stack GPU memory in the **Top processes** chart, or ask “What is using my VRAM?” The CLI, MCP and process CSV include it too.
+- **Find memory that keeps climbing:** **Tools → Memory growth** lists running processes whose memory has risen steadily for hours or days, even across WinMon restarts.
+- **See where an app’s traffic went:** right-click an app in Connections and choose **Copy traffic history** for its totals, a timeline and its busiest remote IP addresses.
+- **Spot short spikes on long charts:** each point now shows the highest reading it covers, so a brief spike stays visible.
+- **Watch recent history in the gauges:** three new gauge styles chart the last few minutes inside each tile.
+- **Add your own picture:** put it behind the window at the opacity you like.
 
-[Try the new features](docs/example/README.md) · WinMon 6.4.8 and earlier cannot open incidents saved by the new **App not responding** rule.
+[Try the new features](docs/example/README.md) · [What each feature does](docs/USER-GUIDE.md#in-version-710)
 
 ## For power users and developers
 
