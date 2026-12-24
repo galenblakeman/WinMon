@@ -1,0 +1,100 @@
+# question => read ; read. Alternatives for the question are separated by |. {app} {pid} {port} {sec} are random; {win} sets {min}.
+How far up did CPU load go {win}? => history metric=cpu window_minutes={min}
+How much RAM was in use at the most {win}?|When was RAM use at its worst {win}? => history metric=memory window_minutes={min}
+How heavily was the GPU loaded {win}?|Highest GPU load {win}?|Find the moment the GPU was busiest {win} => history metric=gpu window_minutes={min}
+How active did the primary drive get {win}?|Peak activity of the primary drive {win}? => history metric=io window_minutes={min}
+How active did the secondary drive get {win}? => history metric=secondary_io window_minutes={min}
+Was the primary drive responding slowly {win}?|Worst response time of the primary drive {win}? => history metric=disk_latency window_minutes={min}
+Worst response time of the secondary drive {win}?|Did the secondary drive lag {win}? => history metric=secondary_disk_latency window_minutes={min}
+How intense was paging {win}? => history metric=paging window_minutes={min}
+How much of the commit limit was used at most {win}? => history metric=commit window_minutes={min}
+How warm did my processor run {win}?|Top processor temperature {win}?|Did CPU temperature jump {win}? => history metric=cpu_temperature window_minutes={min}
+How warm did my GPU run {win}?|Top graphics card temperature {win}?|Did GPU temperature climb {win}? => history metric=gpu_temperature window_minutes={min}
+How hot did the primary drive run {win}? => history metric=primary_disk_temperature window_minutes={min}
+How hot did the secondary drive run {win}? => history metric=secondary_disk_temperature window_minutes={min}
+Did firmware slow the processor {win}? => history metric=cpu_performance_limited window_minutes={min}
+Did the GPU hit a thermal limit {win}?|Was GPU speed cut by temperature {win}? => history metric=gpu_thermal_limited window_minutes={min}
+Peak download rate of this PC {win}?|How quick did downloads get {win}? => history metric=network_receive window_minutes={min}
+Peak upload rate of this PC {win}?|How quick did uploads get {win}? => history metric=network_send window_minutes={min}
+Top read rate on the primary drive {win}? => history metric=disk_read window_minutes={min}
+Top write rate on the primary drive {win}? => history metric=disk_write window_minutes={min}
+Top read rate on the secondary drive {win}? => history metric=secondary_disk_read window_minutes={min}
+Top write rate on the secondary drive {win}? => history metric=secondary_disk_write window_minutes={min}
+Which drive read faster at its peak {win}, primary or secondary? => history metric=disk_read window_minutes={min} ; history metric=secondary_disk_read window_minutes={min}
+Which drive wrote faster at its peak {win}, primary or secondary? => history metric=disk_write window_minutes={min} ; history metric=secondary_disk_write window_minutes={min}
+Show both GPU load and GPU temperature {win} => history metric=gpu window_minutes={min} ; history metric=gpu_temperature window_minutes={min}
+Highest processor load {day}? => history metric=cpu history_interval=true
+Highest RAM use {day}? => history metric=memory history_interval=true
+Highest processor temperature {day}?|How warm was the processor at its worst {day}? => history metric=cpu_temperature history_interval=true
+Highest graphics card temperature {day}?|How warm was the GPU at its worst {day}? => history metric=gpu_temperature history_interval=true
+Highest GPU load {day}? => history metric=gpu history_interval=true
+Fastest download rate {day}? => history metric=network_receive history_interval=true
+Who's eating my processor?|Name the program that's working the CPU hardest|Processor is pinned, which app is it?|What's making the CPU so busy? => live_performance metric=cpu
+RAM is almost gone, who has it?|Name the program holding the most memory|Which apps are the biggest RAM hogs? => live_performance metric=memory
+Who is thrashing my drive?|Which app is reading and writing the most at the moment?|The disk light won't stop, what app is doing that? => live_performance metric=io
+Which app is loading the graphics card?|Name the app working the GPU hardest => live_performance metric=gpu
+Which process runs the most threads?|Rank processes by thread count => live_performance metric=threads
+Rank processes by open handles|Which app holds the most handles? => live_performance metric=handles
+Give me a snapshot of the PC as a whole|Overall numbers for this machine, please|Fresh system-wide readings please|Total CPU and memory figures, not per app => current_readings
+How busy are both drives at the moment?|Total throughput on C: and D: at the moment? => current_readings
+How are the latency probes looking?|Is my ping steady?|Any lag on the line lately?|My calls sound choppy, is the connection losing replies? => network_reliability
+Any unclean shutdowns lately?|Did the PC lose power or reset?|Look for WHEA errors|Were there storage errors in the System log?|Did a Windows update install lately?|Did the graphics driver reset lately?|Has a service died unexpectedly lately? => system_events
+Which software has been crashing?|List recent application failures|What keeps closing by itself? => app_crashes
+Why does {app} keep closing?|How many times has {app} crashed?|Show {app} crash details|Which module takes {app} down? => app_crashes application={app}
+List my sign-in programs|What launches itself when I sign in?|Is anything slowing my startup? => startup_apps
+Is {app} signed by a real publisher?|Check the signature on {app}|Who made and signed {app}? => process_signature application={app}
+Check the signature of PID {pid}|Who signed the program running as PID {pid}? => process_signature pid={pid}
+Show my automatic capture settings|Which capture rules are active?|Will WinMon capture anything on its own? => capture_rules
+How much history has WinMon kept?|Is background recording up and running?|Are there holes in the recorded history? => recorder_status
+Measure the system for {sec} seconds|Take new samples over {sec} seconds|Observe performance for {sec} seconds from now => sample_performance duration_seconds={sec}
+Is {app} open?|How many handles does {app} have?|What started {app}?|How much RAM does {app} take?|How many threads is {app} running?|What is {app} costing me in CPU?|Show live details for {app} => process_details application={app}
+What is PID {pid}?|Show live details for PID {pid}|Which program has process ID {pid}? => process_details pid={pid}
+Who has port {port}?|Port {port} is in use, by what?|Which process sits on port {port}?|Something is blocking port {port}, what is it? => port_owner port={port}
+Which ports does {app} have open?|What is {app} listening on?|Show connections and ports for {app}|Is {app} listening for connections? => app_ports application={app}
+Which ports does PID {pid} have open?|What is PID {pid} listening on? => app_ports pid={pid}
+What parts are inside this PC?|Tell me the CPU model|What drives do I have installed?|How much RAM is fitted?|Which mainboard do I have? => hardware_info
+How full are my drives?|Is there space for a {size} GB download?|Which drive should I clean up first?|How much storage have I got left? => disk_capacity
+Do I have enough free RAM?|Is the PC under memory pressure?|How near is the commit limit?|Is Windows paging a lot at the moment? => memory_pressure
+How much VRAM is taken?|Is video memory full?|Dedicated and shared GPU memory, please|Will a game that needs {size2} GB of VRAM fit? => gpu_memory
+Rank Windows services by processor use => service_usage metric=cpu
+Rank Windows services by memory => service_usage metric=memory
+Which service hits the disk hardest?|Rank Windows services by I/O => service_usage metric=io
+How hot are the CPU and GPU?|Is the PC running too hot?|Are my drives answering quickly?|What RPM is the graphics card fan doing? => system_health
+Who is using up my connection at the moment? => network_traffic metric=network_rate
+How much data did each app move {small}?|Which app transferred the most {small}? => network_traffic metric=network_total
+How much has {app} downloaded {small}?|Data used by {app} {small}? => network_traffic metric=network_total application={app}
+Total CPU time per app {day}?|Which app kept the processor busiest {day}? => app_usage metric=cpu usage_period={day}
+Which app used the GPU longest {day}?|Total GPU time per app {day}? => app_usage metric=gpu usage_period={day}
+Which app moved the most disk data {day}? => app_usage metric=io usage_period={day}
+App totals for CPU time this week|Which app was heaviest on the CPU this week? => app_usage metric=cpu usage_period=this_week
+Which app did the most disk I/O in the last 7 days? => app_usage metric=io usage_period=last_seven_days
+CPU time per app for the last 30 days? => app_usage metric=cpu usage_period=last_30_days
+The PC was sluggish {small}, why?|Find out what made things lag {small} => slowdown
+Is anything too hot, and how full are my drives? => system_health ; disk_capacity
+Do I have enough free RAM, and is video memory full? => memory_pressure ; gpu_memory
+Which apps start with Windows, and which software has been crashing? => startup_apps ; app_crashes
+Is {app} open, and which ports does it use? => process_details application={app} ; app_ports application={app}
+Who made and signed {app}, and has it been crashing? => process_signature application={app} ; app_crashes application={app}
+What parts are inside this PC, and is it running too hot? => hardware_info ; system_health
+Any unclean shutdowns lately, and is my ping steady? => system_events ; network_reliability
+Did CPU load and RAM use top out together {win}? => history metric=cpu window_minutes={min} ; history metric=memory window_minutes={min}
+Among Windows services, who is heaviest on the CPU? => service_usage metric=cpu
+Among Windows services, who holds the most memory? => service_usage metric=memory
+CPU time that {app} got through {day}?|Tell me the CPU time {app} took {day} => app_usage metric=cpu usage_period={day} application={app}
+Over the last 24 hours, who took the most GPU time? => app_usage metric=gpu usage_period=last_24_hours
+Name the culprit behind all this disk activity|Who keeps the drives so busy?|Which program is writing so much? => live_performance metric=io
+What has the processor pinned at the top?|My processor is maxed out, what is behind it? => live_performance metric=cpu
+Who is sending so much data out?|Something is eating my upload, what is it? => network_traffic metric=network_rate
+Who downloaded the most {small}? => network_traffic metric=network_total
+How many gigabytes did {app} fetch {small}? => network_traffic metric=network_total application={app}
+Compare how hard the two drives are working|Are C: and D: equally loaded? => current_readings
+Which programs open when I log on?|What gets launched at sign-in? => startup_apps
+Did both drives respond slowly {win}? => history metric=disk_latency window_minutes={min} ; history metric=secondary_disk_latency window_minutes={min}
+Which drive had the higher read peak {win}, and by how much? => history metric=disk_read window_minutes={min} ; history metric=secondary_disk_read window_minutes={min}
+Which drive had the higher write peak {win}, and by how much? => history metric=disk_write window_minutes={min} ; history metric=secondary_disk_write window_minutes={min}
+Did the processor warm up as its load rose {win}? => history metric=cpu window_minutes={min} ; history metric=cpu_temperature window_minutes={min}
+How laggy did the secondary drive get {win}?|Slowest reply from the secondary drive {win}? => history metric=secondary_disk_latency window_minutes={min}
+Which apps kept the graphics card working {day}?|What was the graphics card doing {day}, by app? => app_usage metric=gpu usage_period={day}
+How much processor time went to {app} this week?|For how long did {app} work the processor this week? => app_usage metric=cpu usage_period=this_week application={app}
+Which app took the most processor time on {date}?|Processor time per app on {date}? => app_usage metric=cpu usage_date={date}
+Which app moved the most disk data on {date}? => app_usage metric=io usage_date={date}

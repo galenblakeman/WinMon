@@ -32,5 +32,7 @@
   <ItemGroup>
     <None Include="../../src/WinMon/App.xaml" Link="Fixtures/DiagnosticPins/App.xaml.xml"
           TargetPath="Fixtures/DiagnosticPins/App.xaml.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="ModelEval/questions.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="ModelEval/training-*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
