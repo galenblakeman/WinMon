@@ -63,8 +63,6 @@ public partial class MainWindow
 
         internal required IReadOnlyDictionary<SampleKey, (IReadOnlyList<ProcessUsage> Started,
             IReadOnlyList<ProcessUsage> Stopped)> LeadChanges { get; init; }
-
-        internal double End => Trigger.Moment + CaptureReports.IncidentTailSeconds;
     }
 
     private void QueueCaptureIncident(CaptureMarker marker, IReadOnlyList<MonitorSample> history,
@@ -90,48 +88,57 @@ public partial class MainWindow
         }
 
         if (_pendingCaptureIncidents.Count == MaxPendingCaptureWindows)
-            FinishCaptureIncidents(_pendingCaptureIncidents[0].End);
+            FinishOldestCaptureIncident();
 
-        var trigger = marker.FiredKey.Moment;
-        var start = trigger - CaptureReports.IncidentLeadSeconds;
-        var lead = NewestFirst(history).TakeWhile(sample => SampleKey.Of(sample).Moment >= start)
-            .Where(sample => SampleKey.Of(sample).Moment < trigger).Take(CaptureReports.IncidentLeadSeconds).Reverse()
-            .ToArray();
-        var traffic = CaptureTraffic(connections, start, trigger, CaptureReports.IncidentLeadSeconds + 1);
-        _pendingCaptureIncidents.Add(new PendingCaptureWindow(marker.FiredKey, lead, traffic)
+        var trigger = marker.FiredKey;
+        var lead = NewestFirst(history)
+            .TakeWhile(sample => SampleKey.Of(sample).SecondsSince(trigger) >= -CaptureReports.IncidentLeadSeconds)
+            .Where(sample => SampleKey.Of(sample).SecondsSince(trigger) < 0).Take(CaptureReports.IncidentLeadSeconds)
+            .Reverse().ToArray();
+        var traffic = CaptureTraffic(connections, trigger, -CaptureReports.IncidentLeadSeconds, 0,
+            CaptureReports.IncidentLeadSeconds + 1);
+        _pendingCaptureIncidents.Add(new PendingCaptureWindow(trigger, lead, traffic)
         {
             Incidents = { incident },
             LeadChanges = IncidentTimeline.CaptureChanges([.. lead, marker.Fired.Fired], Session.UsageHistory)
         });
     }
 
-    private void FinishCaptureIncidents(double now)
+    /// <summary>Save the windows that are complete at <paramref name="now"/>, or every window when it is null.</summary>
+    private void FinishCaptureIncidents(SampleKey? now)
     {
-        while (_pendingCaptureIncidents.Count > 0 && _pendingCaptureIncidents[0].End <= now)
-        {
-            var pending = _pendingCaptureIncidents[0];
-            _pendingCaptureIncidents.RemoveAt(0);
-            var trigger = pending.Trigger.Moment;
-            var tail = NewestFirst(Session.History.Samples)
-                .TakeWhile(sample => SampleKey.Of(sample).Moment > trigger)
-                .Where(sample => SampleKey.Of(sample).Moment <= pending.End)
-                .Reverse().Take(CaptureReports.IncidentTailSeconds).ToArray();
-            var traffic = CaptureTraffic(Session.Connections.Captures, Math.BitIncrement(trigger), pending.End,
-                CaptureReports.IncidentTailSeconds);
-            var firing = pending.Incidents[0].Marker.Fired.Fired;
-            MonitorSample[] samples = [.. pending.Lead, firing, .. tail];
-            var tailChanges = IncidentTimeline.CaptureChanges([firing, .. tail], Session.UsageHistory);
-            var write = Task.Run(() => SaveCaptureWindowAsync(pending, samples, traffic, tailChanges));
-            _ = TrackCaptureIncidentAsync(write);
-        }
+        while (_pendingCaptureIncidents.Count > 0 && (now is not { } key ||
+                   key.SecondsSince(_pendingCaptureIncidents[0].Trigger) >= CaptureReports.IncidentTailSeconds))
+            FinishOldestCaptureIncident();
     }
 
-    private static ConnectionCapture[] CaptureTraffic(IReadOnlyList<ConnectionCapture> captures, double start,
-        double end, int limit)
+    private void FinishOldestCaptureIncident()
+    {
+        var pending = _pendingCaptureIncidents[0];
+        _pendingCaptureIncidents.RemoveAt(0);
+        var trigger = pending.Trigger;
+        var tail = NewestFirst(Session.History.Samples)
+            .TakeWhile(sample => SampleKey.Of(sample).SecondsSince(trigger) > 0)
+            .Where(sample => SampleKey.Of(sample).SecondsSince(trigger) <= CaptureReports.IncidentTailSeconds)
+            .Reverse().Take(CaptureReports.IncidentTailSeconds).ToArray();
+        // Start just after the trigger, whose own traffic is already in the lead.
+        var traffic = CaptureTraffic(Session.Connections.Captures, trigger, double.Epsilon,
+            CaptureReports.IncidentTailSeconds, CaptureReports.IncidentTailSeconds);
+        var firing = pending.Incidents[0].Marker.Fired.Fired;
+        MonitorSample[] samples = [.. pending.Lead, firing, .. tail];
+        var tailChanges = IncidentTimeline.CaptureChanges([firing, .. tail], Session.UsageHistory);
+        var write = Task.Run(() => SaveCaptureWindowAsync(pending, samples, traffic, tailChanges));
+        _ = TrackCaptureIncidentAsync(write);
+    }
+
+    /// <summary>Scoped traffic captured from <paramref name="start"/> to <paramref name="end"/> seconds after the trigger.</summary>
+    private static ConnectionCapture[] CaptureTraffic(IReadOnlyList<ConnectionCapture> captures, SampleKey trigger,
+        double start, double end, int limit)
     {
         return NewestFirst(captures)
-            .TakeWhile(capture => SampleKey.Of(capture.Sample).Moment >= start)
-            .Where(capture => SampleKey.Of(capture.Sample).Moment <= end && capture.Network is { AllProcesses: false })
+            .TakeWhile(capture => SampleKey.Of(capture.Sample).SecondsSince(trigger) >= start)
+            .Where(capture => SampleKey.Of(capture.Sample).SecondsSince(trigger) <= end &&
+                              capture.Network is { AllProcesses: false })
             .Take(limit).Select(capture => capture with
             {
                 Connections = null, Network = WithoutIncidentEndpoints(capture.Network!)

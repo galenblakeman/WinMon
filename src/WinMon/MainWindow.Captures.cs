@@ -57,7 +57,7 @@ public partial class MainWindow
 
     private async Task WhenCapturesFinishAsync()
     {
-        FinishCaptureIncidents(double.PositiveInfinity);
+        FinishCaptureIncidents(null);
         while (_captureWrites.Where(write => !write.IsCompleted).ToArray() is { Length: > 0 } running)
             await Task.WhenAll(running).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing |
                                                        ConfigureAwaitOptions.ContinueOnCapturedContext);
@@ -93,7 +93,7 @@ public partial class MainWindow
     /// <summary>Evaluate the rules on one live sample and record whatever fired.</summary>
     internal void ObserveForCaptures(MonitorSample full)
     {
-        if (full is not null && _pendingCaptureIncidents.Count > 0) FinishCaptureIncidents(SampleKey.Of(full).Moment);
+        if (full is not null && _pendingCaptureIncidents.Count > 0) FinishCaptureIncidents(SampleKey.Of(full));
         var settings = _preferences.AutoCapture;
         if (!settings.Enabled)
         {

@@ -1569,7 +1569,7 @@ public partial class MainWindow
         if (_diagnosticMode || !_preferencesLoaded || IsClosing || _preparingUpdateExit ||
             _updateRestartPending) return;
         var preferences = ExitPreferences();
-        FinishCaptureIncidents(double.PositiveInfinity);
+        FinishCaptureIncidents(null);
         SaveResourceTrendsForSessionEnd();
         try
         {

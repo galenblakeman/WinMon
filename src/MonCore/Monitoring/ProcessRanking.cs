@@ -641,8 +641,6 @@ public sealed record ProcessRanking(IReadOnlyList<ProcessUsage> Processes, doubl
     /// <summary>Seconds from one observation to another, on the monotonic clock when both have it, else wall time.</summary>
     internal static double SecondsBetween(MonitorSample from, MonitorSample to)
     {
-        return from.MonotonicTimestamp > 0 && to.MonotonicTimestamp > 0
-            ? (to.MonotonicTimestamp - from.MonotonicTimestamp) / (double)Stopwatch.Frequency
-            : (to.Timestamp - from.Timestamp).TotalSeconds;
+        return SampleKey.Of(to).SecondsSince(SampleKey.Of(from));
     }
 }

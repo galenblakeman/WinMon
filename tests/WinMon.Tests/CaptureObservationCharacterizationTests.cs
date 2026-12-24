@@ -399,6 +399,37 @@ public sealed class CaptureObservationCharacterizationTests
         }
     }
 
+    [TestCase(-CaptureReports.IncidentLeadSeconds)]
+    [TestCase(CaptureReports.IncidentTailSeconds)]
+    public void IncidentsKeepReadingsExactlyAtBothEndsOfTheirWindow(int edge)
+    {
+        int[] seconds = [-CaptureReports.IncidentLeadSeconds, 0, CaptureReports.IncidentTailSeconds];
+        Duration(1);
+        var frequency = Stopwatch.Frequency;
+        // Pick a trigger where dividing each timestamp into seconds first puts the edge reading outside the window.
+        var start = Enumerable.Range(0, 400_000).Select(i => 490 * frequency + i * 1003L).First(ticks =>
+            Math.Abs((ticks + edge * frequency) / (double)frequency - (ticks / (double)frequency + edge)) > 0 &&
+            (ticks + edge * frequency) / (double)frequency > ticks / (double)frequency + edge == edge > 0);
+        foreach (var second in seconds)
+        {
+            var sample = Sample(second, second == 0 ? 95 : 0) with
+            {
+                MonotonicTimestamp = start + second * frequency
+            };
+            _window.Session.Record(sample);
+            _window.ObserveForCaptures(sample);
+            WaitForReports();
+        }
+
+        var writes = _window.FinishCaptureWritesForFixtureAsync();
+        WaitForCaptureWork(() => writes.IsCompleted);
+        var marker = _window.CaptureMarkers.Single();
+        var incident =
+            IncidentRecording.Load(CaptureReports.IncidentPath(marker.ReportPath!, marker.ReportId.ToString("N")));
+        Assert.That(incident.Observations.Select(observation => observation.Sample.Timestamp),
+            Is.EqualTo(seconds.Select(second => Sample(second).Timestamp)));
+    }
+
     private string BlockFolder(string name)
     {
         var path = Path.Combine(_temporaryFolder!, name);

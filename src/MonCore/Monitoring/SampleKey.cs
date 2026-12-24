@@ -17,9 +17,9 @@ public readonly record struct SampleKey(long MonotonicTimestamp, DateTimeOffset 
     /// <summary>Seconds since <paramref name="start"/>, without the rounding of subtracting two <see cref="Moment"/> values.</summary>
     public double SecondsSince(SampleKey start)
     {
-        return (MonotonicTimestamp > 0 && start.MonotonicTimestamp > 0
-            ? Stopwatch.GetElapsedTime(start.MonotonicTimestamp, MonotonicTimestamp)
-            : Timestamp - start.Timestamp).TotalSeconds;
+        return MonotonicTimestamp > 0 && start.MonotonicTimestamp > 0
+            ? (MonotonicTimestamp - start.MonotonicTimestamp) / (double)Stopwatch.Frequency
+            : (Timestamp - start.Timestamp).TotalSeconds;
     }
 
     public bool Matches(MonitorSample sample)
