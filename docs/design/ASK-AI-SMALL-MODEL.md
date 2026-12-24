@@ -1,6 +1,6 @@
 # Ask AI small model plan
 
-**Status:** the test set and its runner were built on 2026-12-23. The stock models were scored the same day and none passes. Nothing has been trained.
+**Status:** the test set and its runner were built on 2026-12-23. The stock models were scored the same day and none passes. 2B was trained twice and 4B once. None of them passes yet.
 
 The goal is the smallest local model that passes the WinMon test, starting with Qwen3.5-2B fine-tuned in Unsloth Desktop. Move down to 0.8B if it passes, or up to 4B if it does not.
 
@@ -17,7 +17,7 @@ Do not train on the source code or on readings from a real PC. Live values alway
 
 - RTX 5080 with 16 GB of VRAM, about 2.8 GB in use when checked.
 - Unsloth 0.1.940-beta. Its installed code handles a `tools` column and `tool_calls` in training rows, although its docs do not describe them.
-- Qwen3.5-9B Q8 GGUF is downloaded. So are the stock 0.8B, 2B and 4B Q8 files, in `artifacts/model-eval/models`. The full weights that training needs are not.
+- Qwen3.5-9B Q8 GGUF is downloaded. So are the stock 0.8B, 2B and 4B Q8 files, in `artifacts/model-eval/models`. The full 2B and 4B weights that training needs are in the Hugging Face cache.
 
 ## 1. Test set and baseline
 
@@ -275,5 +275,24 @@ The rows were rebalanced and widened to 1,650: 720 answers, 240 missing, 400 fir
 - The false denials are gone. The second epoch helps answers and does not change reads.
 - The added rows were chosen after reading development failures, without copying the questions. These scores are therefore less independent than the first ones.
 - The remaining wrong reads are mostly unfamiliar wordings, spread over many scopes: app totals for a period read as system history, "signs in with me", a slowdown at a clock time, and a process ID made up for `sample_performance`. Section 5 calls for 4B at this point.
+
+### Trained 4B, 2026-12-23
+
+The same 1,650 rows and settings as the second 2B, with batch 1 and accumulation 16. It took 37 minutes and 12.9 GB of reserved GPU memory, 14.9 GB with other programs. Development questions, three runs each, with stock 4B scored again on the current app code:
+
+| Model | File | Right reads (of 100) | Right to skip a read (of 20) | Right answers (of 71) | Answers with a number not in the reading |
+|---|---|---|---|---|---|
+| Stock 4B Q8_0 | 4.48 GB | 69 | 17 | 52–56 | 9–11 |
+| Trained 4B Q8_0 | 4.48 GB | 91–92 | 20 | 67–69 | 0 |
+| Trained 4B Q4_K_M | 2.74 GB | 91–92 | 20 | 68 | 0–1 |
+| Trained 4B Q8_0 after one epoch | 4.48 GB | 92–94 | 20 | 63–66 | 0 |
+
+- It does not pass, so the final questions were not run. The best single run is 94.
+- Q4_K_M matches the Q8_0 totals here, unlike 2B. Its one flagged number was in `<tool_call>` text, not in an answer.
+- `<tool_call>` text is back: 1 reply over three runs for Q8_0, 2 for Q4_K_M and 5 after one epoch.
+- The wrong reads are now few and repeat. Eight questions failed in all three Q8_0 runs and account for 24 of its 26 wrong reads.
+- **Section 7, problem 1:** both Q8_0 files asked `sample_performance` for the right app by name in every run, and WinMon refused it. Accepting `application` may therefore help them without new rows. Q4_K_M made up a process ID every time.
+- **Section 7, problem 2:** still present, as in "Which programs wrote and read the most over the last 7 days?".
+- **Section 7, problem 3:** not seen in 4B, which sent `local_time` for "today at 11:20". That still fails because it reads `history` and not the read the test expects.
 
 No model has been chosen. Record later scores and departures from this plan here.
