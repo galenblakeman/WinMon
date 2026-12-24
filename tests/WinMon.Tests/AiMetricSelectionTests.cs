@@ -99,6 +99,41 @@ internal sealed class AiMetricSelectionTests
             Is.True, AiDataTool.Arguments(request));
     }
 
+    [TestCase("How high did RAM use climb in the last 2 hours?", """{"scope":"history","metric":"memory","usage_period":"last_12_hours"}""",
+        """{"scope":"history","history_interval":true,"metric":"memory"}""")]
+    [TestCase("When was the CPU busiest in the last 2 hours?", """{"scope":"history","window_minutes":120,"usage_period":"last_2_hours"}""",
+        """{"scope":"history","window_minutes":120,"metric":"cpu"}""")]
+    [TestCase("Which programs quit on me today?", """{"scope":"app_crashes","usage_period":"today"}""", """{"scope":"app_crashes"}""")]
+    [TestCase("Which programs keep quitting?", """{"scope":"app_crashes","usage_period":"today"}""", null)]
+    [TestCase("How high did RAM use climb last month?", """{"scope":"history","metric":"memory","usage_period":"last_30_days"}""", null)]
+    [TestCase("How full was memory today?", """{"scope":"memory_pressure","usage_period":"today"}""", null)]
+    [TestCase("Which programs quit on me today?", """{"scope":"app_crashes","usage_period":"today","usage_period":"today"}""", null)]
+    [TestCase(null, """{"scope":"app_crashes","usage_period":"today"}""", null)]
+    public void LocalReadsDropAUsagePeriodOnlyWhenTheQuestionGivesOne(string? question, string json, string? expected)
+    {
+        var call = new AiDataTool((AiDataSources)~0, localQuestion: question).Read([new("call", "read_winmon_data", json)]).Single();
+        Assert.That(call.Rejection, expected is null ? Is.Not.Null : Is.Null);
+        if (expected is not null)
+            Assert.That(JsonElement.DeepEquals(JsonElement.Parse(AiDataTool.Arguments(call.Request)), JsonElement.Parse(expected)),
+                Is.True, AiDataTool.Arguments(call.Request));
+    }
+
+    [TestCase("""{"scope":"history","metric":"cpu"}""")]
+    [TestCase("""{"scope":"detailed_history","window_minutes":60}""")]
+    [TestCase("""{"scope":"process_history"}""")]
+    [TestCase("""{"scope":"app_crashes","usage_period":"today"}""")]
+    [TestCase("""{"scope":"system_events","window_minutes":60}""")]
+    [TestCase("""{"scope":"slowdown","history_interval":true}""")]
+    [TestCase("""{"scope":"network_reliability","local_time":"14:15"}""")]
+    [TestCase("""{"scope":"network_traffic","usage_period":"today"}""")]
+    public void RefusalsNameStartAndEndOnlyToModelsOfferedThem(string json)
+    {
+        AiToolCall[] call = [new("call", "read_winmon_data", json)];
+        Assert.That(new AiDataTool((AiDataSources)~0).Read(call).Single().Rejection, Does.Contain("start and end"));
+        Assert.That(new AiDataTool((AiDataSources)~0, explicitRanges: false).Read(call).Single().Rejection,
+            Does.StartWith("Not read.").And.Not.Contain("start and end"));
+    }
+
     private static AiSkillRequest Parse(AiDataSources source, string json)
     {
         var call = new AiDataTool(source).Read([new("call", "read_winmon_data", json)]).Single();

@@ -59,7 +59,8 @@ internal sealed class AiClient(AiProviderClient provider)
         IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataRound>? rounds,
         [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric = null, string? chartGuidance = null)
     {
-        var tool = new AiDataTool(available, draftMetric);
+        var tool = new AiDataTool(available, draftMetric,
+            preferences.IsCloud || rounds is { Count: > 0 } ? null : messages[^1].Content, explicitRanges: preferences.IsCloud);
         var request = AiDataTool.Request(preferences, messages, available, rounds, draftMetric, chartGuidance);
         await foreach (var update in provider.ChatAsync(preferences, key, request, token).ConfigureAwait(false))
         {

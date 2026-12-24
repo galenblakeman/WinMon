@@ -50,7 +50,10 @@ internal sealed record AiDataRound(AiDataExchange[] Exchanges, string? ChartGuid
 internal readonly record struct AiChatUpdate(string? Text = null, AiDataCall? DataCall = null, string? Model = null,
     AiTokenUsage? Usage = null, bool CutOff = false);
 
-internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMetric = null)
+/// <param name="localQuestion">The question a local model is answering in its first round, when WinMon reads the period from the question.</param>
+/// <param name="explicitRanges">Whether the model was offered start and end, which only cloud models are.</param>
+internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMetric = null, string? localQuestion = null,
+    bool explicitRanges = true)
 {
     private const string Name = "read_winmon_data";
     private const string DraftName = "draft_capture_rule";
@@ -297,7 +300,8 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
                 ["scope"] = new { type = "string", @enum = Enum.GetValues<AiDataSources>()
                     .Where(source => source != AiDataSources.None && available.HasFlag(source)).Select(Scope).ToArray() },
                 ["metric"] = new { type = "string", @enum = Metrics },
-                ["usage_period"] = new { type = "string", @enum = Periods },
+                ["usage_period"] = new { type = "string", @enum = Periods,
+                    description = "app_usage and both only. Every other scope refuses it. For history use window_minutes or history_interval." },
                 ["usage_date"] = new { type = "string", description = "App usage only. YYYY-MM-DD, instead of usage_period." },
                 ["local_time"] = new { type = "string", description = "History only. Local HH:mm, yesterday HH:mm, or yyyy-MM-ddTHH:mm." },
                 ["window_minutes"] = new { type = "integer", minimum = 1, maximum = AiQuestionRange.MaxHistoryMinutes,
@@ -431,10 +435,59 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         }
         catch (AiException error) when (error.Failure == AiFailure.Response)
         {
+            if (WithoutUsagePeriod(root) is { } request) return new AiDataCall(call.Id, request);
             var scope = AiProviderClient.ReadString(root, "scope") is { } named && SourcesByScope.ContainsKey(named) ? named : null;
             Trace.TraceWarning("Ask AI refused a {0} call with arguments for scope {1}.", Name, scope ?? "(unknown)");
-            return new AiDataCall(call.Id, default) { Rejection = Rejected(scope), RawArguments = call.Arguments };
+            return new AiDataCall(call.Id, default) { Rejection = (explicitRanges ? null : RejectedLocally(scope)) ?? Rejected(scope), RawArguments = call.Arguments };
         }
+    }
+
+    /// <summary>
+    /// Local models often add usage_period to reads that take their period from the question. Drops it when the question gives
+    /// WinMon a period to use. Otherwise the refusal stands, because the model can correct it and an unclear period ends the question.
+    /// </summary>
+    private AiSkillRequest? WithoutUsagePeriod(JsonElement root)
+    {
+        if (localQuestion is null || !root.TryGetProperty("usage_period", out _) || !AiQuestionRange.MentionsTime(localQuestion)) return null;
+        try
+        {
+            ValidateReadProperties(root);
+            var fields = JsonObject.Create(root)!;
+            fields.Remove("usage_period");
+            if (AiProviderClient.ReadString(root, "scope") == Scope(AiDataSources.History) && HistoryPeriodCount(root) == 0)
+                fields["history_interval"] = true;
+            using var corrected = JsonDocument.Parse(fields.ToJsonString());
+            var request = ReadRequest(corrected.RootElement);
+            return request.Sources is AiDataSources.History or AiDataSources.AppCrashes or AiDataSources.SystemEvents or
+                       AiDataSources.NetworkTraffic or AiDataSources.NetworkReliability or AiDataSources.Slowdown &&
+                   AiQuestionRange.Resolve(request, localQuestion, DateTimeOffset.UtcNow, TimeZoneInfo.Local) is not null
+                ? request : null;
+        }
+        catch (AiException error) when (error.Failure == AiFailure.Response)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The refusal for a read that <see cref="Rejected"/> would tell to send start and end, which local models are not offered.</summary>
+    private static string? RejectedLocally(string? scope)
+    {
+        const string leaveOut = " WinMon takes the period from the question, so leave out usage_period, usage_date, local_time, " +
+                                "window_minutes and history_interval. Call it again, or answer from the readings already collected.";
+        return scope switch
+        {
+            "history" => "Not read. For history send scope, optionally metric, and exactly one period: window_minutes from 1 to 10080 for " +
+                         "a period ending now; history_interval=true for today, yesterday or a clock interval in the question; or local_time as " +
+                         "HH:mm, yesterday HH:mm or yyyy-MM-ddTHH:mm. Leave out usage_period and usage_date. " +
+                         "Call it again, or answer from the readings already collected.",
+            "detailed_history" => "Not read. Use history instead, with scope, metric, and window_minutes from 1 to 10080 or local_time as HH:mm.",
+            "process_history" => "Not read. For process_history send only scope and either pid or application." + leaveOut,
+            "app_crashes" => "Not read. For app_crashes send only scope, and application for one named app." + leaveOut,
+            "network_traffic" => "Not read. For network_traffic send only scope, metric and, for one named app, application. Use metric " +
+                                 "network_total for a past period or network_rate for current rates." + leaveOut,
+            "system_events" or "slowdown" or "network_reliability" => $"Not read. For {scope} send only scope." + leaveOut,
+            _ => null
+        };
     }
 
     private static string Rejected(string? scope) => scope switch
