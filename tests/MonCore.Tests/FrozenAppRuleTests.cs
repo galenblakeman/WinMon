@@ -142,6 +142,32 @@ public sealed class FrozenAppRuleTests
         }
     }
 
+    [Test]
+    public void ACollectorKeepsAReadingExactlyFifteenSecondsAfterTheTrigger()
+    {
+        // Dividing each timestamp into seconds first misjudged this boundary for some of these start ticks.
+        for (var i = 0; i < 2000; i++)
+        {
+            var start = 300 * Stopwatch.Frequency + i * 1_000_003L;
+            var collector = new IncidentCollector(new CaptureRuleSetting(CaptureMetric.Cpu, true, 90, 1), true, 0);
+
+            bool Observe(int second)
+            {
+                var sample = new MonitorSample(DateTimeOffset.UnixEpoch.AddSeconds(second), 95, [], 0,
+                    MonotonicTimestamp: start + second * Stopwatch.Frequency) { IntervalSeconds = 1 };
+                return collector.Observe(sample, sample, null, null);
+            }
+
+            Assert.That(Observe(0), Is.False);
+            Assert.That(Observe(1), Is.False);
+            var fired = collector.CreateRecording()!;
+            var last = (int)(fired.Observations[fired.SelectedIndex].Sample.Timestamp - DateTimeOffset.UnixEpoch)
+                .TotalSeconds + 15;
+            Assert.That(Observe(last), Is.True);
+            Assert.That(collector.CreateRecording()!.Observations, Has.Length.EqualTo(3), $"start tick {start}");
+        }
+    }
+
     private static CaptureRuleSetting Rule(int seconds) => new(CaptureMetric.AppNotResponding, true, 1, seconds);
 
     private static CaptureRules Rules(int seconds) => new([Rule(seconds)], TimeSpan.Zero, 1);

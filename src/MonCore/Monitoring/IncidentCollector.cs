@@ -43,13 +43,13 @@ public sealed class IncidentCollector(CaptureRuleSetting rule, bool triggered, i
 
     public bool CaptureHasEnded(SampleKey moment)
     {
-        return _fired is { } end && moment.Moment > end.Moment + Tail;
+        return _fired is { } end && moment.SecondsSince(end) > Tail;
     }
 
     private void TrimLead(SampleKey moment)
     {
         if (!triggered || _fired is not null) return;
-        while (_frames.TryPeek(out var oldest) && moment.Moment - SampleKey.Of(oldest.Sample).Moment > Lead)
+        while (_frames.TryPeek(out var oldest) && moment.SecondsSince(SampleKey.Of(oldest.Sample)) > Lead)
             _frames.Dequeue();
     }
 
@@ -73,7 +73,7 @@ public sealed class IncidentCollector(CaptureRuleSetting rule, bool triggered, i
     private bool CaptureIsComplete(SampleKey moment)
     {
         return triggered
-            ? _fired is { } completed && moment.Moment >= completed.Moment + Tail
+            ? _fired is { } completed && moment.SecondsSince(completed) >= Tail
             : moment.Moment - _firstMoment!.Value >= seconds - 0.1;
     }
 
