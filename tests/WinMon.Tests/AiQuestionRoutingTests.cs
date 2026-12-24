@@ -52,6 +52,9 @@ public sealed class AiQuestionRoutingTests
     [TestCase("Is my disk full?", "DiskCapacity Cpu")]
     // Memory pressure and GPU memory
     [TestCase("Show GPU memory usage", "GpuMemory Cpu")]
+    [TestCase("What is using my VRAM?", "GpuMemory Cpu")]
+    [TestCase("Which app is using the most GPU memory right now?", "GpuMemory Cpu")]
+    [TestCase("Show top processes by GPU memory", "GpuMemory Cpu")]
     // Services
     [TestCase("Which services are using the most memory?", "ServiceUsage Memory")]
     [TestCase("How busy is the Windows service host with PID 1480?", "ServiceUsage Cpu host=1480")]

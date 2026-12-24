@@ -68,6 +68,7 @@ public sealed class ProcessQueryCharacterizationTests
     [TestCase("IO", "20,10,30,5,40")]
     [TestCase("THREADS", "10,30,20,5,40")]
     [TestCase("HANDLES", "30,10,20,5,40")]
+    [TestCase("gpu-memory", "10,30,20,5,40")]
     [TestCase("hAnDlEs", "30,10,20,5,40")]
     public async Task ProcessSortsKeepIndividualRowsInactiveValuesAndNullMetrics(string sort, string expected)
     {
@@ -91,6 +92,8 @@ public sealed class ProcessQueryCharacterizationTests
             Assert.That(missing.GetProperty(field).ValueKind, Is.EqualTo(JsonValueKind.Null));
             Assert.That(missing.GetProperty("metricAvailability").GetProperty(field).GetBoolean(), Is.False);
         }
+
+        Assert.That(missing.TryGetProperty("gpuMemoryBytes", out _), Is.False);
 
         var idle = entries.Single(e => e.GetProperty("identity").GetProperty("pid").GetInt32() == 5);
         Assert.That(idle.GetProperty("cpuPercent").GetDouble(), Is.Zero);
@@ -372,17 +375,17 @@ public sealed class ProcessQueryCharacterizationTests
             Process(30, 300, "alpha", 30) with
             {
                 WorkingSetBytes = 100, PrivateBytes = 111, IoBytesPerSecond = 10, GpuPercent = 20, ThreadCount = 7,
-                HandleCount = 9
+                HandleCount = 9, GpuMemoryBytes = 200
             },
             Process(10, 100, "beta", 10) with
             {
                 AppName = "Friendly App", WorkingSetBytes = 300, PrivateBytes = 222, IoBytesPerSecond = 20,
-                GpuPercent = 10, ThreadCount = 9, HandleCount = 7
+                GpuPercent = 10, ThreadCount = 9, HandleCount = 7, GpuMemoryBytes = 300
             },
             Process(20, 200, "gamma", 20) with
             {
                 ProductName = "Suite X", WorkingSetBytes = 200, PrivateBytes = 333, IoBytesPerSecond = 30,
-                GpuPercent = 30, ThreadCount = 5, HandleCount = 5
+                GpuPercent = 30, ThreadCount = 5, HandleCount = 5, GpuMemoryBytes = 100
             },
             Process(40, 400, "unreadable", 999) with
             {
@@ -392,7 +395,7 @@ public sealed class ProcessQueryCharacterizationTests
             Process(5, 50, "idle", 0) with
             {
                 WorkingSetBytes = 0, PrivateBytes = 0, IoBytesPerSecond = 0, GpuPercent = 0, ThreadCount = 0,
-                HandleCount = 0
+                HandleCount = 0, GpuMemoryBytes = 0
             }
         ];
     }

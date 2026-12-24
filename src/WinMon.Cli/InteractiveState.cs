@@ -732,7 +732,7 @@ public sealed class InteractiveState
             return;
         }
 
-        if (key.KeyChar is >= '1' and <= '6') SortFromShortcut(active, key.KeyChar - '1');
+        if (key.KeyChar is >= '1' and <= '7') SortFromShortcut(active, key.KeyChar - '1');
     }
 
     private void SortFromShortcut(TerminalTabState active, int index)
@@ -749,14 +749,14 @@ public sealed class InteractiveState
         return index switch
         {
             0 => ProcessSort.Cpu, 1 => ProcessSort.Memory, 2 => ProcessSort.Gpu, 3 => ProcessSort.Io,
-            4 => ProcessSort.Threads, _ => ProcessSort.Handles
+            4 => ProcessSort.Threads, 5 => ProcessSort.Handles, _ => ProcessSort.GpuMemory
         };
     }
 
     private bool CanSortTab(int index, TerminalTabState active)
     {
         return (Tab == TerminalTab.Services && index <= 3 && (index != 3 || active.Top == 0)) ||
-               (Tab == TerminalTab.Usage && index <= 4) || Tab == TerminalTab.Connections;
+               (Tab == TerminalTab.Usage && index <= 4) || (Tab == TerminalTab.Connections && index <= 5);
     }
 
     public bool TakeHardwareRefreshRequest()

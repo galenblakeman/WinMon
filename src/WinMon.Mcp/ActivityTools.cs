@@ -88,7 +88,7 @@ internal sealed partial class DiagnosticTools
         var all = owner.ReadAfter(0);
         var end = (endUtc ?? owner.UtcNow).ToUniversalTime();
         if (end < DateTimeOffset.MinValue.AddSeconds(seconds)) return Task.FromResult(Invalid());
-        var metric = Enum.Parse<ProcessSort>(sort, true);
+        var metric = Enum.Parse<ProcessSort>(sort.Replace("-", ""), true);
         var target = pid is { } processId ? ExpectedIdentity(processId, expectedStartToken, expectedDomain) : null;
         var selected = HeadlessQueries.ReadPerformanceHistory(all, end, seconds, metric, top,
             ProcessIdentityPolicy.Windows, target);
@@ -107,7 +107,7 @@ internal sealed partial class DiagnosticTools
         static bool InvalidOptions(int seconds, int top, string sort)
         {
             return seconds is < 1 or > 120 || top is < 1 or > 20 ||
-                   sort is not ("cpu" or "memory" or "gpu" or "io" or "threads" or "handles");
+                   sort is not ("cpu" or "memory" or "gpu" or "io" or "threads" or "handles" or "gpu-memory");
         }
     }
 }

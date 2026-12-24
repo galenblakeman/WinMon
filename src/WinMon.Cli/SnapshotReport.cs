@@ -17,7 +17,8 @@ public sealed record SnapshotProcess(
     double? IoBytesPerSecond,
     double? GpuPercent,
     long? Threads,
-    long? Handles);
+    long? Handles,
+    ulong? GpuMemoryBytes = null);
 
 public sealed record SnapshotReport(
     int SchemaVersion,
@@ -60,13 +61,15 @@ public sealed record SnapshotReport(
         var selected = HeadlessQueries.ListProcesses(history, sort, filter, top, ProcessIdentityPolicy.Windows);
         var processes = selected.Processes
             .Select(p => new SnapshotProcess(p.ProcessId, p.Name, p.ObservedCpuPercent, p.WorkingSetBytes,
-                p.PrivateBytes, p.IoBytesPerSecond, p.GpuPercent, p.ThreadCount, p.HandleCount)).ToArray();
+                p.PrivateBytes, p.IoBytesPerSecond, p.GpuPercent, p.ThreadCount, p.HandleCount,
+                p.GpuMemoryBytes)).ToArray();
         return new SnapshotReport(1, machine, sample.Timestamp, sample.IntervalSeconds, sample.IsGap,
             frame.Error?.ToString(), sample.UnavailableProcesses, sample.TotalCpuPercent,
             resources.UsedMemoryBytes, resources.TotalMemoryBytes, resources.GpuPercent,
             resources.DiskName, resources.DiskActivePercent, resources.DiskReadBytesPerSecond,
             resources.DiskWriteBytesPerSecond, resources.NetworkName, resources.ReceiveBytesPerSecond,
-            resources.SendBytesPerSecond, sort.ToString().ToLowerInvariant(), processes);
+            resources.SendBytesPerSecond,
+            sort == ProcessSort.GpuMemory ? "gpu-memory" : sort.ToString().ToLowerInvariant(), processes);
     }
 
     public void Render(IAnsiConsole console)
@@ -128,6 +131,7 @@ public sealed record SnapshotReport(
             "gpu" => Strings.GPU + " %",
             "threads" => Strings.Threads,
             "handles" => Strings.Handles,
+            "gpu-memory" => Strings.GpuMemoryColumn,
             _ => null
         };
     }
@@ -139,6 +143,7 @@ public sealed record SnapshotReport(
             "gpu" => Percent(process.GpuPercent),
             "threads" => process.Threads?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
             "handles" => process.Handles?.ToString(CultureInfo.CurrentCulture) ?? Strings.Unavailable,
+            "gpu-memory" => Memory(process.GpuMemoryBytes),
             _ => null
         };
     }

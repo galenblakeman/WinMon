@@ -76,7 +76,7 @@ public sealed class CsvExportTests
     {
         var process = new ProcessUsage(42, 123, "=HYPERLINK(\"x,y\")", 12.5, 1024, 2.5)
         {
-            ImagePath = "C:\\a,\"b\"\napp.exe", HasAppWindow = true
+            ImagePath = "C:\\a,\"b\"\napp.exe", HasAppWindow = true, GpuMemoryBytes = 4096
         };
         var sample = new MonitorSample(Start, 12.5, [process], 0) { CompactedProcesses = 7 };
         var path = Path.Combine(_directory, "processes.csv");
@@ -87,7 +87,8 @@ public sealed class CsvExportTests
         {
             Assert.That(content, Does.Contain("\"'=HYPERLINK(\"\"x,y\"\")\""));
             Assert.That(content, Does.Contain("C:\\a,\"\"b\"\"\napp.exe"));
-            Assert.That(content, Does.Contain(",12.5,,1024,,2.5,,,true,7"));
+            Assert.That(content, Does.Contain(",12.5,,1024,,2.5,,,true,7,4096"));
+            Assert.That(File.ReadLines(path).First(), Does.EndWith(",sample_compacted_processes,gpu_memory_bytes"));
         });
     }
 

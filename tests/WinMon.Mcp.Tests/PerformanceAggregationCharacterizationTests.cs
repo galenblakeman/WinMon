@@ -16,7 +16,8 @@ public sealed class PerformanceAggregationCharacterizationTests
         ("sendBytesPerSecond", 47, "bytesPerSecond"), ("processCpuPercent", 53, "percentOfMachineCapacity"),
         ("processWorkingSetBytes", 59, "bytes"), ("processPrivateBytes", 67, "bytes"),
         ("processIoBytesPerSecond", 61, "bytesPerSecond"), ("processGpuPercent", 71, "percentOfBusiestEngine"),
-        ("processThreads", 73, "count"), ("processHandles", 79, "count")
+        ("processThreads", 73, "count"), ("processHandles", 79, "count"),
+        ("processGpuMemoryBytes", 83, "bytes")
     ];
 
     private static MonitorSample Sample(double interval = 1)
@@ -38,7 +39,7 @@ public sealed class PerformanceAggregationCharacterizationTests
     private static ProcessUsage Process()
     {
         return new ProcessUsage(42, 100, "fixture", 53, 59, 61)
-            { PrivateBytes = 67, GpuPercent = 71, ThreadCount = 73, HandleCount = 79 };
+            { PrivateBytes = 67, GpuPercent = 71, ThreadCount = 73, HandleCount = 79, GpuMemoryBytes = 83 };
     }
 
     private static IEnumerable<TestCaseData> MetricCases()

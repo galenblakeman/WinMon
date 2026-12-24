@@ -1827,10 +1827,10 @@ Niezapisana praca może zostać utracona. Wszystkie poniższe procesy zostaną z
   <data name="CliTerminalSmall" xml:space="preserve"><value>Powiększ terminal do co najmniej 80 kolumn i 20 wierszy.</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 Procesy  F2 Usługi  F3 Połączenia  F4 Użycie  F5 Sprzęt</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: kolumny</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 Sortuj  / Filtr  Enter Szczegóły  Spacja Pauza  ? Pomoc  Q Wyjdź</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 Sortuj  / Filtr  Enter Szczegóły  Spacja Pauza  ? Pomoc  Q Wyjdź</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B: włącz lub wyłącz monitorowanie ruchu sieciowego.
 F1-F5: zmiana karty; każda zachowuje ustawienia.
-1-6: sortowanie. Lewo/Prawo: kolumny.
+1-7: sortowanie. Lewo/Prawo: kolumny.
 /: filtr. Enter stosuje; Esc anuluje lub czyści.
 Strzałki, PageUp/PageDown, Home/End: wybór wiersza.
 Enter: szczegóły. P: przypnij/odepnij. N: tylko przypięte.

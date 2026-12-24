@@ -1836,10 +1836,10 @@ Le travail non enregistré peut être perdu. Tous les processus ci-dessous seron
   <data name="CliTerminalSmall" xml:space="preserve"><value>Agrandissez le terminal à au moins 80 colonnes et 20 lignes.</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 Processus  F2 Services  F3 Connexions  F4 Utilisation  F5 Matériel</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: colonnes</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 Tri  / Filtre  Enter Détails  Espace Pause  ? Aide  Q Quitter</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 Tri  / Filtre  Enter Détails  Espace Pause  ? Aide  Q Quitter</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B : activer ou désactiver la surveillance du trafic réseau.
 F1-F5 : changer de rubrique; les réglages sont conservés.
-1-6 : tri. Gauche/Droite : colonnes.
+1-7 : tri. Gauche/Droite : colonnes.
 / : filtre. Enter applique; Esc annule ou efface.
 Flèches, Page haut/bas, Début/Fin : sélectionner une ligne.
 Enter : détails. P : épingler/retirer. N : épinglés seuls.

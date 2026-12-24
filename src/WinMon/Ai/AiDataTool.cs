@@ -93,7 +93,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "and Windows update installs and failures. WinMon resolves the period from the question. " +
         "Use system_health for current disk response times, CPU and GPU temperatures, and the selected GPU's fan speed, clock speed and temperature limits. " +
         "Use disk_capacity for current free and total space on local fixed volumes, including questions about needing more disk space. " +
-        "Use memory_pressure for available RAM, committed memory and paging reads. Use gpu_memory for dedicated and shared GPU memory. " +
+        "Use memory_pressure for available RAM, committed memory and paging reads. Use gpu_memory for dedicated and shared GPU memory and the processes using the most of it. " +
         "Use slowdown to correlate resource pressure, network probes, and per-app traffic for a slowdown or stuttering call. " +
         "Use network_reliability for recent lag, latency, or timeout evidence from configured probes. " +
         "Use service_usage for live Windows service hosts by CPU, private memory, or process I/O. Default to CPU. " +
@@ -103,7 +103,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "Use capture_rules for the automatic capture rules the user has set and whether automatic captures are on. " +
         "Use recorder_status for retained desktop and background resource history coverage. " +
         "Use sample_performance only when the user requests fresh monitoring over a duration. Send duration_seconds from 1 to 60. To watch one app or process, also send application or pid. " +
-        "Use process_details for live CPU, GPU, memory, I/O, threads, handles and parent process of a named running app or a PID, " +
+        "Use process_details for live CPU, GPU, memory, GPU memory, I/O, threads, handles and parent process of a named running app or a PID, " +
         "including apps that are not among the top processes. Pass application or pid. " +
         "Use port_owner to find which running process uses a local TCP or UDP port. Pass port. " +
         "Use app_ports for the local ports a running app or PID is listening on and how many TCP connections it has open. Pass application or pid. " +
@@ -138,7 +138,7 @@ internal sealed class AiDataTool(AiDataSources available, CaptureMetric? draftMe
         "System Events counts curated Windows System log events by category for the requested period. For system_events send only scope. " +
         "System Health reads current disk latency, CPU and GPU temperatures, GPU fan RPM and clock speed, and adapter-reported warning and maximum temperatures. For system_health send only scope. " +
         "Disk Capacity reads live free and total space for local fixed volumes. Memory Pressure reads current available RAM, commit and paging. " +
-        "GPU Memory reads the sampled adapter, busiest engine, dedicated memory used and total, and shared memory used. " +
+        "GPU Memory reads the sampled adapter, busiest engine, dedicated memory used and total, shared memory used, and the processes using the most GPU memory. " +
         "For disk_capacity, memory_pressure or gpu_memory send only scope. " +
         "Slowdown correlates resource pressure, probes, and app traffic in the same window, with separate coverage. Send only scope. " +
         "Network Reliability summarizes retained latency probes for a recent period. Send only scope. " +

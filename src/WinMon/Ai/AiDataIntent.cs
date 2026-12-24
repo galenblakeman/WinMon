@@ -673,7 +673,10 @@ internal static partial class AiDataIntent
     private static partial Regex MemoryPressureQuestion();
 
     [GeneratedRegex(@"^\s*(?:please\s+)?(?:how\s+much\s+(?:GPU\s+memory|VRAM)\s+(?:am\s+I\s+using|is\s+(?:in\s+use|being\s+used|used))|" +
-        @"(?:show(?:\s+me)?|check|report)\s+(?:my\s+)?(?:current\s+|live\s+)?(?:GPU\s+memory|VRAM)(?:\s+usage)?)" +
+        @"(?:show(?:\s+me)?|check|report)\s+(?:my\s+)?(?:current\s+|live\s+)?(?:GPU\s+memory|VRAM)(?:\s+usage)?|" +
+        @"(?:what(?:['’]s|\s+is)|(?:which|what)\s+(?:apps?|applications?|programs?|process(?:es)?)\s+(?:is|are))\s+(?:using|filling|taking)\s+" +
+        @"(?:(?:up|all|most|of|the|my)\s+)*(?:GPU\s+memory|VRAM)|" +
+        @"(?:show|list)\s+(?:me\s+)?(?:the\s+)?top\s+(?:apps|processes)\s+by\s+(?:GPU\s+memory|VRAM))" +
         @"(?:\s+right\s+now)?\s*[?.!]?\s*$", IgnoreCase)]
     private static partial Regex GpuMemoryQuestion();
 

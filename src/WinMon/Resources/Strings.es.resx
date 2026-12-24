@@ -1836,10 +1836,10 @@ Se puede perder el trabajo sin guardar. Se finalizarán todos los procesos indic
   <data name="CliTerminalSmall" xml:space="preserve"><value>Amplíe el terminal a un mínimo de 80 columnas y 20 filas.</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 Procesos  F2 Servicios  F3 Conexiones  F4 Uso  F5 Hardware</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: columnas</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 Orden  / Filtro  Enter Detalles  Espacio Pausa  ? Ayuda  Q Salir</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 Orden  / Filtro  Enter Detalles  Espacio Pausa  ? Ayuda  Q Salir</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B: activar o desactivar la supervisión del tráfico de red.
 F1-F5: cambiar pestaña; conserva sus controles.
-1-6: orden. Izquierda/Derecha: columnas.
+1-7: orden. Izquierda/Derecha: columnas.
 /: editar filtro. Enter aplica; Esc cancela o limpia.
 Flechas, RePág/AvPág, Inicio/Fin: seleccionar fila.
 Enter: detalles. P: fijar/quitar. N: solo fijados.

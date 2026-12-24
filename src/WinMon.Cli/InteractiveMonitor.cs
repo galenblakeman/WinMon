@@ -446,7 +446,7 @@ public static class InteractiveMonitor
 
     private static string SortKey(InteractiveState state, int column)
     {
-        var keys = state.Tab switch { TerminalTab.Services => 4, TerminalTab.Usage => 5, _ => 6 };
+        var keys = state.Tab switch { TerminalTab.Services => 4, TerminalTab.Usage => 5, TerminalTab.Processes => 7, _ => 6 };
         for (var key = 0; key < keys; key++)
             if (KeyColumn(state, key) == column)
                 return (key + 1).ToString(CultureInfo.InvariantCulture);
@@ -529,7 +529,7 @@ public static class InteractiveMonitor
             TerminalTab.Processes => state.Sort switch
             {
                 ProcessSort.Cpu => 0, ProcessSort.Memory => 1,
-                ProcessSort.Gpu => 2, ProcessSort.Io => 3, ProcessSort.Threads => 4, _ => 5
+                ProcessSort.Gpu => 2, ProcessSort.Io => 3, ProcessSort.Threads => 4, ProcessSort.Handles => 5, _ => 6
             },
             TerminalTab.Hardware => -1,
             TerminalTab.Connections when !state.NetworkEnabled && state.Active.Sort is not (2 or 3) => 2,

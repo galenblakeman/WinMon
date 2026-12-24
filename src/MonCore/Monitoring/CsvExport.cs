@@ -167,7 +167,8 @@ public static class CsvExport
             "image_path", "publisher", "cpu_percent", "gpu_percent", "working_set_bytes", "private_bytes",
             "io_bytes_per_second", "threads", "handles", "has_app_window", "sample_compacted_processes"
         ];
-        Row(writer, portable ? [.. columns, "lifetime_domain", "started_at_utc"] : columns);
+        // New columns go last so that existing column positions do not move.
+        Row(writer, [.. columns, .. portable ? ["lifetime_domain", "started_at_utc"] : Array.Empty<string>(), "gpu_memory_bytes"]);
         foreach (var sample in samples)
         foreach (var process in sample.Processes)
         {
@@ -180,13 +181,14 @@ public static class CsvExport
                 Number(process.ThreadCount), Number(process.HandleCount), Bool(process.HasAppWindow),
                 Number(sample.CompactedProcesses)
             ];
+            var memory = Number(process.GpuMemoryBytes);
             Row(writer, portable
                 ?
                 [
                     .. row, Safe(process.LifetimeDomain.ToString()),
-                    process.StartedAtUtc is { } start ? Utc(start) : ""
+                    process.StartedAtUtc is { } start ? Utc(start) : "", memory
                 ]
-                : row);
+                : [.. row, memory]);
         }
     }
 

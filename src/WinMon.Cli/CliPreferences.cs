@@ -78,7 +78,7 @@ public sealed record CliTabPreferences
     private void NormalizeOrdering(TerminalTab tab)
     {
         if (Top is < 0 or > 1000) Top = 0;
-        var maximum = tab switch { TerminalTab.Services => 3, TerminalTab.Usage => 4, _ => 5 };
+        var maximum = tab switch { TerminalTab.Services => 3, TerminalTab.Usage => 4, TerminalTab.Processes => 6, _ => 5 };
         if (Sort < 0 || Sort > maximum || (tab == TerminalTab.Services && Sort == 3 && Top != 0)) Sort = 0;
     }
 }

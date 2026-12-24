@@ -38,7 +38,7 @@ public static class CliCommand
         var hardwareProvider = new WindowsHardwareInventoryProvider(readHardware);
         var top = TopOption(10);
         var sort = new Option<string>("--sort") { Description = Strings.CliSort, DefaultValueFactory = _ => "cpu" };
-        sort.AcceptOnlyFromAmong("cpu", "memory", "gpu", "io", "threads", "handles");
+        sort.AcceptOnlyFromAmong("cpu", "memory", "gpu", "io", "threads", "handles", "gpu-memory");
         var filter = new Option<string>("--filter") { Description = Strings.CliFilter };
         var format = ReportCommand.Format();
         var noColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
@@ -48,7 +48,7 @@ public static class CliCommand
             var frame = (await HeadlessCapture.CollectAsync(platform.CreateSource,
                 1, samplingClock, token))[1];
             var report = SnapshotReport.Create(frame, Environment.MachineName, result.GetValue(top),
-                Enum.Parse<ProcessSort>(result.GetValue(sort)!, true), result.GetValue(filter) ?? "");
+                Enum.Parse<ProcessSort>(result.GetValue(sort)!.Replace("-", ""), true), result.GetValue(filter) ?? "");
             if (result.GetValue(format) == "json")
             {
                 await ReportCommand.Json(output, report);
@@ -102,7 +102,7 @@ public static class CliCommand
         var watchTop = TopOption(0);
         var watchSort = new Option<string>("--sort")
             { Description = Strings.CliSort, DefaultValueFactory = _ => "auto" };
-        watchSort.AcceptOnlyFromAmong("auto", "cpu", "memory", "gpu", "io", "threads", "handles", "name", "cpu-time",
+        watchSort.AcceptOnlyFromAmong("auto", "cpu", "memory", "gpu", "io", "threads", "handles", "gpu-memory", "name", "cpu-time",
             "gpu-time", "processes", "last-active", "receive", "send", "tcp", "udp", "received", "sent");
         var watchFilter = new Option<string>("--filter") { Description = Strings.CliFilter };
         var watchNoColor = new Option<bool>("--no-color") { Description = Strings.CliNoColor };
@@ -271,7 +271,7 @@ public static class CliCommand
             "usage" => ["cpu-time", "io", "gpu-time", "processes", "last-active"],
             "connections" => ["receive", "send", "tcp", "udp", "received", "sent"],
             "hardware" => [],
-            _ => ["cpu", "gpu", "memory", "io", "threads", "handles"]
+            _ => ["cpu", "gpu", "memory", "io", "threads", "handles", "gpu-memory"]
         };
         return Array.IndexOf(values, sort);
     }

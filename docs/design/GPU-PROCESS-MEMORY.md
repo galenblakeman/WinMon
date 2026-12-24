@@ -57,7 +57,6 @@ Grouped rows sum their current members. Other processes sums the unlisted ones. 
 
 ## Later
 
-- CSV export, `gpuMemoryBytes` in MCP, the CLI, and Ask AI ("What is using my VRAM?").
 - Per-process Non Local Usage, which shows VRAM spilling into system RAM. llama-server had 1.1 GB there.
 - Capture rules on a process's GPU memory.
 
@@ -70,6 +69,17 @@ The capture, column, sort, GPU details line and Properties line follow the desig
 - **GPU mem** is last in Sort by. `ProcessSort` is stored as a number by the CLI, so the new value had to go at the end.
 - The **Top processes** chart and **Copy capture** also show GPU memory.
 - `ProcessRetention.Compact` keeps only readings above zero, since most processes with a counter instance hold none.
+
+### CSV, CLI, MCP and Ask AI
+
+Added the same day, from the reading already collected:
+
+- **CSV:** process samples end with `gpu_memory_bytes`. It is last so that existing column positions do not move.
+- **CLI:** Processes has a GPU mem column, sorted with **7**. `watch` and `snapshot` accept `--sort gpu-memory`, and snapshot JSON has `gpuMemoryBytes`.
+- **MCP:** process results have `gpuMemoryBytes`, `list_processes` and `get_performance_history` sort by `gpu-memory`, and `sample_performance` reports `processGpuMemoryBytes`.
+- **Ask AI:** the GPU Memory reading lists the five apps using the most. It extends that reading instead of adding a ranking metric, so local models need no new argument. Process details, process history and detailed history include the value. "Which app is using the most GPU memory?" used to rank system memory and now reads GPU memory.
+
+The small model's training and test readings have no per-process GPU memory yet, so its recorded scores still describe the older reading.
 
 ## Checks
 

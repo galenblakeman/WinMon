@@ -63,12 +63,26 @@ public sealed class SnapshotProcessTableCharacterizationTests
     [TestCase("gpu", 6)]
     [TestCase("threads", 6)]
     [TestCase("handles", 6)]
+    [TestCase("gpu-memory", 6)]
     public void EmptyReportsRetainTheColumnSchemaWithoutInventingRows(string sort, int columns)
     {
         var table = Report(sort).BuildProcessTable();
         Assert.That(table.Columns, Has.Count.EqualTo(columns));
         Assert.That(table.Rows, Is.Empty);
         Assert.That(Render(table), Does.Contain("PID").And.Not.Contain("worker"));
+    }
+
+    [Test]
+    public void GpuMemorySortShowsItsColumnAndReportsTheSortName()
+    {
+        var sample = new MonitorSample(DateTimeOffset.UtcNow, 1,
+            [new ProcessUsage(1, 1, "small", 1) { GpuMemoryBytes = 1024 }, new ProcessUsage(2, 2, "large", 0) { GpuMemoryBytes = 2048 }], 0);
+        var report = SnapshotReport.Create(new CapturedFrame(sample, null), "pc", 10, ProcessSort.GpuMemory, "");
+        var table = report.BuildProcessTable();
+        Assert.That(report.Sort, Is.EqualTo("gpu-memory"));
+        Assert.That(report.Processes.Select(process => process.GpuMemoryBytes), Is.EqualTo(new ulong?[] { 2048, 1024 }));
+        Assert.That(Render(table.Columns[5].Header), Is.EqualTo(Strings.GpuMemoryColumn));
+        Assert.That(Cells(table, 0)[5], Is.EqualTo("2.0 KiB"));
     }
 
     [Test]

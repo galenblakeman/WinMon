@@ -58,6 +58,7 @@ internal static partial class AiLiveProcessDetails
             Strings.Format(Strings.AiReadingsAt, AiSkillData.Timestamp(sample.Timestamp)),
             $"{Strings.CPU} · {Percent(process.ObservedCpuPercent)}",
             $"{Strings.GPU} · {Percent(process.GpuPercent)}",
+            $"{Strings.GpuMemory} · {Bytes(process.GpuMemoryBytes)}",
             $"{Strings.ResidentMemory} · {Bytes(process.WorkingSetBytes)}",
             $"{Strings.ProcessPrivateMemoryLabel} · {Bytes(process.PrivateBytes)}",
             $"{Strings.ReadWriteIO} · {Rate(process.IoBytesPerSecond)}",

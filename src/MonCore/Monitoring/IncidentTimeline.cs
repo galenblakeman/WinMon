@@ -247,7 +247,8 @@ public static class IncidentTimeline
         return owners.Where(process => !known.Contains(process.Identity)).Select(process => process with
         {
             CpuAvailable = false, WorkingSetBytes = null, IoBytesPerSecond = null,
-            ReadIoBytesPerSecond = null, WriteIoBytesPerSecond = null, GpuPercent = null
+            ReadIoBytesPerSecond = null, WriteIoBytesPerSecond = null, GpuPercent = null,
+            GpuMemoryBytes = null
         });
     }
 

@@ -100,7 +100,7 @@ internal static class AiDetailedHistory
                 $"- name={Text(process.Name)} · pid={process.ProcessId} · startToken={process.CreationTicks} · " +
                 $"identityDomain={process.LifetimeDomain} · cpuPercent={Number(process.ObservedCpuPercent)} · " +
                 $"workingSetBytes={Integer(process.WorkingSetBytes)} · ioBytesPerSecond={Number(process.IoBytesPerSecond)} · " +
-                $"gpuPercent={Number(process.GpuPercent)}")));
+                $"gpuPercent={Number(process.GpuPercent)} · gpuMemoryBytes={Integer(process.GpuMemoryBytes)}")));
         }
         return string.Join("\n", lines);
     }

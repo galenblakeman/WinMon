@@ -1827,10 +1827,10 @@ Windows 健康状态：{2}</value>
   <data name="CliTerminalSmall" xml:space="preserve"><value>请将终端调整为至少 80 列、20 行。</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 进程  F2 服务  F3 连接  F4 使用情况  F5 硬件</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: 列</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 排序  / 筛选  Enter 详细信息  Space 暂停  ? 帮助  Q 退出</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 排序  / 筛选  Enter 详细信息  Space 暂停  ? 帮助  Q 退出</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B：开启或关闭网络流量监控。
 F1-F5：切换选项卡，各自保留设置。
-1-6：排序。左右：移动列。
+1-7：排序。左右：移动列。
 /：编辑筛选。Enter 应用，Esc 取消或清除。
 上下、PageUp/PageDown、Home/End：选择行。
 Enter：详细信息。P：固定切换。N：仅固定项。

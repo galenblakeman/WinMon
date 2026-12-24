@@ -62,6 +62,7 @@ public sealed class InteractiveTests
     [TestCase('4', ProcessSort.Io)]
     [TestCase('5', ProcessSort.Threads)]
     [TestCase('6', ProcessSort.Handles)]
+    [TestCase('7', ProcessSort.GpuMemory)]
     public void SortShortcutResetsScroll(char key, ProcessSort expected)
     {
         var state = new InteractiveState(ProcessSort.Cpu, "");

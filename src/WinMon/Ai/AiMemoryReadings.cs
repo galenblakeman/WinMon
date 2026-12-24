@@ -12,7 +12,7 @@ internal static class AiMemoryReadings
 
         var resource = sample.Resources;
         var memoryPressure = source == AiDataSources.MemoryPressure;
-        var lines = memoryPressure ? MemoryPressure(resource) : GpuMemory(resource);
+        var lines = memoryPressure ? MemoryPressure(resource) : GpuMemory(sample);
         if (lines is null) return null;
 
         var heading = memoryPressure ? Strings.Memory : Strings.GPU;
@@ -40,8 +40,9 @@ internal static class AiMemoryReadings
         ];
     }
 
-    private static string[]? GpuMemory(ResourceSample resource)
+    private static string[]? GpuMemory(MonitorSample sample)
     {
+        var resource = sample.Resources;
         if (resource.GpuMemoryUsedBytes is null && resource.GpuMemoryTotalBytes is null &&
             resource.GpuSharedMemoryUsedBytes is null) return null;
         return
@@ -49,7 +50,22 @@ internal static class AiMemoryReadings
             $"{Strings.DetailAdapterName} · {Label(resource.GpuName)}",
             $"{Strings.DetailBusiestEngine} · {Label(resource.GpuEngine)}",
             $"{Strings.DetailDedicatedMemory} · {Bytes(resource.GpuMemoryUsedBytes)} / {Bytes(resource.GpuMemoryTotalBytes)}",
-            $"{Strings.DetailSharedMemory} · {Bytes(resource.GpuSharedMemoryUsedBytes)}"
+            $"{Strings.DetailSharedMemory} · {Bytes(resource.GpuSharedMemoryUsedBytes)}",
+            .. TopGpuMemory(sample)
+        ];
+    }
+
+    private static string[] TopGpuMemory(MonitorSample sample)
+    {
+        var processes = ProcessRanking.Rank([sample], sort: ProcessSort.GpuMemory).Processes
+            .Where(process => process.GpuMemoryBytes > 0).Take(AiSkillData.Top)
+            .Select(process => $"{AiSkillData.PublicName(AiSkillData.ProcessName(process))} · " +
+                               $"{Strings.GpuMemory}: {Bytes(process.GpuMemoryBytes)}").ToArray();
+        return processes.Length == 0 ? [] :
+        [
+            $"{Strings.ProcessesTab} · {Strings.Format(Strings.ActivityTopCountFormat, AiSkillData.Top)} · " +
+            Strings.Format(Strings.RankedByMetric, Strings.GpuMemory),
+            .. processes
         ];
     }
 

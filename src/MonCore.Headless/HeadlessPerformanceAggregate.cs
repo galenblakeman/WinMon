@@ -69,7 +69,8 @@ public sealed class PerformanceAggregate(int duration, int interval)
             ("processIoBytesPerSecond", process?.IoBytesPerSecond, "bytesPerSecond"),
             ("processGpuPercent", process?.GpuPercent, "percentOfBusiestEngine"),
             ("processThreads", process?.ThreadCount, "count"),
-            ("processHandles", process?.HandleCount, "count")
+            ("processHandles", process?.HandleCount, "count"),
+            ("processGpuMemoryBytes", process?.GpuMemoryBytes, "bytes")
         ];
     }
 

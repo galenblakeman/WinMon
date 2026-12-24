@@ -1836,10 +1836,10 @@ Nicht gespeicherte Arbeit kann verloren gehen. Alle unten aufgeführten Prozesse
   <data name="CliTerminalSmall" xml:space="preserve"><value>Terminal auf mindestens 80 Spalten und 20 Zeilen vergrößern.</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 Prozesse  F2 Dienste  F3 Verbindungen  F4 Nutzung  F5 Hardware</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: Spalten</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 Sortieren  / Filter  Enter Details  Leertaste Pause  ? Hilfe  Q Ende</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 Sortieren  / Filter  Enter Details  Leertaste Pause  ? Hilfe  Q Ende</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B: Netzwerkverkehrsüberwachung ein-/ausschalten.
 F1-F5: Register wechseln. Auswahl bleibt je Register erhalten.
-1-6: Sortierung. Links/Rechts: Spalten verschieben.
+1-7: Sortierung. Links/Rechts: Spalten verschieben.
 /: Filter bearbeiten. Enter anwenden; Esc abbrechen/leeren.
 Auf/Ab, Bild auf/ab, Pos1/Ende: Zeile auswählen.
 Enter: Details. P: anheften/lösen. N: nur angeheftete.

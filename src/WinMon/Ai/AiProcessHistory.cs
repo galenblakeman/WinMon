@@ -79,6 +79,7 @@ internal static partial class AiProcessHistory
             lines.Add($"{AiSkillData.Timestamp(readings[0].At)} – {AiSkillData.Timestamp(readings[^1].At)}");
             AddMetric(lines, readings, Strings.CPU, process => Percent(process.ObservedCpuPercent), FormatPercent);
             AddMetric(lines, readings, Strings.GPU, process => Percent(process.GpuPercent), FormatPercent);
+            AddMetric(lines, readings, Strings.GpuMemory, process => process.GpuMemoryBytes, UsageText.Bytes);
             AddMetric(lines, readings, Strings.ResidentMemory, process => process.WorkingSetBytes, UsageText.Bytes);
             AddMetric(lines, readings, Strings.ProcessPrivateMemoryLabel, process => process.PrivateBytes, UsageText.Bytes);
             AddMetric(lines, readings, Strings.Threads, process => process.ThreadCount,

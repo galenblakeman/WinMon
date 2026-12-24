@@ -6,7 +6,7 @@ namespace WinMon.Ai;
 
 internal static class AiSkillData
 {
-    private const int Top = 5;
+    internal const int Top = 5;
 
     internal static string? LivePerformance(MonitorSample? sample, DateTimeOffset now, bool viewPaused,
         AiSkillMetric metric, Action<AiLead>? addLead = null)

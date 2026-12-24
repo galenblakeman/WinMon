@@ -1827,10 +1827,10 @@ O trabalho não salvo pode ser perdido. Todos os processos listados abaixo serã
   <data name="CliTerminalSmall" xml:space="preserve"><value>Amplie o terminal para pelo menos 80 colunas e 20 linhas.</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 Processos  F2 Serviços  F3 Conexões  F4 Uso  F5 Hardware</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: colunas</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 Ordenar  / Filtro  Enter Detalhes  Espaço Pausa  ? Ajuda  Q Sair</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 Ordenar  / Filtro  Enter Detalhes  Espaço Pausa  ? Ajuda  Q Sair</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B: ativar ou desativar o monitoramento de tráfego de rede.
 F1-F5: trocar aba; cada aba mantém seus controles.
-1-6: ordenação. Esquerda/Direita: colunas.
+1-7: ordenação. Esquerda/Direita: colunas.
 /: editar filtro. Enter aplica; Esc cancela ou limpa.
 Setas, PageUp/PageDown, Home/End: selecionar linha.
 Enter: detalhes. P: fixar/desafixar. N: somente fixados.

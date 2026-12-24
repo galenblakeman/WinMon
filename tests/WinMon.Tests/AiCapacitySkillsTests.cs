@@ -38,6 +38,19 @@ public sealed class AiCapacitySkillsTests
             .And.Contain($"{Strings.DetailPagingReads} · {Strings.Unavailable}"));
         Assert.That(vram, Does.Contain($"{Strings.DetailSharedMemory} · {UsageText.Bytes(0)}")
             .And.Contain($"{Strings.DetailDedicatedMemory} · {Strings.Unavailable} / {Strings.Unavailable}"));
+        Assert.That(vram, Does.Not.Contain(Strings.ProcessesTab));
+        var ranked = AiMemoryReadings.Capture(AiDataSources.GpuMemory, sample with
+        {
+            Processes =
+            [
+                new ProcessUsage(1, 1, "small", 1) { GpuMemoryBytes = 1024 }, new ProcessUsage(2, 2, "none", 1),
+                new ProcessUsage(3, 3, "large", 1) { GpuMemoryBytes = 4096 }
+            ]
+        }, now, false)!;
+        Assert.That(ranked.Split('\n')[^2..], Is.EqualTo(new[]
+        {
+            $"large · {Strings.GpuMemory}: {UsageText.Bytes(4096)}", $"small · {Strings.GpuMemory}: {UsageText.Bytes(1024)}"
+        }));
         Assert.That(AiMemoryReadings.Capture(AiDataSources.GpuMemory, sample, now.AddSeconds(4), false), Is.Null);
         Assert.That(AiMemoryReadings.Capture(AiDataSources.MemoryPressure, sample with { IsGap = true }, now, false), Is.Null);
     }

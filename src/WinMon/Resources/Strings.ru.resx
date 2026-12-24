@@ -1827,10 +1827,10 @@ GPU {11} · {12}
   <data name="CliTerminalSmall" xml:space="preserve"><value>Увеличьте терминал минимум до 80 столбцов и 20 строк.</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 Процессы  F2 Службы  F3 Подключения  F4 Использование  F5 Оборудование</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: столбцы</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 Сортировка  / Фильтр  Enter Подробности  Пробел Пауза  ? Справка  Q Выход</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 Сортировка  / Фильтр  Enter Подробности  Пробел Пауза  ? Справка  Q Выход</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B: включить или выключить мониторинг сетевого трафика.
 F1-F5: смена вкладки; настройки сохраняются для каждой.
-1-6: сортировка. Влево/Вправо: столбцы.
+1-7: сортировка. Влево/Вправо: столбцы.
 /: фильтр. Enter применяет; Esc отменяет или очищает.
 Стрелки, PageUp/PageDown, Home/End: выбор строки.
 Enter: подробности. P: закрепить/открепить. N: закреплённые.

@@ -180,6 +180,7 @@ public sealed class PerformanceHistoryCharacterizationTests
     [TestCase("io", 2)]
     [TestCase("threads", 3)]
     [TestCase("handles", 1)]
+    [TestCase("gpu-memory", 2)]
     public async Task EachSortRanksIndividualLifetimesIncludingInactiveRows(string sort, int expectedPid)
     {
         await using var harness = await Harness.Create();
@@ -306,7 +307,7 @@ public sealed class PerformanceHistoryCharacterizationTests
         [
             new(1, 10, "cpu", 30, 100, 10)
                 { HandleCount = 30, ThreadCount = 10, GpuPercent = 10, ImagePath = @"C:\private-secret\one.exe" },
-            new(2, 20, "memory", 0, 300, 30) { HandleCount = 10, ThreadCount = 20, GpuPercent = 20 },
+            new(2, 20, "memory", 0, 300, 30) { HandleCount = 10, ThreadCount = 20, GpuPercent = 20, GpuMemoryBytes = 4096 },
             new(3, 30, "gpu", 10, 200, 20) { HandleCount = 20, ThreadCount = 30, GpuPercent = 30 }
         ];
     }

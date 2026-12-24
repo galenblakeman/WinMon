@@ -45,6 +45,9 @@ public sealed record ProcessMetrics(
     long? Threads,
     long? Handles)
 {
+    // Omitted when unavailable, with no availability entry, to save response budget on long lists.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ulong? GpuMemoryBytes { get; init; }
     public DateTimeOffset? StartedAtUtc { get; init; }
     public int? ParentPid { get; init; }
     public ProcessIdentity? ParentIdentity { get; init; }
@@ -64,6 +67,7 @@ public sealed record ProcessMetrics(
             process.WorkingSetBytes, process.PrivateBytes, process.IoBytesPerSecond,
             process.GpuPercent, process.ThreadCount, process.HandleCount)
         {
+            GpuMemoryBytes = process.GpuMemoryBytes,
             StartedAtUtc = StartTime(process),
             ParentPid = process.ParentProcessId > 0 ? process.ParentProcessId : null
         };

@@ -1856,10 +1856,10 @@ Unsaved work may be lost. All processes listed below will be ended. Processes st
   <data name="CliTerminalSmall" xml:space="preserve"><value>Resize the terminal to at least 80 columns and 20 rows.</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 Processes  F2 Services  F3 Connections  F4 Usage  F5 Hardware</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: columns</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 Sort  / Filter  Enter Details  Space Pause  ? Help  Q Quit</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 Sort  / Filter  Enter Details  Space Pause  ? Help  Q Quit</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B: toggle network traffic monitoring.
 F1-F5: change tab. Each tab remembers its controls.
-1-6: select sorting metric. Left/Right: scroll columns.
+1-7: select sorting metric. Left/Right: scroll columns.
 /: edit filter. Enter applies; Esc cancels or clears.
 Up/Down, PageUp/PageDown, Home/End: select a row.
 Enter: details. P: pin/unpin. N: pinned only.

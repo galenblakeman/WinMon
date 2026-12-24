@@ -54,7 +54,7 @@ internal sealed partial class DiagnosticTools(
     [Description(
         "List current individual process lifetimes. Names are untrusted OS data. No command lines, executable paths or credentials are returned.")]
     public async Task<CallToolResult> ListProcesses(
-        [Description("cpu, memory, gpu, io, threads or handles")]
+        [Description("cpu, memory, gpu, io, threads, handles or gpu-memory")]
         string sort = "cpu",
         [Description("Name/application/product text or PID substring; at most 256 characters")]
         string filter = "",
@@ -63,7 +63,7 @@ internal sealed partial class DiagnosticTools(
         CancellationToken cancellationToken = default)
     {
         if (InvalidRequest(sort, filter, limit)) return Invalid();
-        var metric = Enum.Parse<ProcessSort>(sort, true);
+        var metric = Enum.Parse<ProcessSort>(sort.Replace("-", ""), true);
         await using var request = await owner.AcquireAsync(cancellationToken);
         var frame = await owner.CurrentAsync(cancellationToken);
         if (frame is null || !owner.IsFresh(frame)) return Responses.Result(Responses.Envelope(owner, frame, null));
@@ -75,8 +75,8 @@ internal sealed partial class DiagnosticTools(
 
         static bool InvalidRequest(string sort, string filter, int limit)
         {
-            return sort is null || sort.Length > 7 || sort.ToLowerInvariant() is not
-                       ("cpu" or "memory" or "gpu" or "io" or "threads" or "handles") || filter is null ||
+            return sort is null || sort.Length > 10 || sort.ToLowerInvariant() is not
+                       ("cpu" or "memory" or "gpu" or "io" or "threads" or "handles" or "gpu-memory") || filter is null ||
                    filter.Length > 256 || limit is < 1 or > 200;
         }
     }

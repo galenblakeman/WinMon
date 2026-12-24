@@ -344,7 +344,7 @@ public sealed class InteractiveInputCharacterizationTests
     }
 
     private static IEnumerable<TestCaseData> SortCases => from tab in Enum.GetValues<TerminalTab>()
-        from key in Enumerable.Range(1, 6)
+        from key in Enumerable.Range(1, 7)
         from all in new[] { false, true }
         select new TestCaseData(tab, key, all);
 
@@ -360,9 +360,9 @@ public sealed class InteractiveInputCharacterizationTests
             expected = (int)new[]
             {
                 ProcessSort.Cpu, ProcessSort.Memory, ProcessSort.Gpu, ProcessSort.Io, ProcessSort.Threads,
-                ProcessSort.Handles
+                ProcessSort.Handles, ProcessSort.GpuMemory
             }[digit - 1];
-        if (tab == TerminalTab.Connections || (tab == TerminalTab.Services && (digit <= 3 || (digit == 4 && all))) ||
+        if ((tab == TerminalTab.Connections && digit <= 6) || (tab == TerminalTab.Services && (digit <= 3 || (digit == 4 && all))) ||
             (tab == TerminalTab.Usage && digit <= 5)) expected = digit - 1;
         Assert.That(state.Active.Sort, Is.EqualTo(expected));
         Assert.That(state.Offset, Is.Zero);

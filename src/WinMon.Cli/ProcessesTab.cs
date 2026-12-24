@@ -48,14 +48,16 @@ public static class ProcessesTab
                             ? "×" + process.MemberIds.Count.ToString(CultureInfo.CurrentCulture)
                             : ids,
                         Percent(process.ObservedCpuPercent), Memory(memory), Percent(process.GpuPercent),
-                        Rate(process.IoBytesPerSecond), Number(process.ThreadCount), Number(process.HandleCount)
+                        Rate(process.IoBytesPerSecond), Number(process.ThreadCount), Number(process.HandleCount),
+                        Memory(process.GpuMemoryBytes)
                     ],
                     () => Details(process, ids, observedAt), process, grouped)
                 { PinIdentity = CliPin.Executable(process.ImagePath) };
         }).ToArray();
         return new TerminalTable([
             Strings.ProcessColumn, grouped ? "PIDs" : "PID", "CPU %",
-            grouped ? Strings.Private : Strings.Memory, "GPU %", Strings.IO, Strings.Threads, Strings.Handles
+            grouped ? Strings.Private : Strings.Memory, "GPU %", Strings.IO, Strings.Threads, Strings.Handles,
+            Strings.GpuMemoryColumn
         ], rows);
     }
 
@@ -66,6 +68,7 @@ public static class ProcessesTab
                $"{Strings.ProcessPathLabel}: {process.ImagePath}\n{Strings.ProcessMembersLabel}: {ids}\n" +
                $"{Strings.ProcessStartedLabel}: {Started(process)}\n" +
                $"{Strings.CPU}: {Percent(process.ObservedCpuPercent)}\n{Strings.GPU}: {Percent(process.GpuPercent)}\n" +
+               $"{Strings.GpuMemory}: {Memory(process.GpuMemoryBytes)}\n" +
                $"{Strings.ProcessWorkingSetLabel}: {Memory(process.WorkingSetBytes)}\n" +
                $"{Strings.ProcessPrivateMemoryLabel}: {Memory(process.PrivateBytes)}\n" +
                $"{Strings.ReadWriteIO}: {Rate(process.IoBytesPerSecond)}\n" +

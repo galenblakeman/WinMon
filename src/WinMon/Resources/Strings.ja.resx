@@ -1827,10 +1827,10 @@ Windows の正常性状態: {2}</value>
   <data name="CliTerminalSmall" xml:space="preserve"><value>端末を80列20行以上に拡大してください。</value></data>
   <data name="CliTabs" xml:space="preserve"><value>F1 プロセス  F2 サービス  F3 接続  F4 使用状況  F5 ハードウェア</value></data>
   <data name="CliColumnsHint" xml:space="preserve"><value>Left/Right: 列</value></data>
-  <data name="CliNavigation" xml:space="preserve"><value>1-6 並べ替え  / フィルター  Enter 詳細  Space 一時停止  ? ヘルプ  Q 終了</value></data>
+  <data name="CliNavigation" xml:space="preserve"><value>1-7 並べ替え  / フィルター  Enter 詳細  Space 一時停止  ? ヘルプ  Q 終了</value></data>
   <data name="CliFullHelp" xml:space="preserve"><value>B: ネットワーク通信の監視を切り替えます。
 F1-F5: タブ切替。設定は各タブで保持します。
-1-6: 並べ替え。左右: 列を移動。
+1-7: 並べ替え。左右: 列を移動。
 /: フィルター編集。Enter 適用、Esc 取消・解除。
 上下、PageUp/PageDown、Home/End: 行選択。
 Enter: 詳細。P: ピン切替。N: ピンのみ。

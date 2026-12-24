@@ -378,7 +378,7 @@ public sealed class TerminalChartTests
     [TestCase(80, 20, true)]
     [TestCase(80, 24, true)]
     [TestCase(120, 36, true)]
-    [TestCase(140, 36, false)]
+    [TestCase(145, 36, false)]
     public void HiddenColumnsHaveAVisibleHintWithoutAddingRows(int width, int height, bool hidden)
     {
         var state = State();
