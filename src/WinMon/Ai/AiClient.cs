@@ -55,12 +55,14 @@ internal sealed class AiClient(AiProviderClient provider)
     internal Task<string[]> ListModelsAsync(AiPreferences preferences, string? key, CancellationToken token) =>
         provider.ListModelsAsync(preferences, key, token);
 
+    /// <param name="question">The question alone, when the last message also carries earlier readings.</param>
     internal async IAsyncEnumerable<AiChatUpdate> ChatAsync(AiPreferences preferences, string? key,
         IReadOnlyList<AiMessage> messages, AiDataSources available, IReadOnlyList<AiDataRound>? rounds,
-        [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric = null, string? chartGuidance = null)
+        [EnumeratorCancellation] CancellationToken token, CaptureMetric? draftMetric = null, string? chartGuidance = null,
+        string? question = null)
     {
         var tool = new AiDataTool(available, draftMetric,
-            preferences.IsCloud || rounds is { Count: > 0 } ? null : messages[^1].Content, explicitRanges: preferences.IsCloud);
+            preferences.IsCloud || rounds is { Count: > 0 } ? null : question ?? messages[^1].Content, explicitRanges: preferences.IsCloud);
         var request = AiDataTool.Request(preferences, messages, available, rounds, draftMetric, chartGuidance);
         await foreach (var update in provider.ChatAsync(preferences, key, request, token).ConfigureAwait(false))
         {

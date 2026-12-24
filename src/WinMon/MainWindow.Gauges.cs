@@ -111,7 +111,7 @@ public partial class MainWindow
                 ? resource.SecondaryDiskName == _preferences.SecondaryDrive ? resource.SecondaryDiskActivePercent : null
             : metric == NetworkMetric
                 ? resource.NetworkId == latest.Resources.NetworkId ? resource.ReceiveBytesPerSecond * 8 : null
-            : resource.GpuPercent);
+            : resource.GpuId == latest.Resources.GpuId ? resource.GpuPercent : null);
     }
 
     private string? GaugePeakNativeValue(MetricReadout metric, ResourceSample? resource)
@@ -192,7 +192,7 @@ public partial class MainWindow
                 KeepPeak(ref secondary, resource.SecondaryDiskActivePercent, sample);
             if (resource.NetworkId == latest.Resources.NetworkId)
                 KeepPeak(ref network, resource.ReceiveBytesPerSecond * 8, sample);
-            KeepPeak(ref gpu, resource.GpuPercent, sample);
+            if (resource.GpuId == latest.Resources.GpuId) KeepPeak(ref gpu, resource.GpuPercent, sample);
         }
 
         return (cpu, memory, disk, secondary, network, gpu);

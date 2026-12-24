@@ -60,6 +60,14 @@ internal sealed class ModelTrainingPc
                 GpuThermals = [new("gpu-1", Gpu, random.Next(35, 92), random.Next(600, 3000), null, warning, warning + random.Next(4, 12))]
             }
         };
+        // The app using the most video memory is not always the busiest one.
+        double[] held = [0.55, 0.2, 0.08];
+        random.Shuffle(held);
+        _live = _live with
+        {
+            Processes = processes.Select((process, index) => index < held.Length
+                ? process with { GpuMemoryBytes = (ulong)(_live.Resources.GpuMemoryUsedBytes!.Value * held[index]) } : process).ToArray()
+        };
     }
 
     internal DateTimeOffset Now { get; }

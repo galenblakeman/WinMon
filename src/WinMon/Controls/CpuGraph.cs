@@ -699,13 +699,23 @@ public sealed partial class CpuGraph : FrameworkElement
             {
                 if (!SystemParameters.HighContrast)
                     DrawSeries(dc, main, MetricBrush(focus, accent), focus, true);
+                // As in Overlay, every outline goes under every trace.
+                if (_picture is not null)
+                {
+                    if (focus == 4) DrawSeries(dc, main, accent, GpuMemorySeries, outline: true);
+                    DrawSeries(dc, main, accent, focus, outline: true);
+                    if (HasFocusTemperature)
+                        DrawTemperatureTrace(dc, main, accent, _focusTemperatureMetric!.Value, focus,
+                            thickness: FocusTemperatureThickness, outline: true);
+                }
+
                 DrawFocusDetails(dc, plot, main, focus, MetricBrush(focus, accent), MetricTextBrush(focus, accent));
                 DrawSeries(dc, main, MetricBrush(focus, accent), focus,
                     dashOverride: HasFocusTemperature ? DashStyles.Solid : null,
-                    fillOpacity: focus == 0 ? CpuFocusBandOpacity : null);
+                    fillOpacity: focus == 0 ? CpuFocusBandOpacity : null, outline: false);
                 if (HasFocusTemperature)
                     DrawTemperatureTrace(dc, main, FocusTemperatureBrush(accent), _focusTemperatureMetric!.Value,
-                        focus, FocusTemperatureDash, FocusTemperatureThickness);
+                        focus, FocusTemperatureDash, FocusTemperatureThickness, outline: false);
                 Label(dc, MetricName(focus), new Point(plot.Left + 5, plot.Top + 4), MetricTextBrush(focus, accent));
             }
 
@@ -735,13 +745,26 @@ public sealed partial class CpuGraph : FrameworkElement
     {
         if (!SystemParameters.HighContrast)
             DrawSeries(dc, main, color, ReceiveSeries, true);
-        DrawSeries(dc, main, color, ReceiveSeries, dashOverride: DashStyles.Solid);
-        DrawSeries(dc, main, color, SendSeries, dashOverride: DashStyles.Dash);
+        DrawSolidAndDashed(dc, main, color, ReceiveSeries, color, SendSeries);
         var name = MetricName(3);
         Label(dc, name, new Point(plot.Left + 5, plot.Top + 4), text);
         var legend = new Point(plot.Left + 17 + LabelWidth(name), plot.Top + 4);
         foreach (var (arrow, dash) in NetworkLegend)
             LegendItem(dc, ref legend, plot.Right - 5, arrow, color, text, dash);
+    }
+
+    /// <summary>Draw two traces with both outlines underneath, so neither hides the other.</summary>
+    private void DrawSolidAndDashed(DrawingContext dc, Rect plot, Brush solidColor, int solid, Brush dashedColor,
+        int dashed)
+    {
+        if (_picture is not null)
+        {
+            DrawSeries(dc, plot, solidColor, solid, outline: true);
+            DrawSeries(dc, plot, dashedColor, dashed, outline: true);
+        }
+
+        DrawSeries(dc, plot, solidColor, solid, dashOverride: DashStyles.Solid, outline: false);
+        DrawSeries(dc, plot, dashedColor, dashed, dashOverride: DashStyles.Dash, outline: false);
     }
 
     private int FocusedResource()
@@ -838,8 +861,7 @@ public sealed partial class CpuGraph : FrameworkElement
 
     private void DrawProcessIoLane(DrawingContext dc, Rect lane, Brush color, Brush text)
     {
-        DrawSeries(dc, lane, color, ReadSeries, dashOverride: DashStyles.Solid);
-        DrawSeries(dc, lane, color, WriteSeries, dashOverride: DashStyles.Dash);
+        DrawSolidAndDashed(dc, lane, color, ReadSeries, color, WriteSeries);
 
         var origin = new Point(lane.Left + 6, lane.Top);
         var right = lane.Right - 5;
@@ -904,7 +926,8 @@ public sealed partial class CpuGraph : FrameworkElement
             // Cells meet where a trace would join, so uneven sample times leave no hairline between them.
             if (previous is not null && moment - previous.Value <= 2.5) cellLeft = right;
             previous = moment;
-            if (intensity >= 0 && cellRight <= right)
+            // The same pixel edge can round differently at fractional scaling, so allow a sliver.
+            if (intensity >= 0 && cellRight <= right + pixel * 0.01)
             {
                 // Another reading in the last column: keep the higher one.
                 if (level <= intensity) continue;

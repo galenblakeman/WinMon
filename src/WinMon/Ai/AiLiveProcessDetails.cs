@@ -97,7 +97,7 @@ internal static partial class AiLiveProcessDetails
         return (string.Join("\n", lines), "");
     }
 
-    private static bool HasFreshProcesses([NotNullWhen(true)] MonitorSample? sample, DateTimeOffset now) =>
+    internal static bool HasFreshProcesses([NotNullWhen(true)] MonitorSample? sample, DateTimeOffset now) =>
         sample is { IsGap: false, ResourceOnly: false } && AiCurrentReadings.IsFresh(sample, now);
 
     private static string ProcessTitle(ProcessUsage process)

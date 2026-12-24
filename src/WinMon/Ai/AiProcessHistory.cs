@@ -52,7 +52,8 @@ internal static partial class AiProcessHistory
         AddCoverage(lines, detailed, window.Count(sample => sample.IsGap), start, end);
 
         var observations = detailed.SelectMany(sample => sample.Processes
-            .Where(process => matched || Matches(request, process)).Select(process => new Observation(sample.Timestamp, process))).ToArray();
+            .Where(process => matched || Matches(request, process))
+                .Select(process => new Observation(sample.Timestamp, process, sample.Resources.GpuId))).ToArray();
         lines.Add(Strings.Format(Strings.AiProcessHistoryObservationCount, observations.Select(row => row.At).Distinct().Count(),
             detailed.Length));
         var lifetimes = observations.Where(row => row.Process.CreationTicks > 0)
@@ -79,7 +80,9 @@ internal static partial class AiProcessHistory
             lines.Add($"{AiSkillData.Timestamp(readings[0].At)} – {AiSkillData.Timestamp(readings[^1].At)}");
             AddMetric(lines, readings, Strings.CPU, process => Percent(process.ObservedCpuPercent), FormatPercent);
             AddMetric(lines, readings, Strings.GPU, process => Percent(process.GpuPercent), FormatPercent);
-            AddMetric(lines, readings, Strings.GpuMemory, process => process.GpuMemoryBytes, UsageText.Bytes);
+            // Each sample covers only the GPU selected then, so describe the one where the process held the most.
+            AddMetric(lines, readings, Strings.GpuMemory, process => process.GpuMemoryBytes, UsageText.Bytes,
+                readings.MaxBy(row => row.Process.GpuMemoryBytes)!.GpuId);
             AddMetric(lines, readings, Strings.ResidentMemory, process => process.WorkingSetBytes, UsageText.Bytes);
             AddMetric(lines, readings, Strings.ProcessPrivateMemoryLabel, process => process.PrivateBytes, UsageText.Bytes);
             AddMetric(lines, readings, Strings.Threads, process => process.ThreadCount,
@@ -125,9 +128,9 @@ internal static partial class AiProcessHistory
     }
 
     private static void AddMetric(List<string> lines, Observation[] observations, string label,
-        Func<ProcessUsage, double?> read, Func<double, string> format)
+        Func<ProcessUsage, double?> read, Func<double, string> format, string? gpuId = null)
     {
-        var values = observations.Select(row => (row.At, Value: read(row.Process)))
+        var values = observations.Where(row => gpuId is null || row.GpuId == gpuId).Select(row => (row.At, Value: read(row.Process)))
             .Where(row => row.Value is >= 0 and < double.PositiveInfinity).ToArray();
         if (values.Length == 0)
         {
@@ -151,7 +154,7 @@ internal static partial class AiProcessHistory
 
     private static string FormatPercent(double value) => Strings.Format(Strings.PercentOneDecimal, value);
 
-    private sealed record Observation(DateTimeOffset At, ProcessUsage Process);
+    private sealed record Observation(DateTimeOffset At, ProcessUsage Process, string GpuId);
 
     private const string Executable = @"(?<exe>[^""\\/:?!. \r\n][^""\\/:?!\r\n]{0,115}?\.exe)(?![\w.])";
 

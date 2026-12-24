@@ -77,7 +77,7 @@ A question about an app running on this computer searches names in the latest fu
 
 Standalone disk capacity questions, including “Do I need more disk space?”, read local fixed drives on demand and answer directly from their free and total bytes. The snapshot shows unavailable readings and flags drives at 90% used or more. The same read is available in the model’s `disk_capacity` scope for questions needing several kinds of evidence.
 
-The `memory_pressure` and `gpu_memory` scopes read the current resource sample. Memory pressure includes available RAM, commit and paging. GPU memory includes the sampled adapter and engine with dedicated and shared usage. These three scopes use the same cloud approval mode as other skills.
+The `memory_pressure` and `gpu_memory` scopes read the current resource sample. Memory pressure includes available RAM, commit and paging. GPU memory includes the sampled adapter and engine with dedicated and shared usage. Process history describes GPU memory for one adapter, the one where the process held the most. These three scopes use the same cloud approval mode as other skills.
 
 Questions about which services to disable route to the same service-host snapshot. A short confirmation such as “proceed” resumes that question if the preceding reply used no WinMon data. The answer guidance explains the limits of using a usage snapshot to assess whether a service is safe to disable.
 

@@ -223,8 +223,12 @@ internal static class RowHistoryText
         var usable = window.Where(capture => UsableNetwork(capture) is not null).ToArray();
         if (usable.Length == 0) return;
         text.AppendLine().AppendLine(Strings.RowHistoryAddresses);
+        // The app total covers only the newest counter session, so the addresses must too.
+        var newest = usable[^1].Network!;
         // A capture shed to a traffic baseline has no flows; reading it as empty would recount every later flow.
         var detailed = usable.Where(capture => capture.Network!.FlowTrafficSupported &&
+                                               capture.Network.CounterSessionId == newest.CounterSessionId &&
+                                               capture.Network.AllProcesses == newest.AllProcesses &&
                                                (capture.Connections is not null || capture.Network.Flows.Count > 0))
             .ToArray();
         if (detailed.Length == 0)
@@ -274,7 +278,6 @@ internal static class RowHistoryText
     {
         var addresses = new Dictionary<(string Address, TransportProtocol Protocol), AddressTraffic>();
         Dictionary<ProcessNetworkFlowIdentity, ProcessNetworkFlowReading>? previous = null;
-        var session = Guid.Empty;
         foreach (var capture in captures)
         {
             var network = capture.Network!;
@@ -296,8 +299,7 @@ internal static class RowHistoryText
                 row.Flows.Add(identity);
                 // Traffic before the first capture falls outside the period.
                 if (previous is null) continue;
-                var (received, sent) = Growth(flow,
-                    session == network.CounterSessionId ? previous.GetValueOrDefault(identity) : null);
+                var (received, sent) = Growth(flow, previous.GetValueOrDefault(identity));
                 if (received == 0 && sent == 0) continue;
                 row.Received = ConnectionQuery.SaturatingAdd(row.Received, received);
                 row.Sent = ConnectionQuery.SaturatingAdd(row.Sent, sent);
@@ -305,7 +307,6 @@ internal static class RowHistoryText
             }
 
             previous = current;
-            session = network.CounterSessionId;
         }
 
         return addresses;

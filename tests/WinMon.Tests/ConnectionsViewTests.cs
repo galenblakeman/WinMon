@@ -479,6 +479,43 @@ public sealed class ConnectionsViewTests
     }
 
     [Test]
+    public void SinceStartTrafficHistoryCoversOnlyTheRetainedCounterSession()
+    {
+        var owner = Owner with { ImagePath = @"C:\sample.exe" };
+        var (before, now) = (Guid.NewGuid(), Guid.NewGuid());
+
+        ConnectionCapture At(int seconds, Guid session, string remote, long received)
+        {
+            var network = Network(new ProcessNetworkReading(owner.ProcessId, owner.CreationTicks, received, 0, 0, 0)) with
+            {
+                CounterSessionId = session, FlowTrafficSupported = true,
+                Flows =
+                [
+                    new ProcessNetworkFlowReading(owner.ProcessId, owner.CreationTicks, TransportProtocol.Tcp,
+                        "192.168.1.25:50000", remote, received, 0, 0, 0)
+                ]
+            };
+            return new ConnectionCapture(new MonitorSample(DateTimeOffset.UnixEpoch.AddHours(1).AddSeconds(seconds), 0, [owner], 0),
+                Frame(Tcp), [owner], network);
+        }
+
+        ConnectionCapture[] history =
+        [
+            At(0, before, "203.0.113.99:443", 100), At(10, before, "203.0.113.99:443", 900),
+            At(20, now, "203.0.113.24:443", 5000), At(30, now, "203.0.113.24:443", 5300)
+        ];
+        var totals = ConnectionQuery.TrafficSummary(ConnectionTrafficTotals.Build(history, history[^1], 60), [owner],
+            history[^1].Network!.Flows);
+        var text = RowHistoryText.Traffic("Sample app", owner, history, history[^1], 60, totals);
+        Assert.Multiple(() =>
+        {
+            Assert.That(totals.ReceivedBytes, Is.EqualTo(300), "The row's total since start is 5,300 bytes.");
+            Assert.That(text, Does.Contain("203.0.113.24\t").And.Contain("≥ 300 B"));
+            Assert.That(text, Does.Not.Contain("203.0.113.99"), "The app total does not cover the earlier session.");
+        });
+    }
+
+    [Test]
     public void DisabledMonitoringUsesTcpRankingAndPreservesSavedThroughputChoice()
     {
         var view = new ConnectionsView();

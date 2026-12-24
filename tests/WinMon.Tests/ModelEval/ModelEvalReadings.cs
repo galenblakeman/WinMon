@@ -81,7 +81,8 @@ internal static class ModelEvalReadings
 
     private static MonitorSample Live() => new(Now, 63.4,
     [
-        Process(4120, "Renderbox", 41.2, 2_900), Process(5216, "Chatterly", 8.6, 6_350), Process(6032, "Syncwell", 4.3, 410),
+        Process(4120, "Renderbox", 41.2, 2_900) with { GpuMemoryBytes = (ulong)(6.4 * GiB) },
+        Process(5216, "Chatterly", 8.6, 6_350) with { GpuMemoryBytes = (ulong)(0.7 * GiB) }, Process(6032, "Syncwell", 4.3, 410),
         Process(7744, "Notewise", 1.1, 1_280), Process(8128, "BrightShell", 0.7, 96)
     ], 0)
     {

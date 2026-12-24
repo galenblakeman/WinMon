@@ -57,6 +57,20 @@ public sealed class CpuAlternativeSelectionCharacterizationTests
         return graph;
     }
 
+    [Test]
+    public void FocusDrawsEveryOutlineUnderEveryTraceOverAPicture()
+    {
+        var graph = Graph(ResourceChartType.Focus, focus: 3);
+        var picture = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgr24, null, new byte[] { 9, 9, 9 }, 3);
+        graph.Picture = new PlotPicture(picture, 0.4, graph);
+        graph.SetData(Enumerable.Range(10, 11).Select(second => Sample(second)).ToArray(), 10, null);
+        graph.UpdateLayout();
+        var widths = Drawings(VisualTreeHelper.GetDrawing(graph)).OfType<GeometryDrawing>()
+            .Where(drawing => drawing.Pen is not null).Select(drawing => drawing.Pen.Thickness).ToArray();
+        // Traces are 1.7 wide and their outlines 4.7. Received and sent each have one.
+        Assert.That(widths.Where(width => width is 1.7 or 4.7).Take(4), Is.EqualTo(new[] { 4.7, 4.7, 1.7, 1.7 }), string.Join(" ", widths));
+    }
+
     private static void SetSelected(CpuGraph graph, MonitorSample selected)
     {
         graph.SetData([Sample(10), selected, Sample(20)], 10, selected);

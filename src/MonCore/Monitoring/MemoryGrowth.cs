@@ -44,7 +44,8 @@ public sealed class MemoryGrowth
     /// <summary>Processes that kept growing, largest growth first. The hour in progress is not counted yet.</summary>
     public IReadOnlyList<MemoryGrower> Growers => _growers ??=
     [
-        .. _processes.Select(pair => Find(pair.Key.ProcessId, pair.Value)).OfType<MemoryGrower>()
+        // A restored process may have exited while WinMon was closed.
+        .. _processes.Where(pair => pair.Value.Seen).Select(pair => Find(pair.Key.ProcessId, pair.Value)).OfType<MemoryGrower>()
             .OrderByDescending(grower => grower.GrowthBytes).ThenBy(grower => grower.ProcessId)
     ];
 
@@ -67,6 +68,8 @@ public sealed class MemoryGrowth
                 _processes.Add(process.Identity, tracked = new Tracked());
             }
 
+            if (!tracked.Seen) _growers = null;
+            tracked.Seen = true;
             tracked.Absences = 0;
             tracked.Name = process.Name;
             if (process.AppName.Length > 0) tracked.AppName = process.AppName;
@@ -184,6 +187,8 @@ public sealed class MemoryGrowth
         public string Name { get; set; } = "";
         public string AppName { get; set; } = "";
         public int Absences { get; set; }
+        /// <summary>Whether this session has observed the process.</summary>
+        public bool Seen { get; set; }
         public List<HourlyLow> Hours { get; } = [.. hours ?? []];
 
         public void Record(int hour, long bytes)

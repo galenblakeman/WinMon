@@ -178,9 +178,9 @@ internal static class AiHistorySkill
             BuildTimelineChart(plotted, start, end, zone, coverage.Values.Sum(minute => minute.ObservedSeconds), hasDesktopChart, hasBackgroundChart,
                 RollingChartPoints(peaks, deviceChart)) is { } chart)
             addChart(chart);
-        // Readings from different devices do not share one average.
+        // Readings from different devices do not share one average. A minute covering a device change has none.
         var seconds = coverage.Values.Sum(minute => minute.ObservedSeconds);
-        double? average = seconds > 0 && coverage.Values.Select(minute => minute.DeviceId).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
+        double? average = seconds > 0 && coverage.Values.All(minute => minute.Average is not null) && coverage.Values.Select(minute => minute.DeviceId).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
             ? coverage.Values.Sum(minute => minute.WeightedSum) / seconds : null;
         return (FormatRollingPeaks(peaks, start, end, zone, metric, average, coverageLine, addLead), "");
 

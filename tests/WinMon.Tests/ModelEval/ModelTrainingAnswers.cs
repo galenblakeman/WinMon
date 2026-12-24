@@ -7,7 +7,7 @@ internal sealed record ModelTrainingFacts(ModelTrainingPc Pc, string Text, Rando
 {
     internal string[] Row(int index) => Rows[index];
     /// <summary>Ranked rows as name and value.</summary>
-    internal string[][] Rows => Regex.Matches(Text, @"^(\w+) · (?:CPU|Resident memory|CPU time): (.+)$", RegexOptions.Multiline)
+    internal string[][] Rows => Regex.Matches(Text, @"^(\w+) · (?:CPU|Resident memory|CPU time|GPU memory): (.+)$", RegexOptions.Multiline)
         .Select(match => new[] { match.Groups[1].Value, match.Groups[2].Value }).ToArray();
     internal string this[string pattern] => Regex.Match(Text, pattern, RegexOptions.Multiline) is { Success: true } match
         ? match.Groups[1].Value : throw new InvalidOperationException($"{pattern} is not in:\n{Text}");
@@ -170,8 +170,8 @@ internal sealed record ModelTrainingAnswer(string Reading, bool Missing, string 
             $"{f.Pc.Gpu} is using {f[@"^Dedicated memory · (.+?) /"]} of its {f[@"^Dedicated memory · .+ / (.+)$"]} of dedicated memory. Shared memory in use is {f[@"^Shared memory · (.+)$"]}."),
         new("gpu_memory", false, "How much system RAM is the graphics card borrowing?|Dedicated and shared GPU memory, please", f =>
             $"Shared GPU memory in use is {f[@"^Shared memory · (.+)$"]}. Dedicated memory is separate, at {f[@"^Dedicated memory · (.+?) /"]} of {f[@"^Dedicated memory · .+ / (.+)$"]}."),
-        new("gpu_memory", true, "Which program has filled the VRAM?|Which app holds the most video memory?", f =>
-            $"This reading does not split VRAM by app. In total, {f[@"^Dedicated memory · (.+?) /"]} of {f[@"^Dedicated memory · .+ / (.+)$"]} is in use."),
+        new("gpu_memory", false, "Which program has filled the VRAM?|Which app holds the most video memory?", f =>
+            $"{f.Row(0)[0]} holds the most, at {f.Row(0)[1]}, followed by {f.Row(1)[0]} at {f.Row(1)[1]}. In total, {f[@"^Dedicated memory · (.+?) /"]} of {f[@"^Dedicated memory · .+ / (.+)$"]} is in use."),
 
         new("crashes", false, "Which software has been crashing?|List recent application failures", f =>
             $"In the last 24 hours:\n- {f.Pc.Apps[0]}.exe: {Crashes(f, 0)}, latest {f[$@"^{f.Pc.Apps[0]}.*Latest: ({Time})"]}\n" +

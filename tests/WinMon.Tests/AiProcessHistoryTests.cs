@@ -3,6 +3,7 @@ using System.Text.Json;
 using MonCore.Monitoring;
 using NUnit.Framework;
 using WinMon.Ai;
+using WinMon.Controls;
 using WinMon.Resources;
 
 namespace WinMon.Tests;
@@ -43,6 +44,19 @@ public sealed class AiProcessHistoryTests
             .And.Contain($"{AiSkillData.Timestamp(start.AddSeconds(2))} – {AiSkillData.Timestamp(start.AddSeconds(7))}")
             .And.Not.Contain("GapProcess").And.Not.Contain("ResourceOnlyProcess")
             .And.Not.Contain("UnverifiedProcess").And.Not.Contain("OutsideWindow"));
+    }
+
+    [Test]
+    public void GpuMemoryDescribesOneAdapter()
+    {
+        MonitorSample At(int secondsAgo, string gpu, ulong bytes) =>
+            Sample(Now.AddSeconds(-secondsAgo), new ProcessUsage(42, 10, "App", 12) { GpuMemoryBytes = bytes }) with
+            {
+                Resources = new() { GpuId = gpu }
+            };
+        var context = AiProcessHistory.Capture(new(AiDataSources.ProcessHistory, ProcessId: 42), Now.AddMinutes(-1), Now,
+            [At(30, "discrete", 8_000_000_000), At(20, "discrete", 8_000_000_000), At(10, "integrated", 1_000_000)]);
+        Assert.That(context, Does.Contain(UsageText.Bytes(8_000_000_000)).And.Not.Contain(UsageText.Bytes(1_000_000)));
     }
 
     [Test]

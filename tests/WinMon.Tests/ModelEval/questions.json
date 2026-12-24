@@ -254,7 +254,7 @@
   {"id":"answer-057","question":"How much VRAM am I using?","final":true,"reading":"gpu_memory","must":["9.9","12.9"],"derived":[3.0,3,23,23.3,76.7,77]},
   {"id":"answer-058","question":"Is my VRAM full?","reading":"gpu_memory","must":["9.9","12.9"],"derived":[3,3.0,23,23.3,76.7,77]},
   {"id":"answer-059","question":"How much shared GPU memory is in use?","reading":"gpu_memory","must":["536.9"],"derived":[3,3.0,23,23.3,76.7,77]},
-  {"id":"answer-060","question":"Which app is using the VRAM?","final":true,"reading":"gpu_memory","missing":true,"derived":[3.0,3,23,23.3,76.7,77]},
+  {"id":"answer-060","question":"Which app is using the VRAM?","final":true,"reading":"gpu_memory","must":["Renderbox","6.9"],"derived":[3.0,3,23,23.3,76.7,77]},
   {"id":"answer-061","question":"Did any apps crash in the last 24 hours?","reading":"crashes","must":["Renderbox","Chatterly","3|three"],"derived":[4,24]},
   {"id":"answer-062","question":"Which app crashed the most?","reading":"crashes","must":["Renderbox","3|three"],"derived":[4,24]},
   {"id":"answer-063","question":"When did Chatterly last crash?","final":true,"reading":"crashes","must":["07:00|7:00"],"derived":[4,24]},

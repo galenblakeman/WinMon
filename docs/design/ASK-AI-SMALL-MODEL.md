@@ -382,4 +382,6 @@ In use, the second trained 4B Q4_K_M said the CPU "averaged" a value that was on
 - The seven development questions tried on process and CPU history all passed. The rest were not rerun, so the scores above describe the earlier wording.
 - The row generator already writes the new wording. The saved rows do not have it.
 
+The GPU memory reading now lists the top apps, so `answer-060` and the matching rows expect the app's name instead of "unavailable". The scores above describe the earlier reading.
+
 No model has been chosen. Record later scores and departures from this plan here.

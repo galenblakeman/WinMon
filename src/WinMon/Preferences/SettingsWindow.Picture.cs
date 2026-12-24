@@ -11,7 +11,8 @@ public sealed partial class SettingsWindow
 {
     private BitmapSource? _picture;
     private bool _pictureRemoved;
-    private Task _pictureImport = Task.CompletedTask;
+    private Task<bool> _pictureImport = Task.FromResult(true);
+    private bool _waitingForPicture;
     private readonly Button _choosePicture = new() { Content = Strings.BackgroundPictureChoose };
 
     private readonly Button _removePicture = new()
@@ -86,7 +87,7 @@ public sealed partial class SettingsWindow
 
     private void UpdatePictureControls()
     {
-        _removePicture.IsEnabled = HasPicture;
+        _removePicture.IsEnabled = HasPicture && _choosePicture.IsEnabled;
         _pictureOpacity.IsEnabled = HasPicture;
         _pictureOpacityText.Text = Strings.Format(Strings.PercentInteger, _pictureOpacity.Value);
         UpdateAppearancePreview();
@@ -106,23 +107,28 @@ public sealed partial class SettingsWindow
     /// <summary>Finishes when the last chosen picture has been read or rejected.</summary>
     internal Task PictureImportTask => _pictureImport;
 
-    private async Task ImportPictureAsync(string path)
+    /// <returns>Whether the picture could be read.</returns>
+    private async Task<bool> ImportPictureAsync(string path)
     {
-        _choosePicture.IsEnabled = false;
+        // The finished import would undo a Remove made meanwhile.
+        _choosePicture.IsEnabled = _removePicture.IsEnabled = false;
         try
         {
             var picture = await Task.Run(() => Controls.BackgroundPicture.Read(path));
-            if (_closed) return;
+            if (_closed) return true;
             _picture = NewBackgroundPicture = picture;
             UpdatePictureControls();
+            return true;
         }
         catch (Exception ex) when (Controls.BackgroundPicture.IsReadError(ex))
         {
             if (!_closed) MessageDialog.ShowNotice(this, Strings.BackgroundPictureUnreadable, Strings.BackgroundPicture);
+            return false;
         }
         finally
         {
             _choosePicture.IsEnabled = true;
+            _removePicture.IsEnabled = HasPicture;
         }
     }
 }

@@ -15,7 +15,9 @@ The row menus reuse the existing clipboard path. Formatting runs on demand over 
 The first Connections copy gave only app-level rates, although retained captures already hold traffic for each endpoint pair. The copy now sums that counter growth by remote address and protocol, with no extra collection. It runs only when the action is chosen.
 
 - Endpoint-pair counters start when WinMon first sees the pair, so address totals are minimums (≥). Traffic the app total includes beyond them appears as not matched to an address.
-- A counter that goes backwards, a new counter session or a pair missing from the previous capture counts from zero. Traffic before the first capture in the period is left out.
+- A counter that goes backwards or a pair missing from the previous capture counts from zero. Traffic before the first capture in the period is left out.
+- Only the newest counter session is counted, because the app total covers only that one.
+- With **Since start**, the total covers the retained history the copy describes, not the longer total in the row.
 - Captures reduced to traffic baselines hold no endpoint pairs. They are skipped, and the text gives the period the addresses cover.
 - The copy includes remote IP addresses, as Copy details already did. Host names are not looked up, because that would send DNS queries.
 

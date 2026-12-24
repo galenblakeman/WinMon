@@ -1,9 +1,11 @@
+using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonCore.Monitoring;
 using MonCore.Windows.Monitoring;
@@ -755,6 +757,35 @@ public sealed partial class SettingsSaveCharacterizationTests
         }), Is.False);
     }
 #endif
+
+    [Test]
+    public void SavingTwiceWhileAPictureLoadsSavesOnce()
+    {
+        var folder = Directory.CreateTempSubdirectory("WinMon.SettingsPicture.");
+        try
+        {
+            var pixel = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgr24, null, new byte[] { 0, 0, 255 }, 3);
+            var path = Path.Combine(folder.FullName, BackgroundPicture.Save(pixel, folder.FullName));
+            var window = new SettingsWindow(new MonitorPreferences(), () => [], captureFolder: folder.FullName)
+            {
+                ShowPicturePicker = picker =>
+                {
+                    picker.FileName = path;
+                    return true;
+                }
+            };
+            Assert.That(RunDialog(window, async () =>
+            {
+                window.ChoosePictureButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                await Task.WhenAll(window.SaveAsync(), window.SaveAsync());
+            }), Is.True);
+            Assert.That(window.NewBackgroundPicture, Is.Not.Null);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
 
     private static ComboBox Selector(SettingsWindow window, SettingsSection section, string name)
     {

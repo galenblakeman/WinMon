@@ -135,6 +135,12 @@ public sealed partial class CpuGraph
             Label(dc, GaugeReadoutText.Temperature(value, TemperatureUnit), new Point(plot.Left - 6, y - 7), muted, 1);
         }
 
+        // As in Overlay, every outline goes under every trace.
+        if (_picture is not null)
+            foreach (var (metric, resource) in TemperatureSeries)
+                if ((VisibleMetrics & (1 << resource)) != 0)
+                    DrawTemperatureTrace(dc, plot, muted, metric, resource, outline: true);
+
         var legendX = plot.Left;
         foreach (var (metric, resource) in TemperatureSeries)
         {
@@ -143,7 +149,7 @@ public sealed partial class CpuGraph
             var name = MetricName(resource);
             Label(dc, name, new Point(legendX, 5), brush);
             legendX += LabelWidth(name) + 20;
-            DrawTemperatureTrace(dc, plot, brush, metric, resource);
+            DrawTemperatureTrace(dc, plot, brush, metric, resource, outline: false);
             if (_selected is { } selected && SelectionInPlot)
                 DrawTemperatureSelection(dc, plot, brush, metric, selected, X(selected, plot));
         }
@@ -178,7 +184,7 @@ public sealed partial class CpuGraph
     }
 
     private void DrawTemperatureTrace(DrawingContext dc, Rect plot, Brush brush, CaptureMetric metric, int resource,
-        DashStyle? dash = null, double? thickness = null)
+        DashStyle? dash = null, double? thickness = null, bool? outline = null)
     {
         _segment.Clear();
         MonitorSample? previous = null;
@@ -191,7 +197,8 @@ public sealed partial class CpuGraph
                                                            !SameTemperatureSource(previous.Resources, sample.Resources,
                                                                resource))))
             {
-                DrawSegment(dc, _segment, plot.Bottom, brush, true, resource, false, false, dash, thickness: thickness);
+                DrawSegment(dc, _segment, plot.Bottom, brush, true, resource, false, false, dash, thickness: thickness,
+                    outline: outline);
                 _segment.Clear();
             }
 
@@ -199,7 +206,8 @@ public sealed partial class CpuGraph
             previous = value.HasValue ? sample : null;
         }
 
-        DrawSegment(dc, _segment, plot.Bottom, brush, true, resource, false, false, dash, thickness: thickness);
+        DrawSegment(dc, _segment, plot.Bottom, brush, true, resource, false, false, dash, thickness: thickness,
+            outline: outline);
         _segment.Clear();
     }
 

@@ -8,7 +8,7 @@ had climbed from 400 MB to 3 GB over two days.
 - **What is measured:** private committed memory (`PrivateBytes`), which every sample already holds. Working set falls
   when Windows trims a process, so it can hide a leak.
 - **Per process lifetime, not per app.** An app's total rises whenever it opens another process. Growth inside one
-  running process does not have that explanation. History ends when the process exits, because its memory is returned.
+  running process does not have that explanation. History ends when the process exits, because its memory is returned. After a restart, a saved process is listed only once it is seen running again.
 - **One low per hour.** `MemoryGrowth` reads the live sample once a minute and keeps the lowest value of each hour, for
   up to 168 recorded hours (7 days). Peaks that are freed again, such as garbage collection, do not count.
 - **What counts as growth.** The first recorded hour (startup) and the hour in progress are ignored, and at least 12

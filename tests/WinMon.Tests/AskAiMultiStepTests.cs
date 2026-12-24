@@ -96,6 +96,27 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     }
 
     [Test]
+    public void AskAiDoesNotCallAnAppClosedWhileSamplingHasAGap()
+    {
+        using var ui = new UpdateUi(_directory, diagnostic: true);
+        var window = ui.Window;
+        var panel = OpenApprovalPanel(window);
+        window.Preferences = window.Preferences.WithAiDataMode(AiDataMode.AutoApprove);
+        var gap = new MonitorSample(DateTimeOffset.UtcNow, null, [], 0, true);
+        window.Session.Record(gap, gap);
+        using var provider = new ScriptedProvider(AiProvider.OpenAi,
+            Reads("""{"scope":"sample_performance","duration_seconds":10,"application":"Render Studio"}"""), Says("Done."));
+        using var http = new HttpClient(provider);
+
+        var pending = window.AskAi.AskAiAsync(OpenQuestion, new AiClient(http, http), _ => "key", requestClock: new DiagnosticClock());
+        TestDispatcher.PumpUntil(() => pending.IsCompleted || panel.ReadingPreview.Visibility == Visibility.Visible);
+        if (!pending.IsCompleted) Click(panel.ApproveReadings);
+        TestDispatcher.Run(() => pending);
+
+        Assert.That(string.Concat(provider.Payloads) + panel.Lines[^1].WinMonData, Does.Not.Contain(Strings.CliNoMatches));
+    }
+
+    [Test]
     public void AskAiReplaysEveryClaudeTurnAndStopsAfterThreeRounds()
     {
         using var ui = new UpdateUi(_directory, diagnostic: true);

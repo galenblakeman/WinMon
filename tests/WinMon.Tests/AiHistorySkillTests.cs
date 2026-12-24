@@ -262,6 +262,20 @@ public sealed class AiHistorySkillTests
     }
 
     [Test]
+    public async Task AMinuteCoveringAGpuChangeLeavesTheAverageOut()
+    {
+        MonitorSample Gpu(int second, string id, double percent) => Sample(Target.AddMinutes(-10).AddSeconds(second), 5) with
+        {
+            Resources = new ResourceSample { GpuId = id, GpuName = id, GpuPercent = percent }
+        };
+        var (context, _) = await AiHistorySkill.CaptureAsync(null, Target, Zone,
+            [Gpu(10, "first", 90), Gpu(20, "second", 10), Gpu(80, "second", 10)], new(), lookbackMinutes: 60, peakMetric: AiSkillMetric.Gpu);
+
+        var average = Strings.Format(Strings.AiHistoryMetric, "|", "|").Split('|')[0];
+        Assert.That(context, Does.Contain(Strings.Format(Strings.PercentOneDecimal, 90)).And.Not.Contain(average));
+    }
+
+    [Test]
     public async Task SecondDiskActivityHasItsOwnRollingPeaks()
     {
         var peak = Sample(Target.AddMinutes(-20), 9, new ProcessUsage(4, 1, "IoLeader", 2, IoBytesPerSecond: 32L << 20)) with

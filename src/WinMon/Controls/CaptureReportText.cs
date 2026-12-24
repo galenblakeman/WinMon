@@ -337,7 +337,8 @@ internal static class CaptureReportText
 
     internal static string TrafficWindow(ProcessNetworkFrame network)
     {
-        if (network.Frequency <= 0 || network.WindowEndQpc < network.WindowStartQpc)
+        if (network.Frequency <= 0 || network.WindowEndQpc < network.WindowStartQpc ||
+            network.WindowEndQpc == 0) // An unavailable frame has no window.
             return Strings.CaptureConnectionTrafficScope;
         var seconds = (network.WindowEndQpc - network.WindowStartQpc) / (double)network.Frequency;
         var age = Math.Max(0, network.TimestampQpc - network.WindowEndQpc) / (double)network.Frequency;

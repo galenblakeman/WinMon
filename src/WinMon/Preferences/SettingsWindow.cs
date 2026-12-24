@@ -1593,9 +1593,23 @@ public sealed partial class SettingsWindow : Window
 
     internal async Task SaveAsync()
     {
-        if (ServiceSaveInProgress) return;
-        await _pictureImport;
-        if (_closed) return;
+        if (_waitingForPicture || ServiceSaveInProgress) return;
+        if (!_pictureImport.IsCompleted)
+        {
+            _waitingForPicture = true;
+            try
+            {
+                // An unreadable picture has just been reported, so stay open for another choice.
+                if (!await _pictureImport) return;
+            }
+            finally
+            {
+                _waitingForPicture = false;
+            }
+
+            if (_closed || ServiceSaveInProgress) return;
+        }
+
         if (!_aiSettings.Validate(out var invalidAi, out var aiError))
         {
             Reject(SettingsSection.Ai, invalidAi, aiError!, Strings.AskAi);

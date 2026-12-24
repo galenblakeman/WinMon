@@ -871,9 +871,13 @@ public partial class ConnectionsView
             var name = row.Name;
             var history = _history;
             var seconds = TrafficGraphSeconds;
-            var totals = row.Traffic;
+            var (totals, members, flows) = (row.Traffic, row.Members, row.Flows);
+            var sinceStart = _settings.TrafficSeconds == 0;
+            // The row's total since start can include traffic older than the history the copy describes.
             copy.Click += (_, _) => CopyHistoryRequested?.Invoke(
-                RowHistoryText.Traffic(name, process, history, capture, seconds, totals));
+                RowHistoryText.Traffic(name, process, history, capture, seconds, sinceStart
+                    ? ConnectionQuery.TrafficSummary(ConnectionTrafficTotals.Build(history, capture, seconds), members, flows)
+                    : totals));
         }
 
         menu.Items.Add(copy);

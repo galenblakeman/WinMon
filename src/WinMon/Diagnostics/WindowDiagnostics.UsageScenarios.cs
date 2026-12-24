@@ -244,7 +244,14 @@ internal sealed partial class WindowDiagnostics
                 fixture.Preferences = fixture.Preferences with { Theme = name };
                 fixture.ApplyTheme();
                 Strings.SetCulture(CultureInfo.GetCultureInfo(language));
-                fixture.SetMemoryGrowthForFixture(MemoryGrowth.Restore(new MemoryGrowth.State(1, processes)));
+                var growth = MemoryGrowth.Restore(new MemoryGrowth.State(1, processes));
+                // Restored processes count once they are seen running.
+                growth.Observe(new MonitorSample(DateTimeOffset.UtcNow, 10,
+                [
+                    .. processes.Select(process => new ProcessUsage(process.ProcessId, process.StartToken, process.Name, 0)
+                        { AppName = process.AppName })
+                ], 0));
+                fixture.SetMemoryGrowthForFixture(growth);
                 fixture.RefreshVisiblePresentation();
                 var expected = processes.Length == 0 ? "" : Strings.Format(Strings.UsageMemoryGrowth, processes.Length);
                 if (fixture.UsageView.Notice.Text != expected)

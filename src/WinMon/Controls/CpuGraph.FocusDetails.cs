@@ -131,7 +131,7 @@ public sealed partial class CpuGraph
                 LegendItem(dc, ref legend, right, Strings.DetailWrite, color, text, DashStyles.Dash);
                 break;
             case 4:
-                DrawSeries(dc, main, color, GpuMemorySeries, dashOverride: SparseDot);
+                DrawSeries(dc, main, color, GpuMemorySeries, dashOverride: SparseDot, outline: false);
                 LegendItem(dc, ref legend, right, Strings.DetailDedicatedMemory, color, text, SparseDot);
                 break;
         }
@@ -141,8 +141,7 @@ public sealed partial class CpuGraph
     {
         if (!SystemParameters.HighContrast)
             DrawSeries(dc, plot, color, 1, true, fillOpacity: 0.2);
-        DrawSeries(dc, plot, color, 1, dashOverride: DashStyles.Solid);
-        DrawSeries(dc, plot, committed, CommitSeries, dashOverride: DashStyles.Dash);
+        DrawSolidAndDashed(dc, plot, color, 1, committed, CommitSeries);
 
         var text = Resource("Text", Brushes.White);
         var legend = new Point(plot.Left + 5, plot.Top + 9);
@@ -222,8 +221,7 @@ public sealed partial class CpuGraph
             var inset = new Rect(lane.Left, lane.Top + 3, lane.Width, Math.Max(1, lane.Height - 6));
             if (index == 0)
             {
-                DrawSeries(dc, inset, color, ReadSeries, dashOverride: DashStyles.Solid);
-                DrawSeries(dc, inset, color, WriteSeries, dashOverride: DashStyles.Dash);
+                DrawSolidAndDashed(dc, inset, color, ReadSeries, color, WriteSeries);
             }
             else
             {

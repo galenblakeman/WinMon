@@ -252,6 +252,7 @@ public sealed class MetricReadout : Grid
         DetailLabel.Margin = new Thickness(0, 3, 4, 3);
         Gauge.Kind = _style;
         Gauge.Margin = new Thickness();
+        SetRowSpan(Gauge, 1);
         _bowl.Margin = new Thickness();
         Gauge.Width = Gauge.Height = double.NaN;
         SetValueColor();

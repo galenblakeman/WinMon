@@ -105,6 +105,22 @@ public sealed class MemoryGrowthTests
     }
 
     [Test]
+    public void RestoredGrowthCountsOnlyOnceTheProcessIsSeen()
+    {
+        var saved = Hourly(20, hour => 400 + hour * 50).Export();
+        var running = MemoryGrowth.Restore(saved);
+        var exited = MemoryGrowth.Restore(saved);
+        Assert.That(running.Growers, Is.Empty);
+        running.Observe(Sample(Start.AddHours(20), Process(1400)));
+        exited.Observe(Sample(Start.AddHours(20), Process(100, 2)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(running.Growers, Has.Count.EqualTo(1));
+            Assert.That(exited.Growers, Is.Empty);
+        });
+    }
+
+    [Test]
     [Category("Integration")]
     public async Task SavedHoursContinueAfterARestart()
     {

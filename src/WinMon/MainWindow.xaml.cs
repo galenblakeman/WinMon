@@ -1285,6 +1285,10 @@ public partial class MainWindow
                 view.Resources["SectionHeaderSurface"] = header;
             }
 
+        // The footer overlays the rows in a short window, so it keeps the theme's own surface.
+        if (picture is null) UpdateFooter.Resources.Remove("SectionHeaderSurface");
+        else UpdateFooter.Resources["SectionHeaderSurface"] = Application.Current.Resources["SectionHeaderSurface"];
+
         // Process rows paint the window surface themselves, which would hide the picture.
         if (picture is null) Processes.ProcessRows.Resources.Remove("Surface");
         else Processes.ProcessRows.Resources["Surface"] = Brushes.Transparent;

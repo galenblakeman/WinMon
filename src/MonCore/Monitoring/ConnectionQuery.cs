@@ -156,13 +156,25 @@ public static class ConnectionQuery
         ConnectionTrafficTotals? totals, bool networkEnabled)
     {
         var members = MembersFor(group, networkMembers);
-        var identities = members.Select(member => member.Identity).Concat(group.Flows.Select(FlowIdentity))
-            .Distinct().ToArray();
+        var identities = Identities(members, group.Flows);
         var networkSummary = CollectNetworkSummary(identities, network, readings, networkEnabled);
         var traffic = TrafficSummary(totals, identities);
         return new ConnectionQueryRow(group.Key, group.Process, members,
                 group.Entries.Select(entry => entry.Connection).ToArray(), networkSummary, traffic)
             { Flows = group.Flows };
+    }
+
+    private static ProcessLifetimeIdentity[] Identities(IReadOnlyList<ProcessUsage> members,
+        IReadOnlyList<ProcessNetworkFlowReading> flows)
+    {
+        return members.Select(member => member.Identity).Concat(flows.Select(FlowIdentity)).Distinct().ToArray();
+    }
+
+    /// <summary>A row's traffic from totals built for another period.</summary>
+    internal static ConnectionTrafficSummary TrafficSummary(ConnectionTrafficTotals totals,
+        IReadOnlyList<ProcessUsage> members, IReadOnlyList<ProcessNetworkFlowReading> flows)
+    {
+        return TrafficSummary(totals, Identities(members, flows));
     }
 
     private static ConnectionTrafficSummary TrafficSummary(ConnectionTrafficTotals? totals,

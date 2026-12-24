@@ -270,6 +270,8 @@ public sealed class BackgroundPictureTests
                 };
                 dialog.ChoosePictureButton.RaiseEvent(
                     new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Assert.That(dialog.ChoosePictureButton.IsEnabled || dialog.RemovePictureButton.IsEnabled, Is.False,
+                    "The finished import would undo a Remove made now.");
                 await dialog.PictureImportTask;
                 Assert.Multiple(() =>
                 {

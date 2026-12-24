@@ -129,6 +129,28 @@ public sealed class MetricGaugeTests
     }
 
     [Test]
+    public void Peaks_IgnoreOtherGpus()
+    {
+        MonitorSample Sample(int second, string id, double percent) => new(DateTimeOffset.UnixEpoch.AddSeconds(second), 10, [], 0)
+        {
+            Resources = new ResourceSample { GpuId = id, GpuPercent = percent }
+        };
+        var current = Sample(10, "current", 10);
+
+        Assert.That(MainWindow.GaugePeaks([Sample(0, "other", 99), current], current, "C:", null).Gpu.Value, Is.EqualTo(10));
+    }
+
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    public void SwitchingFromTheNeedleRestoresTheGaugeRow()
+    {
+        var readout = new MetricReadout { GaugeStyle = GaugeStyle.Needle };
+        readout.GaugeStyle = GaugeStyle.BottomBar;
+        Assert.That(System.Windows.Controls.Grid.GetRowSpan(readout.Gauge),
+            Is.EqualTo(System.Windows.Controls.Grid.GetRowSpan(new MetricReadout { GaugeStyle = GaugeStyle.BottomBar }.Gauge)));
+    }
+
+    [Test]
     public void CpuPerformanceLimit_RequiresTwoConsecutiveValidSamplesAndResetsAtGaps()
     {
         var now = DateTimeOffset.UnixEpoch;

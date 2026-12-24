@@ -728,7 +728,8 @@ internal sealed partial class AskAiController(MainWindow window, AiChatHistory? 
                 try
                 {
                     await foreach (var update in transport.ChatAsync(preferences, key, outbound, available, rounds,
-                                       operation.Token, chartGuidance: rounds is null ? ChartGuidance(0) : null))
+                                       operation.Token, chartGuidance: rounds is null ? ChartGuidance(0) : null,
+                                       question: intent.Question))
                     {
                         operation.Token.ThrowIfCancellationRequested();
                         if (update.Usage is { } usage) requestUsage += usage;

@@ -1,5 +1,26 @@
 # WinMon performance history
 
+## Outline order and heatmap edge fixes (December 24, 2026)
+
+Focus and Temperature charts now draw every outline before any trace when a
+background picture is set, and heatmap columns tolerate rounding at their right
+edge. Compared with commit e08c6b62, without a picture. Win-x64 Release
+processes ran twice each in the order before, after, after, before.
+
+| Chart render | Before, median, ms | After, median, ms |
+| --- | ---: | ---: |
+| Heatmap, 2 minutes | 1.06 | 1.06 |
+| Heatmap, 1 hour | 2.31 | 2.30 |
+| Overlay, 1 hour | 8.80 | 8.80 |
+| Small multiples, 1 hour | 4.05 | 4.18 |
+| Focus: Network, 2 minutes | 2.37 | 1.95 |
+| Focus: CPU, 30 minutes | 11.65 | 12.22 |
+
+Pixels and allocations are identical, and the differences are within noise. One
+earlier full run of each build showed the later cases 25–40% slower, including
+charts this change does not touch. The alternating runs did not repeat it.
+Charts over a picture were not timed.
+
 ## Readable long-range charts (December 24, 2026)
 
 The benchmark's detached chart renders, compared with commit 887ac1c0. The

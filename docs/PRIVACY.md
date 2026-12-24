@@ -59,7 +59,7 @@ Disk capacity checks also run on-device. Their saved snapshots contain drive let
 
 The Info window copies hardware information to the Windows clipboard only when you select Copy. The snapshot card copies selected historical resource readings and displayed process names, IDs and measurements and the active Services or Usage context only when you select Copy capture. Windows clipboard history or synchronization, if enabled, is controlled by your Windows settings. Review the report before pasting it into an issue or message.
 
-Connections copies the selected process/executable and endpoint details only when you select Copy details. When optional per-process monitoring is enabled, those details also include the displayed owner/executable rates, observed totals and quality status. Clipboard history and synchronization follow your Windows settings.
+Connections copies the selected process/executable and endpoint details only when you select Copy details. Copy traffic history copies the app's name, executable path, process IDs and traffic totals, with up to ten remote IP addresses, their ports and the times they were first seen and last active, only when you select it. When optional per-process monitoring is enabled, those details also include the displayed owner/executable rates, observed totals and quality status. Clipboard history and synchronization follow your Windows settings.
 
 Selecting the source-code link opens GitHub in your default browser. Downloads, issues, and any information you choose to submit there are covered by [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). WinMon does not send a hardware report with that link.
 

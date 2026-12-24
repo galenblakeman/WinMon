@@ -348,7 +348,8 @@ internal sealed partial class AskAiController
             if (request.ProcessId is not null || request.Application is not null)
             {
                 var current = window.Session.LatestFull;
-                if (current is null || !AiCurrentReadings.IsFresh(current, start)) return null;
+                // A gap lists no processes, which does not mean the app is closed.
+                if (!AiLiveProcessDetails.HasFreshProcesses(current, start)) return null;
                 targets = AiSkillData.MatchProcesses(request.Application, request.ProcessId, current.Processes)
                     .Where(process => process.CreationTicks > 0).OrderByDescending(process => process.ObservedCpuPercent)
                     .Select(process => process.Identity).ToArray();
