@@ -133,6 +133,26 @@ Use the development questions for every decision above. Run the final questions 
 2. In WinMon, choose **Unsloth Desktop**, check the port (8888 by default), enter the key, and turn on data sharing.
 3. Run the 20 live regression prompts.
 
+## 7. Candidate WinMon changes
+
+These come from the second trained 2B's 38 wrong reads over three runs, its answers, and the current code. None is built or measured. Decide after the 4B scores, because 4B trains on the current instructions.
+
+| Order | Problem | Change | New training rows? |
+|---|---|---|---|
+| 1 | `sample_performance` takes only a process ID, which the live ranking does not show. "Find the busiest process and watch it" failed in all three runs with a made-up ID. | Accept `application` and resolve the ID in WinMon, or show IDs in the ranking. | Yes |
+| 2 | App use over a period is read as system history, as in "What did I use the GPU for yesterday?". Wrong reads with `history_interval` are the largest group, 9 of 38 including problem 3. The instruction to use it for today and yesterday may encourage this. | Say that "which app" or a named app over a period means `app_usage`, and that peaks and trends mean `history`. | Yes |
+| 3 | A question with one clock time, such as "today at 11:20", gets `history_interval`, which needs an interval. | For local models, correct the call to that moment, as WinMon already does for a stray `usage_period`. | No |
+| 4 | An answer can still hold a number that is not in the reading, such as 24.9 °C for 91 °C. | Flag such numbers before showing the answer. Correct sums, unit conversions and ranks must pass; the first test grader rejected them. | No |
+
+Two smaller safeguards, neither needing new rows:
+
+- Catch `<tool_call>` text in a reply instead of showing it as the answer. Stock 9B and the first trained 2B wrote it; the second trained 2B did not.
+- Ask the server to turn thinking off where it supports that. Every score here was measured with it off.
+
+Do not add keyword rules for single failed questions. They raise the test score without helping new wordings.
+
+Make one change at a time and rerun the development questions before and after. The final questions stay unused until a model passes.
+
 ## Risks
 
 - WinMon does not send a thinking setting, so the server decides. Unsloth Desktop was serving 9B with thinking off, but check this for each model you load: thinking can use up the two minutes of work WinMon allows per question.
