@@ -368,4 +368,18 @@ Before another round:
 3. List every request type and check that each has enough rows.
 4. Freeze the tool instructions, then train once.
 
+### History averages, 2026-12-24
+
+In use, the second trained 4B Q4_K_M said the CPU "averaged" a value that was one of the peaks. The reading had no average. Twelve answers to two CPU history questions, on the reading from that chat with a placeholder average of 6.4% added, thinking off:
+
+| Reading and instructions | False average | Right average |
+|---|---|---|
+| Peaks labelled, short instruction, no average line | 4 | – |
+| Peaks labelled, average line added | 0 | 12 |
+
+- An instruction alone did not fix it. A labelled value in the reading did.
+- Six of the 12 answers still credited WinMon, the top process at a later spike, with the highest peak. The rows have no reading where the first spike's processes are unavailable and a later spike's are not.
+- The seven development questions tried on process and CPU history all passed. The rest were not rerun, so the scores above describe the earlier wording.
+- The row generator already writes the new wording. The saved rows do not have it.
+
 No model has been chosen. Record later scores and departures from this plan here.
