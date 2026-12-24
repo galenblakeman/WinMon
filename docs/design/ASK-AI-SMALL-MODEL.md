@@ -1,6 +1,6 @@
 # Ask AI small model plan
 
-**Status:** the test set and its runner were built on 2026-12-23. The stock models were scored the same day and none passes. 2B was trained twice and 4B once. None of them passes yet.
+**Status:** the test set and its runner were built on 2026-12-23. The stock models were scored the same day and none passes. 2B and 4B were each trained twice. The second 4B passed the development questions but not the final ones, so no model has passed. The final questions are used up.
 
 The goal is the smallest local model that passes the WinMon test, starting with Qwen3.5-2B fine-tuned in Unsloth Desktop. Move down to 0.8B if it passes, or up to 4B if it does not.
 
@@ -135,7 +135,7 @@ Use the development questions for every decision above. Run the final questions 
 
 ## 7. Candidate WinMon changes
 
-These come from the second trained 2B's 38 wrong reads over three runs, its answers, and the current code. None is built or measured. Decide after the 4B scores, because 4B trains on the current instructions.
+These come from the second trained 2B's 38 wrong reads over three runs, its answers, and the code at the time. Problems 1 and 2 are built and measured; see [Watching an app by name](#watching-an-app-by-name-2026-12-23) and [Second trained 4B](#second-trained-4b-2026-12-23). The others are not built.
 
 | Order | Problem | Change | New training rows? |
 |---|---|---|---|
@@ -294,5 +294,48 @@ The same 1,650 rows and settings as the second 2B, with batch 1 and accumulation
 - **Section 7, problem 1:** both Q8_0 files asked `sample_performance` for the right app by name in every run, and WinMon refused it. Accepting `application` may therefore help them without new rows. Q4_K_M made up a process ID every time.
 - **Section 7, problem 2:** still present, as in "Which programs wrote and read the most over the last 7 days?".
 - **Section 7, problem 3:** not seen in 4B, which sent `local_time` for "today at 11:20". That still fails because it reads `history` and not the read the test expects.
+
+### Watching an app by name, 2026-12-23
+
+`sample_performance` now accepts `application`. WinMon finds the app's running processes when the watch starts, with the same name matching as `process_details`, and follows only those processes. If none is running it says so at once. The tool text no longer tells the model to look up a process ID first. Nothing was retrained. Development questions, three runs each:
+
+| Model | Right reads before (of 100) | Right reads after |
+|---|---|---|
+| Trained 4B Q8_0 | 91–92 | 92–94 |
+| Trained 4B Q8_0 after one epoch | 92–94 | 93–95 |
+| Trained 4B Q4_K_M | 91–92 | 90–91 |
+| Second trained 2B Q8_0 | 86–88 | 85–87 |
+
+- "Find the busiest process and watch it for 10 seconds" went from failing every run to passing every run on all three 4B files. The test now accepts the app name for it.
+- 2B still fails it, because it adds a `metric` the read does not take.
+- "See what crashes the most, then check whether it is running" got worse on 4B: it passed all nine runs before and three of nine after. The models were trained on the old tool text, so new wording can move other reads. Regenerate the rows and retrain before judging small differences.
+- No version reaches 95 in all three runs, so the final questions were not run.
+
+### Second trained 4B, 2026-12-23
+
+The tool instructions now say that which app used the most over a period, or how much one app used, needs `app_usage`, and that computer-wide peaks need `history`. Cloud models see this text too. The rows grew to 1,810: 720 answers, 240 missing, 520 first reads, 180 follow-ups and 150 general. The new ones cover app use over more periods, watching an app by name, Windows services by name and slowdowns at a clock time. The last two had no rows before. Training took 42 minutes and 14.1 GB of reserved GPU memory. Development questions, three runs each:
+
+| Model | Right reads (of 100) | Right to skip a read (of 20) | Right answers (of 71) | Answers with a number not in the reading |
+|---|---|---|---|---|
+| First trained 4B Q8_0, new instructions | 93–94 | 20 | 67–69 | 0 |
+| Second trained 4B Q8_0 | 96–98 | 20 | 67 | 0 |
+| Second trained 4B Q4_K_M (2.74 GB) | 96–99 | 20 | 65–67 | 0 |
+| Second trained 4B Q8_0 after one epoch | 96–98 | 20 | 68–69 | 0–1 |
+
+Q8_0 and Q4_K_M both passed all three runs. The final questions were run once, on Q4_K_M because it is the smaller:
+
+| Final questions | Score |
+|---|---|
+| Right reads | 61 of 66 (92%) |
+| Right to skip a read | 10 of 10 |
+| Right answers | 31 of 35 |
+| Answers with a number not in the reading | 0 |
+
+- **It does not pass.** The development scores were too high because the new rows were chosen from development failures.
+- 66 questions are few: two more right reads would have passed. The result is close to the mark, not clearly under it.
+- The new instructions alone did not raise the first 4B's score. The gain came from the rows.
+- Wrong final reads: a broad "what stands out" question, a slow drive read as `slowdown`, one app's GPU use read as a ranking, a service read with `io` instead of the default metric, and a follow-up that named Discord, which was not in any reading.
+- One final answer gave the computer's GPU load as one app's. The number was in the reading, so the grader does not count it as invented.
+- Any further change to a model needs new final questions.
 
 No model has been chosen. Record later scores and departures from this plan here.
