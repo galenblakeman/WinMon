@@ -743,7 +743,7 @@ Time changed by +0.5% and allocation by −0.7%. Run medians ranged from 2.979 t
 
 ## Linux MonCore package convergence (December 15, 2026)
 
-The WinMon packaging change keeps the portable runtime source unchanged. LnxMon moves from `MonCore 6.0.2-macos.1` to `6.1.1-shared.2`. A Release harness verified that both binary packages match 85 exact Unix paths out of 850 processes, then timed scoped CPU capture evaluation. Four alternating processes per package each warmed 1,000 observations and recorded seven batches of 4,000 observations. Tiered compilation was disabled. Ubuntu 22.04 WSL2 used SDK 10.0.405.
+The WinMon packaging change keeps the portable runtime source unchanged. The Linux consumer moves from `MonCore 6.0.2-macos.1` to `6.1.1-shared.2`. A Release harness verified that both binary packages match 85 exact Unix paths out of 850 processes, then timed scoped CPU capture evaluation. Four alternating processes per package each warmed 1,000 observations and recorded seven batches of 4,000 observations. Tiered compilation was disabled. Ubuntu 22.04 WSL2 used SDK 10.0.405.
 
 | MonCore package | Median time per observation | Managed bytes per observation |
 | --- | ---: | ---: |
@@ -853,7 +853,7 @@ Unix now parses Windows backslashes rather than comparing the whole path, which
 explains the extra work. Mac adapters use their exact-path policy/delegate, not
 this Windows compatibility branch. Windows keeps its original host-native span
 parser through an OS-constant branch; Windows runtime performance remains to be
-measured. Local harness/results: MacMon `artifacts/handoff/perf*`.
+measured. The local harness and results are outside this repository.
 
 ## Portable capture target reconciliation (December 6, 2026)
 
@@ -5750,7 +5750,7 @@ Per-run timing ranges overlap; neither Small multiples nor Services increased co
 
 ## Portable process identity on macOS — October 25, 2026
 
-Measured MonCore 3.4.1 against the portable identity changes on Apple Silicon/macOS 26.6 with .NET SDK 10.0.401. The repeatable harness is in the sibling MacMon checkout at `tools/MonCore.Performance`: 850 processes, six observations, 1,000 ranking warmups, seven batches of 500 operations; medians below. Raw local reports are in MacMon's `artifacts/core-benchmark-before.json` and `artifacts/core-benchmark-after.json`.
+Measured MonCore 3.4.1 against the portable identity changes on Apple Silicon/macOS 26.6 with .NET SDK 10.0.401. The repeatable harness, kept outside this repository, used 850 processes, six observations, 1,000 ranking warmups, seven batches of 500 operations; medians below.
 
 | Operation | Before | After | Allocation before / after |
 | --- | ---: | ---: | ---: |

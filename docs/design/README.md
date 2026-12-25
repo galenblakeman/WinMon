@@ -41,8 +41,8 @@
 - [Process tree and End process tree](PROCESS-TREE.md) covers the parent-child view and ending a process with everything it started.
 - [Parent process in Properties](PROCESS-PARENT.md) names a process's parent, or says it is no longer running.
 
-- [Shared Ask AI core](SHARED-ASK-AI.md) moves the provider protocol, tool-call streaming and chat history into portable `MonCore.Ai` for MacMon.
-- [Portable MonCore reconciliation](PORTABLE-MONCORE-RECONCILIATION.md) inventories MacMon's patch against the current shared core and records the package handoff.
+- [Shared Ask AI core](SHARED-ASK-AI.md) moves the provider protocol, tool-call streaming and chat history into portable `MonCore.Ai` for use by other hosts.
+- [Portable MonCore reconciliation](PORTABLE-MONCORE-RECONCILIATION.md) inventories the macOS patch against the current shared core and records the package handoff.
 
 - [Third-party licenses in About](THIRD-PARTY-LICENSES.md) records the license list, build variants and link behavior.
 
@@ -280,7 +280,7 @@ This folder contains the current layout reference, feature design notes and edit
 
 - [Portable process identity](PORTABLE-PROCESS-IDENTITY.md) defines lifetime domains, executable policies and partial observations.
 
-- [Shared monitoring library](SHARED-MONITORING.md) tracks the MonCore extraction for WinMon and future MacMon use.
+- [Shared monitoring library](SHARED-MONITORING.md) tracks the MonCore extraction for WinMon and future macOS use.
 
 These records describe the individual feature increments and their validation at the time. Use the [main README](../../README.md) for current user-facing behavior and the [developer guide](../DEVELOPMENT.md) for technical notes.
 

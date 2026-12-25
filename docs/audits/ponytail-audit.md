@@ -142,7 +142,7 @@ Portable monitoring library: samples, history, ranking, usage, rules, incident r
 - ProcessRanking has separate lifetime and executable paths: The code explains that exec can change an executable within a lifetime, and Windows keeps its allocation-free path.
 - SortedDictionary.Last() walks every bucket in Prune: The call is guarded to run only after a clock change, and the comment says so.
 - AlertRules and CaptureRules might duplicate each other: Both were read in full. They share ApplicationTarget for app matching, and no copied logic worth merging was found.
-- IntervalReceivedBytes, IntervalSentBytes and ObservedMonotonicTimestamp have no reader here: They are public members of a package that MacMon and LnxMon use, and their comments describe native adapters.
+- IntervalReceivedBytes, IntervalSentBytes and ObservedMonotonicTimestamp have no reader here: They are public members of a package that other apps use, and their comments describe native adapters.
 
 ### MonCore.Ai
 
@@ -2098,7 +2098,7 @@ All 32 projects and both extra groups were audited. The solution, `WinMon.sln`, 
 ### Exclusions
 
 - Build output (`bin`, `obj` and the Git-ignored `artifacts` folder), generated string code, lock files, licence texts and images.
-- MacMon and LnxMon, which use the MonCore packages but live in other repositories.
+- Other apps that use the MonCore packages but live in other repositories.
 - 112 ideas were considered and rejected. They are listed under their projects so they need not be raised again. Most were rejected because security, reliability, compatibility or testing justifies the code.
 
 ### Limitations

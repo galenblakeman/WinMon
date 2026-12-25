@@ -223,7 +223,7 @@ Commits that cover more than one finding, because the findings changed the same 
 - The Sensor service disconnects a ninth client immediately, like the Network service, and both services allow 15 seconds to stop the listener and 15 more for the collector (NS-2, NS-3).
 - A malformed archive now reports `InvalidDataException` from every gzip JSON reader, and MCP `get_rolling_usage` reports a corrupt file as unavailable instead of failing (MC-2, MCP-1).
 - MCP `list_services` trims its filter and ignores case in display names (CLI-1). MCP incident watches carry lead frames across recurring captures as the CLI does (CLI-2).
-- The shared packages lost `IHeadlessCollectorProvider.Capabilities` and the committed Usage and saved-incident provider readers; MacMon and LnxMon use none of them (MH-1). `TerminalCommandSupport.Count` gained an optional parameter, which is source compatible but not binary compatible.
+- The shared packages lost `IHeadlessCollectorProvider.Capabilities` and the committed Usage and saved-incident provider readers; the packages' other consumers use none of them (MH-1). `TerminalCommandSupport.Count` gained an optional parameter, which is source compatible but not binary compatible.
 - Developer installs marked `unsigned-local-test.txt` are no longer repaired in place (CU-2). This machine's installed collector was already migrated.
 
 ### Focused builds and tests

@@ -22,6 +22,6 @@ On October 25, 2026, macOS Apple Silicon with SDK 10.0.401:
 
 ## Landed
 
-The implementation is in `src/MonCore/Monitoring/ProcessIdentityPolicy.cs` and the session/ranking/pin/selection/usage/capture/export consumers. `PortableIdentityTests` covers the new contracts. The MonCore project packages as **3.4.1-macos.1** for development without changing the Windows app's product version. MacMon consumes that pinned package; its native collector and UI remain in MacMon.
+The implementation is in `src/MonCore/Monitoring/ProcessIdentityPolicy.cs` and the session/ranking/pin/selection/usage/capture/export consumers. `PortableIdentityTests` covers the new contracts. The MonCore project packages as **3.4.1-macos.1** for development without changing the Windows app's product version. The macOS consumer uses that pinned package and keeps its own native collector and UI.
 
 Departures from a new universal model: the legacy constructor/property names and binary format are preserved; nullable CPU is exposed through an availability flag plus `ObservedCpuPercent`; exact path equality deliberately does not merge aliases. No Windows collector behavior, service model or app process actions were redesigned.

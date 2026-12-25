@@ -1,10 +1,10 @@
-# Shared monitoring library for WinMon and MacMon
+# Shared monitoring library
 
 Status: Windows extraction implemented and verified; a macOS MonCore test run is outstanding. Portable sampling, history, ranking, usage, capture rules, CSV and restart persistence now live in MonCore; Windows samplers, service enumeration, WMI queries, native process actions and hardware probes live in MonCore.Windows.
 
 ## Objective
 
-Extract WinMon's portable monitoring logic into a shared C# library before building MacMon with Avalonia. Implement the extraction in the WinMon repository first, verify that the existing Windows application retains its behavior and performance, then build MacMon against the extracted library.
+Extract WinMon's portable monitoring logic into a shared C# library before building a macOS app with Avalonia. Implement the extraction in the WinMon repository first, verify that the existing Windows application retains its behavior and performance, then build the macOS app against the extracted library.
 
 Source repository: https://github.com/galenblakeman/WinMon
 
@@ -26,11 +26,11 @@ tests/
   WinMon.Tests/            existing UI/integration tests
 ```
 
-Future MacMon projects:
+Future macOS projects:
 
 ```text
 MonCore.MacOS/             macOS collectors
-MacMon/                    Avalonia application
+macOS app/                 Avalonia application
 ```
 
 Dependency direction:
@@ -39,7 +39,7 @@ Dependency direction:
 WinMon WPF ------> MonCore.Windows ------> MonCore
       +---------------------------------> MonCore
 
-MacMon Avalonia -> MonCore.MacOS --------> MonCore
+macOS Avalonia --> MonCore.MacOS --------> MonCore
       +---------------------------------> MonCore
 ```
 
@@ -67,7 +67,7 @@ The existing IFrameSource seam is the starting point: a collector supplies a fra
 
 Keep portable file serialization in the library. The application chooses paths, save dialogs, retention settings, and when to save. Localized report presentation remains in the application.
 
-Evaluate CaptureReports separately from CaptureRules: report filenames, ownership markers, pruning, and WinMon branding are application policy. Do not accidentally allow MacMon to prune WinMon reports by generalizing the naming rules.
+Evaluate CaptureReports separately from CaptureRules: report filenames, ownership markers, pruning, and WinMon branding are application policy. Do not accidentally allow another app to prune WinMon reports by generalizing the naming rules.
 
 ## MonCore.Windows responsibilities
 
@@ -120,7 +120,7 @@ Avoid redesigning services during extraction.
 
 Move plain service observation models and existing aggregation/history algorithms into a clearly marked compatibility area in MonCore. Move enumeration and control into MonCore.Windows. Some service DTOs currently live with WindowsServices and will need to be separated.
 
-This preserves the existing CapturedFrame and Services tab without inventing a universal service abstraction. These compatibility types retain their Windows semantics; their presence in a portable assembly does not mean they model launchd. MacMon can initially leave service frames absent. Design launchd support separately.
+This preserves the existing CapturedFrame and Services tab without inventing a universal service abstraction. These compatibility types retain their Windows semantics; their presence in a portable assembly does not mean they model launchd. The macOS app can initially leave service frames absent. Design launchd support separately.
 
 ### Time and persistence
 
@@ -153,7 +153,7 @@ Prefer explicit project references and physical source ownership. Avoid duplicat
 5. Revalidate WinMon using normal and Store verification, inspect smoke screenshots, and compare performance with the baseline.
 6. Package MonCore as a versioned NuGet package. A local NuGet feed is sufficient during development; publishing to an external registry is a separate delivery step.
 
-Keep shared source in the WinMon repository initially, where it can be verified against the working application. MacMon should consume a pinned package version rather than maintain a copied source directory. MonCore.MacOS can initially live with MacMon and reference that package.
+Keep shared source in the WinMon repository initially, where it can be verified against the working application. The macOS app should consume a pinned package version rather than maintain a copied source directory. MonCore.MacOS can initially live with that app and reference that package.
 
 Implement in reviewable steps. Separate mechanical moves from changes to measurement semantics, grouping policies, and persisted models so regressions can be traced.
 
