@@ -656,7 +656,7 @@ Background collection checkpoints stream minute-archive JSON through decoded and
 
 Minute buckets reuse privately owned read-only snapshots until an observation or continuity change invalidates them. `ResourceTrendSnapshotEncoding` weakly caches validation and UTF-8 data only for those immutable instances; mutable external buckets, cloned records and probe arrays are not trusted by that cache. `ResourceTrendJson` uses generated bucket metadata and bounded batching, preserving the legacy JSON representation without per-bucket compressor flushes. Every save still checks archive headers/order and encoded/decoded bounds before atomic replacement. [Sustained service-account measurements](comparison/performance/collection-service-2026-12-12/sustained/README.md) document the repeated CPU/allocation gains and the retained-cache memory tradeoff.
 
-Portable MonCore inherits version `6.0.2` from `Directory.Build.props`. It includes exact-path process identity, source-owned native traffic, compact investigation archives, and sensor acquisition identity for MacMon. Windows keeps its FILETIME lifetime defaults and existing network wire size by omitting default optional metadata. The package handoff history is in [portable MonCore reconciliation](design/PORTABLE-MONCORE-RECONCILIATION.md).
+Portable MonCore inherits version `6.0.2` from `Directory.Build.props`. It includes exact-path process identity, source-owned native traffic, compact investigation archives, and sensor acquisition identity. Windows keeps its FILETIME lifetime defaults and existing network wire size by omitting default optional metadata. The package handoff history is in [portable MonCore reconciliation](design/PORTABLE-MONCORE-RECONCILIATION.md).
 
 MonCore's portable grouped rankings distinguish an executable replacement within the same process lifetime, retaining earlier activity under the old executable and current memory/counts under the replacement. Individual rankings still follow the process lifetime. Independent process readings can feed usage when system CPU is unavailable; retained Usage periods report incomplete CPU coverage. Overflow usage lifetimes retain their actual executable key across snapshots, separately from the shared Other apps row. Missing executable keys in older portable snapshots establish a baseline on their next observation without recounting overflow lifetimes. Connection rate warm-up and counter-reset suppression apply per flow; stream interruptions still suppress all affected rates.
 
@@ -904,7 +904,7 @@ dotnet test tests/WinMon.Mcp.Tests/WinMon.Mcp.Tests.csproj -c Release -m:1 -p:Us
 
 The explicit test takes about four minutes and measures idle collection, repeated snapshots, four concurrent 60-second samples and post-request retention. It writes per-process CPU/private memory, latency, result sizes, runtime heap/allocation counters and two retained-heap reports a minute apart. Heap collection is a diagnostic-only forced GC; the server does not force GC in normal operation. The test is excluded from ordinary verification.
 
-Portable MonCore tests can be invoked from the MacMon checkout with its pinned
+Portable MonCore tests can be invoked on macOS with another checkout's pinned
 SDK against the absolute WinMon test project path. Windows executable-name
 matching also runs on Unix hosts; see the December 6 portability follow-up in
 [the reconciliation note](design/PORTABLE-MONCORE-RECONCILIATION.md).
@@ -913,4 +913,4 @@ The CLI live header appends local time in HH:mm:ss format after LIVE on each ren
 
 ## Shared MonCore packages
 
-Use [the shared package workflow](design/SHARED-MONCORE-BASELINE.md) to pack the portable libraries from a committed baseline and transfer the hash-pinned archives to MacMon and LnxMon.
+Use [the shared package workflow](design/SHARED-MONCORE-BASELINE.md) to pack the portable libraries from a committed baseline and transfer the hash-pinned archives to other consumers.

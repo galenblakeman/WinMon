@@ -42,9 +42,9 @@ Completed exit **0**, **Passed: 13,145, Failed: 0, Skipped/not executed: 45**, a
 
 ## Native platform handoffs
 
-The independent native macOS and Linux reports are committed and have 31 and 34 screenshots respectively. MacMon's accessibility crash was subsequently fixed in `10c43bd`, which records native validation. LnxMon's Preferences owner guard was added in `22a86ca`, but current native repetition of the original workflow remains outstanding. Current inspected checkouts were MacMon 6.0.4/build 98 and LnxMon 6.1.1.
+The independent native macOS and Linux reports are committed and have 31 and 34 screenshots respectively. The macOS app's accessibility crash was subsequently fixed in `10c43bd`, which records native validation. The Linux app's Preferences owner guard was added in `22a86ca`, but current native repetition of the original workflow remains outstanding. Current inspected checkouts were macOS app 6.0.4/build 98 and Linux app 6.1.1.
 
-Copyable native implementation/verification prompts are supplied separately. MacMon should address connection-row accessibility names and thermal availability presentation; LnxMon should verify Preferences ownership and address legend, Jobs sizing, snapshot overlap and historical Connections states. Both should refresh their historical parity trackers with dated status and return follow-up reports/screenshots from current builds.
+Copyable native implementation/verification prompts are supplied separately. The macOS app should address connection-row accessibility names and thermal availability presentation; the Linux app should verify Preferences ownership and address legend, Jobs sizing, snapshot overlap and historical Connections states. Both should refresh their historical parity trackers with dated status and return follow-up reports/screenshots from current builds.
 
 No current native macOS or physical Linux validation is claimed by this Windows task. Mixed-DPI transitions, screen-reader speech, sensor calibration, distribution/signing and long-run acceptance remain outside this follow-up unless expressly documented later.
 

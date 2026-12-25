@@ -14,7 +14,7 @@ Add `src/WinMon.Mcp/`, using the official MCP C# SDK with stdio transport and de
 
 Use `IFrameSource`, `WindowsFrameSource`, `MonitorSession`, existing process ranking/filtering and lifetime identity types wherever practical. Do not reference the CLI executable project or copy its collectors. Its `SnapshotReport` combines serialization with terminal rendering and omits process lifetime identity, so it is a reference for measurement semantics rather than the MCP wire contract. Add small MCP-specific response DTOs at the server boundary.
 
-Keep portable calculations reusable by future MacMon/ResourceMon adapters, without implementing those adapters or a speculative provider framework. Do not launch CLI subprocesses for collection.
+Keep portable calculations reusable by future adapters for other platforms, without implementing them or a speculative provider framework. Do not launch CLI subprocesses for collection.
 
 Before choosing SDK APIs, inspect the repository SDK/package versions, select and pin a supported stable MCP SDK version, and verify its official documentation. Verify client registration and Claude Code plugin conventions against the versions used for acceptance. The setup examples below describe the intended invocation and must be validated before publication.
 

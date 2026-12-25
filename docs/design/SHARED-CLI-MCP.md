@@ -1,6 +1,6 @@
 # Shared CLI and MCP libraries
 
-Status: WinMon shared-library milestone complete, with the installer lifecycle and macOS environment limits listed below. This note reconciles the December 5, 2026 MacMon proposal with the current WinMon checkout. It is the implementation record for this milestone; the MacMon checkout is outside this work.
+Status: WinMon shared-library milestone complete, with the installer lifecycle and macOS environment limits listed below. This note reconciles the December 5, 2026 macOS proposal with the current WinMon checkout. It is the implementation record for this milestone; the macOS app is outside this work.
 
 ## Contract and boundaries
 
@@ -99,4 +99,4 @@ From the WinMon root, pack the four projects in table order using `dotnet pack s
 
 ## Original design relationship
 
-This note implements the WinMon-first sequence and acceptance criteria from `../MacMon/SHARED-CLI-MCP-DESIGN.md`. The original proposal's macOS measurement semantics, archive ownership, launchd scope and native packaging constraints remain requirements for the later Mac task. The narrower shared MCP declaration boundary is explained above; Windows-specific tools and schemas remain in their host, while the common response and query machinery is packaged.
+This note implements the WinMon-first sequence and acceptance criteria from the original proposal. That proposal's macOS measurement semantics, archive ownership, launchd scope and native packaging constraints remain requirements for the later Mac task. The narrower shared MCP declaration boundary is explained above; Windows-specific tools and schemas remain in their host, while the common response and query machinery is packaged.

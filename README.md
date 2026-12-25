@@ -85,10 +85,6 @@ Stress-test your CPU and GPU, and benchmark memory, disk and internet speed from
 
 Both have their own installer and portable ZIP. [Download packages](https://github.com/galenblakeman/WinMon/releases/latest) · [Migrate from older bundled releases](docs/INSTALLER-MIGRATION.md)
 
-## Also on macOS and Linux
-
-[MacMon for macOS](https://github.com/galenblakeman/MacMon) · [LnxMon for Linux](https://github.com/galenblakeman/LnxMon)
-
 ---
 
 [WinMon App guide](docs/APP.md) · [Platform requirements](docs/APP.md#platform-requirements) · [Build from source](docs/DEVELOPMENT.md#build-and-test) · [Report an issue](https://github.com/galenblakeman/WinMon/issues) · [MIT License](LICENSE)
