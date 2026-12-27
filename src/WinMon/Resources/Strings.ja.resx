@@ -1260,6 +1260,13 @@ Windows の正常性状態: {2}</value>
   <data name="UpdateNowHelp" xml:space="preserve">
     <value>更新をダウンロードして WinMon を再起動します。</value>
   </data>
+  <data name="ResourceMonOffer" xml:space="preserve"><value>WinMon は ResourceMon になりました</value></data>
+  <data name="ResourceMonOfferHelp" xml:space="preserve"><value>ResourceMon をインストールしてから、WinMon とそのコマンドライン、MCP サーバーをアンインストールします。WinMon の設定、履歴、キャプチャはこの PC に残りますが、ResourceMon で開けるのはキャプチャだけです。</value></data>
+  <data name="ResourceMonInstalling" xml:space="preserve"><value>続行するには ResourceMon のセットアップを完了してください。</value></data>
+  <data name="ResourceMonRemoving" xml:space="preserve"><value>WinMon を削除しています…</value></data>
+  <data name="ResourceMonFailed" xml:space="preserve"><value>ResourceMon をインストールできませんでした。WinMon は変更されていません。</value></data>
+  <data name="ResourceMonPortableDone" xml:space="preserve"><value>ResourceMon をインストールしました。WinMon を閉じて、フォルダーを削除してください。</value></data>
+  <data name="ResourceMonServicesLeft" xml:space="preserve"><value>残っている WinMon サービスを Windows の「インストールされているアプリ」から削除し、WinMon のフォルダーを削除してください。</value></data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>ライブのプロセスとグループで利用できます。終了すると未保存の作業が失われる可能性があります。</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>{1} の {0} 個のプロセスをすべて終了しますか？
 

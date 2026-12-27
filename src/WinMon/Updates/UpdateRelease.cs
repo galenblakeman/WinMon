@@ -50,10 +50,17 @@ internal static class UpdateRelease
     }
 
     /// <summary>Streams a release asset into a new file, then checks its signed size and hash.</summary>
-    internal static async Task DownloadAsync(HttpClient http, string version, UpdateAsset asset, string path,
+    internal static Task DownloadAsync(HttpClient http, string version, UpdateAsset asset, string path,
         TimeSpan stallTimeout, IProgress<int>? progress, CancellationToken token)
     {
-        using (var response = await GetAsync(http, AssetUrl(version, asset.Name), token).ConfigureAwait(false))
+        return DownloadAsync(http, AssetUrl(version, asset.Name), asset, path, stallTimeout, progress, token);
+    }
+
+    /// <summary>Streams a trusted asset from a GitHub address into a new file, then checks its size and hash.</summary>
+    internal static async Task DownloadAsync(HttpClient http, Uri url, UpdateAsset asset, string path,
+        TimeSpan stallTimeout, IProgress<int>? progress, CancellationToken token)
+    {
+        using (var response = await GetAsync(http, url, token).ConfigureAwait(false))
         {
             if (response.Content.Headers.ContentLength is { } length && length != asset.Size)
                 throw new InvalidDataException("Unexpected download size.");

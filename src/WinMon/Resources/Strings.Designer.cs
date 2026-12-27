@@ -1726,6 +1726,13 @@ public static partial class Strings
     public static string ResidentWorkingSetIncludingSharedPagesDoesNotSumTo => Get(nameof(ResidentWorkingSetIncludingSharedPagesDoesNotSumTo));
     public static string ResizeAskAiPanel => Get(nameof(ResizeAskAiPanel));
     public static string ResizeChartAndProcesses => Get(nameof(ResizeChartAndProcesses));
+    public static string ResourceMonFailed => Get(nameof(ResourceMonFailed));
+    public static string ResourceMonInstalling => Get(nameof(ResourceMonInstalling));
+    public static string ResourceMonOffer => Get(nameof(ResourceMonOffer));
+    public static string ResourceMonOfferHelp => Get(nameof(ResourceMonOfferHelp));
+    public static string ResourceMonPortableDone => Get(nameof(ResourceMonPortableDone));
+    public static string ResourceMonRemoving => Get(nameof(ResourceMonRemoving));
+    public static string ResourceMonServicesLeft => Get(nameof(ResourceMonServicesLeft));
     public static string ResourceTrends => Get(nameof(ResourceTrends));
     public static string ResourceTrendsClearError => Get(nameof(ResourceTrendsClearError));
     public static string ResourceTrendsLoadError => Get(nameof(ResourceTrendsLoadError));

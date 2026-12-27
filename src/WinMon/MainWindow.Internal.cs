@@ -8,6 +8,7 @@ using WinMon.Controls;
 using WinMon.Monitoring;
 using WinMon.Preferences;
 using WinMon.Shortcuts;
+using WinMon.Updates;
 using Forms = System.Windows.Forms;
 
 namespace WinMon;
@@ -34,6 +35,9 @@ public partial class MainWindow
 
     /// <summary>Clears the user's Start menu hotkey; fixtures replace it to leave that shortcut alone.</summary>
     internal Action ClearLegacyHotkey { get; set; } = StartMenuShortcut.ClearHotkey;
+
+    /// <summary>Installs ResourceMon and removes WinMon; tests replace every step that would touch this PC.</summary>
+    internal ResourceMonBridge ResourceMon { get; set; } = new();
 
     internal Task BackgroundRecentCatchupTask => _backgroundRecentCatchup;
 

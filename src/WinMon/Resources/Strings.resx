@@ -1260,6 +1260,13 @@ Windows health status: {2}</value>
   <data name="UpdateNowHelp" xml:space="preserve">
     <value>Downloads the update and restarts WinMon.</value>
   </data>
+  <data name="ResourceMonOffer" xml:space="preserve"><value>WinMon is now ResourceMon</value></data>
+  <data name="ResourceMonOfferHelp" xml:space="preserve"><value>Installs ResourceMon, then uninstalls WinMon with its command line and MCP server. Your WinMon settings, history and captures stay on this PC, but only captures can be opened in ResourceMon.</value></data>
+  <data name="ResourceMonInstalling" xml:space="preserve"><value>Finish ResourceMon Setup to continue.</value></data>
+  <data name="ResourceMonRemoving" xml:space="preserve"><value>Removing WinMon…</value></data>
+  <data name="ResourceMonFailed" xml:space="preserve"><value>ResourceMon could not be installed. WinMon was not changed.</value></data>
+  <data name="ResourceMonPortableDone" xml:space="preserve"><value>ResourceMon is installed. Close WinMon and delete its folder.</value></data>
+  <data name="ResourceMonServicesLeft" xml:space="preserve"><value>Remove the remaining WinMon services in Windows Installed apps, then delete WinMon's folder.</value></data>
   <data name="EndGroupMenu" xml:space="preserve"><value>End all processes in {0}</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>End all {0} processes in {1}?
 

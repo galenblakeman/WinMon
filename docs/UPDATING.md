@@ -8,6 +8,8 @@ Signed release packaging also emits byte-identical `update-manifest.json` and `.
 
 CLI and MCP use explicit terminal commands: `WinMon.Cli update check|install` and `WinMon.Mcp.exe update check|install`. Their releases carry `cli-update-manifest.json` / `.sig` and `mcp-update-manifest.json` / `.sig`, signed by the same trusted key. Installed copies launch their own verified installer; portable copies download a verified product ZIP for manual extraction. There are no automatic/background checks or new agent-facing MCP tools. A successful installer launch reports that setup started, not that the installation already completed; restart tool/client sessions after setup completes.
 
+When no newer WinMon exists, the footer offers ResourceMon, WinMon's successor. **Update now** then downloads a ResourceMon installer whose size and SHA-256 are compiled into WinMon, waits for the user to finish it, and removes WinMon. See [Moving to ResourceMon](design/RESOURCEMON-BRIDGE.md).
+
 ## Publishing an eligible release
 
 The update signing key is distinct from Authenticode code signing. Keep the RSA private key outside the repository. Provision the matching public key once, review and commit it in the application before issuing an update-enabled release.

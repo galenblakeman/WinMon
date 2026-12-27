@@ -16,6 +16,7 @@ public partial class MainWindow
     private CancellationTokenSource? _updateDownload;
     private Task? _updateDownloadTask;
     private bool _updateDismissed;
+    private bool _resourceMonOffered;
     private bool _updateRestartPending;
     private DateTimeOffset? _lastUpdateCheck;
     private bool _updateDownloading;
@@ -108,13 +109,13 @@ public partial class MainWindow
         if (changedOffer) _updateDismissed = false;
         if (offer is null)
         {
-            if (requestedByUser) ShowUpdateStatus(Strings.UpToDate, true);
-            // Hide a withdrawn offer, but not a capture notice sharing the footer.
-            else if (changedOffer && UpdateNowButton.Visibility == Visibility.Visible)
-                UpdateFooter.Visibility = Visibility.Collapsed;
+            // Replace a withdrawn offer, but not a capture notice sharing the footer.
+            if (requestedByUser || UpdateNowButton.Visibility == Visibility.Visible ||
+                UpdateFooter.Visibility != Visibility.Visible) OfferResourceMon();
             return;
         }
 
+        _resourceMonOffered = false;
         if (!_updateDismissed) ShowUpdateOffer(offer);
     }
 
@@ -133,6 +134,18 @@ public partial class MainWindow
     private void ShowUpdateOffer(UpdateOffer offer, string? text = null)
     {
         ShowUpdateStatus(text ?? Strings.Format(Strings.UpdateAvailable, offer.Version), true);
+        UpdateNowButton.ToolTip = Strings.UpdateNowHelp;
+        ReleaseNotesButton.Visibility = Visibility.Visible;
+        UpdateNowButton.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Offer the successor app when WinMon itself has no newer release, unless it was dismissed.</summary>
+    private void OfferResourceMon(string? text = null)
+    {
+        if (_updateDismissed) return;
+        _resourceMonOffered = true;
+        ShowUpdateStatus(text ?? Strings.ResourceMonOffer, true);
+        UpdateNowButton.ToolTip = Strings.ResourceMonOfferHelp;
         ReleaseNotesButton.Visibility = Visibility.Visible;
         UpdateNowButton.Visibility = Visibility.Visible;
     }
@@ -159,10 +172,12 @@ public partial class MainWindow
 
     private void OnReleaseNotes(object sender, RoutedEventArgs e)
     {
-        if (_updateOffer?.ReleaseNotesUrl is not { } url) return;
+        var url = _updateOffer?.ReleaseNotesUrl.AbsoluteUri ??
+                  (_resourceMonOffered ? ResourceMonBridge.ReleaseNotesUrl : null);
+        if (url is null) return;
         try
         {
-            Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
@@ -174,34 +189,29 @@ public partial class MainWindow
     // ReSharper disable once AsyncVoidEventHandlerMethod
     private async void OnUpdateNow(object sender, RoutedEventArgs e)
     {
-        if (_updateClient is null || _updateOffer is null || IsClosing ||
+        var resourceMon = _updateOffer is null && _resourceMonOffered;
+        if (_updateClient is null || (_updateOffer is null && !resourceMon) || IsClosing ||
             _updateDownloadTask is { IsCompleted: false }) return;
         UpdateNowButton.IsEnabled = false;
         ReleaseNotesButton.IsEnabled = false;
         DismissUpdateButton.IsEnabled = false;
-        _updateDownloadTask = DownloadAndLaunchAsync();
+        _updateDownloadTask = DownloadAndLaunchAsync(resourceMon);
         await _updateDownloadTask;
     }
 
-    private async Task DownloadAndLaunchAsync()
+    private async Task DownloadAndLaunchAsync(bool resourceMon)
     {
         var gateHeld = false;
         try
         {
             await _updateGate.WaitAsync(_updateLifetime.Token);
             gateHeld = true;
-            if (_updateClient is null || _updateOffer is null || IsClosing) return;
+            if (_updateClient is null || (_updateOffer is null && !resourceMon) || IsClosing) return;
             // No concurrent check can now replace the version or footer while its matching asset downloads.
             _updateDownloading = true;
             _updateDownload = CancellationTokenSource.CreateLinkedTokenSource(Lifetime.Token, _updateLifetime.Token);
             ShowUpdateStatus(Strings.UpdateChecking, false);
             CancelUpdateButton.Visibility = Visibility.Visible;
-            if (await LatestOfferAsync(_updateClient, _updateDownload.Token) is not { } offer)
-            {
-                ShowUpdateStatus(Strings.UpToDate, true);
-                return;
-            }
-
             var progress = new Progress<int>(percent =>
             {
                 if (_updateDownloading)
@@ -210,6 +220,18 @@ public partial class MainWindow
                     UpdateCheckChanged?.Invoke();
                 }
             });
+            if (resourceMon)
+            {
+                await MoveToResourceMonAsync(_updateClient, progress, _updateDownload.Token);
+                return;
+            }
+
+            if (await LatestOfferAsync(_updateClient, _updateDownload.Token) is not { } offer)
+            {
+                ShowUpdateStatus(Strings.UpToDate, true);
+                return;
+            }
+
             UpdateStatusText.Text = Strings.Format(Strings.DownloadingUpdate, 0);
             var prepared = await _updateClient.DownloadAsync(offer, progress, _updateDownload.Token);
             ShowUpdateStatus(Strings.RestartingToUpdate, false);
@@ -220,12 +242,14 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) when (_updateDownload?.IsCancellationRequested == true)
         {
-            ShowUpdateFailure(nameof(Strings.UpdateCancelled));
+            if (resourceMon) OfferResourceMon(Strings.UpdateCancelled);
+            else ShowUpdateFailure(nameof(Strings.UpdateCancelled));
         }
         catch (Exception ex)
         {
             Trace.TraceError("WinMon update download or handoff failed: {0}", ex);
-            ShowUpdateFailure(nameof(Strings.UpdateFailed));
+            if (resourceMon) OfferResourceMon(Strings.ResourceMonFailed);
+            else ShowUpdateFailure(nameof(Strings.UpdateFailed));
         }
         finally
         {
@@ -241,6 +265,39 @@ public partial class MainWindow
                 UpdateCheckChanged?.Invoke();
             }
         }
+    }
+
+    /// <summary>Install ResourceMon, then remove WinMon. Until ResourceMon is installed, WinMon stays as it is.</summary>
+    private async Task MoveToResourceMonAsync(UpdateClient client, IProgress<int> progress,
+        CancellationToken cancellationToken)
+    {
+        if (!ResourceMon.IsInstalled)
+        {
+            UpdateStatusText.Text = Strings.Format(Strings.DownloadingUpdate, 0);
+            var installer = await client.DownloadResourceMonAsync(progress, cancellationToken);
+            try
+            {
+                ShowUpdateStatus(Strings.ResourceMonInstalling, false);
+                await ResourceMon.InstallAsync(installer, cancellationToken);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                OfferResourceMon(Strings.UpdateCancelled);
+                return;
+            }
+            finally
+            {
+                UpdateClient.DeleteStaged(installer);
+            }
+        }
+
+        ShowUpdateStatus(Strings.ResourceMonRemoving, false);
+        var (uninstalls, servicesRemoved) = await ResourceMon.RemoveWinMonAsync(cancellationToken);
+        _resourceMonOffered = false;
+        // Nothing can delete a running portable copy, and its folder can hold the user's own files.
+        ShowUpdateStatus(uninstalls ? Strings.ResourceMonRemoving :
+            servicesRemoved ? Strings.ResourceMonPortableDone : Strings.ResourceMonServicesLeft, true);
+        if (uninstalls) Close();
     }
 
     /// <summary>The newest release, checked again on Update now because the footer's offer may be hours old.</summary>
@@ -381,6 +438,9 @@ public partial class MainWindow
                 await (hideNotice is null
                     ? HideTransientNoticeAsync(notice, _updateLifetime.Token)
                     : hideNotice(notice, _updateLifetime.Token));
+                // The first check can finish while this notice still holds the footer.
+                if (!IsClosing && _lastUpdateCheck is not null && _updateOffer is null &&
+                    UpdateFooter.Visibility != Visibility.Visible) OfferResourceMon();
                 return;
             }
         }
@@ -405,6 +465,10 @@ public partial class MainWindow
     {
         if (_updateDismissed || _updateDownloading || UpdateFooter.Visibility != Visibility.Visible) return;
         if (_updateOffer is not null)
+        {
             UpdateStatusText.Text = Strings.Format(Strings.UpdateAvailable, _updateOffer.Version);
+            UpdateNowButton.ToolTip = Strings.UpdateNowHelp;
+        }
+        else if (_resourceMonOffered && UpdateNowButton.Visibility == Visibility.Visible) OfferResourceMon();
     }
 }

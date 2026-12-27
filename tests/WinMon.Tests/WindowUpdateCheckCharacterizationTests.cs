@@ -68,6 +68,13 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Visibility.Visible, Visibility.Visible, Visibility.Visible, Visibility.Collapsed)));
     }
 
+    private static void AssertResourceMonOffer(MainWindow window, string? text = null)
+    {
+        Assert.That(UpdateUiState(window), Is.EqualTo((text ?? Strings.ResourceMonOffer, Visibility.Visible,
+            Visibility.Visible, Visibility.Visible, Visibility.Visible, Visibility.Collapsed)));
+        Assert.That(window.UpdateNowButton.ToolTip, Is.EqualTo(Strings.ResourceMonOfferHelp));
+    }
+
     [TestCase("missing")]
     [TestCase("closing")]
     [TestCase("downloading")]
@@ -137,7 +144,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
     [Apartment(ApartmentState.STA)]
     [NonParallelizable]
     [SetUICulture("en-US")]
-    public void WindowUpdateCheckKeepsRequestedAndBackgroundNoOfferNoticesDistinct(bool requested)
+    public void WindowUpdateCheckOffersResourceMonOverACaptureNoticeOnlyWhenRequested(bool requested)
     {
         using var ui = new UpdateUi(_directory);
         var requests = 0;
@@ -152,10 +159,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         ui.Window.ShowUpdateStatus("existing capture", false);
         var before = UpdateUiState(ui.Window);
         TestDispatcher.Run(() => ui.Check(requested, default));
-        Assert.That(UpdateUiState(ui.Window), Is.EqualTo(requested
-            ? (Strings.UpToDate, Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible,
-                Visibility.Collapsed)
-            : before));
+        if (requested) AssertResourceMonOffer(ui.Window);
+        else Assert.That(UpdateUiState(ui.Window), Is.EqualTo(before));
         Assert.That(requests, Is.EqualTo(1));
         Assert.That(Directory.Exists(_directory), Is.False);
     }
@@ -203,9 +208,8 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
         if (captureNotice) ui.Window.ShowUpdateStatus("capture saved", false);
         version = null;
         TestDispatcher.Run(() => ui.Check(false, default));
-        Assert.That(ui.Window.UpdateFooter.Visibility,
-            Is.EqualTo(captureNotice ? Visibility.Visible : Visibility.Collapsed));
         if (captureNotice) Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo("capture saved"));
+        else AssertResourceMonOffer(ui.Window);
         var before = UpdateUiState(ui.Window);
         TestDispatcher.Run(() => ui.Check(false, default));
         Assert.That(UpdateUiState(ui.Window), Is.EqualTo(before));
@@ -250,7 +254,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             Assert.That(UpdateUiState(ui.Window), Is.EqualTo(before));
             ui.Window.IsClosing = false;
             TestDispatcher.Run(() => ui.Check(true, default));
-            Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpToDate));
+            AssertResourceMonOffer(ui.Window);
             Assert.That(calls, Is.EqualTo(2));
         }
         finally
@@ -306,7 +310,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             }
 
             TestDispatcher.Run(() => ui.Check(true, default));
-            Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpToDate));
+            AssertResourceMonOffer(ui.Window);
         }
         finally
         {
@@ -343,8 +347,7 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
             response.SetResult(new HttpResponseMessage(HttpStatusCode.NotFound));
             TestDispatcher.Run(() => both);
             Assert.That(calls, Is.EqualTo(2));
-            Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo(Strings.UpToDate));
-            Assert.That(ui.Window.UpdateNowButton.Visibility, Is.EqualTo(Visibility.Collapsed));
+            AssertResourceMonOffer(ui.Window);
         }
         finally
         {
