@@ -1,12 +1,15 @@
 # WinMon
 
+> [!IMPORTANT]
+> **WinMon is moving to [ResourceMon](https://github.com/galenblakeman/ResourceMon)**, a small, fast system monitor for Windows, macOS and Linux that replaces it. **[Download ResourceMon](https://github.com/galenblakeman/ResourceMon/releases/latest)**
+>
+> The next WinMon release will offer the move in its update footer and can uninstall WinMon afterwards. ResourceMon opens your saved WinMon incidents, but does not import settings or history.
+
 **Find out what’s slowing down your Windows PC, even after the slowdown is over.**
 
 Task Manager shows you what’s happening *now*. WinMon also shows you what *happened*: the spike ten minutes ago, the stutter during last night’s game, the fan that kicked in while you were away. Rewind to any moment and see which apps were responsible. Or just ask.
 
 [**Download WinMon 7.1.0**](https://github.com/galenblakeman/WinMon/releases/tag/v7.1.0) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
-
-**WinMon is becoming [ResourceMon](https://github.com/galenblakeman/ResourceMon).** WinMon offers the move in its update footer, and can remove itself afterwards.
 
 **Free and open source · Windows 10 and 11 (x64) · Signed installer or portable ZIP · Nothing else to install**
 
