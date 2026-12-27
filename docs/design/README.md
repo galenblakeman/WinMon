@@ -1,5 +1,6 @@
 # WinMon design assets
 
+- [Moving to ResourceMon](RESOURCEMON-BRIDGE.md) covers the footer offer, the pinned installer, and removing WinMon afterwards.
 - [GPU memory per process](GPU-PROCESS-MEMORY.md) adds a sortable GPU mem column, and explains which Windows counter it reads.
 - [Slow memory growth](MEMORY-GROWTH.md): hourly private-memory lows per running process, the rule for steady growth, and where it shows.
 

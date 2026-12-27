@@ -1260,6 +1260,13 @@ Estado según Windows: {2}</value>
   <data name="UpdateNowHelp" xml:space="preserve">
     <value>Descarga la actualización y reinicia WinMon.</value>
   </data>
+  <data name="ResourceMonOffer" xml:space="preserve"><value>WinMon ahora es ResourceMon</value></data>
+  <data name="ResourceMonOfferHelp" xml:space="preserve"><value>Instala ResourceMon y después desinstala WinMon con su línea de comandos y su servidor MCP. La configuración, el historial y las capturas de WinMon permanecen en este PC, pero en ResourceMon solo se pueden abrir las capturas.</value></data>
+  <data name="ResourceMonInstalling" xml:space="preserve"><value>Termine la instalación de ResourceMon para continuar.</value></data>
+  <data name="ResourceMonRemoving" xml:space="preserve"><value>Quitando WinMon…</value></data>
+  <data name="ResourceMonFailed" xml:space="preserve"><value>No se pudo instalar ResourceMon. WinMon no ha cambiado.</value></data>
+  <data name="ResourceMonPortableDone" xml:space="preserve"><value>ResourceMon está instalado. Cierre WinMon y elimine su carpeta.</value></data>
+  <data name="ResourceMonServicesLeft" xml:space="preserve"><value>Quite los servicios restantes de WinMon en Aplicaciones instaladas de Windows y elimine la carpeta de WinMon.</value></data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>Disponible para procesos y grupos en vivo. Finalizarlos puede causar la pérdida del trabajo sin guardar.</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>¿Finalizar los {0} procesos de {1}?
 

@@ -1260,6 +1260,13 @@ Windows 健康状态：{2}</value>
   <data name="UpdateNowHelp" xml:space="preserve">
     <value>下载更新并重启 WinMon。</value>
   </data>
+  <data name="ResourceMonOffer" xml:space="preserve"><value>WinMon 现已更名为 ResourceMon</value></data>
+  <data name="ResourceMonOfferHelp" xml:space="preserve"><value>安装 ResourceMon，然后卸载 WinMon 及其命令行和 MCP 服务器。WinMon 的设置、历史记录和捕获会保留在此电脑上，但 ResourceMon 只能打开捕获。</value></data>
+  <data name="ResourceMonInstalling" xml:space="preserve"><value>请完成 ResourceMon 安装以继续。</value></data>
+  <data name="ResourceMonRemoving" xml:space="preserve"><value>正在移除 WinMon…</value></data>
+  <data name="ResourceMonFailed" xml:space="preserve"><value>无法安装 ResourceMon。WinMon 未更改。</value></data>
+  <data name="ResourceMonPortableDone" xml:space="preserve"><value>ResourceMon 已安装。请关闭 WinMon 并删除其文件夹。</value></data>
+  <data name="ResourceMonServicesLeft" xml:space="preserve"><value>请在 Windows“已安装的应用”中移除剩余的 WinMon 服务，然后删除 WinMon 文件夹。</value></data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>适用于实时进程和进程组。结束进程可能会丢失未保存的工作。</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>结束 {1} 中的全部 {0} 个进程？
 

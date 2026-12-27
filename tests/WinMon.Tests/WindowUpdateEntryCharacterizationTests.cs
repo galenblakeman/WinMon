@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
@@ -74,6 +75,124 @@ public sealed partial class MainWindowWorkflowCharacterizationTests
                 ui.UnexpectedInstallationLookups++;
                 throw new AssertionException("The publication guard must stop before installation lookup");
             });
+    }
+
+    // The bridge here never reaches the registry, a process or a service of this PC.
+    private static UpdateClient OfferResourceMon(UpdateUi ui, string root, ResourceMonBridge bridge,
+        Func<HttpRequestMessage, HttpResponseMessage>? download = null)
+    {
+        ui.Window.ResourceMon = bridge;
+        var client = new UpdateClient(new HttpClient(new DelegateHandler(request =>
+            request.RequestUri!.AbsolutePath.EndsWith("/latest", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.NotFound)
+                : (download ?? throw new AssertionException("Unexpected download"))(request))), "unused", root);
+        ui.Attach(client);
+        TestDispatcher.Run(() => ui.Check(false, default));
+        return client;
+    }
+
+    private ResourceMonBridge IsolatedBridge(string keys, int serviceFailures)
+    {
+        return new ResourceMonBridge
+        {
+            UninstallKeys = keys,
+            StagingRoot = _directory,
+            IsInstalledCopy = () => false,
+            IsUpdating = () => false,
+            RemoveStartup = () => { },
+            RemoveServices = () => Task.FromResult(serviceFailures),
+            Run = (_, _) => throw new AssertionException("Nothing may start")
+        };
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
+    public void WindowUpdateNoticeGivesWayToTheResourceMonOfferOnceACheckHasFinished(bool checkedAlready)
+    {
+        using var ui = new UpdateUi(_directory);
+        ui.Window.ShowUpdateStatus("Updated", true);
+        if (checkedAlready)
+        {
+            using var client = OfferResourceMon(ui, _directory, IsolatedBridge(@"Software\WinMon.Tests\Missing", 0));
+            Assert.That(ui.Window.UpdateStatusText.Text, Is.EqualTo("Updated"), "The notice keeps the footer first");
+        }
+
+        TestDispatcher.Run(() => ui.Window.PollCompletedUpdateNoticeAsync(() => "Updated", null, (_, _) =>
+        {
+            ui.Window.UpdateFooter.Visibility = Visibility.Collapsed;
+            return Task.CompletedTask;
+        }));
+        if (checkedAlready) AssertResourceMonOffer(ui.Window);
+        else Assert.That(ui.Window.UpdateFooter.Visibility, Is.EqualTo(Visibility.Collapsed));
+    }
+
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
+    public void WindowUpdateNowFailedResourceMonDownloadChangesNothingAndCanBeRetried()
+    {
+        using var ui = new UpdateUi(_directory);
+        var removals = 0;
+        var bridge = new ResourceMonBridge
+        {
+            UninstallKeys = @"Software\WinMon.Tests\Missing",
+            StagingRoot = _directory,
+            IsInstalledCopy = () => ++removals > 0,
+            RemoveServices = () => Task.FromResult(++removals),
+            RemoveStartup = () => removals++,
+            Run = (_, _) => throw new AssertionException("An unverified installer must not start")
+        };
+        using var client = OfferResourceMon(ui, _directory, bridge,
+            _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        AssertResourceMonOffer(ui.Window);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            ClickWindowUpdateNow(ui);
+            FinishWindowTransfer(ui);
+            AssertResourceMonOffer(ui.Window, Strings.ResourceMonFailed);
+            Assert.That(UpdateActionEnablement(ui.Window), Is.EqualTo((true, true, true)));
+        }
+
+        Assert.That(removals, Is.Zero, "WinMon must stay until ResourceMon is installed");
+        Assert.That(ui.Window.IsClosing, Is.False);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [Apartment(ApartmentState.STA)]
+    [NonParallelizable]
+    [SetUICulture("en-US")]
+    public void WindowUpdateNowWithResourceMonPresentSkipsItsInstallerAndExplainsThePortableFolder(int serviceFailures)
+    {
+        var keys = @"Software\WinMon.Tests\" + Guid.NewGuid().ToString("N");
+        var program = Path.GetTempFileName();
+        try
+        {
+            using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(
+                       $@"{keys}\{ResourceMonBridge.ProductId}_is1"))
+            {
+                key.SetValue("UninstallString", program);
+            }
+
+            using var ui = new UpdateUi(_directory);
+            using var client = OfferResourceMon(ui, _directory, IsolatedBridge(keys, serviceFailures));
+            ClickWindowUpdateNow(ui);
+            FinishWindowTransfer(ui);
+            Assert.That(UpdateUiState(ui.Window), Is.EqualTo((
+                serviceFailures == 0 ? Strings.ResourceMonPortableDone : Strings.ResourceMonServicesLeft,
+                Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed, Visibility.Visible,
+                Visibility.Collapsed)));
+            Assert.That(ui.Window.IsClosing, Is.False);
+        }
+        finally
+        {
+            Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(keys, false);
+            File.Delete(program);
+        }
     }
 
     [TestCase(false)]

@@ -1260,6 +1260,13 @@ Windows-Zustandsstatus: {2}</value>
   <data name="UpdateNowHelp" xml:space="preserve">
     <value>Lädt das Update herunter und startet WinMon neu.</value>
   </data>
+  <data name="ResourceMonOffer" xml:space="preserve"><value>WinMon heißt jetzt ResourceMon</value></data>
+  <data name="ResourceMonOfferHelp" xml:space="preserve"><value>Installiert ResourceMon und deinstalliert danach WinMon samt Befehlszeile und MCP-Server. Ihre WinMon-Einstellungen, der Verlauf und die Aufzeichnungen bleiben auf diesem PC, aber nur Aufzeichnungen lassen sich in ResourceMon öffnen.</value></data>
+  <data name="ResourceMonInstalling" xml:space="preserve"><value>Schließen Sie das ResourceMon-Setup ab, um fortzufahren.</value></data>
+  <data name="ResourceMonRemoving" xml:space="preserve"><value>WinMon wird entfernt…</value></data>
+  <data name="ResourceMonFailed" xml:space="preserve"><value>ResourceMon konnte nicht installiert werden. WinMon wurde nicht geändert.</value></data>
+  <data name="ResourceMonPortableDone" xml:space="preserve"><value>ResourceMon ist installiert. Schließen Sie WinMon und löschen Sie den Ordner.</value></data>
+  <data name="ResourceMonServicesLeft" xml:space="preserve"><value>Entfernen Sie die übrigen WinMon-Dienste unter Installierte Apps in Windows und löschen Sie dann den WinMon-Ordner.</value></data>
   <data name="AvailableForLiveProcesses" xml:space="preserve"><value>Für laufende Prozesse und Gruppen verfügbar. Beim Beenden können nicht gespeicherte Daten verloren gehen.</value></data>
   <data name="EndGroupConfirmation" xml:space="preserve"><value>Alle {0} Prozesse in {1} beenden?
 

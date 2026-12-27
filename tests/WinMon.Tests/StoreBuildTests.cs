@@ -53,6 +53,7 @@ public sealed class StoreBuildTests
         Assert.ThatAsync(() => client.CheckAsync("1.0.0", CancellationToken.None), Throws.InvalidOperationException);
         Assert.ThatAsync(() => client.DownloadAsync(null!, null, CancellationToken.None), Throws.InvalidOperationException);
         Assert.ThatAsync(() => UpdateLauncher.StartAsync(null!, CancellationToken.None), Throws.InvalidOperationException);
+        Assert.ThatAsync(() => client.DownloadResourceMonAsync(null, CancellationToken.None), Throws.InvalidOperationException);
         Assert.That(handler.Requests, Is.Zero);
         Assert.That(UpdateRuntime.RunHelper("invalid-directory", "invalid-token"), Is.EqualTo(1));
         UpdateRuntime.AcceptResultArguments(["--update-result", "invalid-directory", "invalid-token"]);

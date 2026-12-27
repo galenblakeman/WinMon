@@ -433,7 +433,9 @@ public partial class App
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         base.OnSessionEnding(e);
-        if (!e.Cancel) (MainWindow as MainWindow)?.SaveForSessionEnd();
+        if (e.Cancel) return;
+        ResourceMonBridge.UninstallerOnExit = null;
+        (MainWindow as MainWindow)?.SaveForSessionEnd();
     }
 
     /// <inheritdoc/>
@@ -445,12 +447,27 @@ public partial class App
             UpdateLauncher.Dispose();
             if (_ownsInstance) _instance?.ReleaseMutex();
             _instance?.Dispose();
+            StartUninstaller();
             base.OnExit(e);
             Trace.TraceInformation("App.Exit code={0}", e.ApplicationExitCode);
         }
         finally
         {
             _log?.Dispose();
+        }
+    }
+
+    /// <summary>Hand over to WinMon's uninstaller after a move to ResourceMon. It refuses while the mutex is held.</summary>
+    private static void StartUninstaller()
+    {
+        if (ResourceMonBridge.UninstallerOnExit is not { } uninstaller) return;
+        try
+        {
+            Process.Start(uninstaller)?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("WinMon could not start its uninstaller: {0}", ex);
         }
     }
 

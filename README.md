@@ -6,6 +6,8 @@ Task Manager shows you what’s happening *now*. WinMon also shows you what *hap
 
 [**Download WinMon 7.1.0**](https://github.com/galenblakeman/WinMon/releases/tag/v7.1.0) · [See it in action](docs/example/README.md) · [User guide](docs/USER-GUIDE.md)
 
+**WinMon is becoming [ResourceMon](https://github.com/galenblakeman/ResourceMon).** WinMon offers the move in its update footer, and can remove itself afterwards.
+
 **Free and open source · Windows 10 and 11 (x64) · Signed installer or portable ZIP · Nothing else to install**
 
 ![WinMon dashboard showing live resource gauges, an activity spike and ranked processes](docs/example/example_individual.png)

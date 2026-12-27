@@ -141,6 +141,42 @@ internal sealed class UpdateClient : IDisposable
         }
     }
 
+    /// <summary>Downloads the pinned ResourceMon installer into a staging folder of its own.</summary>
+    internal async Task<string> DownloadResourceMonAsync(IProgress<int>? progress, CancellationToken cancellationToken)
+    {
+        UpdatePolicy.RequireGitHubUpdates();
+        // Without a job.json, a later start removes the folder if this one is interrupted.
+        var directory = Path.Combine(_root, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, ResourceMonBridge.Installer.Name);
+        try
+        {
+            await UpdateRelease.DownloadAsync(_http, ResourceMonBridge.InstallerUrl, ResourceMonBridge.Installer, path,
+                _downloadStallTimeout, progress, cancellationToken).ConfigureAwait(false);
+            return path;
+        }
+        catch
+        {
+            DeleteStaged(path);
+            throw;
+        }
+    }
+
+    /// <summary>Removes the staging folder of a downloaded installer, if nothing holds it open.</summary>
+    internal static void DeleteStaged(string installer)
+    {
+        try
+        {
+            Directory.Delete(Path.GetDirectoryName(installer)!, true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
     internal static async Task<bool> ExtractExecutableAsync(string archivePath, string destination, string version,
         CancellationToken cancellationToken, string executableName = "WinMon.exe", bool required = true)
     {

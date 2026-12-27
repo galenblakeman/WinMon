@@ -2,7 +2,7 @@
 
 WinMon monitors resources on your Windows PC. The application has no analytics, advertising, or automatic diagnostic uploads.
 
-When automatic update checks are enabled (the default), WinMon periodically requests public release metadata and a signed update manifest from its GitHub Releases page. The requests include no account, hardware, monitoring, process, preference, or diagnostic data. Turn off automatic checks in Settings; manually checking or selecting Update Now sends the same release requests and downloads only the chosen update asset.
+When automatic update checks are enabled (the default), WinMon periodically requests public release metadata and a signed update manifest from its GitHub Releases page. The requests include no account, hardware, monitoring, process, preference, or diagnostic data. Turn off automatic checks in Settings; manually checking or selecting Update Now sends the same release requests and downloads only the chosen update asset. If you accept the offer to move to ResourceMon, WinMon downloads its installer from ResourceMon's GitHub Releases page in the same way.
 
 GitHub and its download infrastructure receive normal connection information, including your IP address. The request's User-Agent identifies WinMon and its version.
 
