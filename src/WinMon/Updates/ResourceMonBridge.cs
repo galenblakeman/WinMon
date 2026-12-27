@@ -12,7 +12,7 @@ namespace WinMon.Updates;
 /// </remarks>
 internal sealed class ResourceMonBridge
 {
-    internal const string Version = "8.3.0";
+    internal const string Version = "8.3.1";
     internal const string ReleaseNotesUrl =
         "https://github.com/galenblakeman/ResourceMon/releases/tag/v" + Version;
     internal const string ProductId = "{3B8B3844-60A2-48FA-AEAA-5072743B972D}";
@@ -21,7 +21,7 @@ internal sealed class ResourceMonBridge
     internal const string DesktopProductId = "{D736D24F-6A1E-4FD4-AC66-790F93DC61B4}";
 
     internal static readonly UpdateAsset Installer = new($"ResourceMon-{Version}-Setup-x64.exe",
-        "3ff72cb06762ad2f8dafdcf169f3ba070e94d22ddb79e5c14b4349f02f500f5e", 16317864);
+        "28df96007e9936b204753c696bb94f0e970520bf69762dbdcc1ce26a1a464e0f", 16527368);
     internal static readonly Uri InstallerUrl =
         new($"https://github.com/galenblakeman/ResourceMon/releases/download/v{Version}/{Installer.Name}");
 
