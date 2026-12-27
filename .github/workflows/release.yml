@@ -40,7 +40,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/signed/WinMon-${GITHUB_REF_NAME#v}-winget.zip" -d "$RUNNER_TEMP/winget"
       - name: Test WinGet submission logic offline
         run: node --test .github/scripts/submit-winget.test.mjs
-      - name: Submit packages and check Microsoft validation
+      - name: Submit desktop package and check Microsoft validation
         env:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: node .github/scripts/submit-winget.mjs

@@ -145,8 +145,8 @@ export async function run(release, root, api = github, attempts = 11) {
     const version = release.tag_name.slice(1);
     const base = await api(upstream + '/git/commits/' + (await api(upstream + '/git/ref/heads/master')).object.sha);
     const rows = [];
-    for (const suffix of ['', '.Cli', '.Mcp']) {
-        const id = 'GalenBlakeman.WinMon' + suffix;
+    // CLI and MCP are left out on purpose: ResourceMon is replacing WinMon, so they get no new listings.
+    for (const id of ['GalenBlakeman.WinMon']) {
         const row = { id };
         rows.push(row);
         try {

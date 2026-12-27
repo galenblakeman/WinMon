@@ -51,35 +51,30 @@ function fixture() {
     return { api, prs, trees };
 }
 
-test('submits isolated package trees and rechecks existing PRs on retry', async () => {
+test('submits only the desktop package and rechecks its PR on retry', async () => {
     const { api, prs, trees } = fixture();
     const rows = await run(release, root, api, 1);
-    assert.deepEqual(rows.map(r => r.number), [1, 2, 3]);
-    assert.equal(new Set(prs.map(p => p.head)).size, 3);
-    for (const [i, row] of rows.entries()) {
-        assert.equal(row.status, 'Pending');
-        assert.equal(trees[i].length, 3);
-        assert.ok(trees[i].every(f => f.path.startsWith('manifests/g/' + row.id.replaceAll('.', '/') + '/9.8.7/')));
-        assert.equal(prs[i].title, 'New version: ' + row.id + ' version 9.8.7');
-    }
+    assert.deepEqual(rows, [{ id: 'GalenBlakeman.WinMon', number: 1, status: 'Pending' }]);
+    assert.equal(trees[0].length, 3);
+    assert.ok(trees[0].every(f => f.path.startsWith('manifests/g/GalenBlakeman/WinMon/9.8.7/')));
+    assert.equal(prs[0].title, 'New version: GalenBlakeman.WinMon version 9.8.7');
     prs[0].labels = [{ name: 'Azure-Pipeline-Passed' }, { name: 'Validation-Completed' }];
-    prs[1].labels = [{ name: 'Azure-Pipeline-Failed' }];
-    prs[2].merged_at = 'today';
-    const retry = await run(release, root, api, 1);
-    assert.equal(retry[0].status, 'Validation passed');
-    assert.match(retry[1].error, /Failed/);
-    assert.equal(retry[2].status, 'Merged');
-    assert.equal(prs.length, 3);
-    assert.equal(trees.length, 3);
+    assert.equal((await run(release, root, api, 1))[0].status, 'Validation passed');
+    prs[0].labels = [{ name: 'Azure-Pipeline-Failed' }];
+    assert.match((await run(release, root, api, 1))[0].error, /Failed/);
+    prs[0].merged_at = 'today';
+    assert.equal((await run(release, root, api, 1))[0].status, 'Merged');
+    assert.equal(prs.length, 1);
+    assert.equal(trees.length, 1);
 });
 
-test('rejects unpublished releases and isolates mismatched installer digests', async () => {
+test('rejects unpublished releases and mismatched installer digests', async () => {
     const { api, prs } = fixture();
     await assert.rejects(run({ ...release, draft: true }, root, api, 1), /stable/);
     await assert.rejects(run({ ...release, prerelease: true }, root, api, 1), /stable/);
-    const rows = await run({ ...release, assets: [assets[0], { ...assets[1], digest: assets[0].digest }, assets[2]] }, root, api, 1);
-    assert.match(rows[1].error, /SHA-256/);
-    assert.equal(prs.length, 2);
+    const rows = await run({ ...release, assets: [{ ...assets[0], digest: assets[1].digest }] }, root, api, 1);
+    assert.match(rows[0].error, /SHA-256/);
+    assert.equal(prs.length, 0);
 });
 
 test('recovers interrupted submissions and skips catalogued versions', async () => {
@@ -88,10 +83,12 @@ test('recovers interrupted submissions and skips catalogued versions', async () 
         if (path.endsWith('/pulls')) throw Error('Interrupted');
         return api(path, body);
     };
-    await run(release, root, interrupted, 1);
-    const rows = await run(release, root, (path, body) => path.endsWith('/WinMon/9.8.7') ? [{}] : api(path, body), 1);
-    assert.equal(rows[0].status, 'Already in catalog');
-    assert.equal(prs.length, 2);
+    assert.match((await run(release, root, interrupted, 1))[0].error, /Interrupted/);
+    const catalogued = await run(release, root, (path, body) => path.endsWith('/WinMon/9.8.7') ? [{}] : api(path, body), 1);
+    assert.equal(catalogued[0].status, 'Already in catalog');
+    assert.equal(prs.length, 0);
+    assert.equal((await run(release, root, api, 1))[0].status, 'Pending');
+    assert.equal(prs.length, 1);
 });
 
 test('reconciles lost branch and pull request creation responses', async () => {
@@ -106,9 +103,8 @@ test('reconciles lost branch and pull request creation responses', async () => {
         return api(path, body, optional);
     };
     const rows = await run(release, root, uncertain, 1);
-    assert.deepEqual(rows.map(row => row.number), [1, 2, 3]);
-    assert.ok(rows.every(row => row.status === 'Pending'));
-    assert.equal(prs.length, 3);
+    assert.deepEqual(rows, [{ id: 'GalenBlakeman.WinMon', number: 1, status: 'Pending' }]);
+    assert.equal(prs.length, 1);
 });
 
 test('classifies validation success, failure and pending labels', () => {
